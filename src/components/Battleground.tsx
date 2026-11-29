@@ -109,6 +109,40 @@ interface Props {
   onRequestStopConcentration?: (combatantId: string) => void;
 }
 
+// 8 方向 BFS：从 from 出发、绕开边界墙（paintedCells），返回到各格的步数（含起点 0）。
+// 8 方向等权 = 无墙时步数等于切比雪夫距离，保持原有距离口径。
+function bfsStepMap(
+  from: { col: number; row: number },
+  cols: number,
+  rows: number,
+  blocked: Set<string>,
+  maxSteps: number,
+): Map<string, number> {
+  const key = (c: number, r: number) => `${c},${r}`;
+  const startKey = key(from.col, from.row);
+  const dist = new Map<string, number>([[startKey, 0]]);
+  const queue: Array<{ col: number; row: number; d: number }> = [{ col: from.col, row: from.row, d: 0 }];
+  let head = 0;
+  while (head < queue.length) {
+    const cur = queue[head++];
+    if (cur.d >= maxSteps) continue;
+    for (let dc = -1; dc <= 1; dc++) {
+      for (let dr = -1; dr <= 1; dr++) {
+        if (dc === 0 && dr === 0) continue;
+        const nc = cur.col + dc;
+        const nr = cur.row + dr;
+        if (nc < 0 || nc >= cols || nr < 0 || nr >= rows) continue;
+        const nk = key(nc, nr);
+        if (dist.has(nk) || blocked.has(nk)) continue;
+        const nd = cur.d + 1;
+        dist.set(nk, nd);
+        queue.push({ col: nc, row: nr, d: nd });
+      }
+    }
+  }
+  return dist;
+}
+
 export default function Battleground({ sessionId, combatants, onRequestAttack, onRequestSpell, onPickupItem, readOnly = false, activeTurnCombatantId = null, playbackOnlyMovableId = null, combatInventories, onRemoveItem, equipmentChangesMap, onUpdateChanges, mode = 'simulation', playbackActive = false, actionsMap = {}, remainingMovementMap = {}, onConsumeMovement, onRefundMovement, onSelectionChange, onPanelHelpClick, onPanelAttackClick, onPanelCastClick, onPanelDashClick, onPanelDodgeClick, onPanelDisengageClick, onPanelHideClick, onPanelSearchClick, onPanelForcedMoveClick, onPanelFeatureClick, multiattackProgress, onPanelMultiattackStart, onPanelMultiattackEnd, isProvingGround = false, provingRecord = null, onTokenMoved, bgData, onRequestMoveToken, projectionOverlay, panelCharacters, panelSpellSlots, viewerSenses = null, onRequestHandChange, onRequestHandState, onRequestStopConcentration }: Props) {
   const navigate = useNavigate();
   // 投影模式：数据来自外部快照，禁止一切写库操作
@@ -290,9 +324,8 @@ export default function Battleground({ sessionId, combatants, onRequestAttack, o
     return set;
   }, [bg?.zones]);
 
-  // 放映模式下：边界格（涂白格）不可放置棋子
+  // 边界墙（涂白格）：任何模式下都不可放置/穿越棋子
   const isCellBlocked = (col: number, row: number): boolean => {
-    if (!playbackActive && !playbackOnlyMovableId) return false;
     return paintedSet.has(`${col},${row}`);
   };
 
@@ -333,7 +366,7 @@ export default function Battleground({ sessionId, combatants, onRequestAttack, o
     return typeof remaining === 'number' ? Math.max(0, remaining) : null;
   }, [selectedCombatantId, remainingMovementMap]);
 
-  // 选中棋子的最大移动范围（切比雪夫距离：8方向都算1格，5尺/格）
+  // 选中棋子的最大移动范围（沿可通行格 BFS，边界墙不可穿越；5尺/格）
   const moveRangeSet = useMemo(() => {
     if (!bg || !selectedCombatantId) return new Set<string>();
     const token = tokenMap.get(selectedCombatantId);
@@ -342,20 +375,14 @@ export default function Battleground({ sessionId, combatants, onRequestAttack, o
     const remaining = selectedRemainingMovement ?? combatant.speed ?? 0;
     const range = Math.floor(remaining / 5);
     if (range <= 0) return new Set<string>();
-    const set = new Set<string>();
     const preset = GRID_PRESETS[bg.size];
-    for (let dc = -range; dc <= range; dc++) {
-      for (let dr = -range; dr <= range; dr++) {
-        if (Math.max(Math.abs(dc), Math.abs(dr)) > range) continue;
-        const col = token.col + dc;
-        const row = token.row + dr;
-        if (col >= 0 && col < preset.cols && row >= 0 && row < preset.rows) {
-          set.add(`${col},${row}`);
-        }
-      }
-    }
+    const dist = bfsStepMap(token, preset.cols, preset.rows, paintedSet, range);
+    const set = new Set<string>();
+    dist.forEach((d, k) => {
+      if (d > 0) set.add(k);
+    });
     return set;
-  }, [selectedCombatantId, tokenMap, combatantMap, bg?.size, selectedRemainingMovement]);
+  }, [selectedCombatantId, tokenMap, combatantMap, bg?.size, bg?.paintedCells, selectedRemainingMovement, paintedSet]);
 
   if (!bg) return null;
 
@@ -792,7 +819,13 @@ export default function Battleground({ sessionId, combatants, onRequestAttack, o
     }
     // 公共：执行移动前的移动力合法性校验 + 消耗回调。返回 true 允许执行 placeToken
     const attemptMove = (moverId: string, from: { col: number; row: number }, to: { col: number; row: number }): boolean => {
-      const distCells = Math.max(Math.abs(to.col - from.col), Math.abs(to.row - from.row));
+      const stepMap = bfsStepMap(from, preset.cols, preset.rows, paintedSet, preset.cols + preset.rows);
+      const toKey = `${to.col},${to.row}`;
+      const distCells = stepMap.get(toKey);
+      if (distCells === undefined) {
+        alert('边界墙阻挡了通往该格的路径');
+        return false;
+      }
       if (distCells <= 0) {
         return true; // 原地不动：允许（当作选中操作）
       }
