@@ -3,6 +3,7 @@ import { getCampaignId } from '@/data/campaignScope';
 import type { Campaign, CampaignMember } from '@/types/campaign';
 import type { ChangeRequest } from '@/types/changeRequest';
 import type { ActiveSpectateRoom, CurrentSpectateRoom } from '@/types/roundTable';
+import type { SpellCastCost, SpellCastDecisionInput, SpellCastRequestInput } from '@/types/spellCast';
 
 const AUTH_TOKEN_KEY = 'auth_token';
 const DM_TOKEN_KEY = 'dm_token'; // 保留，兼容旧逻辑（设置页的 DM Token 验证）
@@ -640,6 +641,25 @@ export async function sendDecisionResult(body: {
   reason?: string;
 }): Promise<{ ok: boolean; id: string }> {
   return apiFetch('/table/decision-result', { method: 'POST', headers: authHeaders(), body: JSON.stringify(body) });
+}
+
+// ---------- 战斗外施法申报 ----------
+
+/** 玩家/DM 发起战斗外施法申报；服务端重算成本并投递给团组 DM */
+export async function sendSpellRequest(body: SpellCastRequestInput): Promise<{ ok: boolean; id: string; cost: SpellCastCost }> {
+  return apiFetch('/table/spell-request', { method: 'POST', headers: authHeaders(), body: JSON.stringify(body) });
+}
+
+/** DM 裁定战斗外施法申报；通过时同一事务扣费并写施法日志 */
+export async function sendSpellDecision(
+  body: SpellCastDecisionInput,
+): Promise<{ ok: boolean; id?: string; approved: boolean; idempotent?: boolean; character?: any; changes?: string[]; error?: string }> {
+  return apiFetch('/table/spell-decision', { method: 'POST', headers: authHeaders(), body: JSON.stringify(body) });
+}
+
+/** 撤回仍处于 pending 的战斗外施法申报 */
+export async function cancelSpellRequest(messageId: string): Promise<{ ok: boolean }> {
+  return apiFetch('/table/spell-cancel', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ messageId }) });
 }
 
 /** 查当前账号绑定的角色卡（玩家侧「我的角色」） */

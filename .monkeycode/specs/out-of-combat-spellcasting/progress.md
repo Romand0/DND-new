@@ -20,15 +20,24 @@
 | 阶段 | 状态 | 说明 |
 |------|------|------|
 | P0 需求 + 设计 | [x] 完成 | 需求与设计定稿（2026-11-29） |
-| P1 类型 + 双端成本引擎 + API | [ ] 待开工 | 请求/裁定/撤回端点 + 数据级探针 |
+| P1 类型 + 双端成本引擎 + API | [x] 完成 | 双端成本引擎 / 请求·裁定·撤回端点 / 48 项探针通过 |
 | P2 玩家申报 + DM 审批 + 日志 | [ ] 待开工 | 弹窗、审批卡、结果回传、角色刷新 |
 | P3 DM 代录 + 历史 + 账本候选 + 验收 | [ ] 待开工 | `spell-record`、筛选、人工验收 |
 
 ## 下一步
 
-1. 评审 `requirements.md` 与 `design.md`，确认首期是否包含 DM 代录。
-2. 开工 P1：先落 `src/types/spellCast.ts`、`functions/api/table/_spellCost.ts`、`_spellSettle.ts`，再写三个端点与 `probe-out-of-combat-cast.cjs`。
-3. P1 验证通过后再做 P2 UI，避免 UI 与成本规则同时漂移。
+1. 开工 P2：玩家端 `OutOfCombatCastDialog`（选卡 / 已知法术或卷轴 / 施法方式 / 目标与效果 / 成本预览）接入圆桌。
+2. DM 端 `SpellDeclarationCard`：审批、驳回、材料豁免理由、结果回传；通过后调用 `characterStore.replaceAllFromBackend` 刷新本地卡。
+3. 两端圆桌兼容 `spell_request` / `spell_result` 与 `processing` 状态；UI 交互链人工验收。
+4. P3 再做 DM 代录 `spell-record`、历史筛选与剧情账本候选。
+
+## P1 落地记录
+
+- 双端成本引擎：`src/lib/outOfCombatCast.ts` + `functions/api/table/_spellCost.ts`，同口径由 parity 断言覆盖。
+- 扣费纯函数：`functions/api/table/_spellSettle.ts`；材料豁免只跳过材料，卷轴作为施法凭证仍消耗。
+- 端点：`spell-request`（材料不足仍可申报，成本标记不满足）/ `spell-decision`（先认领 processing，条件更新 + 补偿回滚）/ `spell-cancel`（发起者或收件 DM 撤回 pending）。
+- 探针：`probe-out-of-combat-cast.cjs` 24/24；`probe-table-spell-api.cjs` 29/29（内存 D1 覆盖权限、幂等、驳回、撤回、材料缺失、版本漂移、批次冲突补偿、卷轴扣费）。
+- 验证：`npx tsc -p tsconfig.app.json --noEmit`、`npm run build` 均通过。
 
 ## 验证命令
 
@@ -36,7 +45,13 @@
 npx tsc -p tsconfig.app.json --noEmit
 npm run build
 NODE_PATH=$(npm root -g) QUIET=1 node scripts/probes/probe-out-of-combat-cast.cjs
+NODE_PATH=$(npm root -g) QUIET=1 node scripts/probes/probe-table-spell-api.cjs
 ```
+
+## 分支与提交
+
+- P1 分支：`feature/out-of-combat-spellcasting-p1`
+- 提交：P1 类型、双端成本引擎、申报/裁定/撤回端点与探针
 
 ## 主要风险
 
