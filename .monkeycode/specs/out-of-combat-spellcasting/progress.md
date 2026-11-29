@@ -21,15 +21,24 @@
 |------|------|------|
 | P0 需求 + 设计 | [x] 完成 | 需求与设计定稿（2026-11-29） |
 | P1 类型 + 双端成本引擎 + API | [x] 完成 | 双端成本引擎 / 请求·裁定·撤回端点 / 48 项探针通过 |
-| P2 玩家申报 + DM 审批 + 日志 | [ ] 待开工 | 弹窗、审批卡、结果回传、角色刷新 |
+| P2 玩家申报 + DM 审批 + 日志 | [x] 完成 | 申报弹窗 / 审批卡 / 玩家记录与撤回 / 结果回传刷新 / 待人工验收 |
 | P3 DM 代录 + 历史 + 账本候选 + 验收 | [ ] 待开工 | `spell-record`、筛选、人工验收 |
 
 ## 下一步
 
-1. 开工 P2：玩家端 `OutOfCombatCastDialog`（选卡 / 已知法术或卷轴 / 施法方式 / 目标与效果 / 成本预览）接入圆桌。
-2. DM 端 `SpellDeclarationCard`：审批、驳回、材料豁免理由、结果回传；通过后调用 `characterStore.replaceAllFromBackend` 刷新本地卡。
-3. 两端圆桌兼容 `spell_request` / `spell_result` 与 `processing` 状态；UI 交互链人工验收。
-4. P3 再做 DM 代录 `spell-record`、历史筛选与剧情账本候选。
+1. P2 已落地，进行人工验收：玩家在角色卡发起申报 → 圆桌出现待审批 → DM 通过/驳回/豁免 → 玩家记录显示结果并刷新角色资源。
+2. P3 再做 DM 代录 `spell-record`、历史筛选与剧情账本候选。
+3. 关注信箱增量按 `created_at` 游标、状态回填不实时下发的既有约束：施法已改以 `spell_result` 消息判定已决，撤回走本地乐观标记。
+
+## P2 落地记录
+
+- `src/components/OutOfCombatCastDialog.tsx`：玩家申报弹窗，左侧已知法术/背包卷轴，右侧施法时间/射程/持续/成分 + 成本预览；方式（法术位含升环/仪式/卷轴）、目标、预期效果、备注；提交调 `sendSpellRequest`。
+- `src/components/roundtable/SpellDeclarationCard.tsx`：DM 审批卡，展示声明与成本/材料；通过扣费、驳回（需理由）、豁免材料（需理由）；以 `spell_result` 判定已决，避免重复审批。
+- `src/pages/RoundTable.tsx`：`spell_request` 收件分组「待审批施法 / 施法记录」，`spell_result` 从 outbox 配对展示落账。
+- `src/pages/PlayerRoundTable.tsx`：新增 outbox hook，展示「待审批施法 / 施法记录」，可撤回（本地乐观标记）；收到通过结果后 `characterStore.replaceAllFromBackend()` 刷新资源。
+- `src/pages/CharacterDetail.tsx`：玩家只读视图法术区新增「战斗外施法申报」入口（仅 `readOnly + externalCharacter`）。
+- 验证：`npx tsc -p tsconfig.app.json --noEmit`、`npm run build` 通过；`probe-out-of-combat-cast.cjs` 24/24、`probe-table-spell-api.cjs` 29/29。
+- 说明：信箱增量按 `created_at` 游标，状态回填不会实时下发；施法端改以结果消息判定，避免已审批卡片仍显示按钮。
 
 ## P1 落地记录
 

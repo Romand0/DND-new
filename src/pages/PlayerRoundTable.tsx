@@ -1,10 +1,11 @@
 // 玩家圆桌：检定任务列表（pending 待答复 / answered 已答复 / cancelled 已撤回）+ 检定弹窗
 // 观战只同步「当前所在战斗」状态（每人同时一场），点击进入 /player/spectate?room=
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Inbox, Clock, CheckCircle2, Ban, Eye, History } from 'lucide-react';
+import { Inbox, Clock, CheckCircle2, Ban, Eye, History, Sparkles, ScrollText } from 'lucide-react';
 import type { Character } from '@/types/character';
 import type { TableMessage, CheckRequestPayload } from '@/types/roundTable';
+import type { SpellCastRequestPayload, SpellCastDecisionPayload } from '@/types/spellCast';
 import type { CampaignMember } from '@/types/campaign';
 import type { GrowthTask } from '@/types/growthTask';
 import { useRoundTableInbox } from '@/hooks/useRoundTableInbox';
@@ -22,6 +23,7 @@ import { useAuth } from '@/contexts/AuthContext';
 
 export default function PlayerRoundTable() {
   const { messages, connectionLost, refresh } = useRoundTableInbox();
+  const outbox = useRoundTableInbox({ outbox: true });
   const [activeMessage, setActiveMessage] = useState<TableMessage | null>(null);
   const [activeCharacter, setActiveCharacter] = useState<Character | null>(null);
   const [growthTasks, setGrowthTasks] = useState<GrowthTask[]>(() => growthTaskStore.getAll());
@@ -64,6 +66,53 @@ export default function PlayerRoundTable() {
   );
   const pending = requests.filter(m => m.status === 'pending');
   const closed = requests.filter(m => m.status !== 'pending').sort((a, b) => b.updatedAt - a.updatedAt);
+
+  // 战斗外施法：自己发起的申报在 outbox，DM 裁定结果在 inbox
+  const spellRequests = useMemo(
+    () => outbox.messages.filter(m => m.type === 'spell_request').sort((a, b) => b.createdAt - a.createdAt),
+    [outbox.messages]
+  );
+  const spellResultById = useMemo(() => {
+    const map = new Map<string, SpellCastDecisionPayload>();
+    for (const m of messages) {
+      if (m.type === 'spell_result') {
+        const p = m.payload as SpellCastDecisionPayload;
+        map.set(p.replyTo, p);
+      }
+    }
+    return map;
+  }, [messages]);
+  const pendingSpells = spellRequests.filter(
+    m => !spellResultById.has(m.id) && m.status !== 'cancelled' && !cancelledSpellIds.has(m.id),
+  );
+  const closedSpells = spellRequests.filter(
+    m => spellResultById.has(m.id) || m.status === 'cancelled' || cancelledSpellIds.has(m.id),
+  );
+
+  // 审批通过后从云端刷新本地角色卡，确保法术位与背包一致
+  const syncedResultIds = useRef<Set<string>>(new Set());
+  const [cancelledSpellIds, setCancelledSpellIds] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    let changed = false;
+    for (const m of messages) {
+      if (m.type !== 'spell_result') continue;
+      if (syncedResultIds.current.has(m.id)) continue;
+      syncedResultIds.current.add(m.id);
+      const p = m.payload as SpellCastDecisionPayload;
+      if (p.approved && p.applied) changed = true;
+    }
+    if (changed) void characterStore.replaceAllFromBackend();
+  }, [messages]);
+
+  const cancelSpell = async (messageId: string) => {
+    try {
+      await api.cancelSpellRequest(messageId);
+      setCancelledSpellIds(prev => new Set(prev).add(messageId));
+      outbox.refresh();
+    } catch (e: any) {
+      alert(e?.message || '撤回失败');
+    }
+  };
 
   // 打开弹窗时确保本地有角色卡数据（玩家端 characterStore 缺卡时从云端拉一次，不入库）
   const openDialog = async (msg: TableMessage) => {
@@ -125,7 +174,7 @@ export default function PlayerRoundTable() {
         </CollapsibleSection>
       )}
 
-      {pending.length === 0 && closed.length === 0 && !currentRoom && (
+      {pending.length === 0 && closed.length === 0 && pendingSpells.length === 0 && closedSpells.length === 0 && !currentRoom && (
         <div className="rounded-xl border p-10 text-center dark:border-border-dark light:border-border-light dark:bg-card-dark light:bg-card-light">
           <Inbox className="mx-auto h-10 w-10 opacity-40 dark:text-text-dark-muted light:text-text-light-muted" />
           <div className="mt-3 text-sm dark:text-text-dark-muted light:text-text-light-muted">
@@ -163,6 +212,19 @@ export default function PlayerRoundTable() {
               </button>
             );
           })}
+        </CollapsibleSection>
+      )}
+
+      {pendingSpells.length > 0 && (
+        <CollapsibleSection title="待审批施法" icon={Sparkles} count={pendingSpells.length} tone="accent">
+          {pendingSpells.map(msg => (
+            <SpellRequestCard
+              key={msg.id}
+              message={msg}
+              payload={msg.payload as SpellCastRequestPayload}
+              onCancel={() => cancelSpell(msg.id)}
+            />
+          ))}
         </CollapsibleSection>
       )}
 
@@ -230,6 +292,27 @@ export default function PlayerRoundTable() {
         </CollapsibleSection>
       )}
 
+      {closedSpells.length > 0 && (
+        <CollapsibleSection
+          title="施法记录"
+          icon={ScrollText}
+          count={closedSpells.length}
+          defaultOpen={false}
+          pageSize={5}
+          hint="已裁定 / 已撤回"
+        >
+          {closedSpells.map(msg => (
+            <SpellRequestCard
+              key={msg.id}
+              message={msg}
+              payload={msg.payload as SpellCastRequestPayload}
+              result={spellResultById.get(msg.id)}
+              cancelled={cancelledSpellIds.has(msg.id) || msg.status === 'cancelled'}
+            />
+          ))}
+        </CollapsibleSection>
+      )}
+
       {activeMessage && (
         <CheckRequestDialog
           message={activeMessage}
@@ -246,6 +329,80 @@ export default function PlayerRoundTable() {
           onClose={() => setActiveGrowthTask(null)}
           onSaved={(task) => setActiveGrowthTask(task.status === 'review' ? null : task)}
         />
+      )}
+    </div>
+  );
+}
+
+/** 玩家端施法申报卡：待审批可撤回；已裁定展示结果与扣费摘要 */
+function SpellRequestCard({
+  message,
+  payload,
+  result,
+  cancelled,
+  onCancel,
+}: {
+  message: TableMessage;
+  payload: SpellCastRequestPayload;
+  result?: SpellCastDecisionPayload;
+  cancelled?: boolean;
+  onCancel?: () => void;
+}) {
+  const methodLabel = payload.cost.method === 'ritual'
+    ? '仪式施法'
+    : payload.cost.method === 'scroll'
+      ? `卷轴施法（${payload.cost.scrollName || '卷轴'}）`
+      : typeof payload.cost.slotLevel === 'number'
+        ? `法术位施法（${payload.cost.slotLevel} 环）`
+        : '法术位施法';
+  return (
+    <div className="rounded-lg border p-4 dark:border-border-dark light:border-border-light">
+      <div className="flex items-center justify-between gap-2">
+        <div className="text-sm font-bold dark:text-text-dark light:text-text-light">
+          {payload.spellName}
+        </div>
+        {result ? (
+          <span className={`flex items-center gap-1 text-xs shrink-0 ${result.approved ? 'text-emerald-500' : 'text-red-500'}`}>
+            {result.approved ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Ban className="w-3.5 h-3.5" />}
+            {result.approved ? '已通过' : '已驳回'}
+          </span>
+        ) : cancelled ? (
+          <span className="flex items-center gap-1 text-xs shrink-0 dark:text-text-dark-muted light:text-text-light-muted">
+            <Ban className="w-3.5 h-3.5" />
+            已撤回
+          </span>
+        ) : (
+          <span className="flex items-center gap-1 text-xs text-amber-500 shrink-0">
+            <Clock className="w-3.5 h-3.5" />
+            {message.status === 'processing' ? 'DM 处理中' : '等待 DM 审批'}
+          </span>
+        )}
+      </div>
+      <div className="mt-1 text-xs dark:text-text-dark-muted light:text-text-light-muted">
+        {methodLabel} · 目标：{payload.targetText}
+      </div>
+      {result?.reason && (
+        <div className="mt-1 text-xs dark:text-text-dark-muted light:text-text-light-muted">DM 理由：{result.reason}</div>
+      )}
+      {result?.applied && (
+        <div className="mt-1 text-xs text-emerald-600">
+          {typeof result.applied.slotLevel === 'number'
+            ? `已消耗 ${result.applied.slotLevel} 环法术位 `
+            : ''}
+          {result.applied.consumed.length > 0
+            ? `扣除 ${result.applied.consumed.map(c => `${c.name} x${c.quantity}`).join('、')}`
+            : ''}
+          {result.applied.waivedMaterials ? '（材料已豁免）' : ''}
+        </div>
+      )}
+      {!result && !cancelled && onCancel && (
+        <button
+          onClick={onCancel}
+          className="mt-2 flex items-center gap-1 text-xs px-2 py-1 rounded-lg bg-red-500/10 text-red-500 hover:bg-red-500/20 transition-colors"
+        >
+          <Ban className="w-3.5 h-3.5" />
+          撤回申报
+        </button>
       )}
     </div>
   );
