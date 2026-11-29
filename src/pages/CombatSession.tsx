@@ -2285,6 +2285,7 @@ export default function CombatSession() {
         sessionId={record.id}
         combatants={record.combatants}
         readOnly={!!record.settledAt}
+        tokensLocked={playbackStarted && playbackPaused}
         onPanelHelpClick={openHelpFor}
         onPanelAttackClick={openAttackFor}
         onPanelCastClick={openCastFor}

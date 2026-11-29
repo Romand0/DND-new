@@ -21,6 +21,12 @@ interface Props {
   onPickupItem?: (itemToken: ItemToken, picker: Combatant) => void;
   /** 放映模式：禁用所有沙盘操作（移动、放置、删除、橡皮） */
   readOnly?: boolean;
+  /**
+   * 棋子锁定（如放映暂停）：禁止一切棋子操作（选中/移动/拖拽/拾取/删除），
+   * 但棋盘本身（平移缩放、橡皮涂改边界/区域）与棋子信息面板（双击）仍可用，
+   * 便于暂停期间改手持/状态等不影响先攻表的操作。
+   */
+  tokensLocked?: boolean;
   /** 当前回合角色 ID（放映模式高亮） */
   activeTurnCombatantId?: string | null;
   /**
@@ -143,13 +149,17 @@ function bfsStepMap(
   return dist;
 }
 
-export default function Battleground({ sessionId, combatants, onRequestAttack, onRequestSpell, onPickupItem, readOnly = false, activeTurnCombatantId = null, playbackOnlyMovableId = null, combatInventories, onRemoveItem, equipmentChangesMap, onUpdateChanges, mode = 'simulation', playbackActive = false, actionsMap = {}, remainingMovementMap = {}, onConsumeMovement, onRefundMovement, onSelectionChange, onPanelHelpClick, onPanelAttackClick, onPanelCastClick, onPanelDashClick, onPanelDodgeClick, onPanelDisengageClick, onPanelHideClick, onPanelSearchClick, onPanelForcedMoveClick, onPanelFeatureClick, multiattackProgress, onPanelMultiattackStart, onPanelMultiattackEnd, isProvingGround = false, provingRecord = null, onTokenMoved, bgData, onRequestMoveToken, projectionOverlay, panelCharacters, panelSpellSlots, viewerSenses = null, onRequestHandChange, onRequestHandState, onRequestStopConcentration }: Props) {
+export default function Battleground({ sessionId, combatants, onRequestAttack, onRequestSpell, onPickupItem, readOnly = false, tokensLocked = false, activeTurnCombatantId = null, playbackOnlyMovableId = null, combatInventories, onRemoveItem, equipmentChangesMap, onUpdateChanges, mode = 'simulation', playbackActive = false, actionsMap = {}, remainingMovementMap = {}, onConsumeMovement, onRefundMovement, onSelectionChange, onPanelHelpClick, onPanelAttackClick, onPanelCastClick, onPanelDashClick, onPanelDodgeClick, onPanelDisengageClick, onPanelHideClick, onPanelSearchClick, onPanelForcedMoveClick, onPanelFeatureClick, multiattackProgress, onPanelMultiattackStart, onPanelMultiattackEnd, isProvingGround = false, provingRecord = null, onTokenMoved, bgData, onRequestMoveToken, projectionOverlay, panelCharacters, panelSpellSlots, viewerSenses = null, onRequestHandChange, onRequestHandState, onRequestStopConcentration }: Props) {
   const navigate = useNavigate();
   // 投影模式：数据来自外部快照，禁止一切写库操作
   const projectionMode = bgData !== undefined;
   const [storeBg, setStoreBg] = useState<BG | null>(null);
   const bg = bgData !== undefined ? bgData : storeBg;
   const [selectedCombatantId, setSelectedCombatantId] = useState<string | null>(null);
+  // 棋子锁定时清除已选中，避免残留选中态继续触发移动/动作面板
+  useEffect(() => {
+    if (tokensLocked) setSelectedCombatantId(null);
+  }, [tokensLocked]);
   // 同步选中状态到父层
   useEffect(() => {
     onSelectionChange?.(selectedCombatantId);
@@ -368,7 +378,7 @@ export default function Battleground({ sessionId, combatants, onRequestAttack, o
 
   // 选中棋子的最大移动范围（沿可通行格 BFS，边界墙不可穿越；5尺/格）
   const moveRangeSet = useMemo(() => {
-    if (!bg || !selectedCombatantId) return new Set<string>();
+    if (!bg || !selectedCombatantId || tokensLocked) return new Set<string>();
     const token = tokenMap.get(selectedCombatantId);
     const combatant = combatantMap.get(selectedCombatantId);
     if (!token || !combatant) return new Set<string>();
@@ -382,7 +392,7 @@ export default function Battleground({ sessionId, combatants, onRequestAttack, o
       if (d > 0) set.add(k);
     });
     return set;
-  }, [selectedCombatantId, tokenMap, combatantMap, bg?.size, bg?.paintedCells, selectedRemainingMovement, paintedSet]);
+  }, [selectedCombatantId, tokenMap, combatantMap, bg?.size, bg?.paintedCells, selectedRemainingMovement, paintedSet, tokensLocked]);
 
   if (!bg) return null;
 
@@ -802,7 +812,7 @@ export default function Battleground({ sessionId, combatants, onRequestAttack, o
     const existingCombatantId = cellToken.get(`${col},${row}`);
     if (eraserMode && !projectionMode) {
       const key = `${col},${row}`;
-      if (existingCombatantId) {
+      if (existingCombatantId && !tokensLocked) {
         battlegroundStore.removeToken(sessionId, existingCombatantId);
       }
       if (paintedSet.has(key)) {
@@ -817,6 +827,8 @@ export default function Battleground({ sessionId, combatants, onRequestAttack, o
       });
       return;
     }
+    // 棋子锁定（放映暂停）：棋盘编辑（橡皮）已在上面处理，这里拦截所有棋子操作
+    if (tokensLocked) return;
     // 公共：执行移动前的移动力合法性校验 + 消耗回调。返回 true 允许执行 placeToken
     const attemptMove = (moverId: string, from: { col: number; row: number }, to: { col: number; row: number }): boolean => {
       const stepMap = bfsStepMap(from, preset.cols, preset.rows, paintedSet, preset.cols + preset.rows);
@@ -1015,10 +1027,10 @@ export default function Battleground({ sessionId, combatants, onRequestAttack, o
           </button>
           <button
             onClick={() => {
-              if (playbackOnlyMovableId) return; // 放映模式禁用撤回
+              if (playbackOnlyMovableId || tokensLocked) return; // 放映/暂停禁用撤回
               handleUndo();
             }}
-            disabled={!!playbackOnlyMovableId || undoCount === 0}
+            disabled={!!playbackOnlyMovableId || tokensLocked || undoCount === 0}
             className="px-2 py-1 text-xs rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-primary/10 hover:text-primary transition-colors flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-inherit"
             title={`撤回（${undoCount}/5）`}
           >
@@ -1027,10 +1039,10 @@ export default function Battleground({ sessionId, combatants, onRequestAttack, o
           </button>
           <button
             onClick={() => {
-              if (playbackOnlyMovableId) return; // 放映模式禁用清空
+              if (playbackOnlyMovableId || tokensLocked) return; // 放映/暂停禁用清空
               handleClear();
             }}
-            disabled={!!playbackOnlyMovableId}
+            disabled={!!playbackOnlyMovableId || tokensLocked}
             className="px-2 py-1 text-xs rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-danger/10 hover:text-danger transition-colors flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <Trash2 className="w-3.5 h-3.5" />
@@ -1090,7 +1102,7 @@ export default function Battleground({ sessionId, combatants, onRequestAttack, o
           )}
           {placed.map((c) => {
             // 放映模式下：仅当前回合角色可被选中
-            const selectable = !playbackOnlyMovableId || c.id === playbackOnlyMovableId;
+            const selectable = !tokensLocked && (!playbackOnlyMovableId || c.id === playbackOnlyMovableId);
             return (
             <button
               key={c.id}
@@ -1130,7 +1142,7 @@ export default function Battleground({ sessionId, combatants, onRequestAttack, o
             </span>
           )}
           {unplaced.map((c) => {
-            const selectable = !playbackOnlyMovableId || c.id === playbackOnlyMovableId;
+            const selectable = !tokensLocked && (!playbackOnlyMovableId || c.id === playbackOnlyMovableId);
             return (
             <button
               key={c.id}
@@ -1342,7 +1354,7 @@ export default function Battleground({ sessionId, combatants, onRequestAttack, o
                             : {}),
                       }}
                       onPointerDown={(e) => {
-                        if (readOnly) return;
+                        if (readOnly || tokensLocked) return;
                         e.stopPropagation();
                         if (longPressTimer.current) clearTimeout(longPressTimer.current);
                         longPressStartRef.current = { x: e.clientX, y: e.clientY };
@@ -1370,7 +1382,7 @@ export default function Battleground({ sessionId, combatants, onRequestAttack, o
                       }}
                       onClick={(e) => {
                         e.stopPropagation();
-                        if (readOnly) return;
+                        if (readOnly || tokensLocked) return;
                         // 若当前已有选中的角色（待移动状态）：优先将角色移到物品所在格（同格共存）
                         if (selectedCombatantId && !playbackOnlyMovableId) {
                           // 昏迷/死亡角色不能移动
@@ -1443,7 +1455,7 @@ export default function Battleground({ sessionId, combatants, onRequestAttack, o
                           : {}),
                     }}
                     onPointerDown={(e) => {
-                      if (readOnly) return;
+                      if (readOnly || tokensLocked) return;
                       // 昏迷/死亡/失能角色不能被拖拽移动
                       if (combatant.isUnconscious || combatant.isDead || combatant.isIncapacitated) return;
                       // 放映模式下：只允许当前回合角色长按
@@ -1820,6 +1832,7 @@ export default function Battleground({ sessionId, combatants, onRequestAttack, o
                   tokenMap={tokenMap}
                   recordId={projectionMode ? undefined : sessionId}
                   sealed={projectionMode || (readOnly && !isProvingGround)}
+                  actionsLocked={tokensLocked}
                   combatInventory={combatInventories?.[live.id]}
                   onRemoveItem={onRemoveItem ? (item) => onRemoveItem(live.id, item) : undefined}
                   equipmentChanges={equipmentChangesMap?.[live.id]}

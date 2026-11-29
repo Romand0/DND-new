@@ -73,6 +73,8 @@ interface Props {
   recordId?: string;
   /** 记录已封存（结算完成）：全部写操作禁用，仅保留查看 */
   sealed?: boolean;
+  /** 暂停锁定动作经济（攻击/疾走/技能等会写先攻表的动作），手持与状态仍可改 */
+  actionsLocked?: boolean;
   /** 角色卡覆盖（玩家端复用：本地 store 没有该卡时由宿主传入云端卡） */
   characterOverride?: Character | null;
   /** 手持变更请求（玩家端提供后不写本地战斗记录，改由宿主转成 ready-item op）；传 null 表示放下 */
@@ -85,7 +87,7 @@ interface Props {
   spellSlotsOverride?: { level: number; label: string; used: number; max: number }[] | null;
 }
 
-export default function CombatantInfoPanel({ combatant, onClose, combatants = [], tokenMap, combatInventory, onRemoveItem, equipmentChanges, onUpdateChanges, actions, bonusActions, onHelpClick, onFeatureClick, onAttackClick, onCastClick, onDashClick, onDodgeClick, onDisengageClick, onHideClick, onSearchClick, onForcedMoveClick, isProvingGround = false, provingRecord = null, recordId, sealed = false, characterOverride, onRequestHandChange, onRequestHandState, onRequestStopConcentration, spellSlotsOverride, multiattackRecipe, multiattackStep, onMultiattackStart, onMultiattackEnd, onBreathWeaponClick }: Props) {
+export default function CombatantInfoPanel({ combatant, onClose, combatants = [], tokenMap, combatInventory, onRemoveItem, equipmentChanges, onUpdateChanges, actions, bonusActions, onHelpClick, onFeatureClick, onAttackClick, onCastClick, onDashClick, onDodgeClick, onDisengageClick, onHideClick, onSearchClick, onForcedMoveClick, isProvingGround = false, provingRecord = null, recordId, sealed = false, actionsLocked = false, characterOverride, onRequestHandChange, onRequestHandState, onRequestStopConcentration, spellSlotsOverride, multiattackRecipe, multiattackStep, onMultiattackStart, onMultiattackEnd, onBreathWeaponClick }: Props) {
   const [activeTab, setActiveTab] = useState<'info' | 'status' | 'inventory' | 'actions' | 'dashboard'>('info');
   const [refreshKey, setRefreshKey] = useState(0);
   const [selectedAttackId, setSelectedAttackId] = useState<string | null>(null);
@@ -1424,7 +1426,7 @@ export default function CombatantInfoPanel({ combatant, onClose, combatants = []
                   {ALL_ACTIONS.map((type) => {
                     const statusBlocked = !!(combatant.isDead || combatant.isUnconscious || combatant.isIncapacitated);
                     // 玩家复用模式：动作按钮同样可用（回调由宿主接回合面板弹窗 / 行动记录）
-                    const clickable = (!sealed || playerMode) && !statusBlocked && (
+                    const clickable = !actionsLocked && (!sealed || playerMode) && !statusBlocked && (
                       (type === 'help' && !!onHelpClick) ||
                       (type === 'attack' && !!onAttackClick) ||
                       (type === 'cast' && !!onCastClick) ||
@@ -1468,7 +1470,7 @@ export default function CombatantInfoPanel({ combatant, onClose, combatants = []
                   {/* 多重攻击入口：按配方展开队列后逐击进行（仅怪物配方；进行中由上方 chip 接管） */}
                   {multiattackRecipe?.length ? (() => {
                     const statusBlocked = !!(combatant.isDead || combatant.isUnconscious || combatant.isIncapacitated);
-                    const clickable = (!sealed || playerMode) && !statusBlocked && !!onMultiattackStart && !multiattackStep;
+                    const clickable = !actionsLocked && (!sealed || playerMode) && !statusBlocked && !!onMultiattackStart && !multiattackStep;
                     return (
                       <button
                         type="button"
@@ -1489,7 +1491,7 @@ export default function CombatantInfoPanel({ combatant, onClose, combatants = []
                   })() : null}
                   {/* 吐息武器入口：范围豁免 + 半伤自动结算（动作成本在弹窗确认时扣） */}
                   {onBreathWeaponClick && breathWeapons.length > 0 && breathWeapons.map(({ b, index }) => {
-                    const blocked = !!(sealed && !playerMode) || combatant.isDead || combatant.isUnconscious || combatant.isIncapacitated;
+                    const blocked = actionsLocked || !!(sealed && !playerMode) || combatant.isDead || combatant.isUnconscious || combatant.isIncapacitated;
                     return (
                       <button
                         key={`breath-${index}`}
@@ -1520,8 +1522,8 @@ export default function CombatantInfoPanel({ combatant, onClose, combatants = []
                   <button
                     type="button"
                     onClick={onForcedMoveClick}
-                    disabled={sealed}
-                    className={`mt-1.5 w-full px-2 py-1.5 rounded text-xs text-left transition-colors dark:bg-bg-dark-2 light:bg-gray-100 dark:text-text-dark light:text-text-light active:scale-[0.98] ${sealed ? 'opacity-50 cursor-not-allowed' : 'hover:bg-primary/15'}`}
+                    disabled={sealed || actionsLocked}
+                    className={`mt-1.5 w-full px-2 py-1.5 rounded text-xs text-left transition-colors dark:bg-bg-dark-2 light:bg-gray-100 dark:text-text-dark light:text-text-light active:scale-[0.98] ${sealed || actionsLocked ? 'opacity-50 cursor-not-allowed' : 'hover:bg-primary/15'}`}
                   >
                     强制位移（推离/推近）
                   </button>
@@ -1560,7 +1562,7 @@ export default function CombatantInfoPanel({ combatant, onClose, combatants = []
                           <button
                             key={f.id}
                             type="button"
-                            disabled={(sealed && !playerMode) || !!(combatant.isDead || combatant.isUnconscious || combatant.isIncapacitated) || exhausted}
+                            disabled={actionsLocked || (sealed && !playerMode) || !!(combatant.isDead || combatant.isUnconscious || combatant.isIncapacitated) || exhausted}
                             onClick={() => {
                               if (onFeatureClick) {
                                 onFeatureClick(f, poolInfo);
@@ -1568,7 +1570,7 @@ export default function CombatantInfoPanel({ combatant, onClose, combatants = []
                                 alert(`「${f.name}」暂未接入自动化流程，请按特性描述手动处理`);
                               }
                             }}
-                            className={`px-2 py-1.5 rounded text-xs text-left transition-colors dark:bg-bg-dark-2 light:bg-gray-100 dark:text-text-dark light:text-text-light active:scale-[0.98] ${sealed && !playerMode ? 'opacity-50 cursor-not-allowed' : exhausted ? 'opacity-40 cursor-not-allowed' : 'hover:bg-primary/15'}`}
+                            className={`px-2 py-1.5 rounded text-xs text-left transition-colors dark:bg-bg-dark-2 light:bg-gray-100 dark:text-text-dark light:text-text-light active:scale-[0.98] ${actionsLocked || (sealed && !playerMode) ? 'opacity-50 cursor-not-allowed' : exhausted ? 'opacity-40 cursor-not-allowed' : 'hover:bg-primary/15'}`}
                             title={[
                               capability.hint || (f.description || '').slice(0, 60),
                               poolEntry != null ? `资源 ${poolEntry.available}/${poolEntry.max}` : null,
