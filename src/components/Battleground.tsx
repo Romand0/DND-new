@@ -265,13 +265,14 @@ export default function Battleground({ sessionId, combatants, onRequestAttack, o
     return m;
   }, [bg?.zones]);
 
-  // 图层切换：null = 隐藏全部地形涂色（边界墙 paintedCells 常显，不受图层影响）
-  const [activeLayer, setActiveLayer] = useState<ZoneType | null>(null);
+  // 图层切换：'all' = 全部地形涂色（默认，火焰/毒云等创建后立即可见）；
+  // 'none' = 隐藏全部地形涂色；某类型 = 只看该类型。边界墙 paintedCells 常显，不受图层影响。
+  const [activeLayer, setActiveLayer] = useState<ZoneType | 'all' | 'none'>('all');
   const displayedZoneCellMap = useMemo(() => {
-    if (activeLayer === null) return new Map<string, BattlegroundZone[]>();
     const m = new Map<string, BattlegroundZone[]>();
+    if (activeLayer === 'none') return m;
     (bg?.zones ?? []).forEach((z) => {
-      if (z.type !== activeLayer) return;
+      if (activeLayer !== 'all' && z.type !== activeLayer) return;
       z.cells.forEach((key) => {
         const arr = m.get(key) || [];
         arr.push(z);
@@ -1129,13 +1130,24 @@ export default function Battleground({ sessionId, combatants, onRequestAttack, o
             <span className="text-xs dark:text-text-dark-muted light:text-text-light-muted shrink-0 w-10">
               区域
             </span>
-            {/* 图层切换：同一时间只显示一种类型的区域涂色（边界墙常显）；清单始终全显供管理 */}
-            {presentZoneTypes.length > 1 && (
+            {/* 图层切换：默认全部显示（区域创建后立即可见）；可隐藏或只看某类型。清单始终全显供管理 */}
+            {presentZoneTypes.length > 0 && (
               <div className="flex items-center gap-1 shrink-0">
                 <button
-                  onClick={() => setActiveLayer(null)}
+                  onClick={() => setActiveLayer('all')}
                   className={`px-2 py-0.5 text-xs rounded-full border transition-colors ${
-                    activeLayer === null
+                    activeLayer === 'all'
+                      ? 'bg-primary text-white border-primary'
+                      : 'dark:border-border-dark light:border-border-light dark:text-text-dark-muted light:text-text-light-muted hover:bg-primary/10'
+                  }`}
+                  title="显示所有地形涂色"
+                >
+                  全部
+                </button>
+                <button
+                  onClick={() => setActiveLayer('none')}
+                  className={`px-2 py-0.5 text-xs rounded-full border transition-colors ${
+                    activeLayer === 'none'
                       ? 'bg-primary text-white border-primary'
                       : 'dark:border-border-dark light:border-border-light dark:text-text-dark-muted light:text-text-light-muted hover:bg-primary/10'
                   }`}
@@ -1146,7 +1158,7 @@ export default function Battleground({ sessionId, combatants, onRequestAttack, o
                 {presentZoneTypes.map(type => (
                   <button
                     key={type}
-                    onClick={() => setActiveLayer(activeLayer === type ? null : type)}
+                    onClick={() => setActiveLayer(activeLayer === type ? 'all' : type)}
                     className={`px-2 py-0.5 text-xs rounded-full border transition-colors ${
                       activeLayer === type
                         ? 'bg-primary text-white border-primary'
