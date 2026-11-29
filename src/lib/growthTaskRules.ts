@@ -60,27 +60,29 @@ export function buildGrowthTaskItems(milestone: GrowthMilestone): GrowthTaskItem
 
   milestone.classFeatures.forEach((feature, index) => {
     const options = optionList(feature);
+    const selectCount = options && options.length > 0 ? feature.selectCount ?? 1 : undefined;
     items.push({
       id: `class-feature-${index}`,
       kind: options && options.length > 0 ? 'feature-choice' : 'feature',
       label: `获得职业特性：${feature.name}`,
-      required: false,
+      required: Boolean(selectCount && feature.systemKind === 'container'),
       source: 'class-trait',
       options,
-      selectCount: options && options.length > 0 ? 1 : undefined,
+      selectCount,
     });
   });
 
   milestone.subclassFeatures.forEach((feature, index) => {
     const options = optionList(feature);
+    const selectCount = options && options.length > 0 ? feature.selectCount ?? 1 : undefined;
     items.push({
       id: `subclass-feature-${index}`,
       kind: options && options.length > 0 ? 'feature-choice' : 'feature',
       label: `获得子职业特性：${feature.name}`,
-      required: false,
+      required: Boolean(selectCount && feature.systemKind === 'container'),
       source: 'subclass-trait',
       options,
-      selectCount: options && options.length > 0 ? 1 : undefined,
+      selectCount,
     });
   });
 
@@ -228,6 +230,10 @@ export function validateGrowthTaskChoices(
     if (item.kind === 'feature-choice') {
       const picked = selectedOptions(choices, item.id);
       const requiredCount = item.selectCount ?? 1;
+      if (picked.length > requiredCount) {
+        errors.push(`「${item.label}」最多选择 ${requiredCount} 项（当前 ${picked.length} 项）`);
+        continue;
+      }
       if (picked.length < requiredCount) {
         if (item.required) missing.push(item.label);
         continue;

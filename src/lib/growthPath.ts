@@ -8,6 +8,7 @@ import type {
 } from '@/types/growthTask';
 import { getEffectiveLevel, getProficiencyBonus } from '@/lib/experience';
 import { SUBCLASSES } from '@/data/subclasses';
+import { SYSTEM_SELECTION_RULES, systemSelectionGain } from '@/lib/systemSelectionRules';
 
 const RULE_VERSION = 'growth-path-v1';
 
@@ -82,7 +83,12 @@ function featureRefFromTrait(
       name: option.name,
       nameEn: option.nameEn,
       description: option.text ?? '',
+      level: option.level,
+      role: option.role,
+      system: option.system,
+      systemKind: option.systemKind,
     })),
+    selectCount: systemSelectionGain(trait.system, level) || undefined,
   };
 }
 
@@ -322,6 +328,18 @@ export function buildGrowthPath(character: Character, options: CharacterOption[]
     const subclassFeatures = subclassTraits
       .filter((trait) => trait.level === level)
       .map((trait) => featureRefFromTrait(trait, level, 'subclass'));
+
+    // 体系容器的后续成长等级种子未列在职业表 features 中（如战技 7/10/15 级各 +2），
+    // 按规则表补一个「本等级新选 N 项」的容器引用，保证成长任务能持续追问。
+    for (const system of Object.keys(SYSTEM_SELECTION_RULES)) {
+      const gain = systemSelectionGain(system, level);
+      const containerTrait = subclassTraits.find(
+        (trait) => trait.system === system && trait.systemKind === 'container' && (trait.level ?? 0) < level,
+      );
+      if (!gain || !containerTrait) continue;
+      if (subclassFeatures.some((feature) => feature.name === containerTrait.name)) continue;
+      subclassFeatures.push({ ...featureRefFromTrait(containerTrait, level, 'subclass'), selectCount: gain });
+    }
 
     if (subclassOption && (row?.features ?? []).some(isSubclassPlaceholder) && subclassFeatures.length === 0) {
       gaps.push({

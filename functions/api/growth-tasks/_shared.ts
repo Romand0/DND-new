@@ -144,6 +144,10 @@ export function validateChoices(character: any, task: any, choices: any): { ok: 
     if (item.kind === 'feature-choice') {
       const picked = selectedOptions(choices, item.id);
       const requiredCount = item.selectCount ?? 1;
+      if (picked.length > requiredCount) {
+        errors.push(`「${item.label}」最多选择 ${requiredCount} 项（当前 ${picked.length} 项）`);
+        continue;
+      }
       if (picked.length < requiredCount) {
         if (item.required) missing.push(item.label);
         continue;
@@ -221,23 +225,46 @@ export function applyGrowthTaskToCharacter(character: any, task: any): { charact
   ];
   refs.forEach(({ ref, itemId, source }: any) => {
     const name = typeof ref?.name === 'string' ? ref.name.trim() : '';
-    if (!name || existingNames.has(normalizeName(name))) return;
+    if (!name) return;
     const picked = featureChoices[itemId];
     const chosen = Array.isArray(picked) && picked.length > 0 ? String(picked[0]) : undefined;
-    next.features.push({
-      id: crypto.randomUUID(),
-      name,
-      description: typeof ref.description === 'string' ? ref.description : '',
-      category: '职业特性',
-      source: source === 'subclass' ? (next.profession.subclass || '子职业') : (next.profession.class || '职业'),
-      level: Number(milestone.level) || task.target_level || 1,
-      role: ref.role,
-      system: ref.system,
-      systemKind: ref.systemKind,
-      chosenForm: chosen,
-    });
-    existingNames.add(normalizeName(name));
-    changes.push(`获得特性：${name}`);
+    if (!existingNames.has(normalizeName(name))) {
+      next.features.push({
+        id: crypto.randomUUID(),
+        name,
+        description: typeof ref.description === 'string' ? ref.description : '',
+        category: '职业特性',
+        source: source === 'subclass' ? (next.profession.subclass || '子职业') : (next.profession.class || '职业'),
+        level: Number(milestone.level) || task.target_level || 1,
+        role: ref.role,
+        system: ref.system,
+        systemKind: ref.systemKind,
+        chosenForm: chosen,
+      });
+      existingNames.add(normalizeName(name));
+      changes.push(`获得特性：${name}`);
+    }
+
+    // 体系容器：把玩家本等级实际选择的成员落成独立卡上条目（不再按 options 全量展开）
+    if (ref.systemKind !== 'container' || !Array.isArray(ref.options) || !Array.isArray(picked)) return;
+    for (const raw of picked) {
+      const optionName = typeof raw === 'string' ? raw.trim() : '';
+      if (!optionName || existingNames.has(normalizeName(optionName))) continue;
+      const option = ref.options.find((candidate: any) => candidate?.name === optionName);
+      next.features.push({
+        id: crypto.randomUUID(),
+        name: optionName,
+        description: typeof option?.description === 'string' ? option.description : '',
+        category: '职业特性',
+        source: source === 'subclass' ? (next.profession.subclass || '子职业') : (next.profession.class || '职业'),
+        level: Number(option?.level) || Number(milestone.level) || task.target_level || 1,
+        role: option?.role ?? ref.role,
+        system: option?.system ?? ref.system,
+        systemKind: 'member',
+      });
+      existingNames.add(normalizeName(optionName));
+      changes.push(`获得${ref.system || name}：${optionName}`);
+    }
   });
 
   if (Array.isArray(choices.cantrips) && choices.cantrips.length > 0) {

@@ -34,7 +34,7 @@ async function main() {
       characterStore.delete(c.id);
     }
     characterStore.add({
-      name: 'P6探针·战斗大师', level: 5, proficiencyBonus: 3,
+      name: 'P6探针·战斗大师', level: 5, experience: 6500, proficiencyBonus: 3,
       profession: { class: '战士', subclass: 'battle_master' },
       abilities: { strength: { score: 14, modifier: 2 }, dexterity: { score: 14, modifier: 2 } },
       features: [],
@@ -50,6 +50,20 @@ async function main() {
     });
     const card = characterStore.getAll().find(c => c.name === 'P6探针·战斗大师');
     const monkCard = characterStore.getAll().find(c => c.name === 'P6探针·散打宗');
+    const { collectOptionFeatureEntries } = await import('/src/data/optionFeatures.ts');
+    const { collectSystemGroups } = await import('/src/data/systemView.ts');
+    const { createSystemMemberFeature } = await import('/src/lib/systemSelection.ts');
+    const containers = collectOptionFeatureEntries(card)
+      .filter(e => e.system === '卓越战技' && e.systemKind === 'container')
+      .map(e => ({
+        id: crypto.randomUUID(), name: e.name, description: e.description, category: '职业特性',
+        source: e.source, level: e.level, role: e.role, system: e.system, systemKind: e.systemKind,
+        activation: e.activation, resource: e.resource, poolFormula: e.poolFormula, pool: e.pool, cost: e.cost,
+      }));
+    const group = collectSystemGroups(card).find(g => g.system === '卓越战技');
+    const picked = ['摔绊攻击', '恐吓攻击', '挑衅攻击', '缴械攻击', '推撞攻击']
+      .map(name => group.members.find(m => m.name === name)).filter(Boolean);
+    characterStore.update(card.id, { features: [...containers, ...picked.map(createSystemMemberFeature)] });
     const rec = combatStore.getAll().find(r => r.isProvingGround);
     combatStore.update(rec.id, {
       resourceConsumption: true,

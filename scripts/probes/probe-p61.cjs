@@ -33,8 +33,22 @@ async function main() {
     for (const c of characterStore.getAll().filter(c => c.name.startsWith('P6探针'))) {
       characterStore.delete(c.id);
     }
-    characterStore.add({ name: 'P6探针·战斗大师', level: 5, profession: { class: '战士', subclass: 'battle_master' }, features: [] });
+    characterStore.add({ name: 'P6探针·战斗大师', level: 5, experience: 6500, profession: { class: '战士', subclass: 'battle_master' }, features: [] });
     const card = characterStore.getAll().find(c => c.name === 'P6探针·战斗大师');
+    // 3 级战斗大师应只学 3 项战技：显式落容器 + 已选成员，验证不再全量展开
+    const { collectOptionFeatureEntries } = await import('/src/data/optionFeatures.ts');
+    const { collectSystemGroups } = await import('/src/data/systemView.ts');
+    const { createSystemMemberFeature } = await import('/src/lib/systemSelection.ts');
+    const containers = collectOptionFeatureEntries(card)
+      .filter(e => e.system === '卓越战技' && e.systemKind === 'container')
+      .map(e => ({
+        id: crypto.randomUUID(), name: e.name, description: e.description, category: '职业特性',
+        source: e.source, level: e.level, role: e.role, system: e.system, systemKind: e.systemKind,
+        activation: e.activation, resource: e.resource, poolFormula: e.poolFormula, pool: e.pool, cost: e.cost,
+      }));
+    const group = collectSystemGroups(card).find(g => g.system === '卓越战技');
+    const picked = ['摔绊攻击', '精准攻击', '格挡'].map(name => group.members.find(m => m.name === name)).filter(Boolean);
+    characterStore.update(card.id, { features: [...containers, ...picked.map(createSystemMemberFeature)] });
     const rec = combatStore.getAll().find(r => r.isProvingGround);
     combatStore.update(rec.id, {
       resourceConsumption: true,
@@ -56,8 +70,15 @@ async function main() {
     const { characterStore } = await import('/src/data/characterStore.ts');
     const combatStore = (await import('/src/data/combatStore.ts')).default;
     const { resolvePoolKey, findPoolOwner, getPoolMax } = await import('/src/data/featurePool.ts');
+    const selection = await import('/src/lib/systemSelection.ts');
     const card = characterStore.getAll().find(c => c.name === 'P6探针·战斗大师');
     const feats = card?.features ?? [];
+    const auditBefore = selection.auditSystemSelections(card).find(a => a.system === '卓越战技');
+    const extra = selection.createSystemMemberFeature({ name: '指挥官奇袭', optionName: '指挥官奇袭', description: '', source: '战斗大师', category: '职业特性', system: '卓越战技', containerName: '卓越战技', level: 3, role: 'active' });
+    const overCard = { ...card, features: [...feats, extra] };
+    const overAudit = selection.auditSystemSelections(overCard).find(a => a.system === '卓越战技');
+    const reconciled = selection.reconcileSystemSelection(overCard, overAudit, ['摔绊攻击', '精准攻击']);
+    const reconciledMembers = reconciled.filter(f => f.system === '卓越战技' && f.systemKind === 'member').map(f => f.name);
     const owner = feats.find(f => f.name === '卓越战技');
     const members = feats.filter(f => f.system === '卓越战技' && f.systemKind === 'member');
     const trip = feats.find(f => f.name === '摔绊攻击');
@@ -82,10 +103,11 @@ async function main() {
       tripOk: !!(trip && trip.role === 'active' && trip.systemKind === 'member'),
       poolKey, poolOwnerName: poolOwner?.name ?? null, max,
       viewPool, consume1, consume2, consume3, consume4, consume5, delta, viewPoolAfter,
+      auditBefore, overAudit, reconciled: { members: reconciledMembers, hasContainer: reconciled.some(f => f.name === '卓越战技' && f.systemKind === 'container') },
     };
   });
   check('A1 卓越战技池主入卡（resource=pool + poolFormula levelTiers）', wire.ownerOk, wire.ownerOk);
-  check('A2 16 条战技成员展开入卡', wire.memberNames.length === 16, wire.memberNames);
+  check('A2 仅已选 3 条战技成员入卡（不全量展开）', wire.memberNames.length === 3 && ['摔绊攻击', '精准攻击', '格挡'].every(n => wire.memberNames.includes(n)), wire.memberNames);
   check('A3 摔绊攻击标注完整（role=active + systemKind=member）', wire.tripOk, wire.tripOk);
   check('A4 成员池键解析 = feature:卓越战技', wire.poolKey === 'feature:卓越战技', wire.poolKey);
   check('A5 findPoolOwner 命中卓越战技池主', wire.poolOwnerName === '卓越战技', wire.poolOwnerName);
@@ -108,6 +130,8 @@ async function main() {
   const tripBtn = await panel.getByRole('button', { name: /摔绊攻击/ }).count();
   const tripBtn2 = await panel.getByRole('button', { name: /精准攻击/ }).count();
   check('A10 操作 tab 战技成员按钮渲染（摔绊+精准）', tripBtn === 1 && tripBtn2 === 1, { tripBtn, tripBtn2 });
+  check('A11 审计：已选 3/3 无告警，超发 4/3 告警', wire.auditBefore && !wire.auditBefore.over && !wire.auditBefore.under && wire.overAudit?.over === true, { before: wire.auditBefore, over: wire.overAudit });
+  check('A12 校正按名单收敛并保留容器', wire.reconciled.members.length === 2 && wire.reconciled.members.includes('摔绊攻击') && wire.reconciled.members.includes('精准攻击') && wire.reconciled.hasContainer, wire.reconciled);
 
   console.log(`\n=== ${pass} pass / ${fail} fail ===`);
   if (failures.length) console.log('FAILED: ' + failures.join(' | '));
