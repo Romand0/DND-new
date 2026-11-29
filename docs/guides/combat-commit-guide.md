@@ -163,4 +163,3 @@ interface CommitConflict {
 - `src/data/combatStore.ts` - 核心回传逻辑
 - `src/components/CombatCommitModal.tsx` - 回传弹窗组件
 - `src/pages/CombatSession.tsx` - 战斗页面集成
-- `test-combat-commit.ts` - 测试文件
