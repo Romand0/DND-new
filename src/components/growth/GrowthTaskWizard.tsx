@@ -121,7 +121,7 @@ export default function GrowthTaskWizard(props: Props) {
         <div className="sticky top-0 z-10 flex items-center justify-between border-b px-4 py-3 dark:border-border-dark light:border-border-light dark:bg-card-dark light:bg-card-light">
           <div>
             <div className="text-sm font-bold dark:text-text-dark light:text-text-light">
-              Lv.{task.fromLevel} → Lv.{task.targetLevel} 成长任务
+              {task.fromLevel === task.targetLevel ? `Lv.${task.targetLevel} 校正任务` : `${task.triggerSource === 'correction' ? '校正 + ' : ''}Lv.${task.fromLevel} → Lv.${task.targetLevel} 成长任务`}
             </div>
             <div className="text-xs dark:text-text-dark-muted light:text-text-light-muted">
               {character?.name ?? '角色卡'} · 选择只写入任务，不影响正式卡

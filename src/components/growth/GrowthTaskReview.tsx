@@ -88,7 +88,8 @@ export default function GrowthTaskReview(props: Props) {
   }, [task]);
 
   const approve = async (force = false) => {
-    if (!force && !window.confirm(`确认批准「${character?.name ?? task.characterName ?? '角色'}」Lv.${task.fromLevel} → Lv.${task.targetLevel} 并写入正式卡？`)) return;
+    const label = task.fromLevel === task.targetLevel ? `Lv.${task.targetLevel} 校正任务` : `Lv.${task.fromLevel} → Lv.${task.targetLevel}`;
+    if (!force && !window.confirm(`确认批准「${character?.name ?? task.characterName ?? '角色'}」${label} 并写入正式卡？`)) return;
     setBusy(true);
     setError('');
     try {
@@ -133,7 +134,7 @@ export default function GrowthTaskReview(props: Props) {
         <div className="sticky top-0 z-10 flex items-center justify-between border-b px-4 py-3 dark:border-border-dark light:border-border-light dark:bg-card-dark light:bg-card-light">
           <div>
             <div className="text-sm font-bold dark:text-text-dark light:text-text-light">
-              审核：{character?.name ?? task.characterName ?? '角色'} · Lv.{task.fromLevel} → Lv.{task.targetLevel}
+              审核：{character?.name ?? task.characterName ?? '角色'} · {task.fromLevel === task.targetLevel ? `Lv.${task.targetLevel} 校正任务` : `Lv.${task.fromLevel} → Lv.${task.targetLevel}`}
             </div>
             <div className="text-xs dark:text-text-dark-muted light:text-text-light-muted">
               当前角色 Lv.{character ? characterStore.getEffectiveLevel(character) : '?'} · 仅白名单字段会落卡

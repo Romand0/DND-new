@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react';
-import { AlertTriangle, ChevronDown, ChevronUp, Sparkles, Wrench } from 'lucide-react';
+import { AlertTriangle, ChevronDown, ChevronUp, Loader2, Send, Sparkles, Wrench } from 'lucide-react';
 import type { Character } from '@/types/character';
 import type { CharacterOption } from '@/types/characterOption';
 import type { GrowthMilestone } from '@/types/growthTask';
 import { buildGrowthPath } from '@/lib/growthPath';
 import { auditSystemSelections } from '@/lib/systemSelection';
 import type { SystemSelectionAudit } from '@/lib/systemSelection';
+import { buildCorrectionTaskDraft, findPendingGrowthTask } from '@/lib/growthCorrection';
+import growthTaskStore from '@/data/growthTaskStore';
 import SystemSelectionDialog from '@/components/growth/SystemSelectionDialog';
 
 interface Props {
@@ -46,6 +48,8 @@ export default function GrowthPathTimeline(props: Props) {
   const { character, options } = props;
   const [expanded, setExpanded] = useState(false);
   const [fixAudit, setFixAudit] = useState<SystemSelectionAudit | null>(null);
+  const [publishing, setPublishing] = useState(false);
+  const [publishMessage, setPublishMessage] = useState('');
   const path = useMemo(() => buildGrowthPath(character, options), [character, options]);
   const selectionAudits = useMemo(() => auditSystemSelections(character), [character]);
   const visibleLimit = expanded ? 20 : Math.min(20, Math.max(path.effectiveLevel + 4, 8));
@@ -56,6 +60,37 @@ export default function GrowthPathTimeline(props: Props) {
       .flatMap((milestone) => milestone.subclassChoice?.candidates ?? [])
       .map((candidate) => [candidate.id, candidate.name]),
   );
+
+  const publishCorrection = async () => {
+    if (selectionAudits.length === 0) return;
+    setPublishing(true);
+    setPublishMessage('');
+    try {
+      await growthTaskStore.refresh();
+      const pending = findPendingGrowthTask(growthTaskStore.getForCharacter(character.id), path.effectiveLevel);
+      const draft = buildCorrectionTaskDraft(character, selectionAudits, pending);
+      if (!draft) return;
+      const prompt = pending
+        ? `发布校正任务，并把未完成的 Lv.${pending.targetLevel} 成长任务并入同一任务（旧任务取消）。继续？`
+        : `在当前 Lv.${draft.targetLevel} 发布校正任务给玩家。继续？`;
+      if (!window.confirm(prompt)) return;
+      const task = await growthTaskStore.createCorrection({
+        characterId: character.id,
+        fromLevel: draft.fromLevel,
+        targetLevel: draft.targetLevel,
+        pathVersion: draft.pathVersion,
+        pathSnapshot: draft.pathSnapshot,
+        items: draft.items,
+        choices: draft.choices,
+        sourceTaskIds: draft.sourceTaskIds,
+      });
+      setPublishMessage(task ? '校正任务已发布，玩家可在圆桌填写。' : '云端未返回任务，请刷新后重试。');
+    } catch (error: any) {
+      setPublishMessage(error?.message || '发布校正任务失败');
+    } finally {
+      setPublishing(false);
+    }
+  };
 
   return (
     <div className="space-y-3">
@@ -99,6 +134,27 @@ export default function GrowthPathTimeline(props: Props) {
           </button>
         </div>
       ))}
+
+      {selectionAudits.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-rose-500/30 px-2.5 py-1.5 text-xs text-rose-600 dark:text-rose-400">
+          <Send className="w-3.5 h-3.5 shrink-0" />
+          <span>把上述异常项初始化为校正任务，已有未完成任务会一并合并发布。</span>
+          <button
+            type="button"
+            disabled={publishing}
+            onClick={() => void publishCorrection()}
+            className="ml-auto inline-flex items-center gap-1 rounded bg-rose-600 px-2 py-0.5 font-medium text-white disabled:opacity-50"
+          >
+            {publishing ? <Loader2 className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3" />}
+            发布校正任务
+          </button>
+        </div>
+      )}
+      {publishMessage && (
+        <div className="rounded-lg bg-black/5 px-2.5 py-1.5 text-[11px] dark:bg-white/5 dark:text-text-dark light:text-text-light">
+          {publishMessage}
+        </div>
+      )}
 
       <div className="space-y-1.5">
         {visibleMilestones.map((milestone) => {

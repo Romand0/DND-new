@@ -143,6 +143,34 @@ async function main() {
     ));
     const brokenDraft = manual.buildManualGrowthTaskDraft(base, 2, brokenOptions);
     const normalDraft = manual.buildManualGrowthTaskDraft(base, 3, options);
+    const correctionMembers = ['摔绊攻击', '精准攻击', '格挡', '指挥官奇袭', '恐吓攻击'];
+    const correctionOptions = correctionMembers.map((name) => ({ id: name, label: name, description: '', system: '卓越战技', level: 3 }));
+    const correctionItem = {
+      id: 'correction-卓越战技', kind: 'feature-choice', label: '校正卓越战技（保留 3 项）',
+      required: true, source: 'manual', selectCount: 3, system: '卓越战技', containerName: '卓越战技',
+      options: correctionOptions,
+    };
+    const correctionBase = {
+      ...base,
+      level: 5,
+      experience: 6500,
+      profession: { class: '战士', subclass: '战斗大师' },
+      features: [
+        { id: 'f-container', name: '卓越战技', description: '池主', category: '职业特性', role: 'active', system: '卓越战技', systemKind: 'container', resource: 'pool' },
+        ...correctionMembers.map((name) => ({ id: `f-${name}`, name, description: '', category: '职业特性', system: '卓越战技', systemKind: 'member' })),
+      ],
+    };
+    const correctionTask = {
+      trigger_source: 'correction',
+      target_level: 5,
+      from_level: 5,
+      path_snapshot: JSON.stringify({ level: 5, proficiencyBonus: 3, classFeatures: [], subclassFeatures: [], gaps: [] }),
+      items: JSON.stringify([correctionItem]),
+      choices: JSON.stringify({ featureChoices: { 'correction-卓越战技': ['摔绊攻击', '精准攻击', '格挡'] } }),
+    };
+    const correctionApplied = shared.applyGrowthTaskToCharacter(correctionBase, correctionTask);
+    const correctedMembers = correctionApplied.character.features.filter((feature) => feature.system === '卓越战技' && feature.systemKind === 'member').map((feature) => feature.name);
+
     const projected = shared.projectTask({
       id: 'task-2', campaign_id: 'camp-1', character_id: 'ch-1', character_name: '白名单探针',
       assigned_user_id: null, scene_id: null, from_level: 3, target_level: 4, status: 'review',
@@ -189,6 +217,12 @@ async function main() {
         normalSubclass: normalDraft?.items.some((item) => item.kind === 'subclass') ?? false,
         version: normalDraft?.path.pathVersion ?? '',
       },
+      correction: {
+        level: correctionApplied.character.level,
+        members: correctedMembers,
+        hasContainer: correctionApplied.character.features.some((feature) => feature.name === '卓越战技' && feature.systemKind === 'container'),
+        changes: correctionApplied.changes,
+      },
       helpers: {
         editableOpen: shared.isEditableStatus('open'),
         editableReview: shared.isEditableStatus('review'),
@@ -230,6 +264,8 @@ async function main() {
     check('21 手工任务把数据缺失转成手工项', result.manual.brokenGaps > 0 && result.manual.brokenManualItems.length === result.manual.brokenGaps, result.manual);
     check('22 正常路径手工任务无缺失项且保留子职业', result.manual.normalManualCount === 0 && result.manual.normalSubclass === true, result.manual);
     check('23 手工任务路径版本可追踪', result.manual.version.startsWith('growth-path-v1'), result.manual.version);
+    check('24 校正任务落卡收敛到 3 项且等级不变', result.correction.level === 5 && result.correction.members.length === 3 && result.correction.members.includes('摔绊攻击') && result.correction.members.includes('精准攻击') && result.correction.members.includes('格挡'), result.correction);
+    check('25 校正任务保留池容器并记录变更', result.correction.hasContainer === true && result.correction.changes.some((line) => line.includes('校正卓越战技')), result.correction);
     check('24 状态可编辑与冲突文案', result.helpers.editableOpen === true && result.helpers.editableReview === false && result.helpers.conflict.includes('done'), result.helpers);
     check('25 任务投影转驼峰并解析 JSON', result.projected.characterName === '白名单探针' && result.projected.status === 'review' && result.projected.choicesSubclass === 'champion' && result.projected.pathLevel === 4 && result.projected.fromLevel === 3, result.projected);
   }

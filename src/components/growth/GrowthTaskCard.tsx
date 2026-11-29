@@ -23,6 +23,9 @@ export default function GrowthTaskCard(props: Props) {
   const StatusIcon = meta.icon;
   const gapCount = task.pathSnapshot?.gaps?.length ?? 0;
   const clickable = Boolean(onOpen) && task.status !== 'done' && task.status !== 'cancelled';
+  const title = task.fromLevel === task.targetLevel
+    ? `Lv.${task.targetLevel} 校正任务`
+    : `${task.triggerSource === 'correction' ? '校正 + ' : ''}Lv.${task.fromLevel} → Lv.${task.targetLevel} 成长任务`;
 
   return (
     <button
@@ -36,7 +39,7 @@ export default function GrowthTaskCard(props: Props) {
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
           <div className="text-sm font-bold dark:text-text-dark light:text-text-light truncate">
-            {characterName ? `${characterName} · ` : ''}Lv.{task.fromLevel} → Lv.{task.targetLevel} 成长任务
+            {characterName ? `${characterName} · ` : ''}{title}
           </div>
           <div className="mt-0.5 text-xs dark:text-text-dark-muted light:text-text-light-muted">
             {task.items.length} 个子项

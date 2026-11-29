@@ -772,6 +772,7 @@ export interface CreateManualGrowthTaskInput {
   pathVersion: string;
   pathSnapshot: unknown;
   items: unknown[];
+  choices?: GrowthTaskChoices;
   sceneId?: string;
 }
 
@@ -780,6 +781,19 @@ export async function createManualGrowthTask<T = GrowthTask>(input: CreateManual
     method: 'POST',
     headers: authHeaders(),
     body: JSON.stringify(input),
+  });
+}
+
+export interface CreateCorrectionGrowthTaskInput extends CreateManualGrowthTaskInput {
+  sourceTaskIds?: string[];
+}
+
+/** 发布校正任务：当前等级独立校正，或把唯一下一等级未完成任务并入后一并发布 */
+export async function createCorrectionGrowthTask<T = GrowthTask>(input: CreateCorrectionGrowthTaskInput): Promise<T> {
+  return apiFetch<T>('/growth-tasks/manual', {
+    method: 'POST',
+    headers: authHeaders(),
+    body: JSON.stringify({ ...input, correction: true }),
   });
 }
 

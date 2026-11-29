@@ -52,9 +52,13 @@ export async function onRequestPost(context: any): Promise<Response> {
   next.updatedAt = ts;
 
   const choices = typeof task.choices === 'string' ? task.choices : JSON.stringify(task.choices ?? {});
+  const isCorrection = task.trigger_source === 'correction';
+  const taskName = isCorrection
+    ? (Number(task.from_level) === Number(task.target_level) ? `Lv.${task.target_level} 校正任务` : `Lv.${task.from_level} → Lv.${task.target_level} 校正任务`)
+    : `Lv.${task.from_level} → Lv.${task.target_level} 成长任务`;
   const detail = JSON.stringify({
     taskId: task.id,
-    taskName: `Lv.${task.from_level} → Lv.${task.target_level} 成长任务`,
+    taskName,
     choices: JSON.parse(choices || '{}'),
     atLevel: task.target_level,
     changes,
@@ -86,7 +90,7 @@ export async function onRequestPost(context: any): Promise<Response> {
         task.character_id,
         'growth',
         'growth_task',
-        `完成成长任务：Lv.${task.from_level} → Lv.${task.target_level}`,
+        `${isCorrection ? '完成校正任务' : '完成成长任务'}：${taskName}`,
         detail,
         'growth_task',
         auth.sub,

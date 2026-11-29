@@ -219,6 +219,41 @@ export function applyGrowthTaskToCharacter(character: any, task: any): { charact
 
   const existingNames = new Set(next.features.map((feature: any) => normalizeName(feature?.name ?? '')));
   const featureChoices = choices.featureChoices && typeof choices.featureChoices === 'object' ? choices.featureChoices : {};
+  const taskItems = typeof task.items === 'string' ? parseJson(task.items, []) : (task.items ?? []);
+  const correctionItems = (Array.isArray(taskItems) ? taskItems : []).filter(
+    (item: any) => item?.kind === 'feature-choice' && item?.system && item?.containerName,
+  );
+  for (const item of correctionItems) {
+    const picked = Array.isArray(featureChoices[item.id]) ? featureChoices[item.id].map((value: any) => String(value)) : [];
+    const selected = new Set(picked);
+    const optionNames = new Set((Array.isArray(item.options) ? item.options : []).map((option: any) => String(option?.id ?? '')));
+    const removed: string[] = [];
+    next.features = next.features.filter((feature: any) => {
+      if (feature?.systemKind !== 'member' || feature?.system !== item.system) return true;
+      if (optionNames.size > 0 && !optionNames.has(String(feature?.name ?? ''))) return true;
+      if (selected.has(String(feature?.name ?? ''))) return true;
+      removed.push(String(feature?.name ?? ''));
+      return false;
+    });
+    for (const name of removed) existingNames.delete(normalizeName(name));
+    for (const name of picked) {
+      if (!name || existingNames.has(normalizeName(name))) continue;
+      const option = (Array.isArray(item.options) ? item.options : []).find((candidate: any) => candidate?.id === name);
+      next.features.push({
+        id: crypto.randomUUID(),
+        name,
+        description: typeof option?.description === 'string' ? option.description : '',
+        category: '职业特性',
+        source: option?.source || (next.profession.subclass || next.profession.class || '职业'),
+        level: Number(option?.level) || Number(milestone.level) || task.target_level || 1,
+        role: option?.role,
+        system: option?.system || item.system,
+        systemKind: 'member',
+      });
+      existingNames.add(normalizeName(name));
+    }
+    changes.push(`校正${item.system}：保留 ${picked.length} 项${removed.length > 0 ? `，移除 ${removed.length} 项` : ''}`);
+  }
   const refs = [
     ...(Array.isArray(milestone.classFeatures) ? milestone.classFeatures : []).map((ref: any, index: number) => ({ ref, itemId: `class-feature-${index}`, source: 'class' })),
     ...(Array.isArray(milestone.subclassFeatures) ? milestone.subclassFeatures : []).map((ref: any, index: number) => ({ ref, itemId: `subclass-feature-${index}`, source: 'subclass' })),
@@ -323,9 +358,11 @@ export function applyGrowthTaskToCharacter(character: any, task: any): { charact
     next.hitDice.used = Math.min(typeof next.hitDice.used === 'number' ? next.hitDice.used : 0, task.target_level);
   }
 
+  const previousLevel = Number(next.level) || 0;
   next.level = task.target_level;
   next.proficiencyBonus = typeof milestone.proficiencyBonus === 'number' ? milestone.proficiencyBonus : next.proficiencyBonus;
-  changes.push(`等级 → ${task.target_level}`);
+  if (previousLevel !== Number(task.target_level)) changes.push(`等级 → ${task.target_level}`);
+  else changes.push('校正任务完成（等级不变）');
 
   return { character: next, changes };
 }
