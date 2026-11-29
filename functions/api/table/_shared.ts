@@ -7,8 +7,10 @@ export type TableMessageType =
   | 'check_result'
   | 'spectate_invite'
   | 'decision_request'
-  | 'decision_result';
-export type TableMessageStatus = 'pending' | 'answered' | 'cancelled';
+  | 'decision_result'
+  | 'spell_request'
+  | 'spell_result';
+export type TableMessageStatus = 'pending' | 'processing' | 'answered' | 'cancelled';
 export type CheckKind = 'ability' | 'skill' | 'save';
 export type DcMode = 'open' | 'hidden_dc' | 'value_only';
 

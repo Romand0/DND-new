@@ -206,10 +206,11 @@ function itemKey(item: Equipment): string {
 export function evaluateSpellMaterials(
   spell: Spell,
   inventory: Equipment[] | null | undefined,
-  options?: { character?: Character | null; heldIds?: string[] | null },
+  options?: { character?: Character | null; heldIds?: string[] | null; ignoreScroll?: boolean },
 ): MaterialEvaluation {
   const requirements = resolveMaterialRequirements(spell);
-  const list = inventory || [];
+  // 按法术位/仪式施法时置 ignoreScroll，避免背包里的同法术卷轴被误判为材料替代并消耗。
+  const list = options?.ignoreScroll ? (inventory || []).filter((it) => !isScrollItem(it)) : (inventory || []);
 
   if (requirements.items.length === 0) {
     return {
@@ -229,7 +230,7 @@ export function evaluateSpellMaterials(
   const scroll = list.find((it) => {
     if (!isScrollItem(it)) return false;
     if (it.scrollSpellId === spell.id) return true;
-    if (it.scrollSpellName && it.scrollSpellName === spell.name) return true;
+    if (it.scrollSpellName && it.scrollSpellName.trim().toLowerCase() === spell.name.trim().toLowerCase()) return true;
     return !it.scrollSpellId && !!it.name && it.name.includes(spell.name);
   });
   if (scroll) {

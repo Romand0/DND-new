@@ -1,13 +1,16 @@
 // 圆桌消息信箱类型（与 functions/api/table/_shared.ts 同构）
 import type { AbilityKey } from './character';
+import type { SpellCastDecisionPayload, SpellCastRequestPayload } from './spellCast';
 
 export type TableMessageType =
   | 'check_request'
   | 'check_result'
   | 'spectate_invite'
   | 'decision_request'
-  | 'decision_result';
-export type TableMessageStatus = 'pending' | 'answered' | 'cancelled';
+  | 'decision_result'
+  | 'spell_request'
+  | 'spell_result';
+export type TableMessageStatus = 'pending' | 'processing' | 'answered' | 'cancelled';
 
 /** 检定类别：属性检定 / 技能检定 / 豁免检定 */
 export type CheckKind = 'ability' | 'skill' | 'save';
@@ -97,7 +100,9 @@ export interface TableMessage {
     | CheckResultPayload
     | SpectateInvitePayload
     | DecisionRequestPayload
-    | DecisionResultPayload;
+    | DecisionResultPayload
+    | SpellCastRequestPayload
+    | SpellCastDecisionPayload;
   status: TableMessageStatus;
   replyMessageId: string | null;
   createdAt: number;
