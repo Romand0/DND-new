@@ -92,7 +92,7 @@ export type GrowthTaskStatus =
   | 'rejected'
   | 'cancelled';
 
-export type GrowthTaskTriggerSource = 'auto' | 'manual' | 'import';
+export type GrowthTaskTriggerSource = 'auto' | 'manual' | 'import' | 'correction';
 
 export type GrowthTaskItemKind =
   | 'subclass'
@@ -116,6 +116,10 @@ export interface GrowthTaskOption {
   id: string;
   label: string;
   description?: string;
+  level?: number;
+  role?: FeatureRole;
+  system?: string;
+  source?: string;
 }
 
 export interface GrowthTaskItem {
@@ -127,6 +131,9 @@ export interface GrowthTaskItem {
   options?: GrowthTaskOption[];
   selectCount?: number;
   gap?: string;
+  /** 体系选择校正项：所属体系与容器名（落卡时按此收敛成员） */
+  system?: string;
+  containerName?: string;
 }
 
 export interface GrowthTaskChoices {

@@ -34,7 +34,7 @@ function normalizeTask(raw: any): GrowthTask | null {
     fromLevel: typeof raw.fromLevel === 'number' ? raw.fromLevel : Math.max(0, raw.targetLevel - 1),
     targetLevel: raw.targetLevel,
     status: typeof raw.status === 'string' ? raw.status : 'open',
-    triggerSource: raw.triggerSource === 'manual' || raw.triggerSource === 'import' ? raw.triggerSource : 'auto',
+    triggerSource: raw.triggerSource === 'manual' || raw.triggerSource === 'import' || raw.triggerSource === 'correction' ? raw.triggerSource : 'auto',
     pathVersion: typeof raw.pathVersion === 'string' ? raw.pathVersion : '',
     pathSnapshot: raw.pathSnapshot && typeof raw.pathSnapshot === 'object' ? raw.pathSnapshot : { level: raw.targetLevel, proficiencyBonus: 2, classFeatures: [], subclassFeatures: [], gaps: [] },
     items: Array.isArray(raw.items) ? raw.items : [],
@@ -225,6 +225,16 @@ async function createManual(input: api.CreateManualGrowthTaskInput): Promise<Gro
   return remote ?? null;
 }
 
+async function createCorrection(input: api.CreateCorrectionGrowthTaskInput): Promise<GrowthTask | null> {
+  const remote = await api.createCorrectionGrowthTask<GrowthTask>(input);
+  if (remote) replaceTask(remote);
+  for (const id of input.sourceTaskIds ?? []) {
+    const previous = get(id);
+    if (previous) replaceTask({ ...previous, status: 'cancelled', updatedAt: Date.now() });
+  }
+  return remote ?? null;
+}
+
 async function approve(id: string, force = false): Promise<api.GrowthTaskApproveResult | null> {
   const result = await api.approveGrowthTask(id, force);
   if (result?.task) replaceTask(result.task);
@@ -264,6 +274,7 @@ export const growthTaskStore = {
   submit,
   withdraw,
   createManual,
+  createCorrection,
   approve,
   reject,
   cancel,

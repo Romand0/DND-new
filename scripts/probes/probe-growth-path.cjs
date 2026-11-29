@@ -92,6 +92,27 @@ async function main() {
     const bmValid = taskRules.validateGrowthTaskChoices(bmCharacter, bmTask, choiceFor(3));
     const bmMissing = taskRules.validateGrowthTaskChoices(bmCharacter, bmTask, choiceFor(2));
     const bmOver = taskRules.validateGrowthTaskChoices(bmCharacter, bmTask, choiceFor(4));
+    const correctionLib = await import('/src/lib/growthCorrection.ts');
+    const bmSubclass = seedOptions.find((option) => option.id === 'subclass-battle-master' || option.name === '战斗大师');
+    const bmContainer = bmSubclass?.traits?.find((trait) => trait.name === '卓越战技');
+    const bmMembers = (bmContainer?.options ?? []).map((option) => ({
+      name: option.name, optionName: option.name, description: option.text ?? '', level: option.level, role: option.role,
+      source: '战斗大师', category: '职业特性', system: '卓越战技', containerName: '卓越战技',
+    }));
+    const correctionAudit = {
+      system: '卓越战技', containerName: '卓越战技', source: '战斗大师', limit: 3,
+      selectedCount: 5, selectedNames: bmMembers.slice(0, 5).map((member) => member.name),
+      members: bmMembers, over: true, under: false,
+    };
+    const correctionCharacter = character({ profession: { class: '战士', subclass: 'battle_master' }, experience: 900 });
+    const pureCorrection = correctionLib.buildCorrectionTaskDraft(correctionCharacter, [correctionAudit], null, 123);
+    const pendingTask = {
+      id: 'pending-1', fromLevel: 3, targetLevel: 4, pathVersion: 'growth-path-v1:test',
+      pathSnapshot: { level: 4, proficiencyBonus: 2, classFeatures: [], subclassFeatures: [], gaps: [] },
+      items: [{ id: 'class-feature-0', kind: 'feature', label: '获得职业特性：额外攻击', required: false, source: 'class-trait' }],
+      choices: { notes: '保留已填内容' }, status: 'open',
+    };
+    const mergedCorrection = correctionLib.buildCorrectionTaskDraft(correctionCharacter, [correctionAudit], pendingTask, 123);
     const unresolvedLegacy = [];
     for (const [className, list] of Object.entries(legacyCatalog.SUBCLASSES)) {
       for (const sub of list) {
@@ -166,6 +187,23 @@ async function main() {
         missing: bmMissing.missing,
         overErrors: bmOver.errors,
       },
+      correction: {
+        pure: pureCorrection ? {
+          fromLevel: pureCorrection.fromLevel,
+          targetLevel: pureCorrection.targetLevel,
+          items: pureCorrection.items.length,
+          selectCount: pureCorrection.items[0]?.selectCount,
+          initialized: pureCorrection.choices.featureChoices?.['correction-卓越战技']?.length,
+        } : null,
+        merged: mergedCorrection ? {
+          fromLevel: mergedCorrection.fromLevel,
+          targetLevel: mergedCorrection.targetLevel,
+          items: mergedCorrection.items.length,
+          sources: mergedCorrection.sourceTaskIds,
+          notes: mergedCorrection.choices.notes,
+          initialized: mergedCorrection.choices.featureChoices?.['correction-卓越战技']?.length,
+        } : null,
+      },
       unresolvedLegacy,
     };
   }).catch((e) => ({ error: e.message }));
@@ -200,6 +238,8 @@ async function main() {
     check('25 成长任务战技项必填且限 3 项', result.battleMaster.item?.selectCount === 3 && result.battleMaster.item?.required === true && result.battleMaster.item?.options === 16, result.battleMaster.item);
     check('26 战技选择校验（3 合法 / 2 缺失 / 4 超选）', result.battleMaster.valid === true && result.battleMaster.missing.length === 1 && result.battleMaster.overErrors.length === 1, result.battleMaster);
     check('27 7 级战技容器追加 2 项选择', result.battleMaster.feature7?.selectCount === 2, result.battleMaster.feature7);
+    check('28 纯校正任务定位当前等级并初始化 3 项', result.correction.pure?.fromLevel === 3 && result.correction.pure?.targetLevel === 3 && result.correction.pure?.items === 1 && result.correction.pure?.selectCount === 3 && result.correction.pure?.initialized === 3, result.correction.pure);
+    check('29 校正任务合并未完成任务并保留选择', result.correction.merged?.fromLevel === 3 && result.correction.merged?.targetLevel === 4 && result.correction.merged?.items === 2 && result.correction.merged?.sources?.[0] === 'pending-1' && result.correction.merged?.notes === '保留已填内容' && result.correction.merged?.initialized === 3, result.correction.merged);
   }
 
   await browser.close();
