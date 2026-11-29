@@ -44,6 +44,9 @@ export async function onRequestPost(context: any): Promise<Response> {
   }
 
   const character = JSON.parse(charRow.data);
+  if (Number(task.target_level) < Number(character.level ?? 0)) {
+    return errorResponse(409, '目标等级低于角色当前等级，请取消该任务或改用通用变更请求');
+  }
   const { character: next, changes } = applyGrowthTaskToCharacter(character, task);
   const ts = now();
   next.updatedAt = ts;

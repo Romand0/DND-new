@@ -219,6 +219,12 @@ async function withdraw(id: string): Promise<GrowthTask | null> {
   return get(id);
 }
 
+async function createManual(input: api.CreateManualGrowthTaskInput): Promise<GrowthTask | null> {
+  const remote = await api.createManualGrowthTask<GrowthTask>(input);
+  if (remote) replaceTask(remote);
+  return remote ?? null;
+}
+
 async function approve(id: string, force = false): Promise<api.GrowthTaskApproveResult | null> {
   const result = await api.approveGrowthTask(id, force);
   if (result?.task) replaceTask(result.task);
@@ -257,6 +263,7 @@ export const growthTaskStore = {
   saveChoices,
   submit,
   withdraw,
+  createManual,
   approve,
   reject,
   cancel,
