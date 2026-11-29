@@ -26,10 +26,20 @@ async function main() {
 
   const result = await page.evaluate(async () => {
     const growth = await import('/src/lib/growthPath.ts');
+    const legacyCatalog = await import('/src/data/subclasses.ts');
     const experience = await import('/src/lib/experience.ts');
     const rawModule = await import('/src/data/options.json');
     const raw = rawModule.default ?? rawModule;
-    const options = raw.classes.map((c) => ({ ...c, category: 'class', traits: c.features ?? c.traits ?? [] }));
+    const options = raw.classes.flatMap((c) => [
+      { ...c, category: 'class', traits: c.features ?? c.traits ?? [] },
+      ...(c.subclasses ?? []).map((sub) => ({
+        ...sub,
+        id: sub.id?.startsWith('subclass-') ? sub.id : `subclass-${sub.id}`,
+        category: 'subclass',
+        parentName: c.name,
+        traits: sub.features ?? sub.traits ?? [],
+      })),
+    ]);
     const character = (over = {}) => ({
       id: 'c1',
       profession: { class: '战士' },
@@ -59,6 +69,17 @@ async function main() {
     ));
     const noTrait = growth.buildGrowthPath(character(), noTraitOptions);
     const evocation = growth.buildGrowthPath(character({ profession: { class: '法师', subclass: 'school-of-evocation' }, experience: 900 }), options);
+    const legacyFighter = growth.buildGrowthPath(character({ profession: { class: '战士', subclass: 'battle_master' }, experience: 900 }), options);
+    const legacyBarbarian = growth.buildGrowthPath(character({ profession: { class: '野蛮人', subclass: 'totem_warrior' }, experience: 900 }), options);
+    const unresolvedLegacy = [];
+    for (const [className, list] of Object.entries(legacyCatalog.SUBCLASSES)) {
+      for (const sub of list) {
+        const path = growth.buildGrowthPath(character({ profession: { class: className, subclass: sub.id }, experience: 900 }), options);
+        if (path.milestones.some((m) => m.gaps.some((g) => g.field === 'subclass'))) {
+          unresolvedLegacy.push(`${className}/${sub.id}`);
+        }
+      }
+    }
 
     return {
       fighter: {
@@ -105,6 +126,15 @@ async function main() {
       noTraitGaps: noTrait.milestones[4].gaps,
       missingGaps: missing.milestones[0].gaps,
       evocationLv2: names(evocation.milestones[1].subclassFeatures),
+      legacyFighter: {
+        lv3: names(legacyFighter.milestones[2].subclassFeatures),
+        gap: legacyFighter.milestones[0].gaps.some((g) => g.field === 'subclass'),
+      },
+      legacyBarbarian: {
+        lv3: names(legacyBarbarian.milestones[2].subclassFeatures),
+        gap: legacyBarbarian.milestones[0].gaps.some((g) => g.field === 'subclass'),
+      },
+      unresolvedLegacy,
     };
   }).catch((e) => ({ error: e.message }));
 
@@ -130,6 +160,9 @@ async function main() {
     check('17 特性描述缺失写入 gap', result.noTraitGaps.some((g) => g.field === 'class-feature'), result.noTraitGaps);
     check('18 职业缺失写入 gap', result.missingGaps.some((g) => g.field === 'class'), result.missingGaps);
     check('19 法师子职业特性合并', result.evocationLv2.includes('塑能学者'), result.evocationLv2);
+    check('20 旧子职业 ID 下划线别名可解析', result.legacyFighter.gap === false && result.legacyFighter.lv3.length > 0, result.legacyFighter);
+    check('21 旧子职业别名展示名可解析', result.legacyBarbarian.gap === false && result.legacyBarbarian.lv3.length > 0, result.legacyBarbarian);
+    check('22 旧子职业表全部 ID 可解析到选项库', result.unresolvedLegacy.length === 0, result.unresolvedLegacy);
   }
 
   await browser.close();
