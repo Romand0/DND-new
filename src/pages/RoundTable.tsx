@@ -6,11 +6,15 @@ import { SKILL_LABELS, ABILITY_LABELS } from '@/types/roundTable';
 import { useRoundTableInbox } from '@/hooks/useRoundTableInbox';
 import type { BoundCharacterInfo } from '@/types/roundTable';
 import type { CampaignMember } from '@/types/campaign';
+import type { GrowthTask } from '@/types/growthTask';
 import combatStore from '@/data/combatStore';
+import growthTaskStore from '@/data/growthTaskStore';
 import { useCampaign } from '@/contexts/CampaignContext';
 import { useAuth } from '@/contexts/AuthContext';
 import TableRing, { type TableDeliverable, type TableSeat } from '@/components/roundtable/TableRing';
 import CollapsibleSection from '@/components/roundtable/CollapsibleSection';
+import GrowthTaskCard from '@/components/growth/GrowthTaskCard';
+import GrowthTaskReview from '@/components/growth/GrowthTaskReview';
 import { useActiveSpectateRooms } from '@/hooks/useSpectatePresence';
 import * as api from '@/lib/api';
 
@@ -54,8 +58,15 @@ export default function RoundTable() {
   // 战斗投送：本机战斗记录（未封存），发送前重读保证最新
   const [combats, setCombats] = useState(() => combatStore.getAll());
   const [spectateRecordId, setSpectateRecordId] = useState('');
+  const [growthTasks, setGrowthTasks] = useState<GrowthTask[]>(() => growthTaskStore.getAll());
+  const [reviewTask, setReviewTask] = useState<GrowthTask | null>(null);
   const [sendingInvite, setSendingInvite] = useState(false);
   const usableCombats = combats.filter(c => !c.settledAt);
+
+  useEffect(() => {
+    void growthTaskStore.refresh();
+    return growthTaskStore.subscribe(() => setGrowthTasks(growthTaskStore.getAll()));
+  }, []);
 
   useEffect(() => {
     api.fetchBoundCharacters()
@@ -69,6 +80,8 @@ export default function RoundTable() {
       .then(list => setMembers(Array.isArray(list) ? list : []))
       .catch(() => setMembers([]));
   }, [campaign?.id]);
+
+  const activeGrowthTasks = growthTasks.filter((task) => task.status !== 'done' && task.status !== 'cancelled');
 
   // 座位以团组成员为准，缺成员列表时回退到已绑定角色；自己不上桌
   const ringSeats = useMemo<TableSeat[]>(() => {
@@ -298,6 +311,22 @@ export default function RoundTable() {
           onDeliver={handleSeatDeliver}
         />
       </div>
+
+      {activeGrowthTasks.length > 0 && (
+        <CollapsibleSection title="成长任务" icon={History} count={activeGrowthTasks.length} tone="amber">
+          <div className="space-y-2">
+            {activeGrowthTasks.map((task) => (
+              <GrowthTaskCard
+                key={task.id}
+                task={task}
+                characterName={task.characterName}
+                mode="dm"
+                onOpen={setReviewTask}
+              />
+            ))}
+          </div>
+        </CollapsibleSection>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
         {/* 发起表单 */}
@@ -570,6 +599,13 @@ export default function RoundTable() {
           )}
         </div>
       </div>
+      {reviewTask && (
+        <GrowthTaskReview
+          task={reviewTask}
+          onClose={() => setReviewTask(null)}
+          onChanged={() => setReviewTask(growthTaskStore.get(reviewTask.id))}
+        />
+      )}
     </div>
   );
 }
@@ -688,6 +724,7 @@ function ResultCard({ result }: { result: CheckResultPayload }) {
           {result.autoOutcome === 'success' ? '判定：成功' : '判定：失败'}
         </div>
       )}
+
     </div>
   );
 }

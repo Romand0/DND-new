@@ -34,6 +34,7 @@ import DataManagement from '@/pages/DataManagement';
 import CombatList from '@/pages/CombatList';
 import AnimationDemo from '@/pages/AnimationDemo';
 import RoundTable from '@/pages/RoundTable';
+import GrowthTasks from '@/pages/GrowthTasks';
 import PlayerRoundTable from '@/pages/PlayerRoundTable';
 import CheckCalculator from '@/pages/CheckCalculator';
 import PlayerSpectate from '@/pages/PlayerSpectate';
@@ -203,6 +204,7 @@ export default function App() {
               <Route path="characters" element={<CharacterList />} />
               <Route path="characters/:id" element={<CharacterDetail />} />
               <Route path="table" element={<RoundTable />} />
+              <Route path="growth-tasks" element={<GrowthTasks />} />
               <Route path="inventory" element={<InventoryPage />} />
               <Route path="inventory/trade" element={<TradePage />} />
               <Route path="inventory/treasures" element={<TreasureList />} />

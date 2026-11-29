@@ -24,6 +24,7 @@ import { computeAbilityBreakdown } from './abilityBonus';
 import { resolveUnarmoredAc } from './passiveCombatRules';
 import { featurePoolKey, getPoolUsed, findPoolOwner } from './featurePool';
 import { XP_TABLE, getLevelFromExp, getEffectiveLevel, getNextLevelInfo, getProficiencyBonus } from '@/lib/experience';
+import growthTaskStore from '@/data/growthTaskStore';
 
 export { getLevelFromExp, getEffectiveLevel, getNextLevelInfo } from '@/lib/experience';
 
@@ -383,6 +384,8 @@ function saveCharacter(charData: Character): Character {
   }
   const chars = getStore();
   const index = chars.findIndex((c) => c.id === normalized.id);
+  const previous = index >= 0 ? chars[index] : null;
+  const beforeLevel = previous ? getEffectiveLevel(previous) : effectiveLevel;
   const now = Date.now();
   const charWithTimestamps = { ...normalized, updatedAt: now };
 
@@ -398,6 +401,11 @@ function saveCharacter(charData: Character): Character {
   }
   
   saveStore(chars);
+  // 有效等级提升 → 自动补齐逐级成长任务（新增角色不生成；沙盒影子卡不生成）。
+  // 本地先落草稿，云端幂等收敛；不阻断保存主流程。
+  if (previous && !charWithTimestamps.isSandbox && effectiveLevel > beforeLevel) {
+    growthTaskStore.generateForCharacter(charWithTimestamps, beforeLevel, effectiveLevel);
+  }
   // 试验场影子卡仅存本地：任何写路径（装备/HP 变更等）都禁止把影子卡推上云端，
   // 否则云端拉回的影子卡会混进角色列表（历史脏数据可能缺 isSandbox 标记）
   if (charWithTimestamps.isSandbox) {
@@ -755,6 +763,24 @@ function deleteCharacter(charId: string): void {
   }
 }
 
+
+/** 采纳服务端已落卡结果：只写本地桶，不回传云端、不重复记日志。 */
+function adoptRemoteCharacter(charData: Character): Character | null {
+  if (!charData || typeof charData.id !== 'string') return null;
+  const effectiveLevel = getEffectiveLevel(charData);
+  const normalized: Character = {
+    ...charData,
+    level: effectiveLevel,
+    proficiencyBonus: getProficiencyBonus(effectiveLevel),
+  };
+  recalculateArmorClass(normalized);
+  const chars = getStore();
+  const index = chars.findIndex((entry) => entry.id === normalized.id);
+  if (index === -1) return null;
+  chars[index] = { ...chars[index], ...normalized };
+  saveStore(chars);
+  return normalized;
+}
 
 function updateCharacter(charId: string, updatedData: Partial<Character>): Character | null {
   const char = getCharacter(charId);
@@ -2299,6 +2325,7 @@ export const characterStore = {
   commitDraftSession,
   discardDraftSession,
   save: saveCharacter,
+  adoptRemote: adoptRemoteCharacter,
   add: addCharacter,
   update: updateCharacter,
   delete: deleteCharacter,

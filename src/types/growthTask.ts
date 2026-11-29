@@ -1,4 +1,4 @@
-import type { FeatureRole } from '@/types/character';
+import type { AbilityKey, FeatureRole } from '@/types/character';
 
 export type GrowthGapField =
   | 'class'
@@ -72,4 +72,113 @@ export interface GrowthPath {
   effectiveLevel: number;
   pathVersion: string;
   milestones: GrowthMilestone[];
+}
+
+// ============================================================
+// 任务层：持久化实体、子项、玩家选择与规划草稿
+// ============================================================
+
+export type GrowthTaskStatus =
+  | 'open'
+  | 'in_progress'
+  | 'review'
+  | 'done'
+  | 'rejected'
+  | 'cancelled';
+
+export type GrowthTaskTriggerSource = 'auto' | 'manual' | 'import';
+
+export type GrowthTaskItemKind =
+  | 'subclass'
+  | 'asi'
+  | 'feature'
+  | 'feature-choice'
+  | 'spell-cantrip'
+  | 'spell-known'
+  | 'hp'
+  | 'proficiency'
+  | 'manual';
+
+export type GrowthTaskItemSource =
+  | 'class-table'
+  | 'class-trait'
+  | 'subclass-trait'
+  | 'spell'
+  | 'manual';
+
+export interface GrowthTaskOption {
+  id: string;
+  label: string;
+  description?: string;
+}
+
+export interface GrowthTaskItem {
+  id: string;
+  kind: GrowthTaskItemKind;
+  label: string;
+  required: boolean;
+  source: GrowthTaskItemSource;
+  options?: GrowthTaskOption[];
+  selectCount?: number;
+  gap?: string;
+}
+
+export interface GrowthTaskChoices {
+  subclass?: string;
+  /** 属性值提升的增量分配（如 { strength: 2 } / { strength: 1, dexterity: 1 }） */
+  abilityScores?: Partial<Record<AbilityKey, number>>;
+  /** 特性多选：itemId → 选中的候选 id 列表 */
+  featureChoices?: Record<string, string[]>;
+  cantrips?: string[];
+  spells?: string[];
+  /** 数据缺失时 DM/玩家的手工补充文本：itemId → 文本 */
+  manual?: Record<string, string>;
+  notes?: string;
+}
+
+export interface GrowthTask {
+  id: string;
+  campaignId: string;
+  characterId: string;
+  /** 服务端列表联查的展示名（本地草稿为空） */
+  characterName?: string;
+  assignedUserId?: string | null;
+  sceneId?: string | null;
+  fromLevel: number;
+  targetLevel: number;
+  status: GrowthTaskStatus;
+  triggerSource: GrowthTaskTriggerSource;
+  pathVersion: string;
+  pathSnapshot: GrowthMilestone;
+  items: GrowthTaskItem[];
+  choices: GrowthTaskChoices;
+  baseUpdatedAt: number;
+  submittedAt?: number | null;
+  reviewerId?: string | null;
+  reviewedAt?: number | null;
+  reviewNote?: string | null;
+  createdBy: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface GrowthTaskDraft {
+  fromLevel: number;
+  targetLevel: number;
+  pathVersion: string;
+  pathSnapshot: GrowthMilestone;
+  items: GrowthTaskItem[];
+  triggerSource: GrowthTaskTriggerSource;
+}
+
+export interface GrowthTaskExisting {
+  targetLevel: number;
+  pathVersion: string;
+  status: GrowthTaskStatus;
+}
+
+export interface GrowthTaskValidationResult {
+  ok: boolean;
+  errors: string[];
+  missing: string[];
 }

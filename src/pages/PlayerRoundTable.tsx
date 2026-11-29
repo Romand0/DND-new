@@ -6,10 +6,14 @@ import { Inbox, Clock, CheckCircle2, Ban, Eye, History } from 'lucide-react';
 import type { Character } from '@/types/character';
 import type { TableMessage, CheckRequestPayload } from '@/types/roundTable';
 import type { CampaignMember } from '@/types/campaign';
+import type { GrowthTask } from '@/types/growthTask';
 import { useRoundTableInbox } from '@/hooks/useRoundTableInbox';
 import { characterStore } from '@/data/characterStore';
+import growthTaskStore from '@/data/growthTaskStore';
 import * as api from '@/lib/api';
 import CheckRequestDialog from '@/components/roundtable/CheckRequestDialog';
+import GrowthTaskCard from '@/components/growth/GrowthTaskCard';
+import GrowthTaskWizard from '@/components/growth/GrowthTaskWizard';
 import TableRing, { type TableSeat } from '@/components/roundtable/TableRing';
 import CollapsibleSection from '@/components/roundtable/CollapsibleSection';
 import { useCurrentSpectate } from '@/hooks/useSpectatePresence';
@@ -20,11 +24,20 @@ export default function PlayerRoundTable() {
   const { messages, connectionLost, refresh } = useRoundTableInbox();
   const [activeMessage, setActiveMessage] = useState<TableMessage | null>(null);
   const [activeCharacter, setActiveCharacter] = useState<Character | null>(null);
+  const [growthTasks, setGrowthTasks] = useState<GrowthTask[]>(() => growthTaskStore.getAll());
+  const [activeGrowthTask, setActiveGrowthTask] = useState<GrowthTask | null>(null);
   const { current: campaign } = useCampaign();
   const { user, token } = useAuth();
   const { room: currentRoom, refresh: refreshSpectate } = useCurrentSpectate(Boolean(token));
   const [members, setMembers] = useState<CampaignMember[]>([]);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    void growthTaskStore.refresh();
+    return growthTaskStore.subscribe(() => setGrowthTasks(growthTaskStore.getAll()));
+  }, []);
+
+  const activeGrowthTasks = growthTasks.filter((task) => task.status !== 'done' && task.status !== 'cancelled');
 
   useEffect(() => {
     if (!campaign?.id) { setMembers([]); return; }
@@ -97,6 +110,20 @@ export default function PlayerRoundTable() {
       <div className="rounded-xl border p-3 sm:p-4 dark:border-border-dark light:border-border-light dark:bg-card-dark light:bg-card-light">
         <TableRing seats={seats} readOnly />
       </div>
+
+      {activeGrowthTasks.length > 0 && (
+        <CollapsibleSection title="成长任务" icon={History} count={activeGrowthTasks.length} tone="amber">
+          {activeGrowthTasks.map((task) => (
+            <GrowthTaskCard
+              key={task.id}
+              task={task}
+              characterName={task.characterName}
+              mode="player"
+              onOpen={setActiveGrowthTask}
+            />
+          ))}
+        </CollapsibleSection>
+      )}
 
       {pending.length === 0 && closed.length === 0 && !currentRoom && (
         <div className="rounded-xl border p-10 text-center dark:border-border-dark light:border-border-light dark:bg-card-dark light:bg-card-light">
@@ -210,6 +237,14 @@ export default function PlayerRoundTable() {
           character={activeCharacter}
           onSubmitted={refresh}
           onClose={() => { setActiveMessage(null); refresh(); }}
+        />
+      )}
+
+      {activeGrowthTask && (
+        <GrowthTaskWizard
+          task={activeGrowthTask}
+          onClose={() => setActiveGrowthTask(null)}
+          onSaved={(task) => setActiveGrowthTask(task.status === 'review' ? null : task)}
         />
       )}
     </div>

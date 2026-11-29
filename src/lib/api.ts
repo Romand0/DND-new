@@ -715,3 +715,70 @@ export async function fetchCharacterLogs<T = any[]>(
   if (battleOnly) params.set('battle', '1');
   return apiFetch<T>(`/character-logs?${params.toString()}`, { headers: authHeaders() });
 }
+
+// ============ 角色成长任务 ============
+
+import type { GrowthTask, GrowthTaskChoices, GrowthTaskDraft } from '@/types/growthTask';
+
+/** 拉取成长任务：DM 拿本团组全量，玩家拿自己绑定角色的任务 */
+export async function fetchGrowthTasks<T = GrowthTask[]>(params?: { status?: string; characterId?: string }): Promise<T> {
+  const search = new URLSearchParams();
+  if (params?.status) search.set('status', params.status);
+  if (params?.characterId) search.set('characterId', params.characterId);
+  const suffix = search.toString() ? `?${search.toString()}` : '';
+  return apiFetch<T>(`/growth-tasks${suffix}`, { headers: authHeaders() });
+}
+
+/** 生成/补齐任务（幂等；同目标等级 + 路径版本复用既有行） */
+export async function generateGrowthTasks<T = GrowthTask[]>(characterId: string, drafts: GrowthTaskDraft[]): Promise<T> {
+  return apiFetch<T>('/growth-tasks/generate', {
+    method: 'POST',
+    headers: authHeaders(),
+    body: JSON.stringify({ characterId, drafts }),
+  });
+}
+
+/** 保存玩家选择草稿（只写任务 choices，不碰正式角色卡） */
+export async function updateGrowthTaskChoices<T = GrowthTask>(id: string, choices: GrowthTaskChoices): Promise<T> {
+  return apiFetch<T>(`/growth-tasks/${id}`, {
+    method: 'PATCH',
+    headers: authHeaders(),
+    body: JSON.stringify({ choices }),
+  });
+}
+
+export async function submitGrowthTask<T = GrowthTask>(id: string): Promise<T> {
+  return apiFetch<T>(`/growth-tasks/${id}/submit`, { method: 'POST', headers: authHeaders() });
+}
+
+export async function withdrawGrowthTask<T = GrowthTask>(id: string): Promise<T> {
+  return apiFetch<T>(`/growth-tasks/${id}/withdraw`, { method: 'POST', headers: authHeaders() });
+}
+
+export interface GrowthTaskApproveResult {
+  task: GrowthTask;
+  character?: unknown;
+  changes?: string[];
+  versionDrift?: boolean;
+  idempotent?: boolean;
+}
+
+export async function approveGrowthTask(id: string, force = false): Promise<GrowthTaskApproveResult> {
+  return apiFetch<GrowthTaskApproveResult>(`/growth-tasks/${id}/approve`, {
+    method: 'POST',
+    headers: authHeaders(),
+    body: JSON.stringify({ force }),
+  });
+}
+
+export async function rejectGrowthTask<T = GrowthTask>(id: string, note: string): Promise<T> {
+  return apiFetch<T>(`/growth-tasks/${id}/reject`, {
+    method: 'POST',
+    headers: authHeaders(),
+    body: JSON.stringify({ note }),
+  });
+}
+
+export async function cancelGrowthTask<T = GrowthTask>(id: string): Promise<T> {
+  return apiFetch<T>(`/growth-tasks/${id}/cancel`, { method: 'POST', headers: authHeaders() });
+}
