@@ -56,6 +56,7 @@ import { spellStore } from '@/data/spellStore';
 import { equipmentStore } from '@/data/equipmentStore';
 import { extractBaseFields } from '@/data/equipmentFactory';
 import SpellPicker from '@/components/SpellPicker';
+import OutOfCombatCastDialog from '@/components/OutOfCombatCastDialog';
 import EquipmentPicker from '@/components/EquipmentPicker';
 import OptionPicker from '@/components/OptionPicker';
 import optionStore from '@/data/optionStore';
@@ -930,6 +931,7 @@ export default function CharacterDetail({
   const [character, setCharacter] = useState<Character | null>(externalCharacter);
   const [loading, setLoading] = useState(true);
   const [spellPickerOpen, setSpellPickerOpen] = useState(false);
+  const [castDialogOpen, setCastDialogOpen] = useState(false);
   const [selectedSpellType, setSelectedSpellType] = useState<'cantrip' | 'spell'>('cantrip');
   const [expandedCantrips, setExpandedCantrips] = useState<Set<number>>(new Set());
   const [expandedSpells, setExpandedSpells] = useState<Set<number>>(new Set());
@@ -2780,6 +2782,17 @@ if (character) {
                   </button>
                 </div>
 
+                {readOnly && externalCharacter && (
+                  <button
+                    onClick={() => setCastDialogOpen(true)}
+                    disabled={allSpells.length === 0}
+                    className="w-full flex items-center justify-center gap-1.5 py-2 text-sm rounded-lg border border-dashed transition-colors disabled:opacity-40 dark:border-border-dark dark:text-text-dark-muted dark:hover:border-primary dark:hover:text-primary light:border-border-light light:text-text-light-muted light:hover:border-primary light:hover:text-primary"
+                  >
+                    <Sparkles className="w-4 h-4" />
+                    战斗外施法申报
+                  </button>
+                )}
+
                 {/* ★ 法术攻击加值 + 法术豁免 DC（施法者专有派生值，移动端两行各占一项） */}
                 {(() => {
                   const saveDC = characterStore.calcSpellSaveDC(character);
@@ -3548,6 +3561,15 @@ if (character) {
         filterLevel={selectedSpellType === 'cantrip' ? 0 : 'all'}
         matchByName={true}
       />
+
+      {castDialogOpen && character && (
+        <OutOfCombatCastDialog
+          character={character}
+          spells={allSpells}
+          onSubmitted={() => { /* 提名不改变资源，保持在弹窗展示结果 */ }}
+          onClose={() => setCastDialogOpen(false)}
+        />
+      )}
 
       {equipmentPickerOpen && (
         <EquipmentPicker

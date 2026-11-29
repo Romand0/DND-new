@@ -1,7 +1,8 @@
 // DM 圆桌页：左侧发起检定/投送当前战斗，右侧按状态分类的记录与当前投送房间
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { Send, Ban, Dices, Inbox, Hourglass, Eye, Gavel, Check, X, History, ListChecks } from 'lucide-react';
+import { Send, Ban, Dices, Inbox, Hourglass, Eye, Gavel, Check, X, History, ListChecks, Sparkles, ScrollText } from 'lucide-react';
 import type { TableMessage, CheckRequestPayload, CheckResultPayload, CheckKind, DcMode, DecisionRequestPayload } from '@/types/roundTable';
+import type { SpellCastRequestPayload, SpellCastDecisionPayload } from '@/types/spellCast';
 import { SKILL_LABELS, ABILITY_LABELS } from '@/types/roundTable';
 import { useRoundTableInbox } from '@/hooks/useRoundTableInbox';
 import type { BoundCharacterInfo } from '@/types/roundTable';
@@ -13,6 +14,7 @@ import { useCampaign } from '@/contexts/CampaignContext';
 import { useAuth } from '@/contexts/AuthContext';
 import TableRing, { type TableDeliverable, type TableSeat } from '@/components/roundtable/TableRing';
 import CollapsibleSection from '@/components/roundtable/CollapsibleSection';
+import SpellDeclarationCard from '@/components/roundtable/SpellDeclarationCard';
 import GrowthTaskCard from '@/components/growth/GrowthTaskCard';
 import GrowthTaskReview from '@/components/growth/GrowthTaskReview';
 import { useActiveSpectateRooms } from '@/hooks/useSpectatePresence';
@@ -177,7 +179,31 @@ export default function RoundTable() {
   const closedChecks = useMemo(() => requests.filter(m => m.status !== 'pending'), [requests]);
   const pendingDecisions = useMemo(() => decisions.filter(m => m.status === 'pending'), [decisions]);
   const closedDecisions = useMemo(() => decisions.filter(m => m.status !== 'pending'), [decisions]);
-  const totalRecords = requests.length + decisions.length + activeRooms.length;
+
+  // 战斗外施法：DM 是 spell_request 的收件人，spell_result 由 DM 自己发出（在 outbox）
+  const spellRequests = useMemo(
+    () => inbox.messages.filter(m => m.type === 'spell_request').sort((a, b) => b.createdAt - a.createdAt),
+    [inbox.messages],
+  );
+  const spellResultById = useMemo(() => {
+    const map = new Map<string, SpellCastDecisionPayload>();
+    for (const m of outbox.messages) {
+      if (m.type === 'spell_result') {
+        const p = m.payload as SpellCastDecisionPayload;
+        map.set(p.replyTo, p);
+      }
+    }
+    return map;
+  }, [outbox.messages]);
+  const pendingSpells = useMemo(
+    () => spellRequests.filter(m => !spellResultById.has(m.id) && m.status !== 'cancelled'),
+    [spellRequests, spellResultById],
+  );
+  const closedSpells = useMemo(
+    () => spellRequests.filter(m => spellResultById.has(m.id) || m.status === 'cancelled' || m.status === 'answered'),
+    [spellRequests, spellResultById],
+  );
+  const totalRecords = requests.length + decisions.length + spellRequests.length + activeRooms.length;
 
   const submit = useCallback(async () => {
     const char = boundChars.find(c => c.id === charId);
@@ -495,6 +521,26 @@ export default function RoundTable() {
             </div>
           ) : (
             <>
+              {pendingSpells.length > 0 && (
+                <CollapsibleSection
+                  title="待审批施法"
+                  icon={Sparkles}
+                  count={pendingSpells.length}
+                  tone="accent"
+                  hint="玩家战斗外施法申报"
+                >
+                  {pendingSpells.map(msg => (
+                    <SpellDeclarationCard
+                      key={msg.id}
+                      message={msg}
+                      payload={msg.payload as SpellCastRequestPayload}
+                      result={spellResultById.get(msg.id)}
+                      onResolved={() => { inbox.refresh(); outbox.refresh(); }}
+                    />
+                  ))}
+                </CollapsibleSection>
+              )}
+
               {pendingDecisions.length > 0 && (
                 <CollapsibleSection
                   title="待我裁定"
@@ -591,6 +637,27 @@ export default function RoundTable() {
                       message={msg}
                       payload={msg.payload as DecisionRequestPayload}
                       onResolved={() => inbox.refresh()}
+                    />
+                  ))}
+                </CollapsibleSection>
+              )}
+
+              {closedSpells.length > 0 && (
+                <CollapsibleSection
+                  title="施法记录"
+                  icon={ScrollText}
+                  count={closedSpells.length}
+                  defaultOpen={false}
+                  pageSize={5}
+                  hint="已裁定 / 已撤回"
+                >
+                  {closedSpells.map(msg => (
+                    <SpellDeclarationCard
+                      key={msg.id}
+                      message={msg}
+                      payload={msg.payload as SpellCastRequestPayload}
+                      result={spellResultById.get(msg.id)}
+                      onResolved={() => { inbox.refresh(); outbox.refresh(); }}
                     />
                   ))}
                 </CollapsibleSection>
