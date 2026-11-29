@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Loader2, RefreshCw, TrendingUp } from 'lucide-react';
+import { Loader2, Plus, RefreshCw, TrendingUp } from 'lucide-react';
 import type { GrowthTask, GrowthTaskStatus } from '@/types/growthTask';
 import growthTaskStore from '@/data/growthTaskStore';
 import GrowthTaskCard from '@/components/growth/GrowthTaskCard';
 import GrowthTaskReview from '@/components/growth/GrowthTaskReview';
+import GrowthTaskManualDialog from '@/components/growth/GrowthTaskManualDialog';
 
 const FILTERS: Array<{ id: 'all' | 'review' | 'active' | 'done' | 'rejected' | 'cancelled'; label: string }> = [
   { id: 'all', label: '全部' },
@@ -25,6 +26,7 @@ export default function GrowthTasks() {
   const [filter, setFilter] = useState('all');
   const [active, setActive] = useState<GrowthTask | null>(null);
   const [loading, setLoading] = useState(false);
+  const [manualOpen, setManualOpen] = useState(false);
 
   useEffect(() => {
     const unsubscribe = growthTaskStore.subscribe(() => setTasks(growthTaskStore.getAll()));
@@ -76,15 +78,25 @@ export default function GrowthTasks() {
             审核玩家升级选择并落卡；落卡只写等级、属性、特性、法术与生命值等白名单字段。
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => void refresh()}
-          disabled={loading}
-          className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs disabled:opacity-50 dark:border-border-dark light:border-border-light"
-        >
-          {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
-          刷新
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setManualOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs dark:border-border-dark light:border-border-light"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            手工任务
+          </button>
+          <button
+            type="button"
+            onClick={() => void refresh()}
+            disabled={loading}
+            className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs disabled:opacity-50 dark:border-border-dark light:border-border-light"
+          >
+            {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
+            刷新
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-3 gap-3">
@@ -145,6 +157,13 @@ export default function GrowthTasks() {
           </div>
         ))}
       </div>
+
+      {manualOpen && (
+        <GrowthTaskManualDialog
+          onClose={() => setManualOpen(false)}
+          onCreated={(task) => setActive(task)}
+        />
+      )}
 
       {active && (
         <GrowthTaskReview

@@ -64,6 +64,7 @@ export function diffCharacter(base: Character, draft: Character): CharacterDiffR
   push('姓名', base.name, draft.name, 'name');
   push('种族', base.race, draft.race, 'race');
   push('职业', base.profession?.class, draft.profession?.class, 'profession.class');
+  push('子职业', base.profession?.subclass, draft.profession?.subclass, 'profession.subclass');
   push('等级', base.level, draft.level, 'level');
   push('背景', base.background, draft.background, 'background');
   push('阵营', base.alignment, draft.alignment, 'alignment');
@@ -74,6 +75,8 @@ export function diffCharacter(base: Character, draft: Character): CharacterDiffR
   push('护甲等级', base.armorClass, draft.armorClass, 'armorClass');
   push('速度', base.speed, draft.speed, 'speed');
   push('熟练加值', base.proficiencyBonus, draft.proficiencyBonus, 'proficiencyBonus');
+  push('生命骰类型', base.hitDice?.type, draft.hitDice?.type, 'hitDice.type');
+  push('生命骰总数', base.hitDice?.total, draft.hitDice?.total, 'hitDice.total');
   push('经验值', base.experience, draft.experience, 'experience');
 
   // 货币

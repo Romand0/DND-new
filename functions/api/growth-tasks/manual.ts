@@ -1,4 +1,4 @@
-// DM 手工创建成长任务：用于数据缺失补偿或补录历史升级。
+// DM 手工创建成长任务：用于数据缺失补偿或特殊升级。
 // 与自动生成共享唯一键；已存在未完成任务时刷新快照，不覆盖历史终态。
 import {
   authenticateRequest,
@@ -38,12 +38,13 @@ export async function onRequestPost(context: any): Promise<Response> {
   if (!pathVersion || pathVersion.length > 200) return errorResponse(400, 'pathVersion 非法');
 
   const character = await env.DB
-    .prepare('SELECT id, campaign_id, updated_at FROM characters WHERE id = ?')
+    .prepare('SELECT id, campaign_id, level, updated_at FROM characters WHERE id = ?')
     .bind(characterId)
-    .first<{ id: string; campaign_id: string | null; updated_at: number }>();
+    .first<{ id: string; campaign_id: string | null; level: number; updated_at: number }>();
   if (!character || (character.campaign_id || '') !== ctx.campaign.campaignId) {
     return errorResponse(404, '角色卡不存在或不属于当前团组');
   }
+  if (targetLevel <= Number(character.level ?? 0)) return errorResponse(400, 'targetLevel 必须高于角色当前等级');
   const binding = await env.DB
     .prepare('SELECT user_id FROM user_characters WHERE character_id = ? LIMIT 1')
     .bind(characterId)

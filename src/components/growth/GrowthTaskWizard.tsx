@@ -269,6 +269,24 @@ export default function GrowthTaskWizard(props: Props) {
               );
             }
 
+            if (item.kind === 'manual') {
+              return (
+                <label key={item.id} className="block space-y-1">
+                  <span className="text-xs font-medium dark:text-text-dark light:text-text-light">{item.label}</span>
+                  <textarea
+                    disabled={readOnly}
+                    value={choices.manual?.[item.id] ?? ''}
+                    onChange={(event) => updateChoice({
+                      manual: { ...(choices.manual ?? {}), [item.id]: event.target.value },
+                    })}
+                    rows={2}
+                    placeholder="填写缺失数据或补充说明"
+                    className="w-full rounded-lg border px-3 py-2 text-sm dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light"
+                  />
+                </label>
+              );
+            }
+
             return (
               <div key={item.id} className="flex items-center gap-2 text-xs dark:text-text-dark-muted light:text-text-light-muted">
                 <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-500" />

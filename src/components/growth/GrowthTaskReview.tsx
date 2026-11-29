@@ -2,10 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Loader2, X } from 'lucide-react';
 import type { AbilityKey, Character } from '@/types/character';
 import type { GrowthTask } from '@/types/growthTask';
-import type { GrowthTaskApproveResult } from '@/lib/api';
+import type { GrowthTaskApproveResult, GrowthTaskPreviewResult } from '@/lib/api';
 import { characterStore } from '@/data/characterStore';
 import growthTaskStore from '@/data/growthTaskStore';
 import * as api from '@/lib/api';
+import { diffCharacter } from '@/lib/characterDiff';
+import type { CharacterDiffRow } from '@/types/changeRequest';
 
 interface Props {
   task: GrowthTask;
@@ -29,6 +31,9 @@ export default function GrowthTaskReview(props: Props) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<GrowthTaskApproveResult | null>(null);
+  const [preview, setPreview] = useState<GrowthTaskPreviewResult | null>(null);
+  const [diffRows, setDiffRows] = useState<CharacterDiffRow[]>([]);
+  const [previewError, setPreviewError] = useState('');
 
   useEffect(() => {
     if (character) return;
@@ -36,6 +41,22 @@ export default function GrowthTaskReview(props: Props) {
       .then(setCharacter)
       .catch(() => setCharacter(null));
   }, [character, task.characterId]);
+
+  useEffect(() => {
+    if (task.status === 'cancelled' || task.status === 'done') return;
+    let cancelled = false;
+    setPreviewError('');
+    api.previewGrowthTask(task.id)
+      .then((next) => {
+        if (cancelled) return;
+        setPreview(next);
+        setDiffRows(diffCharacter(next.baseCharacter as Character, next.character as Character));
+      })
+      .catch((err: any) => {
+        if (!cancelled) setPreviewError(err?.message || '预演失败');
+      });
+    return () => { cancelled = true; };
+  }, [task.id, task.status]);
 
   const choiceRows = useMemo(() => {
     const rows: Array<{ label: string; value: string }> = [];
@@ -54,6 +75,11 @@ export default function GrowthTaskReview(props: Props) {
       const item = task.items.find((entry) => entry.id === itemId);
       const labels = values.map((value) => item?.options?.find((option) => option.id === value)?.label ?? value);
       rows.push({ label: item?.label ?? itemId, value: labels.join('、') });
+    }
+    for (const item of task.items) {
+      if (item.kind !== 'manual') continue;
+      const text = task.choices.manual?.[item.id]?.trim();
+      if (text) rows.push({ label: item.label, value: text });
     }
     if (task.choices.cantrips?.length) rows.push({ label: '戏法', value: task.choices.cantrips.join('、') });
     if (task.choices.spells?.length) rows.push({ label: '法术', value: task.choices.spells.join('、') });
@@ -150,6 +176,32 @@ export default function GrowthTaskReview(props: Props) {
                     </div>
                   ))}
                 </div>
+              </div>
+
+              <div className="rounded-lg border dark:border-border-dark light:border-border-light">
+                <div className="border-b px-3 py-2 text-xs font-medium dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light">
+                  字段级预期差异
+                </div>
+                {previewError ? (
+                  <div className="px-3 py-2 text-xs text-red-500">{previewError}</div>
+                ) : diffRows.length === 0 ? (
+                  <div className="px-3 py-2 text-xs dark:text-text-dark-muted light:text-text-light-muted">
+                    {preview ? '没有字段变化' : '计算中…'}
+                  </div>
+                ) : (
+                  <div className="divide-y dark:divide-border-dark light:divide-border-light">
+                    {diffRows.map((row) => (
+                      <div key={`${row.path}-${row.key ?? ''}`} className="flex items-start justify-between gap-3 px-3 py-1.5 text-xs">
+                        <span className="shrink-0 dark:text-text-dark-muted light:text-text-light-muted">{row.path}</span>
+                        <span className="text-right">
+                          <span className="dark:text-text-dark light:text-text-light">{row.before}</span>
+                          <span className="mx-1 text-primary">→</span>
+                          <span className={row.kind === 'add' ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}>{row.after}</span>
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="rounded-lg border dark:border-border-dark light:border-border-light">

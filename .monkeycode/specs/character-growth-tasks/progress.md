@@ -12,9 +12,9 @@
 - [x] P1 等级派生改造 + 纯函数成长路径 + 角色详情路径预览（2026-11-28）
 - [x] P2 任务持久化 + 自动生成 + 玩家填写与提交（2026-11-29）
 - [x] P3 DM 审核 + 白名单落卡 + 日志与剧情账本联动（2026-11-29）
-- [ ] P4 手工任务 UI + 别名归一化收尾 + API 权限探针与线上 D1 验收
+- [x] P4 手工任务 UI + 审核字段级 diff + API 权限探针 + 线上 D1 验收（2026-11-29）
 
-当前：P2/P3 已实现，`probe-growth-tasks` 18/18 与全量 `ALL PROBES OK`，tsc/build 通过；待 P4 手工任务 UI 与线上迁移验收。
+当前：P0-P4 全部完成；`probe-growth-api` 25/25、`probe-growth-tasks` 18/18、`probe-growth-path` 19/19，全量 `ALL PROBES OK`，tsc/build 通过。
 
 ## 已决策
 
@@ -28,22 +28,22 @@
 ## 已实现
 
 - 数据层：`migrations/0019_growth_tasks.sql`、`src/types/growthTask.ts`、`src/lib/growthTaskRules.ts`、`src/data/growthTaskStore.ts`
-- 服务端：`functions/api/growth-tasks/{index,generate,manual}.ts`、`[id].ts`、`[id]/{submit,withdraw,approve,reject,cancel}.ts`、`_shared.ts`
-- 前端：`GrowthTaskCard`、`GrowthTaskWizard`、`GrowthTaskReview`、`src/pages/GrowthTasks.tsx`，接入 DM/玩家圆桌与 DM 导航
+- 服务端：`functions/api/growth-tasks/{index,generate,manual}.ts`、`[id].ts`、`[id]/{submit,withdraw,approve,reject,cancel,preview}.ts`、`_shared.ts`
+- 前端：`GrowthTaskCard`、`GrowthTaskWizard`、`GrowthTaskReview`、`GrowthTaskManualDialog`、`src/lib/growthTaskManual.ts`、`src/pages/GrowthTasks.tsx`，接入 DM/玩家圆桌与 DM 导航
+- P4：DM 手工任务从成长路径派生（缺口转手工补充项，目标等级限当前之上）；审核弹窗 GET preview 预演字段级 diff；手工补充文本进入审核摘要；批准拒绝目标等级低于当前角色等级（等级缓存已同步到目标等级时允许落卡）
 - 落卡白名单：等级、熟练、HP、属性、特性、子职业、戏法/法术、法术位、生命骰；批准同批写 `growth_task` + `level_up` 日志
 - 版本漂移：默认 409，DM 可确认 `force` 强制落卡
 
 ## 下一步
 
-1. 补手工任务 UI（数据缺失时 DM 从成长路径创建 `trigger_source=manual` 任务），复用 `POST /api/growth-tasks/manual`。
-2. 审核弹窗接入 `diffCharacter` 字段级差异预览，替换当前摘要展示。
-3. 补 growth API 权限探针（玩家越权/非审核状态/版本漂移）；线上 D1 手动 apply `0017` / `0018` / `0019`。
-4. 如需覆盖外部 API 写路径，再在 `PUT /api/characters/[id]` 增加服务端生成（需先把纯函数与选项展平抽到 `functions` 可复用层，避免路径版本分叉）。
+1. 人工验收：DM `/growth-tasks` 手工创建 → 审核 diff 预演 → 批准落卡；玩家圆桌填写含手工补充项的任务并提交。
+2. 如需覆盖外部 API 写路径，再在 `PUT /api/characters/[id]` 增加服务端生成（需先把纯函数与选项展平抽到 `functions` 可复用层，避免路径版本分叉）。
+3. 后续迭代：专长库落地后替换属性值提升的手工专长补充。
 
 ## 验证方式
 
 - 基线：`sh scripts/probes/run.sh`（期望末行 `ALL PROBES OK`）
-- 本功能探针：`scripts/probes/probe-growth-path.cjs`、`scripts/probes/probe-growth-tasks.cjs`
+- 本功能探针：`scripts/probes/probe-growth-path.cjs`、`scripts/probes/probe-growth-tasks.cjs`、`scripts/probes/probe-growth-api.cjs`
 - 构建：`npx tsc -p tsconfig.app.json --noEmit && npm run build`
 - 服务端语法：`npx esbuild functions/api/growth-tasks/**/*.ts --bundle --external:* ...`（或本地 Pages 运行）
 
@@ -51,3 +51,4 @@
 
 - P1 分支：`feature/character-growth-tasks`，提交 `1c8c312`，合并 `8dcfc66`
 - P2/P3 分支：`feature/character-growth-tasks-p2`
+- P4 分支：`feature/character-growth-tasks-p4`

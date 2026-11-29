@@ -755,6 +755,34 @@ export async function withdrawGrowthTask<T = GrowthTask>(id: string): Promise<T>
   return apiFetch<T>(`/growth-tasks/${id}/withdraw`, { method: 'POST', headers: authHeaders() });
 }
 
+export interface GrowthTaskPreviewResult {
+  character: unknown;
+  baseCharacter: unknown;
+  changes: string[];
+}
+
+export async function previewGrowthTask(id: string): Promise<GrowthTaskPreviewResult> {
+  return apiFetch<GrowthTaskPreviewResult>(`/growth-tasks/${id}/preview`, { headers: authHeaders() });
+}
+
+export interface CreateManualGrowthTaskInput {
+  characterId: string;
+  fromLevel: number;
+  targetLevel: number;
+  pathVersion: string;
+  pathSnapshot: unknown;
+  items: unknown[];
+  sceneId?: string;
+}
+
+export async function createManualGrowthTask<T = GrowthTask>(input: CreateManualGrowthTaskInput): Promise<T> {
+  return apiFetch<T>('/growth-tasks/manual', {
+    method: 'POST',
+    headers: authHeaders(),
+    body: JSON.stringify(input),
+  });
+}
+
 export interface GrowthTaskApproveResult {
   task: GrowthTask;
   character?: unknown;
