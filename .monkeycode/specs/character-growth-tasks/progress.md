@@ -56,5 +56,5 @@
 - P1 分支：`feature/character-growth-tasks`，提交 `1c8c312`，合并 `8dcfc66`
 - P2/P3 分支：`feature/character-growth-tasks-p2`
 - P4 分支：`feature/character-growth-tasks-p4`
-- 战技收敛分支：`fix/battle-master-maneuver-selection`，提交 `75abece`（战技部分），合并 `16890f4`
+- 战技收敛分支：`fix/battle-master-maneuver-selection`，合并 `16890f4`
 - 校正任务分支：`feat/growth-correction-task`，提交 `75abece`，合并 `93c1ba6`（已推送 main）
