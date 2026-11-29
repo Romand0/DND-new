@@ -19,6 +19,7 @@ import {
   UserCircle,
   GitBranch,
   Inbox,
+  TrendingUp,
 } from 'lucide-react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -29,6 +30,7 @@ import RoundTableBadge from '@/components/roundtable/RoundTableBadge';
 const allNavItems = [
   { path: '/characters', label: '角色卡库', icon: Users },
   { path: '/combat', label: '战斗记录', icon: Swords },
+  { path: '/growth-tasks', label: '成长任务', icon: TrendingUp },
   { path: '/anim-demo', label: '动画演示', icon: Clapperboard },
   { path: '/inventory', label: '物资钱币', icon: Coins },
   { path: '/spells', label: '法术库', icon: Sparkles },
