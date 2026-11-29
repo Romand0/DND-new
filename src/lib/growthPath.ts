@@ -7,6 +7,7 @@ import type {
   GrowthPath,
 } from '@/types/growthTask';
 import { getEffectiveLevel, getProficiencyBonus } from '@/lib/experience';
+import { SUBCLASSES } from '@/data/subclasses';
 
 const RULE_VERSION = 'growth-path-v1';
 
@@ -14,6 +15,17 @@ const RULE_VERSION = 'growth-path-v1';
 const CLASS_ALIASES: Record<string, string> = {
   邪术师: '魔契师',
 };
+
+// 旧角色卡子职业使用下划线 ID 与独立别名表（如 battle_master/fighter），选项库使用连字符 ID。
+// 通过旧别名表的展示名反查选项库，避免历史角色全部落入“缺子职业数据”。
+function legacySubclassDisplayName(className: string, subclassKey: string): string | undefined {
+  const legacyClass = Object.keys(SUBCLASSES).find((name) => normalizeClassName(name) === className);
+  const catalog = legacyClass ? SUBCLASSES[legacyClass] : undefined;
+  const normalizedKey = subclassKey.replace(/^subclass-/, '').replace(/_/g, '-');
+  return catalog?.find(
+    (entry) => entry.id.replace(/_/g, '-') === normalizedKey || entry.displayName === subclassKey,
+  )?.displayName;
+}
 
 function normalizeClassName(name: string | undefined): string {
   const trimmed = (name ?? '').trim();
@@ -119,19 +131,20 @@ function resolveSubclassOption(
       option.category === 'subclass' &&
       normalizeClassName(option.parentName) === parent,
   );
-  const matched = explicit.find((option) => {
-    const id = option.id.replace(/^subclass-/, '');
-    return id === keyWithoutPrefix || option.name === key;
-  });
+  const legacyName = legacySubclassDisplayName(parent, key);
+  const normalizedKey = keyWithoutPrefix.replace(/_/g, '-');
+  const matches = (id: string | undefined, name: string | undefined) => {
+    const normalizedId = (id ?? '').replace(/^subclass-/, '').replace(/_/g, '-');
+    return normalizedId === normalizedKey || name === key || (legacyName != null && name === legacyName);
+  };
+  const matched = explicit.find((option) => matches(option.id, option.name));
   if (matched) return matched;
 
   const embedded = ((classOption as unknown as { subclasses?: unknown[] }).subclasses ?? []).find(
     (item): item is CharacterOption => {
       if (!item || typeof item !== 'object') return false;
       const candidate = item as CharacterOption;
-      return (
-        candidate.id?.replace(/^subclass-/, '') === keyWithoutPrefix || candidate.name === key
-      );
+      return matches(candidate.id, candidate.name);
     },
   );
   if (!embedded) return undefined;

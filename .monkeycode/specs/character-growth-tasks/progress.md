@@ -14,7 +14,7 @@
 - [x] P3 DM 审核 + 白名单落卡 + 日志与剧情账本联动（2026-11-29）
 - [x] P4 手工任务 UI + 审核字段级 diff + API 权限探针 + 线上 D1 验收（2026-11-29）
 
-当前：P0-P4 全部完成；`probe-growth-api` 25/25、`probe-growth-tasks` 18/18、`probe-growth-path` 19/19，全量 `ALL PROBES OK`，tsc/build 通过。
+当前：P0-P4 全部完成；`probe-growth-api` 25/25、`probe-growth-tasks` 18/18、`probe-growth-path` 22/22，全量 `ALL PROBES OK`，tsc/build 通过。
 
 ## 已决策
 
@@ -30,6 +30,7 @@
 - 数据层：`migrations/0019_growth_tasks.sql`、`src/types/growthTask.ts`、`src/lib/growthTaskRules.ts`、`src/data/growthTaskStore.ts`
 - 服务端：`functions/api/growth-tasks/{index,generate,manual}.ts`、`[id].ts`、`[id]/{submit,withdraw,approve,reject,cancel,preview}.ts`、`_shared.ts`
 - 前端：`GrowthTaskCard`、`GrowthTaskWizard`、`GrowthTaskReview`、`GrowthTaskManualDialog`、`src/lib/growthTaskManual.ts`、`src/pages/GrowthTasks.tsx`，接入 DM/玩家圆桌与 DM 导航
+- 子职业兼容：旧角色卡下划线 ID / 独立别名表（如 `battle_master`、`fighter`、`totem_warrior`）通过展示名反查选项库，全部旧子职业 ID 由探针逐一断言可解析
 - P4：DM 手工任务从成长路径派生（缺口转手工补充项，目标等级限当前之上）；审核弹窗 GET preview 预演字段级 diff；手工补充文本进入审核摘要；批准拒绝目标等级低于当前角色等级（等级缓存已同步到目标等级时允许落卡）
 - 落卡白名单：等级、熟练、HP、属性、特性、子职业、戏法/法术、法术位、生命骰；批准同批写 `growth_task` + `level_up` 日志
 - 版本漂移：默认 409，DM 可确认 `force` 强制落卡
