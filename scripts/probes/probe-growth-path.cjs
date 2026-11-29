@@ -30,6 +30,13 @@ async function main() {
     const experience = await import('/src/lib/experience.ts');
     const rawModule = await import('/src/data/options.json');
     const raw = rawModule.default ?? rawModule;
+    const seed = await import('/src/data/seedLoader.ts');
+    const optStore = await import('/src/data/optionStore.ts');
+    const scope = await import('/src/data/libraryScope.ts');
+    const seedRows = await seed.loadSeed('options');
+    scope.setRulebookScope([...new Set(seedRows.map((row) => row.source).filter(Boolean))]);
+    seed.subscribeSeed(() => {});
+    const seedOptions = optStore.optionStore.getAll();
     const options = raw.classes.flatMap((c) => [
       { ...c, category: 'class', traits: c.features ?? c.traits ?? [] },
       ...(c.subclasses ?? []).map((sub) => ({
@@ -71,6 +78,20 @@ async function main() {
     const evocation = growth.buildGrowthPath(character({ profession: { class: '法师', subclass: 'school-of-evocation' }, experience: 900 }), options);
     const legacyFighter = growth.buildGrowthPath(character({ profession: { class: '战士', subclass: 'battle_master' }, experience: 900 }), options);
     const legacyBarbarian = growth.buildGrowthPath(character({ profession: { class: '野蛮人', subclass: 'totem_warrior' }, experience: 900 }), options);
+    const selectionRules = await import('/src/lib/systemSelectionRules.ts');
+    const taskRules = await import('/src/lib/growthTaskRules.ts');
+    const battleMaster3 = growth.buildGrowthPath(character({ profession: { class: '战士', subclass: 'battle_master' }, experience: 900 }), seedOptions);
+    const battleMaster7 = growth.buildGrowthPath(character({ profession: { class: '战士', subclass: 'battle_master' }, experience: 23000 }), seedOptions);
+    const bm3Feature = battleMaster3.milestones[2].subclassFeatures.find((f) => f.name === '卓越战技');
+    const bm7Feature = battleMaster7.milestones[6].subclassFeatures.find((f) => f.name === '卓越战技');
+    const bm3Items = taskRules.buildGrowthTaskItems(battleMaster3.milestones[2]);
+    const bmItem = bm3Items.find((item) => item.label.includes('卓越战技'));
+    const bmCharacter = character({ profession: { class: '战士', subclass: 'battle_master' }, experience: 900 });
+    const bmTask = { pathSnapshot: battleMaster3.milestones[2], items: bm3Items };
+    const choiceFor = (count) => ({ featureChoices: { [bmItem.id]: (bmItem.options ?? []).slice(0, count).map((o) => o.id) } });
+    const bmValid = taskRules.validateGrowthTaskChoices(bmCharacter, bmTask, choiceFor(3));
+    const bmMissing = taskRules.validateGrowthTaskChoices(bmCharacter, bmTask, choiceFor(2));
+    const bmOver = taskRules.validateGrowthTaskChoices(bmCharacter, bmTask, choiceFor(4));
     const unresolvedLegacy = [];
     for (const [className, list] of Object.entries(legacyCatalog.SUBCLASSES)) {
       for (const sub of list) {
@@ -134,6 +155,17 @@ async function main() {
         lv3: names(legacyBarbarian.milestones[2].subclassFeatures),
         gap: legacyBarbarian.milestones[0].gaps.some((g) => g.field === 'subclass'),
       },
+      battleMaster: {
+        limit3: selectionRules.systemSelectionTotalLimit('卓越战技', 3),
+        limit7: selectionRules.systemSelectionTotalLimit('卓越战技', 7),
+        limit15: selectionRules.systemSelectionTotalLimit('卓越战技', 15),
+        feature3: bm3Feature ? { options: bm3Feature.options?.length, selectCount: bm3Feature.selectCount } : null,
+        feature7: bm7Feature ? { name: bm7Feature.name, selectCount: bm7Feature.selectCount } : null,
+        item: bmItem ? { selectCount: bmItem.selectCount, required: bmItem.required, options: bmItem.options?.length } : null,
+        valid: bmValid.ok,
+        missing: bmMissing.missing,
+        overErrors: bmOver.errors,
+      },
       unresolvedLegacy,
     };
   }).catch((e) => ({ error: e.message }));
@@ -163,6 +195,11 @@ async function main() {
     check('20 旧子职业 ID 下划线别名可解析', result.legacyFighter.gap === false && result.legacyFighter.lv3.length > 0, result.legacyFighter);
     check('21 旧子职业别名展示名可解析', result.legacyBarbarian.gap === false && result.legacyBarbarian.lv3.length > 0, result.legacyBarbarian);
     check('22 旧子职业表全部 ID 可解析到选项库', result.unresolvedLegacy.length === 0, result.unresolvedLegacy);
+    check('23 战技累计上限 3/5/9', result.battleMaster.limit3 === 3 && result.battleMaster.limit7 === 5 && result.battleMaster.limit15 === 9, result.battleMaster);
+    check('24 3 级战技容器只要求选 3 项', result.battleMaster.feature3?.options === 16 && result.battleMaster.feature3?.selectCount === 3, result.battleMaster.feature3);
+    check('25 成长任务战技项必填且限 3 项', result.battleMaster.item?.selectCount === 3 && result.battleMaster.item?.required === true && result.battleMaster.item?.options === 16, result.battleMaster.item);
+    check('26 战技选择校验（3 合法 / 2 缺失 / 4 超选）', result.battleMaster.valid === true && result.battleMaster.missing.length === 1 && result.battleMaster.overErrors.length === 1, result.battleMaster);
+    check('27 7 级战技容器追加 2 项选择', result.battleMaster.feature7?.selectCount === 2, result.battleMaster.feature7);
   }
 
   await browser.close();

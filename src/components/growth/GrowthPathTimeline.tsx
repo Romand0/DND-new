@@ -1,9 +1,12 @@
 import { useMemo, useState } from 'react';
-import { AlertTriangle, ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
+import { AlertTriangle, ChevronDown, ChevronUp, Sparkles, Wrench } from 'lucide-react';
 import type { Character } from '@/types/character';
 import type { CharacterOption } from '@/types/characterOption';
 import type { GrowthMilestone } from '@/types/growthTask';
 import { buildGrowthPath } from '@/lib/growthPath';
+import { auditSystemSelections } from '@/lib/systemSelection';
+import type { SystemSelectionAudit } from '@/lib/systemSelection';
+import SystemSelectionDialog from '@/components/growth/SystemSelectionDialog';
 
 interface Props {
   character: Character;
@@ -42,7 +45,9 @@ function milestoneSummary(milestone: GrowthMilestone): string[] {
 export default function GrowthPathTimeline(props: Props) {
   const { character, options } = props;
   const [expanded, setExpanded] = useState(false);
+  const [fixAudit, setFixAudit] = useState<SystemSelectionAudit | null>(null);
   const path = useMemo(() => buildGrowthPath(character, options), [character, options]);
+  const selectionAudits = useMemo(() => auditSystemSelections(character), [character]);
   const visibleLimit = expanded ? 20 : Math.min(20, Math.max(path.effectiveLevel + 4, 8));
   const visibleMilestones = path.milestones.filter((milestone) => milestone.level <= visibleLimit);
   const gapCount = path.milestones.reduce((count, milestone) => count + milestone.gaps.length, 0);
@@ -73,6 +78,27 @@ export default function GrowthPathTimeline(props: Props) {
           <span>{gapCount} 处数据缺失，升级时由 DM 手工补充</span>
         </div>
       )}
+
+      {selectionAudits.map((audit) => (
+        <div
+          key={audit.system}
+          className="flex flex-wrap items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 text-xs"
+        >
+          <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+          <span>
+            {audit.system}已选 {audit.selectedCount} / 上限 {audit.limit}
+            {audit.over ? '，存在超发成员' : '，尚未选够'}
+          </span>
+          <button
+            type="button"
+            onClick={() => setFixAudit(audit)}
+            className="ml-auto inline-flex items-center gap-1 rounded border border-rose-500/30 px-1.5 py-0.5 hover:bg-rose-500/10"
+          >
+            <Wrench className="w-3 h-3" />
+            校正选择
+          </button>
+        </div>
+      ))}
 
       <div className="space-y-1.5">
         {visibleMilestones.map((milestone) => {
@@ -147,6 +173,10 @@ export default function GrowthPathTimeline(props: Props) {
         <Sparkles className="w-3 h-3" />
         <span>路径版本 {path.pathVersion.split(':').slice(0, 4).join(' · ')}</span>
       </div>
+
+      {fixAudit && (
+        <SystemSelectionDialog character={character} audit={fixAudit} onClose={() => setFixAudit(null)} />
+      )}
     </div>
   );
 }

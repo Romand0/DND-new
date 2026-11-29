@@ -19,6 +19,10 @@ export interface GrowthFeatureOption {
   name: string;
   nameEn?: string;
   description: string;
+  level?: number;
+  role?: FeatureRole;
+  system?: string;
+  systemKind?: 'container' | 'member';
 }
 
 export interface GrowthFeatureRef {
@@ -32,6 +36,8 @@ export interface GrowthFeatureRef {
   system?: string;
   systemKind?: 'container' | 'member';
   options?: GrowthFeatureOption[];
+  /** 体系容器本等级需要新选的成员数量（缺省按旧逻辑 1） */
+  selectCount?: number;
 }
 
 export interface GrowthSubclassChoice {

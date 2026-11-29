@@ -215,6 +215,65 @@ export default function GrowthTaskWizard(props: Props) {
             }
 
             if (item.kind === 'feature-choice') {
+              const maxCount = item.selectCount ?? 1;
+              const picked = choices.featureChoices?.[item.id] ?? [];
+              const toggleOption = (optionId: string) => {
+                const current = choices.featureChoices?.[item.id] ?? [];
+                const next = current.includes(optionId)
+                  ? current.filter((value) => value !== optionId)
+                  : current.length >= maxCount
+                    ? current
+                    : [...current, optionId];
+                updateChoice({
+                  featureChoices: { ...(choices.featureChoices ?? {}), [item.id]: next },
+                });
+              };
+              if (maxCount > 1) {
+                return (
+                  <div key={item.id} className="space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-medium dark:text-text-dark light:text-text-light">
+                        {item.label}{item.required ? '（必填）' : ''}
+                      </span>
+                      <span className="text-[11px] tabular-nums dark:text-text-dark-muted light:text-text-light-muted">
+                        {picked.length} / {maxCount}
+                      </span>
+                    </div>
+                    <div className="max-h-48 space-y-1 overflow-y-auto pr-1">
+                      {(item.options ?? []).map((option) => {
+                        const checked = picked.includes(option.id);
+                        const disabled = readOnly || (!checked && picked.length >= maxCount);
+                        return (
+                          <label
+                            key={option.id}
+                            className={`flex items-start gap-2 rounded-lg border px-2.5 py-1.5 text-xs ${
+                              checked
+                                ? 'border-primary/50 bg-primary/5'
+                                : 'dark:border-border-dark light:border-border-light'
+                            } ${disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              disabled={disabled}
+                              onChange={() => toggleOption(option.id)}
+                              className="mt-0.5"
+                            />
+                            <span>
+                              <span className="block font-medium dark:text-text-dark light:text-text-light">{option.label}</span>
+                              {option.description && (
+                                <span className="mt-0.5 line-clamp-2 block dark:text-text-dark-muted light:text-text-light-muted">
+                                  {option.description}
+                                </span>
+                              )}
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              }
               return (
                 <label key={item.id} className="block space-y-1">
                   <span className="text-xs font-medium dark:text-text-dark light:text-text-light">
@@ -222,7 +281,7 @@ export default function GrowthTaskWizard(props: Props) {
                   </span>
                   <select
                     disabled={readOnly}
-                    value={choices.featureChoices?.[item.id]?.[0] ?? ''}
+                    value={picked[0] ?? ''}
                     onChange={(event) => updateChoice({
                       featureChoices: { ...(choices.featureChoices ?? {}), [item.id]: event.target.value ? [event.target.value] : [] },
                     })}
