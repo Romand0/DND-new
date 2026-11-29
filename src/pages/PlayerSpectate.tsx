@@ -525,7 +525,7 @@ export default function PlayerSpectate() {
           )}
 
           {/* 我的回合操作面板：当前回合的参战者是绑定角色时显示 */}
-          {spectate && spectate.turn && spectate.turn.combatantId && connected && (() => {
+          {spectate && spectate.turn && spectate.turn.combatantId && turnActive && connected && (() => {
             const actor = roster.find(
               (c) => c.id === spectate.turn?.combatantId && c.characterId && myCharacterIds.has(c.characterId)
             );
@@ -577,6 +577,7 @@ export default function PlayerSpectate() {
               bgData={bgData}
               combatants={combatantsForBoard}
               readOnly={!myTurnActor}
+              tokensLocked={spectate?.turn?.paused === true}
               mode="playback"
               playbackActive={turnActive}
               activeTurnCombatantId={spectate.turn?.combatantId ?? null}
@@ -641,6 +642,7 @@ export default function PlayerSpectate() {
                 addOp({ kind: 'note', roundText: '协助（为同伴创造优势）', actionCost: 'action' });
               }}
               onRequestMoveToken={(combatantId, to) => {
+                if (spectate?.turn?.paused) return;
                 const r = roster.find((x) => x.id === combatantId);
                 addOp({
                   kind: 'move',
@@ -679,6 +681,11 @@ export default function PlayerSpectate() {
               myCharacterIds={myCharacterIds}
               playback={spectate.turn?.playback === true}
               onFeatureUse={(combatant, feature) => {
+                // 暂停放映期间锁定动作经济：只能改手持/状态等不进先攻表的操作
+                if (!turnActive) {
+                  setNotice('放映已暂停，无法执行动作');
+                  return;
+                }
                 // 主动技能属回合内动作：仅当前回合行动者可提交，打包进回合包统一审核
                 if (combatant.id !== myTurnActor?.id) {
                   setNotice('只有当前回合行动的参战者可以使用主动技能');
