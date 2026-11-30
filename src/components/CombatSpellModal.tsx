@@ -28,6 +28,7 @@ import SpellCheckStep, { type SpellCheckOutcome, type SpellCheckType } from './c
 import SpellEffectStep, { parseDice, type SpellEffectType } from './combat/SpellEffectStep';
 import SpellFinishStep from './combat/SpellFinishStep';
 import { evaluateSpellMaterials, isScrollItem, buildMaterialEquipment, buildScrollEquipment, type MaterialEvaluation, type MaterialRequirement } from '@/data/spellMaterials';
+import { getSpellMechanics, resolveSpellMechanics } from '@/data/spellMechanics';
 import { getHeldEquipmentIds } from '@/data/spellFocus';
 import FlowRunStep, { type FlowCastPayload } from './combat/FlowRunStep';
 import AoETargetStep from './combat/AoETargetStep';
@@ -422,16 +423,41 @@ export default function CombatSpellModal({
     }
 
     setStage('cast');
+    // 直伤机械表预填：命中/豁免方式、伤害类型、伤害骰（环位法术按基础环位取值，升环在效果步骤可改）
+    const mechanics = getSpellMechanics(spell);
+    const resolvedMechanics = mechanics
+      ? resolveSpellMechanics(mechanics, { casterLevel: character?.level ?? 0, castSlotLevel: spell.level })
+      : null;
+    const defaultCheck: 'ac' | 'save' | 'none' =
+      resolvedMechanics?.check === 'save' ? 'save'
+      : resolvedMechanics?.check === 'none' ? 'none'
+      : 'ac';
     // 资源消耗步骤：PC + 非无限资源 + 非戏法时插入（NPC 无角色卡法术位、戏法免位）
-    cast.begin('ac', selfCast, !!character && !unlimitedResources && spell.level > 0);
+    cast.begin(defaultCheck, selfCast, !!character && !unlimitedResources && spell.level > 0);
     setCheckOutcome(null);
     setResolvedAmount(0);
     setEffectType('damage');
-    setDamageType(normalizeDamageType(spell.damageType) ?? extractDamageType(spell.description));
+    setDamageType(
+      (resolvedMechanics?.damageType ? normalizeDamageType(resolvedMechanics.damageType) : null)
+        ?? normalizeDamageType(spell.damageType)
+        ?? extractDamageType(spell.description),
+    );
     setDamageResolution(null);
-    setDiceExpr('');
+    setDiceExpr(resolvedMechanics?.damageExpr ?? '');
     setEffectDiceValues([]);
     setCalculated(null);
+  };
+
+  // 升环/卷轴环级确定后，按实际消耗环位重算伤害骰（机械表法术）
+  const applyMechanicsDiceForSlot = (slotLevel?: number) => {
+    if (!selectedSpell) return;
+    const mechanics = getSpellMechanics(selectedSpell);
+    if (!mechanics) return;
+    const resolved = resolveSpellMechanics(mechanics, {
+      casterLevel: character?.level ?? 0,
+      castSlotLevel: slotLevel ?? selectedSpell.level,
+    });
+    if (resolved.damageExpr) setDiceExpr(resolved.damageExpr);
   };
 
   // 返回法术列表：无痕中止当前轨迹（含流程施放轨迹）
@@ -842,8 +868,14 @@ export default function CombatSpellModal({
                   scrolls={scrollOptions}
                   isLearned={isSpellLearned}
                   usableSlots={usableSlots}
-                  onConfirm={(message, data) => cast.completeCurrent('success', message, data)}
-                  onForce={(message, data) => cast.forceCurrent(message, data)}
+                  onConfirm={(message, data) => {
+                    cast.completeCurrent('success', message, data);
+                    applyMechanicsDiceForSlot((data as { slotLevel?: number } | undefined)?.slotLevel);
+                  }}
+                  onForce={(message, data) => {
+                    cast.forceCurrent(message, data);
+                    applyMechanicsDiceForSlot((data as { slotLevel?: number } | undefined)?.slotLevel);
+                  }}
                 />
               )}
 
