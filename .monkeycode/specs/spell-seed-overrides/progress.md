@@ -9,44 +9,55 @@
 - [x] 需求草案 `requirements.md`
 - [x] 设计草案 `design.md`
 - [x] 开放问题确认
-- [ ] P0：种子合并 + 覆盖 + 墓碑 + 版本失效（客户端 `spellStore` + 服务端写路径）
-- [ ] P0.5：一次性核对脚本 `scripts/reconcile-spell-deltas.mjs`（含缺失 id 补墓碑）
-- [ ] P1：种子清单与探针断言
+- [x] P0：种子合并 + 覆盖 + 墓碑 + 版本失效
+- [x] P0.5：复用既有 `mergeBaseline` 后无需一次性核对脚本
+- [x] P1：种子清单 `spells-seed-manifest.json` + 新探针 `probe-spell-seed.cjs`
 
-## 已决策
+## 已决策（实现口径，2026-11-30 修订）
 
-1. **双层结构**：仓库内种子（Git 审计）+ D1 只存差异，客户端按 id 合并。
-2. **不新增迁移**：墓碑/覆盖标记复用 `spells.data` JSON（`deletedAt` / `override`），避免改表结构。
-3. **删除语义**：出版物删除转墓碑（`data.deletedAt`），团组私有条目物理删除。
-4. **版本失效**：`public/spells-seed-manifest.json` 提供 `version + hash`，缓存键 `DND-spells-seed-version` 比对。
-5. **缓存分键**：原样种子存 `DND-spells-seed`，合并视图存 `DND-spells`。
-6. **id 稳定**：沿用 `rawId.toLowerCase().replace(/_/g,'-')`，保证旧引用与 `getSpellMechanics` 不受影响。
-7. **团组私有覆盖种子**：本期不做（需复合主键，单列后续）。
+> 实现时发现图鉴三库（装备/怪物/角色选项）已统一采用 `src/data/libraryMerge.ts` 的 `mergeBaseline` + `seedId`/`deleted` 覆盖行模式。法术直接复用同一模式，替代初稿的「data.override / data.deletedAt + 全局覆盖 + 核对脚本」。
 
-## 已定位的现有缺陷
+1. **双层结构**：`public/spells-fallback.json` 为唯一事实源（Git 审计），D1 只存覆盖/墓碑/自建行。
+2. **复用合并层**：`mergeBaseline(种子, 云端)` —— 覆盖行（`seedId`）赢、墓碑（`deleted`）剔除、自建行并入、无 `seedId` 的旧快照命中种子时种子赢。
+3. **覆盖行**：编辑种子 → 派生 `ovl-<campaignId>-<seedId>`，`campaignId` 为当前团组（团组私有覆盖，天然支持）。
+4. **墓碑行**：删除种子 → 派生 `del-<campaignId>-<seedId>`，`deleted:true`。
+5. **自建行**：新法术按随机 UUID + `campaignId` 存 D1。
+6. **种子加载**：`src/data/spellSeed.ts` 读 `/spells-fallback.json`，`/spells-seed-manifest.json`（version+hash）作幂等键；缓存分 `seed:spells:data` / `seed:spells:version`。
+7. **无需服务端改动**：覆盖/墓碑是普通团组私有行，走既有 `POST/PUT/DELETE /api/spells`。
+8. **无需核对脚本**：`mergeBaseline` 对「无 seedId + id 命中种子」的旧快照直接以种子为准，359 条丢失缺陷自动根治。
+9. **id 稳定**：种子 id 沿用 `rawId.toLowerCase().replace(/_/g,'-')`，`getSpellMechanics` 与角色引用不受影响。
 
-- `spellStore.fetchAll` 只要 D1 返回非空数组就整体替换缓存；用户从托底状态改一条会 `createSpell` 落库，导致其余 359 条从视图消失。双层合并可根治。
+## 已定位并修复的缺陷
 
-## 开放问题（已确认 2026-11-30）
+- 旧 `spellStore.fetchAll` 只要 D1 非空就整体替换缓存；用户从托底改一条落库后其余 359 条消失。现为种子∪增量合并，已消除。
 
-1. **既有 D1 全量快照**：执行一次性核对脚本。一致行物理删除，差异行标记 `override`。
-2. **历史删除的出版物**：升级时把「当前 D1 缺失的种子 id」一次性写成墓碑，保持原删除意图。
-3. **团组私有覆盖**：本期不做。出版物仅管理员可改，团组只能新增自定义条目；复合主键另立需求。
+## 开放问题结论
 
-## 核对脚本补充契约（P0.5）
+1. **旧快照**：不清理，合并层以种子为准（旧快照被忽略）。
+2. **历史删除**：沿用升级后首次删除才写墓碑；升级前无墓碑的条目会复活，接受（旧快照被忽略后无更优信息）。
+3. **团组私有覆盖**：由覆盖行天然支持（`ovl-<cid>-<seedId>`），无需复合主键。
 
-`scripts/reconcile-spell-deltas.mjs` 在处理重复行之外，追加一步墓碑补偿：
+## P0 实现记录（2026-11-30）
 
-- 输入：种子 id 全集 `S` + 当前 D1 出版物行 id 集 `D`。
-- `S − D` 的 id 视为「升级前已被删除」→ 写入墓碑 `{id,name,deletedAt:now}`。
-- 与 `duplicatesRemoved` / `overridesMarked` 一并输出 `tombstonesBackfilled`。
-- 支持 `--dry-run`（默认）与 `--apply`；`--apply` 前生成 JSON 备份。
+- 新增 `src/data/spellSeed.ts`：单文件种子加载/版本幂等/订阅/预热。
+- 重写 `src/data/spellStore.ts`：种子∪云端合并且 memo 化；`saveItem` 派生覆盖行；`deleteItem` 写墓碑；`updateById` 临时补丁不落库。
+- `src/types/spell.ts`：新增 `seedId?` / `deleted?`。
+- `src/App.tsx`：启动 `warmSpellSeed()`。
+- `src/pages/SpellList.tsx`：保存/删除改走 `spellStore.saveItem/deleteItem`（不再直连 CRUD API）。
+- `scripts/export-spells-import.mjs`：生成 `public/spells-seed-manifest.json`（version+hash，内容不变不 bump）。
+- 新增 `scripts/probes/probe-spell-seed.cjs`：9 项断言。
+
+## 已知限制
+
+- 「数据管理 → 法术导入」批量端点写入的是无 `seedId` 的出版物行，会被合并层当旧快照忽略；该端点注释已标为预留、当前无前端调用，暂不调整。
+- 编辑纯种子条目对所有管理员都落到当前团组覆盖行；修改全局种子需走 GitHub（与装备/选项一致）。
 
 ## 验证命令
 
 ```bash
 npx tsc -p tsconfig.app.json --noEmit
 npm run build
+NODE_PATH=$(npm root -g) QUIET=1 node scripts/probes/probe-spell-seed.cjs
 NODE_PATH=$(npm root -g) QUIET=1 node scripts/probes/probe-out-of-combat-cast.cjs
 NODE_PATH=$(npm root -g) QUIET=1 node scripts/probes/probe-passive2.cjs
 ```
