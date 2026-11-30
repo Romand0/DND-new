@@ -10,9 +10,9 @@
 - [x] 运行期：`src/data/flowSeed.ts`；`flowStore` 读取期合并 + `findPublishedBySpellId`；`App.tsx` 预热
 - [x] 战斗内：`CombatSpellModal` 绑定解析 D1 优先、种子 `spellId` 回退
 - [x] 门禁：`package.json` build 前置 `node scripts/flow-seed-run.mjs --check`
-- [x] 探针：`scripts/probes/probe-flow-seed.cjs`（待跑）
-- [ ] tsc + build 验证
-- [ ] 合并 main 并推送
+- [x] 探针：`scripts/probes/probe-flow-seed.cjs` 16/16；冒烟 `probe-out-of-combat-cast` 24/24、`probe-passive2` 45/45
+- [x] tsc + build 验证（rebase 前后各一次）
+- [x] 合并 main 并推送（`aeef321`）
 
 ## 已决策
 
