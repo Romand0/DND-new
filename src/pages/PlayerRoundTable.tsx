@@ -1,10 +1,10 @@
-// 玩家圆桌：检定任务列表（pending 待答复 / answered 已答复 / cancelled 已撤回）+ 检定弹窗
+// 玩家圆桌：环形桌面 + 任务流 + 搜索入口 + 跳转卡
 // 观战只同步「当前所在战斗」状态（每人同时一场），点击进入 /player/spectate?room=
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Inbox, Clock, CheckCircle2, Ban, Eye, History, Sparkles, ScrollText } from 'lucide-react';
+import { Inbox, Clock, CheckCircle2, Ban, Eye, History, Sparkles, ScrollText, Shield, Skull, UserRound, Users, ListTodo } from 'lucide-react';
 import type { Character } from '@/types/character';
-import type { TableMessage, CheckRequestPayload } from '@/types/roundTable';
+import type { TableMessage, CheckRequestPayload, BoundCharacterInfo } from '@/types/roundTable';
 import type { SpellCastRequestPayload, SpellCastDecisionPayload } from '@/types/spellCast';
 import type { CampaignMember } from '@/types/campaign';
 import type { GrowthTask } from '@/types/growthTask';
@@ -17,9 +17,15 @@ import GrowthTaskCard from '@/components/growth/GrowthTaskCard';
 import GrowthTaskWizard from '@/components/growth/GrowthTaskWizard';
 import TableRing, { type TableSeat } from '@/components/roundtable/TableRing';
 import CollapsibleSection from '@/components/roundtable/CollapsibleSection';
+import SearchEntry from '@/components/roundtable/SearchEntry';
+import JumpCard from '@/components/roundtable/JumpCard';
 import { useCurrentSpectate } from '@/hooks/useSpectatePresence';
 import { useCampaign } from '@/contexts/CampaignContext';
 import { useAuth } from '@/contexts/AuthContext';
+
+const scrollToSection = (id: string) => {
+  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
 
 export default function PlayerRoundTable() {
   const { messages, connectionLost, refresh } = useRoundTableInbox();
@@ -28,6 +34,7 @@ export default function PlayerRoundTable() {
   const [activeCharacter, setActiveCharacter] = useState<Character | null>(null);
   const [growthTasks, setGrowthTasks] = useState<GrowthTask[]>(() => growthTaskStore.getAll());
   const [activeGrowthTask, setActiveGrowthTask] = useState<GrowthTask | null>(null);
+  const [myChars, setMyChars] = useState<BoundCharacterInfo[]>([]);
   const { current: campaign } = useCampaign();
   const { user, token } = useAuth();
   const { room: currentRoom, refresh: refreshSpectate } = useCurrentSpectate(Boolean(token));
@@ -38,6 +45,13 @@ export default function PlayerRoundTable() {
     void growthTaskStore.refresh();
     return growthTaskStore.subscribe(() => setGrowthTasks(growthTaskStore.getAll()));
   }, []);
+
+  useEffect(() => {
+    if (!token) { setMyChars([]); return; }
+    api.fetchMyCharacters()
+      .then(res => setMyChars((res.characters ?? []) as BoundCharacterInfo[]))
+      .catch(() => setMyChars([]));
+  }, [token]);
 
   const activeGrowthTasks = growthTasks.filter((task) => task.status !== 'done' && task.status !== 'cancelled');
 
@@ -138,13 +152,23 @@ export default function PlayerRoundTable() {
     }
   }, [requests, activeMessage]);
 
+  const pendingTotal = activeGrowthTasks.length + pendingSpells.length + pending.length;
+  const hasTaskContent = pendingTotal > 0 || closed.length > 0 || closedSpells.length > 0;
+
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-bold dark:text-text-dark light:text-text-light">圆桌</h1>
-          <p className="text-sm dark:text-text-dark-muted light:text-text-light-muted mt-1">
-            DM 抛送的检定任务在此接收与答复
+          <h1 className="flex items-center gap-2 text-2xl font-bold dark:text-text-dark light:text-text-light">
+            圆桌
+            {pendingTotal > 0 && (
+              <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-600">
+                待办 {pendingTotal}
+              </span>
+            )}
+          </h1>
+          <p className="mt-1 text-sm dark:text-text-dark-muted light:text-text-light-muted">
+            接收 DM 抛送的检定与施法审批，查看角色与当前战斗
             {connectionLost && <span className="ml-2 text-xs text-red-500">（连接中断，重试中）</span>}
           </p>
         </div>
@@ -156,162 +180,228 @@ export default function PlayerRoundTable() {
         </button>
       </div>
 
-      <div className="rounded-xl border p-3 sm:p-4 dark:border-border-dark light:border-border-light dark:bg-card-dark light:bg-card-light">
-        <TableRing seats={seats} readOnly />
+      <SearchEntry />
+
+      <div className="flex gap-2 overflow-x-auto pb-1">
+        {currentRoom && (
+          <JumpCard
+            icon={Eye}
+            title="当前战斗"
+            subtitle={`${currentRoom.title} · ${new Date(currentRoom.updatedAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}`}
+            badge="进行中"
+            tone="emerald"
+            to={`/player/spectate?room=${encodeURIComponent(currentRoom.roomId)}`}
+          />
+        )}
+        <JumpCard
+          icon={UserRound}
+          title="我的角色"
+          subtitle={myChars.length === 1 ? '打开角色卡' : `${myChars.length} 张角色卡`}
+          disabled={myChars.length === 0}
+          onClick={() => myChars[0] && navigate(`/player/${myChars[0].id}`)}
+        />
+        {myChars.map(char => (
+          <JumpCard
+            key={char.id}
+            icon={UserRound}
+            title={char.name}
+            subtitle={`${char.race || '未知种族'} · ${char.class || '未知职业'} ${char.level}级`}
+            to={`/player/${char.id}`}
+          />
+        ))}
+        <JumpCard
+          icon={History}
+          title="成长任务"
+          subtitle="填写升级选择"
+          badge={activeGrowthTasks.length || undefined}
+          tone="amber"
+          disabled={activeGrowthTasks.length === 0}
+          onClick={() => scrollToSection('hub-growth')}
+        />
+        <JumpCard
+          icon={Sparkles}
+          title="待审批施法"
+          subtitle="等待 DM 裁定"
+          badge={pendingSpells.length || undefined}
+          tone="accent"
+          disabled={pendingSpells.length === 0}
+          onClick={() => scrollToSection('hub-pending-spells')}
+        />
+        <JumpCard
+          icon={Clock}
+          title="待答复检定"
+          subtitle="DM 正在等待结果"
+          badge={pending.length || undefined}
+          tone="amber"
+          disabled={pending.length === 0}
+          onClick={() => scrollToSection('hub-pending-checks')}
+        />
+        <JumpCard icon={ScrollText} title="剧情道具" subtitle="信件、地图与告示" to="/player/story" />
+        <JumpCard icon={Shield} title="装备库" subtitle="武器、护甲、魔法物品" to="/equipment" />
+        <JumpCard icon={Sparkles} title="法术库" subtitle="环阶、学派与材料" to="/spells" />
+        <JumpCard icon={Skull} title="怪物图鉴" subtitle="挑战等级与属性" to="/monsters" />
+        <JumpCard icon={Users} title="角色选项" subtitle="种族、背景、职业" to="/options" />
       </div>
 
-      {activeGrowthTasks.length > 0 && (
-        <CollapsibleSection title="成长任务" icon={History} count={activeGrowthTasks.length} tone="amber">
-          {activeGrowthTasks.map((task) => (
-            <GrowthTaskCard
-              key={task.id}
-              task={task}
-              characterName={task.characterName}
-              mode="player"
-              onOpen={setActiveGrowthTask}
-            />
-          ))}
-        </CollapsibleSection>
-      )}
-
-      {pending.length === 0 && closed.length === 0 && pendingSpells.length === 0 && closedSpells.length === 0 && !currentRoom && (
-        <div className="rounded-xl border p-10 text-center dark:border-border-dark light:border-border-light dark:bg-card-dark light:bg-card-light">
-          <Inbox className="mx-auto h-10 w-10 opacity-40 dark:text-text-dark-muted light:text-text-light-muted" />
-          <div className="mt-3 text-sm dark:text-text-dark-muted light:text-text-light-muted">
-            暂无检定任务，DM 发起后会出现在这里
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="lg:col-span-7">
+          <div className="rounded-xl border p-3 sm:p-4 dark:border-border-dark light:border-border-light dark:bg-card-dark light:bg-card-light">
+            <TableRing seats={seats} readOnly />
           </div>
         </div>
-      )}
 
-      {pending.length > 0 && (
-        <CollapsibleSection title="待答复" icon={Clock} count={pending.length} tone="amber">
-          {pending.map(msg => {
-            const payload = msg.payload as CheckRequestPayload;
-            return (
-              <button
-                key={msg.id}
-                onClick={() => openDialog(msg)}
-                className="w-full rounded-lg border p-4 text-left transition-colors hover:border-primary dark:border-border-dark light:border-border-light"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="text-sm font-bold dark:text-text-dark light:text-text-light">
-                    {payload.checkLabel}
-                  </div>
-                  <span className="flex items-center gap-1 text-xs text-amber-500 shrink-0">
-                    <Clock className="w-3.5 h-3.5" />
-                    等待答复
-                  </span>
-                </div>
-                <div className="mt-1 text-xs dark:text-text-dark-muted light:text-text-light-muted">
-                  {payload.characterName} · DC {payload.dcMode === 'open' ? payload.dc : payload.dcMode === 'hidden_dc' ? '已隐藏' : '无需判定'}
-                  {payload.note ? ` · ${payload.note}` : ''}
-                </div>
-                <div className="mt-0.5 text-xs dark:text-text-dark-muted light:text-text-light-muted">
-                  {new Date(msg.createdAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}
-                </div>
-              </button>
-            );
-          })}
-        </CollapsibleSection>
-      )}
+        <div className="space-y-3 lg:col-span-5">
+          <div className="flex items-end justify-between gap-2">
+            <div>
+              <h2 className="flex items-center gap-2 text-lg font-semibold dark:text-text-dark light:text-text-light">
+                <ListTodo className="h-4 w-4 text-primary" />
+                任务流
+              </h2>
+              <p className="text-xs dark:text-text-dark-muted light:text-text-light-muted">待处理事项与最近记录</p>
+            </div>
+            <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+              待办 {pendingTotal}
+            </span>
+          </div>
 
-      {pendingSpells.length > 0 && (
-        <CollapsibleSection title="待审批施法" icon={Sparkles} count={pendingSpells.length} tone="accent">
-          {pendingSpells.map(msg => (
-            <SpellRequestCard
-              key={msg.id}
-              message={msg}
-              payload={msg.payload as SpellCastRequestPayload}
-              onCancel={() => cancelSpell(msg.id)}
-            />
-          ))}
-        </CollapsibleSection>
-      )}
+          {activeGrowthTasks.length > 0 && (
+            <div id="hub-growth" className="scroll-mt-4">
+              <CollapsibleSection title="成长任务" icon={History} count={activeGrowthTasks.length} tone="amber">
+                {activeGrowthTasks.map((task) => (
+                  <GrowthTaskCard
+                    key={task.id}
+                    task={task}
+                    characterName={task.characterName}
+                    mode="player"
+                    onOpen={setActiveGrowthTask}
+                  />
+                ))}
+              </CollapsibleSection>
+            </div>
+          )}
 
-      {currentRoom && (
-        <section className="space-y-2">
-          <h2 className="text-sm font-medium dark:text-text-dark-muted light:text-text-light-muted">当前战斗</h2>
-          <button
-            type="button"
-            onClick={() => navigate(`/player/spectate?room=${encodeURIComponent(currentRoom.roomId)}`)}
-            className="flex w-full items-center justify-between gap-2 rounded-xl border p-4 text-left transition-colors hover:border-primary dark:border-primary/50 dark:bg-card-dark light:border-primary/50 light:bg-card-light"
-          >
-            <div className="flex min-w-0 items-center gap-3">
-              <div className="shrink-0 rounded-lg bg-emerald-600/15 p-2">
-                <Eye className="h-5 w-5 text-emerald-500" />
-              </div>
-              <div className="min-w-0">
-                <div className="truncate text-sm font-bold dark:text-text-dark light:text-text-light">
-                  {currentRoom.title}
-                </div>
-                <div className="text-xs dark:text-text-dark-muted light:text-text-light-muted">
-                  DM 正在投送 · {new Date(currentRoom.updatedAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}
-                </div>
+          {!hasTaskContent && (
+            <div className="rounded-xl border p-10 text-center dark:border-border-dark light:border-border-light dark:bg-card-dark light:bg-card-light">
+              <Inbox className="mx-auto h-10 w-10 opacity-40 dark:text-text-dark-muted light:text-text-light-muted" />
+              <div className="mt-3 text-sm dark:text-text-dark-muted light:text-text-light-muted">
+                暂无待办，DM 发起后会出现在这里
               </div>
             </div>
-            <span className="shrink-0 text-xs text-primary">进入观战 →</span>
-          </button>
-        </section>
-      )}
+          )}
 
-      {closed.length > 0 && (
-        <CollapsibleSection
-          title="历史记录"
-          icon={History}
-          count={closed.length}
-          defaultOpen={false}
-          pageSize={5}
-          hint="已答复 / 已撤回"
-        >
-          {closed.map(msg => {
-            const payload = msg.payload as CheckRequestPayload;
-            return (
-              <div
-                key={msg.id}
-                className="rounded-lg border p-4 opacity-70 dark:border-border-dark light:border-border-light"
+          {pending.length > 0 && (
+            <div id="hub-pending-checks" className="scroll-mt-4">
+              <CollapsibleSection title="待答复" icon={Clock} count={pending.length} tone="amber">
+                {pending.map(msg => {
+                  const payload = msg.payload as CheckRequestPayload;
+                  return (
+                    <button
+                      key={msg.id}
+                      onClick={() => openDialog(msg)}
+                      className="w-full rounded-lg border p-4 text-left transition-colors hover:border-primary dark:border-border-dark light:border-border-light"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="text-sm font-bold dark:text-text-dark light:text-text-light">
+                          {payload.checkLabel}
+                        </div>
+                        <span className="flex items-center gap-1 text-xs text-amber-500 shrink-0">
+                          <Clock className="w-3.5 h-3.5" />
+                          等待答复
+                        </span>
+                      </div>
+                      <div className="mt-1 text-xs dark:text-text-dark-muted light:text-text-light-muted">
+                        {payload.characterName} · DC {payload.dcMode === 'open' ? payload.dc : payload.dcMode === 'hidden_dc' ? '已隐藏' : '无需判定'}
+                        {payload.note ? ` · ${payload.note}` : ''}
+                      </div>
+                      <div className="mt-0.5 text-xs dark:text-text-dark-muted light:text-text-light-muted">
+                        {new Date(msg.createdAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}
+                      </div>
+                    </button>
+                  );
+                })}
+              </CollapsibleSection>
+            </div>
+          )}
+
+          {pendingSpells.length > 0 && (
+            <div id="hub-pending-spells" className="scroll-mt-4">
+              <CollapsibleSection title="待审批施法" icon={Sparkles} count={pendingSpells.length} tone="accent">
+                {pendingSpells.map(msg => (
+                  <SpellRequestCard
+                    key={msg.id}
+                    message={msg}
+                    payload={msg.payload as SpellCastRequestPayload}
+                    onCancel={() => cancelSpell(msg.id)}
+                  />
+                ))}
+              </CollapsibleSection>
+            </div>
+          )}
+
+          {closed.length > 0 && (
+            <div id="hub-history" className="scroll-mt-4">
+              <CollapsibleSection
+                title="历史记录"
+                icon={History}
+                count={closed.length}
+                defaultOpen={false}
+                pageSize={5}
+                hint="已答复 / 已撤回"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="text-sm dark:text-text-dark light:text-text-light">
-                    {payload.checkLabel}
-                  </div>
-                  {msg.status === 'answered' ? (
-                    <span className="flex items-center gap-1 text-xs text-emerald-500 shrink-0">
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      已答复
-                    </span>
-                  ) : (
-                    <span className="flex items-center gap-1 text-xs shrink-0 dark:text-text-dark-muted light:text-text-light-muted">
-                      <Ban className="w-3.5 h-3.5" />
-                      已撤回
-                    </span>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </CollapsibleSection>
-      )}
+                {closed.map(msg => {
+                  const payload = msg.payload as CheckRequestPayload;
+                  return (
+                    <div
+                      key={msg.id}
+                      className="rounded-lg border p-4 opacity-70 dark:border-border-dark light:border-border-light"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="text-sm dark:text-text-dark light:text-text-light">
+                          {payload.checkLabel}
+                        </div>
+                        {msg.status === 'answered' ? (
+                          <span className="flex items-center gap-1 text-xs text-emerald-500 shrink-0">
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            已答复
+                          </span>
+                        ) : (
+                          <span className="flex items-center gap-1 text-xs shrink-0 dark:text-text-dark-muted light:text-text-light-muted">
+                            <Ban className="w-3.5 h-3.5" />
+                            已撤回
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </CollapsibleSection>
+            </div>
+          )}
 
-      {closedSpells.length > 0 && (
-        <CollapsibleSection
-          title="施法记录"
-          icon={ScrollText}
-          count={closedSpells.length}
-          defaultOpen={false}
-          pageSize={5}
-          hint="已裁定 / 已撤回"
-        >
-          {closedSpells.map(msg => (
-            <SpellRequestCard
-              key={msg.id}
-              message={msg}
-              payload={msg.payload as SpellCastRequestPayload}
-              result={spellResultById.get(msg.id)}
-              cancelled={cancelledSpellIds.has(msg.id) || msg.status === 'cancelled'}
-            />
-          ))}
-        </CollapsibleSection>
-      )}
+          {closedSpells.length > 0 && (
+            <div className="scroll-mt-4">
+              <CollapsibleSection
+                title="施法记录"
+                icon={ScrollText}
+                count={closedSpells.length}
+                defaultOpen={false}
+                pageSize={5}
+                hint="已裁定 / 已撤回"
+              >
+                {closedSpells.map(msg => (
+                  <SpellRequestCard
+                    key={msg.id}
+                    message={msg}
+                    payload={msg.payload as SpellCastRequestPayload}
+                    result={spellResultById.get(msg.id)}
+                    cancelled={cancelledSpellIds.has(msg.id) || msg.status === 'cancelled'}
+                  />
+                ))}
+              </CollapsibleSection>
+            </div>
+          )}
+        </div>
+      </div>
 
       {activeMessage && (
         <CheckRequestDialog
