@@ -84,6 +84,10 @@ export interface Spell {
   concentration?: boolean;  // 是否需要专注
   source?: string;          // 来源书，如 "PHB"、"TCE"
   campaignId?: string | null; // 归属团组（null/缺省 = 出版物条目，团组无关全局共享）
+  /** 覆盖行指向的种子 id；编辑种子条目时派生，云端只存覆盖/墓碑/自建行 */
+  seedId?: string | null;
+  /** 墓碑标记：删除种子条目时写入的删除行，合并时剔除对应种子 */
+  deleted?: boolean;
   hasHeightened?: boolean;
   heightenedEffect?: string;
   materialInfo?: string;

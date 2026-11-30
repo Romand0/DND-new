@@ -13,6 +13,8 @@ Updated: 2026-11-30
 
 本设计不新增数据库迁移：墓碑与覆盖标记复用现有 `spells.data` JSON 列，避免改动 `0001_init.sql` 的表结构。
 
+> **实现修订（2026-11-30）**：实现阶段发现图鉴三库已统一使用 `src/data/libraryMerge.ts` 的 `mergeBaseline` + `seedId`/`deleted` 覆盖行模式。法术改为直接复用该模式，**替代**下文初稿中的「`data.override` / `data.deletedAt` 全局覆盖 + 一次性核对脚本」。实际口径以 `progress.md` 的「已决策（实现口径）」为准：覆盖行为 `ovl-<campaignId>-<seedId>` 团组私有行，墓碑行为 `del-<campaignId>-<seedId>`，无需服务端改动与迁移脚本。
+
 ## Architecture
 
 ```mermaid

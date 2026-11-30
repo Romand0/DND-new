@@ -60,6 +60,7 @@ import TreasureEdit from '@/pages/TreasureEdit';
 import TreasureDistribute from '@/pages/TreasureDistribute';
 import { BindingService } from '@/services/bindingService';
 import { warmSeed } from '@/data/seedLoader';
+import { warmSpellSeed } from '@/data/spellSeed';
 import { useEffect } from 'react';
 
 // 根路径壳：DM 专属路由的布局壳（requireAdmin 由 ProtectedRoute 保证）
@@ -99,6 +100,8 @@ export default function App() {
   // 角色卡特性过滤/体系分页/刷新按钮都依赖种子标注（level/system/role），不能等用户进图鉴页才加载
   useEffect(() => {
     warmSeed('options');
+    // 法术种子（public/spells-fallback.json）随刷新预热：战斗施法/图鉴对 getById 的依赖不能等到进图鉴页
+    warmSpellSeed();
   }, []);
 
   return (

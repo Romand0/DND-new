@@ -7,7 +7,6 @@ import { spellStore } from '@/data/spellStore';
 import { Sparkles, Plus, Edit2, Trash2, Search } from 'lucide-react';
 import type { Spell } from '@/types/spell';
 import SpellEditor from '@/components/SpellEditor';
-import { createSpell, updateSpell, deleteSpell } from '@/lib/api';
 import { useVirtualizer, useWindowVirtualizer } from '@tanstack/react-virtual';
 
 const levelLabels: Record<number, string> = {
@@ -386,13 +385,8 @@ export default function SpellList() {
     setSaving(true);
     setError('');
     try {
-      if (editingSpell) {
-        await updateSpell(editingSpell.id, spell);
-      } else {
-        await createSpell(spell);
-      }
-      // 增量写回缓存并经订阅回流，替代全量 reload
-      spellStore.save([...spellStore.getAll().filter(s => s.id !== spell.id), spell]);
+      // 编辑种子 → 派生团组覆盖行；新建/覆盖 → 按原 id 走 store（云端只存增量）
+      await spellStore.saveItem(spell);
       setEditorOpen(false);
       setEditingSpell(undefined);
     } catch (e: any) {
@@ -408,8 +402,8 @@ export default function SpellList() {
     setSaving(true);
     setError('');
     try {
-      await deleteSpell(id);
-      spellStore.save(spellStore.getAll().filter(s => s.id !== id));
+      // 删除种子 → 写墓碑行；自建/覆盖 → 云端移除
+      await spellStore.deleteItem(id);
       setDeleteConfirm(null);
     } catch (e: any) {
       setError(e.message || '删除失败');
