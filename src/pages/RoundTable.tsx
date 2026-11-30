@@ -1,6 +1,6 @@
-// DM 圆桌页：左侧发起检定/投送当前战斗，右侧按状态分类的记录与当前投送房间
+// DM 圆桌页：环形桌面 + 任务流 + 搜索入口 + 跳转卡
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { Send, Ban, Dices, Inbox, Hourglass, Eye, Gavel, Check, X, History, ListChecks, Sparkles, ScrollText } from 'lucide-react';
+import { Send, Ban, Dices, Inbox, Hourglass, Eye, Gavel, Check, X, History, ListChecks, Sparkles, ScrollText, Shield, Skull, Settings, Swords, ListTodo } from 'lucide-react';
 import type { TableMessage, CheckRequestPayload, CheckResultPayload, CheckKind, DcMode, DecisionRequestPayload } from '@/types/roundTable';
 import type { SpellCastRequestPayload, SpellCastDecisionPayload } from '@/types/spellCast';
 import { SKILL_LABELS, ABILITY_LABELS } from '@/types/roundTable';
@@ -14,6 +14,8 @@ import { useCampaign } from '@/contexts/CampaignContext';
 import { useAuth } from '@/contexts/AuthContext';
 import TableRing, { type TableDeliverable, type TableSeat } from '@/components/roundtable/TableRing';
 import CollapsibleSection from '@/components/roundtable/CollapsibleSection';
+import SearchEntry from '@/components/roundtable/SearchEntry';
+import JumpCard from '@/components/roundtable/JumpCard';
 import SpellDeclarationCard from '@/components/roundtable/SpellDeclarationCard';
 import GrowthTaskCard from '@/components/growth/GrowthTaskCard';
 import GrowthTaskReview from '@/components/growth/GrowthTaskReview';
@@ -36,6 +38,10 @@ const DC_MODE_OPTIONS: { value: DcMode; label: string; hint: string }[] = [
 ];
 
 const fmt = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
+
+const scrollToSection = (id: string) => {
+  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
 
 export default function RoundTable() {
   const inbox = useRoundTableInbox();
@@ -63,6 +69,7 @@ export default function RoundTable() {
   const [growthTasks, setGrowthTasks] = useState<GrowthTask[]>(() => growthTaskStore.getAll());
   const [reviewTask, setReviewTask] = useState<GrowthTask | null>(null);
   const [sendingInvite, setSendingInvite] = useState(false);
+  const [composerOpen, setComposerOpen] = useState(false);
   const usableCombats = combats.filter(c => !c.settledAt);
 
   useEffect(() => {
@@ -203,7 +210,9 @@ export default function RoundTable() {
     () => spellRequests.filter(m => spellResultById.has(m.id) || m.status === 'cancelled' || m.status === 'answered'),
     [spellRequests, spellResultById],
   );
-  const totalRecords = requests.length + decisions.length + spellRequests.length + activeRooms.length;
+  const pendingTotal = activeGrowthTasks.length + pendingSpells.length + pendingDecisions.length + pendingChecks.length;
+  const hasHistory = closedChecks.length + closedDecisions.length + closedSpells.length > 0;
+  const hasTaskContent = pendingTotal > 0 || activeRooms.length > 0 || hasHistory;
 
   const submit = useCallback(async () => {
     const char = boundChars.find(c => c.id === charId);
@@ -321,47 +330,114 @@ export default function RoundTable() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold dark:text-text-dark light:text-text-light">圆桌</h1>
-        <p className="text-sm dark:text-text-dark-muted light:text-text-light-muted mt-1">
-          向玩家抛送检定任务，接收答复结果；后续圆桌材料也将在此扩展
-          {(inbox.connectionLost || outbox.connectionLost) && <span className="ml-2 text-xs text-red-500">（连接中断，重试中）</span>}
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h1 className="flex items-center gap-2 text-2xl font-bold dark:text-text-dark light:text-text-light">
+            圆桌
+            {pendingTotal > 0 && (
+              <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-600">
+                待办 {pendingTotal}
+              </span>
+            )}
+          </h1>
+          <p className="mt-1 text-sm dark:text-text-dark-muted light:text-text-light-muted">
+            抛送检定与战斗观战，处理成长任务和战斗外施法审批
+            {(inbox.connectionLost || outbox.connectionLost) && <span className="ml-2 text-xs text-red-500">（连接中断，重试中）</span>}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => { inbox.refresh(); outbox.refresh(); refreshActiveSpectate(); }}
+          className="rounded-lg border px-2.5 py-1.5 text-xs transition-colors hover:text-primary dark:border-border-dark light:border-border-light dark:text-text-dark-muted light:text-text-light-muted"
+        >
+          刷新
+        </button>
       </div>
 
-      <div className="rounded-xl border p-3 sm:p-4 dark:border-border-dark light:border-border-light dark:bg-card-dark light:bg-card-light">
-        <TableRing
-          seats={ringSeats}
-          selectedUserId={selectedUserId}
-          onSelectSeat={handleSeatSelect}
-          onDeliver={handleSeatDeliver}
+      <SearchEntry />
+
+      <div className="flex gap-2 overflow-x-auto pb-1">
+        <JumpCard
+          icon={Dices}
+          title="发起检定"
+          subtitle="属性 / 技能 / 豁免"
+          onClick={() => {
+            setComposerOpen(true);
+            setTimeout(() => scrollToSection('check-composer'), 0);
+          }}
         />
+        <JumpCard
+          icon={Swords}
+          title="当前战斗"
+          subtitle={activeRooms.length > 0 ? `${activeRooms.length} 场投送中` : '进入战斗工作台'}
+          badge={activeRooms.length || undefined}
+          tone="emerald"
+          to="/combat"
+        />
+        <JumpCard icon={ScrollText} title="剧情工作台" subtitle="笔记、账本、道具投送" to="/story" />
+        <JumpCard
+          icon={History}
+          title="成长任务"
+          subtitle="审核玩家升级选择"
+          badge={activeGrowthTasks.length || undefined}
+          tone="amber"
+          disabled={activeGrowthTasks.length === 0}
+          onClick={() => scrollToSection('hub-growth')}
+        />
+        <JumpCard
+          icon={Sparkles}
+          title="待审批施法"
+          subtitle="战斗外施法申报"
+          badge={pendingSpells.length || undefined}
+          tone="accent"
+          disabled={pendingSpells.length === 0}
+          onClick={() => scrollToSection('hub-pending-spells')}
+        />
+        <JumpCard
+          icon={Gavel}
+          title="待我裁定"
+          subtitle="玩家回合中途请求"
+          badge={pendingDecisions.length || undefined}
+          tone="accent"
+          disabled={pendingDecisions.length === 0}
+          onClick={() => scrollToSection('hub-pending-decisions')}
+        />
+        <JumpCard
+          icon={Hourglass}
+          title="等待答复"
+          subtitle="已抛送的检定"
+          badge={pendingChecks.length || undefined}
+          tone="amber"
+          disabled={pendingChecks.length === 0}
+          onClick={() => scrollToSection('hub-pending-checks')}
+        />
+        <JumpCard icon={Shield} title="装备库" subtitle="武器、护甲、魔法物品" to="/equipment" />
+        <JumpCard icon={Sparkles} title="法术库" subtitle="环阶、学派与材料" to="/spells" />
+        <JumpCard icon={Skull} title="怪物图鉴" subtitle="挑战等级与属性" to="/monsters" />
+        <JumpCard icon={Settings} title="账号绑定" subtitle="为玩家绑定角色卡" to="/settings/accounts" />
       </div>
 
-      {activeGrowthTasks.length > 0 && (
-        <CollapsibleSection title="成长任务" icon={History} count={activeGrowthTasks.length} tone="amber">
-          <div className="space-y-2">
-            {activeGrowthTasks.map((task) => (
-              <GrowthTaskCard
-                key={task.id}
-                task={task}
-                characterName={task.characterName}
-                mode="dm"
-                onOpen={setReviewTask}
-              />
-            ))}
-          </div>
-        </CollapsibleSection>
-      )}
-
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
-        {/* 发起表单 */}
-        <div id="check-composer" className="lg:col-span-2 rounded-xl border p-4 dark:border-border-dark light:border-border-light dark:bg-card-dark light:bg-card-light space-y-3 self-start">
-          <div className="text-sm font-medium dark:text-text-dark light:text-text-light flex items-center gap-1.5">
-            <Dices className="w-4 h-4 text-accent" />
-            发起通用检定
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        {/* 左列：环形桌面 + 发起面板 */}
+        <div className="space-y-3 lg:col-span-7">
+          <div className="rounded-xl border p-3 sm:p-4 dark:border-border-dark light:border-border-light dark:bg-card-dark light:bg-card-light">
+            <TableRing
+              seats={ringSeats}
+              selectedUserId={selectedUserId}
+              onSelectSeat={handleSeatSelect}
+              onDeliver={handleSeatDeliver}
+            />
           </div>
 
+          <CollapsibleSection
+            title="发起检定与战斗投送"
+            icon={Dices}
+            id="check-composer"
+            defaultOpen={false}
+            open={composerOpen}
+            onToggle={setComposerOpen}
+          >
+            <div className="space-y-3">
           <div>
             <label className="text-xs dark:text-text-dark-muted light:text-text-light-muted mb-1 block">目标角色（已绑定玩家账号）</label>
             <select
@@ -508,20 +584,55 @@ export default function RoundTable() {
               玩家同一时间只处于一场战斗；再次投送会把名单切换到本场。
             </div>
           </div>
+            </div>
+          </CollapsibleSection>
         </div>
 
-        {/* 记录分区：按待处理/检定/裁定分类；战斗投送只显示当前房间 */}
-        <div className="lg:col-span-3 space-y-3">
-          {totalRecords === 0 ? (
+        {/* 右列：任务流 */}
+        <div className="space-y-3 lg:col-span-5">
+          <div className="flex items-end justify-between gap-2">
+            <div>
+              <h2 className="flex items-center gap-2 text-lg font-semibold dark:text-text-dark light:text-text-light">
+                <ListTodo className="h-4 w-4 text-primary" />
+                任务流
+              </h2>
+              <p className="text-xs dark:text-text-dark-muted light:text-text-light-muted">待处理事项与最近记录</p>
+            </div>
+            <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+              待办 {pendingTotal}
+            </span>
+          </div>
+
+          {activeGrowthTasks.length > 0 && (
+            <div id="hub-growth" className="scroll-mt-4">
+              <CollapsibleSection title="成长任务" icon={History} count={activeGrowthTasks.length} tone="amber">
+                <div className="space-y-2">
+                  {activeGrowthTasks.map((task) => (
+                    <GrowthTaskCard
+                      key={task.id}
+                      task={task}
+                      characterName={task.characterName}
+                      mode="dm"
+                      onOpen={setReviewTask}
+                    />
+                  ))}
+                </div>
+              </CollapsibleSection>
+            </div>
+          )}
+
+          {!hasTaskContent && (
             <div className="rounded-xl border p-10 text-center dark:border-border-dark light:border-border-light dark:bg-card-dark light:bg-card-light">
               <Inbox className="mx-auto h-10 w-10 opacity-40 dark:text-text-dark-muted light:text-text-light-muted" />
               <div className="mt-3 text-sm dark:text-text-dark-muted light:text-text-light-muted">
-                暂无抛送记录，左侧发起第一个检定
+                暂无待办，使用左侧面板发起检定或投送战斗
               </div>
             </div>
-          ) : (
-            <>
+          )}
+
+          <>
               {pendingSpells.length > 0 && (
+                <div id="hub-pending-spells" className="scroll-mt-4">
                 <CollapsibleSection
                   title="待审批施法"
                   icon={Sparkles}
@@ -539,9 +650,11 @@ export default function RoundTable() {
                     />
                   ))}
                 </CollapsibleSection>
+                </div>
               )}
 
               {pendingDecisions.length > 0 && (
+                <div id="hub-pending-decisions" className="scroll-mt-4">
                 <CollapsibleSection
                   title="待我裁定"
                   icon={Gavel}
@@ -558,9 +671,11 @@ export default function RoundTable() {
                     />
                   ))}
                 </CollapsibleSection>
+                </div>
               )}
 
               {pendingChecks.length > 0 && (
+                <div id="hub-pending-checks" className="scroll-mt-4">
                 <CollapsibleSection
                   title="等待玩家答复"
                   icon={Hourglass}
@@ -570,9 +685,11 @@ export default function RoundTable() {
                 >
                   {pendingChecks.map(renderCheckCard)}
                 </CollapsibleSection>
+                </div>
               )}
 
               {activeRooms.length > 0 && (
+                <div id="hub-active-rooms" className="scroll-mt-4">
                 <CollapsibleSection
                   title="当前战斗投送"
                   icon={Eye}
@@ -607,6 +724,7 @@ export default function RoundTable() {
                     </div>
                   ))}
                 </CollapsibleSection>
+                </div>
               )}
 
               {closedChecks.length > 0 && (
@@ -663,7 +781,6 @@ export default function RoundTable() {
                 </CollapsibleSection>
               )}
             </>
-          )}
         </div>
       </div>
       {reviewTask && (
