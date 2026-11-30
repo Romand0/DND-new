@@ -42,15 +42,26 @@
 ## 已决策
 - 只评估"直伤"口径的自动化可行性；速度/推离/点燃/中毒等 rider 属长尾，不纳入本轮。
 - 成本瓶颈不在 token，而在人工语义复核；系统提示词重复是最大可优化项（可批量多法术/次）。
+- 方向选定：直伤机械表优先。已实现数据层 + 弹窗预填（见"已实现切片"）。
+
+## 已实现切片（直伤机械表）
+- `types/spell.ts`：新增 `SpellMechanics`（check/saveAbility/damageType/halfOnSave/rays/scaling）与 `Spell.mechanics?`。
+- `data/spellMechanics.ts`：10 条已校验直伤法术种子（按名索引）+ `getSpellMechanics` + `resolveSpellMechanics`（戏法按等级取档；环位按 base+perSlot 合并同骰面并与固定加值逐级累加）。
+- `CombatSpellModal`：手动管线按机械表预填检定方式/伤害类型/伤害骰；`consume_slot` 确认后按实际环位重算（戏法无消耗步骤，按角色等级取档）。
+- 验证：`tsc -p tsconfig.app.json --noEmit` + `npm run build` 通过；解析脚本 17 项断言全过（基础/升环/戏法升档/未知等级回落/半伤/射线段数）。
+- 提交：`43ba36e`（feature/spell-damage-mechanics）→ merge `3ab13fd`（main，已推送）。
 
 ## 下一步
-1. 与用户确认方向：(a) 掷骰从绑定流程派生 vs 自由输入；(b) 是否导出 flow/bindings 为 seed；(c) 直伤"机械表"优先。
-2. 若要规模化：优先做"标准原型机械表"（attack/save/damageDice/damageType/scaling）覆盖 7–8 成，流程图只兜底长尾（射线/多段攻击/状态 rider）。
+1. 掷骰模型：确认战斗外施法掷骰从绑定流程 attack/save 节点派生，还是维持自由输入。
+2. 扩展机械表覆盖面：补齐更多标准直伤法术；射线/多段攻击需决定是否引入 `rays` 逐段结算。
 3. 待修：多目标 `attack_roll` 的 `partial` 状态不触发 if 分支（群体攻击法术漏结算），需评估是否让 `partial` 视作 `on_success` 或拆分逐目标。
+4. 可选：把机械表与 flow/bindings 一并导出为仓库 seed 的统一格式。
 
 ## 验证方式
 - 复现批次：`/tmp/opencode/batch10.mjs`（esbuild `--alias:@=./src` 打包后 node 运行）
+- 机械表断言：`/tmp/opencode/mech.mjs`（同上打包运行，末行 `ALL MECHANICS OK`）
 - 构建：`npx tsc -p tsconfig.app.json --noEmit && npm run build`
 
 ## 分支与提交
-- 分支：`main`（本轮仅评估，未改源码）
+- 分支：`main`（机械表已合并）
+- 关键提交：`43ba36e` 机械表种子 + 弹窗预填；`3ab13fd` 合并入 main
