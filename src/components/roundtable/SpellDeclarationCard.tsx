@@ -1,7 +1,7 @@
 // DM 圆桌审批卡：展示战斗外施法申报（法术/方式/环级/材料/目标/效果），通过则原子扣费写日志，驳回不扣费。
 // 材料不满足时可勾选「豁免材料」，需填写理由；驳回同样需要理由。
 import { useState } from 'react';
-import { Sparkles, Hourglass, Check, X, AlertTriangle, CheckCircle2, Ban } from 'lucide-react';
+import { Sparkles, Hourglass, Check, X, AlertTriangle, CheckCircle2, Ban, Dices } from 'lucide-react';
 import type { TableMessage } from '@/types/roundTable';
 import type { SpellCastRequestPayload, SpellCastDecisionPayload } from '@/types/spellCast';
 import * as api from '@/lib/api';
@@ -138,14 +138,29 @@ export default function SpellDeclarationCard({ message, payload, result, onResol
       )}
 
       <div className="rounded-lg p-3 dark:bg-bg-dark light:bg-bg-light-2 space-y-1 text-xs">
-        <div className="dark:text-text-dark light:text-text-light">
-          <span className="dark:text-text-dark-muted light:text-text-light-muted">目标：</span>
-          {payload.targetText}
-        </div>
-        <div className="dark:text-text-dark light:text-text-light whitespace-pre-wrap">
-          <span className="dark:text-text-dark-muted light:text-text-light-muted">预期效果：</span>
-          {payload.effectText}
-        </div>
+        {payload.targetText && (
+          <div className="dark:text-text-dark light:text-text-light">
+            <span className="dark:text-text-dark-muted light:text-text-light-muted">目标：</span>
+            {payload.targetText}
+          </div>
+        )}
+        {payload.effectText && (
+          <div className="dark:text-text-dark light:text-text-light whitespace-pre-wrap">
+            <span className="dark:text-text-dark-muted light:text-text-light-muted">预期效果：</span>
+            {payload.effectText}
+          </div>
+        )}
+        {payload.roll && (
+          <div className="flex items-center gap-1 text-primary font-mono">
+            <Dices className="w-3.5 h-3.5" />
+            {payload.roll.expression}
+            {payload.roll.dice.length > 0 ? `：${payload.roll.dice.join(' + ')}` : ''}
+            {payload.roll.bonus !== 0
+              ? `${payload.roll.dice.length > 0 ? ' ' : ''}${payload.roll.bonus >= 0 ? '+' : ''}${payload.roll.bonus}`
+              : ''}
+            {` = ${payload.roll.total}`}
+          </div>
+        )}
         {payload.note && (
           <div className="dark:text-text-dark-muted light:text-text-light-muted whitespace-pre-wrap">备注：{payload.note}</div>
         )}

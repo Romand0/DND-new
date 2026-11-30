@@ -26,14 +26,23 @@ export interface SpellCastCost {
   warnings: string[];
 }
 
+export interface SpellCastRoll {
+  expression: string;
+  dice: number[];
+  bonus: number;
+  total: number;
+  label?: string;
+}
+
 export interface SpellCastRequestInput {
   characterId: string;
   spellId: string;
   method: SpellCastMethod;
   slotLevel?: number;
   scrollChildId?: string;
-  targetText: string;
-  effectText: string;
+  targetText?: string;
+  effectText?: string;
+  roll?: SpellCastRoll;
   sceneId?: string;
   locationText?: string;
   gameTimeLabel?: string;
