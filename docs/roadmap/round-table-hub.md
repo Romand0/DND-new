@@ -112,6 +112,7 @@ Related Specs: `.monkeycode/specs/round-table-checks/`（通用检定，已交�
   - 数据源盘点：装备/法术走 D1 API（`/api/equipments`、`/api/spells` 已有 GET 列表）；角色选项与 NPC 模板的数据源在实施前确认（NPC 模板有 D1 表与 API；角色选项若为静态数据则打包进索引）
 - **阶段二（服务端检索）**：库规模增长（模组接入、条目破千）后迁移到 D1 FTS5（SQLite 全文检索，D1 原生支持）或 LIKE + 多字段权重的服务端查询；前端 provider 接口不变
 - **Provider 注册模式**：每个可搜数据源实现一个搜索 provider（`{ id, label, fetchIndex(), search(query) → hits[] }`），圆桌搜索框聚合全部已注册 provider——模组等新库接入时注册新 provider 即可，搜索 UI 零改动
+  - 阶段一细化为 `{ id, label, roles, load(ctx) }` + 共享引擎负责归一化/排序/摘要，契约见 `.monkeycode/specs/round-table-search/design.md`
 
 ### 验收基准（M-R3 / M-R6 展开时细化）
 
@@ -149,6 +150,8 @@ Related Specs: `.monkeycode/specs/round-table-checks/`（通用检定，已交�
 | **M-R6** | 搜索阶段二（FTS5 / 服务端相关度）+ provider 生态（模组库等新数据源接入） | M-R3 |
 
 每个里程碑实施前，在 `.monkeycode/specs/` 下按惯例展开独立 spec（requirements.md / design.md / tasklist.md），命名建议 `round-table-tasks`（M-R4+R5）、`round-table-search`（M-R3+R6）。
+
+搜索规格已展开：`.monkeycode/specs/round-table-search/`（2026-11-30，规划完成，未开工）。其中记录了阶段一 provider 契约、排序规则、两级权限边界与阶段二 FTS5 设计。
 
 ## 七、跨里程碑架构约束
 
