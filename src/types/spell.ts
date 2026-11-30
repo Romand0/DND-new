@@ -34,6 +34,34 @@ export interface SpellReaction {
   slotLevel?: number;
 }
 
+/** 施法检定方式：攻击检定 / 豁免 / 自动命中（无需检定） */
+export type SpellCheckKind = 'attack' | 'save' | 'none';
+
+export type SpellSaveAbility =
+  | 'strength' | 'dexterity' | 'constitution'
+  | 'intelligence' | 'wisdom' | 'charisma';
+
+/**
+ * 直伤法术的机械参数，供手动施法管线预填（伤害骰/伤害类型/检定方式）。
+ * 覆盖「单段攻击 / 豁免 / 自动命中」的标准直伤；多段射线靠 rays 标注总段数，
+ * 状态 rider（推离/点燃/中毒）不在本表范围内。
+ */
+export interface SpellMechanics {
+  check: SpellCheckKind;
+  /** check='save' 时的豁免属性 */
+  saveAbility?: SpellSaveAbility;
+  /** 伤害类型键（与 damageRules 的 DamageType 对齐，如 fire/cold/poison） */
+  damageType?: string;
+  /** 豁免成功时伤害减半 */
+  halfOnSave?: boolean;
+  /** 多段攻击（射线）总段数；缺省 1。伤害骰为各段合计 */
+  rays?: number;
+  /** 伤害骰随等级/环位缩放 */
+  scaling:
+    | { kind: 'cantrip'; tiers: { casterLevel: number; dice: string }[] }
+    | { kind: 'slot'; baseLevel: number; baseDice: string; perSlotDice?: string };
+}
+
 export interface Spell {
   id: string;
   name: string;
@@ -64,6 +92,8 @@ export interface Spell {
   bindingsCount?: number;  // 绑定的流程数量
   /** 伤害类型（可选；缺省时施法弹窗会尝试从描述推断，DM 可手动改） */
   damageType?: string;
+  /** 直伤机械参数（可选；存在时手动施法管线据此预填伤害骰/检定方式） */
+  mechanics?: SpellMechanics;
   /** 法术描述内嵌表格（Wikidot 语法：`|| 表头 ||` + `| 行 |`，导入器自动提取 / 手动维护） */
   table?: string;
 }
