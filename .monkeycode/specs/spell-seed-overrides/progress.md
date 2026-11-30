@@ -8,9 +8,9 @@
 - [x] 现状核实：`public/spells-fallback.json` 已是仓库内 360 条种子，当前作 D1 空库托底
 - [x] 需求草案 `requirements.md`
 - [x] 设计草案 `design.md`
-- [ ] 开放问题确认（见下）
+- [x] 开放问题确认
 - [ ] P0：种子合并 + 覆盖 + 墓碑 + 版本失效（客户端 `spellStore` + 服务端写路径）
-- [ ] P0.5：一次性核对脚本 `scripts/reconcile-spell-deltas.mjs`
+- [ ] P0.5：一次性核对脚本 `scripts/reconcile-spell-deltas.mjs`（含缺失 id 补墓碑）
 - [ ] P1：种子清单与探针断言
 
 ## 已决策
@@ -27,11 +27,20 @@
 
 - `spellStore.fetchAll` 只要 D1 返回非空数组就整体替换缓存；用户从托底状态改一条会 `createSpell` 落库，导致其余 359 条从视图消失。双层合并可根治。
 
-## 开放问题（待用户确认）
+## 开放问题（已确认 2026-11-30）
 
-1. **既有 D1 全量快照**：升级时是否执行一次性核对脚本？一致行物理删除、差异行标记 `override`。若不执行，旧快照会遮蔽新种子。
-2. **历史删除的出版物**：升级前已物理删除的条目没有墓碑记录，合并后会复活。接受复活，还是升级时把「当前 D1 缺失的种子 id」一次性写成墓碑？
-3. **团组私有覆盖**：确认本期不做？若要做，需要把 `spells` 主键改为 `(campaign_id, id)` 复合键。
+1. **既有 D1 全量快照**：执行一次性核对脚本。一致行物理删除，差异行标记 `override`。
+2. **历史删除的出版物**：升级时把「当前 D1 缺失的种子 id」一次性写成墓碑，保持原删除意图。
+3. **团组私有覆盖**：本期不做。出版物仅管理员可改，团组只能新增自定义条目；复合主键另立需求。
+
+## 核对脚本补充契约（P0.5）
+
+`scripts/reconcile-spell-deltas.mjs` 在处理重复行之外，追加一步墓碑补偿：
+
+- 输入：种子 id 全集 `S` + 当前 D1 出版物行 id 集 `D`。
+- `S − D` 的 id 视为「升级前已被删除」→ 写入墓碑 `{id,name,deletedAt:now}`。
+- 与 `duplicatesRemoved` / `overridesMarked` 一并输出 `tombstonesBackfilled`。
+- 支持 `--dry-run`（默认）与 `--apply`；`--apply` 前生成 JSON 备份。
 
 ## 验证命令
 

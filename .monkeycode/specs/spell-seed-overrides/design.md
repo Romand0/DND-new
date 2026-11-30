@@ -148,8 +148,9 @@ async function loadSeed(): Promise<Spell[]> {
 1. 新增脚本 `scripts/reconcile-spell-deltas.mjs`，逐条比对 D1 出版物行与同 id 种子：
    - 规范化后内容一致 → 物理删除该行（视为重复导入）。
    - 内容不同 → `UPDATE data.override = true`（视为管理员编辑）。
-2. 输出报告：`duplicatesRemoved`、`overridesMarked`、`orphans`（种子中已无该 id 的出版物行，保留为自定义）。
-3. 脚本支持 `--dry-run`，默认只报告不写入。
+2. 墓碑补偿：对 `种子 id − D1 出版物 id` 的差集写入墓碑 `{id,name,deletedAt:now}`，保持升级前的删除意图。
+3. 输出报告：`duplicatesRemoved`、`overridesMarked`、`tombstonesBackfilled`、`orphans`（种子中已无该 id 的出版物行，保留为自定义）。
+4. 脚本支持 `--dry-run`（默认只报告）与 `--apply`（写入前生成 D1 JSON 备份）。
 
 核对只在升级时执行一次，之后新写入路径已保证增量语义。
 
