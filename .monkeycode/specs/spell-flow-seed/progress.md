@@ -28,6 +28,12 @@
 - 编辑器 `getAll()` 会显示种子流程，且无只读门禁；编辑后发布写 D1 覆盖（同 id 本地优先），删除种子会在下次读取时重现（暂无墓碑）。
 - 种子变更依赖手动 `npm run flow-seed`；忘记重生成会在 build 阶段报错提示。
 
+## 开发分类
+
+- `catalog.md`：按结算骨架分 B1–B8，含批次顺序与验收口径
+- `catalog.json`：107 条可开发法术的机器可读清单（batch/spellId/level/concentration/ritual/reaction）
+- 首轮可开发 86 条（B1–B4）；B5 18 条第二批；B7 3 条挂起；其余约 253 条不建流程
+
 ## 验证命令
 
 ```bash
@@ -45,7 +51,7 @@ NODE_PATH=$(npm root -g) QUIET=1 node scripts/probes/probe-out-of-combat-cast.cj
 
 ## 下一步
 
-1. tsc + build 通过后跑 `probe-flow-seed` 与两条冒烟探针。
-2. 功能分支合并 main（`--no-ff`）、push、删本地分支。
-3. 铺量：按批次补 `src/data/flows/spell/*.flow.json`，每批跑 `npm run flow-seed` + 探针。
+1. 按 `catalog.md` / `catalog.json` 的批次铺量：B2a（23）→ B1（15）→ B4a（7）→ B2b（28）→ B3（7）→ B5（18）。
+2. 每批先做 3–5 条验证模板，再批量补 `src/data/flows/spell/*.flow.json`，同步跑 `npm run flow-seed` + 探针。
+3. B7（魔能爆/灼热射线/致病射线）等引擎逐段结算；B6/B8 约 253 条维持声明 + DM 裁定。
 4. 后续可选项：种子流程编辑器只读徽标 / 删除墓碑 / 团组私有覆盖。
