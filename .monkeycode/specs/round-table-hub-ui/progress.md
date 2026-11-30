@@ -13,9 +13,9 @@
 - [x] P3 玩家圆桌：标题角标、搜索入口、绑定角色卡、当前战斗卡、任务流分区与滚动定位
 - [x] P4 构建验证：`npx tsc -p tsconfig.app.json --noEmit && npm run build` 通过
 - [ ] P5 手动冒烟：桌面/移动、暗黑/亮色、快捷键、滚动定位、角标
-- [ ] P6 合并 main 并推送
+- [x] P6 合并 main 并推送（27a29aa）
 
-当前：代码与构建完成，待手动冒烟与合并。
+当前：已合并 main 并推送（27a29aa），待手动冒烟。
 
 ## 已决策
 
@@ -31,7 +31,7 @@
 ## 下一步
 
 1. 手动冒烟：`npm run dev` 后分别进入 `/table` 与 `/player/table`，检查桌面/移动断点、暗黑/亮色、Ctrl/Cmd+K、Escape、跳转卡角标与滚动定位。
-2. 冒烟通过后回写本文件 P5/P6 状态，合并 main 并推送。
+2. 冒烟通过后将本文件 P5 与 `tasklist.md` T4.2 标记完成。
 3. 全站搜索阶段一从 `round-table-search/tasklist.md` 继续，优先确认怪物图鉴可见口径。
 
 ## 验证方式
@@ -44,7 +44,7 @@
 ## 分支与提交
 
 - 功能分支：`feature/round-table-hub-ui`（从 main 7fc3655 切出）
-- 关键提交：待提交（CollapsibleSection / SearchEntry / JumpCard / RoundTable / PlayerRoundTable + 本规格）
+- 关键提交：`5d2e428` 功能实现；`27a29aa` 合并提交。
 
 ## 相关文件
 
