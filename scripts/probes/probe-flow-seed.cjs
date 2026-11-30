@@ -1,8 +1,29 @@
 // E2E probe: 流程种子（public/flows-seed.json）载入、spellId 自绑定与本地镜像优先。
-// 断言：fireball 种子可见且为已发布；按 spellId 可解析；编译图含预期节点；同 id 本地镜像覆盖种子。
+// 覆盖 B2a 批次 18 条：种子可见/已发布/按 spellId 解析/编译图节点与分支正确。
 const { chromium } = require('playwright');
 const BASE = process.env.BASE_URL || 'http://localhost:5174';
 const QUIET = process.env.QUIET === '1' || process.argv.includes('--quiet');
+
+const EXPECTED = [
+  'spell:fireball',
+  'spell:sacred-flame',
+  'spell:vicious-mockery',
+  'spell:poison-spray',
+  'spell:dissonant-whispers',
+  'spell:arms-of-hadar',
+  'spell:hellish-rebuke',
+  'spell:burning-hands',
+  'spell:thunderwave',
+  'spell:shatter',
+  'spell:lightning-bolt',
+  'spell:wind-wall',
+  'spell:blight',
+  'spell:cone-of-cold',
+  "spell:otiluke's-freezing-sphere",
+  'spell:circle-of-death',
+  'spell:chain-lightning',
+  'spell:fire-storm',
+];
 
 let pass = 0, fail = 0;
 function check(name, cond, extra) {
@@ -24,50 +45,177 @@ async function main() {
   page.on('pageerror', (e) => console.error('PAGE ERROR:', e.message));
   await page.goto(BASE + '/spells', { waitUntil: 'networkidle' });
 
-  const out = await page.evaluate(async () => {
-    const res = {};
+  const out = await page.evaluate(async (ids) => {
+    const res = { flows: {} };
     const manifest = await fetch('/flows-seed-manifest.json').then((r) => r.json());
     res.manifest = manifest;
 
     const flowSeed = await import('/src/data/flowSeed.ts');
     const seed = await flowSeed.loadFlowSeed();
     res.seedCount = seed.length;
-    const fire = flowSeed.getSeedFlow('spell:fireball');
-    res.hasFire = !!fire;
-    res.firePublished = fire?.publishedVersion === manifest.version;
-    res.bySpell = flowSeed.getSeedFlowBySpellId('fireball')?.id;
-    res.nodeTypes = (fire?.nodes ?? []).map((n) => n.type).sort();
-    res.allHavePosition = (fire?.nodes ?? []).every(
-      (n) => typeof n.position?.x === 'number' && typeof n.position?.y === 'number'
-    );
 
     const mod = await import('/src/data/flowStore.ts');
     const flowStore = mod.default;
-    res.storeResolve = flowStore.findPublishedBySpellId('fireball')?.id;
-    res.storePublished = flowStore.getPublished('spell:fireball')?.name;
-    res.storeCount = flowStore.getAll().filter((f) => f.id === 'spell:fireball').length;
 
+    for (const id of ids) {
+      const flow = flowSeed.getSeedFlow(id);
+      const spellId = id.slice('spell:'.length);
+      res.flows[id] = {
+        exists: !!flow,
+        published: flow?.publishedVersion === manifest.version,
+        resolved: flowStore.findPublishedBySpellId(spellId)?.id === id,
+        nodeTypes: (flow?.nodes ?? []).map((n) => n.type).sort(),
+        edges: (flow?.edges ?? []).map((e) => `${e.from}->${e.to}[${e.trigger}]`),
+        tiers: (flow?.nodes ?? []).find((n) => n.type === 'scaled_effect')?.config?.tiers ?? [],
+        positioned: (flow?.nodes ?? []).every(
+          (n) => typeof n.position?.x === 'number' && typeof n.position?.y === 'number'
+        ),
+      };
+    }
+
+    const fire = flowSeed.getSeedFlow('spell:fireball');
     if (fire) {
       flowStore.save({ ...fire, name: 'LOCAL-OVERRIDE' });
       res.localWins = flowStore.getPublished('spell:fireball')?.name === 'LOCAL-OVERRIDE';
       res.noDuplicate = flowStore.getAll().filter((f) => f.id === 'spell:fireball').length === 1;
     }
+    return res;
+  }, EXPECTED);
+
+  check('manifest has version', typeof out.manifest?.version === 'number', out.manifest);
+  check('manifest count is 18', out.manifest?.count === 18, out.manifest);
+  check('seed count is 18', out.seedCount === 18, out.seedCount);
+
+  for (const id of EXPECTED) {
+    const f = out.flows[id];
+    check(`${id} exists`, f?.exists === true);
+    check(`${id} published`, f?.published === true, f?.published);
+    check(`${id} resolves by spellId`, f?.resolved === true);
+    check(`${id} positioned`, f?.positioned === true);
+    for (const t of ['cast_start', 'select_target', 'saving_throw', 'scaled_effect', 'cast_end']) {
+      check(`${id} node ${t}`, f?.nodeTypes?.includes(t), f?.nodeTypes);
+    }
+  }
+
+  // 戏法：豁免成功直接结束，失败才结算伤害
+  for (const id of ['spell:sacred-flame', 'spell:vicious-mockery', 'spell:poison-spray']) {
+    const edges = out.flows[id]?.edges ?? [];
+    check(`${id} pass skips damage`, edges.includes('save->end[on_success]'), edges);
+    check(`${id} fail deals damage`, edges.includes('save->dmg[on_failure]'), edges);
+  }
+  // 半伤法术：豁免节点顺序进入伤害，由 halfDamageOnSave 逐目标处理
+  for (const id of ['spell:fireball', 'spell:lightning-bolt', 'spell:chain-lightning']) {
+    const edges = out.flows[id]?.edges ?? [];
+    check(`${id} save flows into damage`, edges.includes('save->dmg[on_complete]'), edges);
+  }
+
+  // ── 运行时执行验证：真实引擎跑流程，断言豁免分支/半伤/升环/多目标 ──
+  const run = await page.evaluate(async () => {
+    const flowSeed = await import('/src/data/flowSeed.ts');
+    const { flowCompiler } = await import('/src/lib/flowCompiler.ts');
+    const seedFlow = (id) => flowSeed.getSeedFlow(id);
+
+    const caster = {
+      id: 'c', name: 'Caster', maxHp: 50, currentHp: 50,
+      strength: 10, dexterity: 10, constitution: 10, intelligence: 10, wisdom: 10, charisma: 18,
+      proficiencyBonus: 2, spellcasting: { dc: 13 },
+    };
+    const target = {
+      id: 't', name: 'Target', maxHp: 100, currentHp: 100,
+      strength: 10, dexterity: 10, constitution: 10, intelligence: 10, wisdom: 10, charisma: 10,
+      proficiencyBonus: 2,
+    };
+    const target2 = { ...target, id: 't2', name: 'Target2' };
+
+    // 固定骰：豁免 d20 由 saveRolls 决定；效果骰全 1；其它 d20 全 10
+    async function exec(id, opts = {}) {
+      const flow = seedFlow(id);
+      const ctx = {
+        casterId: 'c',
+        spellId: id.slice('spell:'.length),
+        targets: opts.targets ?? ['t'],
+        results: new Map(),
+        stateSnapshot: {},
+        log: [],
+        combatants: { c: caster, t: target, t2: target2 },
+        castSlotLevel: opts.slot,
+      };
+      let saveIdx = 0;
+      const diceSource = (req) => {
+        if (req.purpose === 'save') {
+          const v = opts.saveRolls ? opts.saveRolls[saveIdx++] : (opts.saveFail ? 1 : 20);
+          return v;
+        }
+        if (req.purpose === 'effect') return Array(req.count).fill(1);
+        return 10;
+      };
+      await flowCompiler.executeFlow(flow, ctx, diceSource);
+      return {
+        log: ctx.log.map((l) => `${l.nodeType}:${l.status}`),
+        dmg: ctx.results.get('dmg'),
+        save: ctx.results.get('save'),
+      };
+    }
+
+    const res = {};
+    // 戏法：豁免成功不结算伤害，失败结算 1d8=1
+    const sfPass = await exec('spell:sacred-flame', { saveRolls: [20] });
+    res.sfPassNoDmg = !sfPass.log.some((l) => l.startsWith('scaled_effect'));
+    const sfFail = await exec('spell:sacred-flame', { saveRolls: [1] });
+    res.sfFailDmg = sfFail.dmg?.results?.[0]?.newHp === 99 && sfFail.dmg?.results?.[0]?.halved === false;
+    const vmFail = await exec('spell:vicious-mockery', { saveRolls: [1] });
+    res.vmFailDmg = vmFail.dmg?.dice?.count === 1 && vmFail.dmg?.dice?.sides === 4
+      && vmFail.dmg?.results?.[0]?.newHp === 99;
+
+    // 半伤：火球 3 环 8d6，豁免成功减半 → 8/2=4，HP 100→96
+    const fbHalf = await exec('spell:fireball', { slot: 3, saveRolls: [20] });
+    res.fbHalf = fbHalf.dmg?.results?.[0]?.halved === true
+      && fbHalf.dmg?.results?.[0]?.effectValue === 4
+      && fbHalf.dmg?.results?.[0]?.newHp === 96;
+    // 升环：火球 5 环 → 10d6，未豁免全伤 10 → HP 90
+    const fbUp = await exec('spell:fireball', { slot: 5, saveRolls: [1] });
+    res.fbUpcast = fbUp.dmg?.dice?.count === 10
+      && fbUp.dmg?.results?.[0]?.newHp === 90
+      && fbUp.dmg?.results?.[0]?.halved === false;
+    // 死亡法阵 +2d6/环：6 环 8d6，7 环 10d6
+    const cod6 = await exec('spell:circle-of-death', { slot: 6, saveRolls: [1] });
+    const cod7 = await exec('spell:circle-of-death', { slot: 7, saveRolls: [1] });
+    res.codScale = cod6.dmg?.dice?.count === 8 && cod7.dmg?.dice?.count === 10;
+    // 风墙术分档：3 环 3d8（无升环）
+    const ww = await exec('spell:wind-wall', { slot: 3, saveRolls: [1] });
+    res.wwTier = ww.dmg?.dice?.count === 3 && ww.dmg?.dice?.sides === 8;
+
+    // 多目标混合豁免：成功者减半、失败者全伤
+    const cl = await exec('spell:chain-lightning', {
+      slot: 6, targets: ['t', 't2'], saveRolls: [20, 1],
+    });
+    res.clMixed = cl.dmg?.results?.[0]?.halved === true
+      && cl.dmg?.results?.[0]?.newHp === 95
+      && cl.dmg?.results?.[1]?.halved === false
+      && cl.dmg?.results?.[1]?.newHp === 90;
 
     return res;
   });
 
-  check('manifest has version', typeof out.manifest?.version === 'number', out.manifest);
-  check('manifest count matches seed', out.manifest?.count === out.seedCount, out);
-  check('seed fireball loaded', out.hasFire === true);
-  check('seed fireball published', out.firePublished === true, out);
-  check('spellId self-binding resolves', out.bySpell === 'spell:fireball', out.bySpell);
-  for (const t of ['cast_start', 'select_target', 'saving_throw', 'scaled_effect', 'cast_end']) {
-    check(`compiled node ${t}`, out.nodeTypes?.includes(t), out.nodeTypes);
+  check('cantrip: save success skips damage', run.sfPassNoDmg === true, run.sfPassNoDmg);
+  check('cantrip: save fail deals 1d8', run.sfFailDmg === true, run.sfFailDmg);
+  check('fireball: half on save (4 dmg)', run.fbHalf === true, run.fbHalf);
+  check('fireball: upcast 5th = 10d6', run.fbUpcast === true, run.fbUpcast);
+  check('circle of death: +2d6 per slot', run.codScale === true, run.codScale);
+  check('wind wall: 3d8 tier', run.wwTier === true, run.wwTier);
+  check('chain lightning: per-target half', run.clMixed === true, run.clMixed);
+
+  const TIER_EXPECT = {
+    'spell:sacred-flame': ['4d8', '3d8', '2d8', '1d8'],
+    'spell:vicious-mockery': ['4d4', '3d4', '2d4', '1d4'],
+    'spell:poison-spray': ['4d12', '3d12', '2d12', '1d12'],
+  };
+  for (const [id, expected] of Object.entries(TIER_EXPECT)) {
+    const got = (out.flows[id]?.tiers ?? []).map((t) => t.value);
+    check(`${id} cantrip tiers`, JSON.stringify(got) === JSON.stringify(expected), got);
   }
-  check('all seed nodes positioned', out.allHavePosition === true);
-  check('flowStore resolves by spellId', out.storeResolve === 'spell:fireball', out.storeResolve);
-  check('flowStore exposes published seed', out.storePublished === '火球术', out.storePublished);
-  check('no duplicate seed flow', out.storeCount === 1, out.storeCount);
+  check('vicious mockery: fail deals 1d4', run.vmFailDmg === true, run.vmFailDmg);
+
   check('local mirror overrides seed', out.localWins === true, out);
   check('override keeps single entry', out.noDuplicate === true, out);
 

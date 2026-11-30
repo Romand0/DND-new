@@ -1,0 +1,66 @@
+{
+  "id": "spell:thunderwave",
+  "name": "雷鸣波",
+  "category": "spell",
+  "spellId": "thunderwave",
+  "description": "15 尺立方，体质豁免，失败 2d8 雷鸣并推离；升环每环 +1d8。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择目标",
+        "config": {
+          "mode": "area",
+          "maxCount": 1,
+          "areaMode": "group"
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "saving_throw",
+        "id": "save",
+        "label": "豁免检定",
+        "config": {
+          "ability": "constitution",
+          "dc": ""
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "scaled_effect",
+        "id": "dmg",
+        "label": "伤害结算",
+        "config": {
+          "scaleBy": "spell_level",
+          "baseLevel": 1,
+          "baseDice": "2d8",
+          "perLevelDice": "1d8",
+          "effectType": "damage",
+          "damageType": "thunder",
+          "halfDamageOnSave": true
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}
