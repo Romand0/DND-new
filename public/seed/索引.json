@@ -1,7 +1,7 @@
 {
-  "version": "2026-11-11.5",
-  "generatedAt": "2026-11-11",
-  "versionNote": "职业选项体系 system/systemKind 与嵌套 options；种族特质文本剥句首标点",
+  "version": "2026-11-30.1",
+  "generatedAt": "2026-11-30",
+  "versionNote": "职业选项体系 system/systemKind 与嵌套 options；种族特质文本剥句首标点；法术库按环阶分片",
   "kinds": {
     "equipments": {
       "label": "装备库",
@@ -258,6 +258,92 @@
           "count": 9,
           "bytes": 98575,
           "gzip": 17722
+        }
+      ]
+    },
+    "spells": {
+      "label": "法术库",
+      "count": 360,
+      "shards": [
+        {
+          "book": "玩家手册2014",
+          "group": "法术",
+          "path": "玩家手册2014/法术/戏法.json",
+          "count": 27,
+          "bytes": 25212,
+          "gzip": 6652
+        },
+        {
+          "book": "玩家手册2014",
+          "group": "法术",
+          "path": "玩家手册2014/法术/1环.json",
+          "count": 61,
+          "bytes": 63161,
+          "gzip": 15127
+        },
+        {
+          "book": "玩家手册2014",
+          "group": "法术",
+          "path": "玩家手册2014/法术/2环.json",
+          "count": 59,
+          "bytes": 66349,
+          "gzip": 17511
+        },
+        {
+          "book": "玩家手册2014",
+          "group": "法术",
+          "path": "玩家手册2014/法术/3环.json",
+          "count": 50,
+          "bytes": 58109,
+          "gzip": 15674
+        },
+        {
+          "book": "玩家手册2014",
+          "group": "法术",
+          "path": "玩家手册2014/法术/4环.json",
+          "count": 35,
+          "bytes": 42733,
+          "gzip": 11772
+        },
+        {
+          "book": "玩家手册2014",
+          "group": "法术",
+          "path": "玩家手册2014/法术/5环.json",
+          "count": 42,
+          "bytes": 59183,
+          "gzip": 17963
+        },
+        {
+          "book": "玩家手册2014",
+          "group": "法术",
+          "path": "玩家手册2014/法术/6环.json",
+          "count": 32,
+          "bytes": 46618,
+          "gzip": 14360
+        },
+        {
+          "book": "玩家手册2014",
+          "group": "法术",
+          "path": "玩家手册2014/法术/7环.json",
+          "count": 20,
+          "bytes": 31966,
+          "gzip": 11206
+        },
+        {
+          "book": "玩家手册2014",
+          "group": "法术",
+          "path": "玩家手册2014/法术/8环.json",
+          "count": 18,
+          "bytes": 23817,
+          "gzip": 8167
+        },
+        {
+          "book": "玩家手册2014",
+          "group": "法术",
+          "path": "玩家手册2014/法术/9环.json",
+          "count": 16,
+          "bytes": 24233,
+          "gzip": 8482
         }
       ]
     }

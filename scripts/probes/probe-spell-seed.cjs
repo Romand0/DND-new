@@ -29,9 +29,16 @@ async function main() {
     const res = {};
     const { setRulebookScope } = await import('/src/data/libraryScope.ts');
     setRulebookScope(['玩家手册 2014']);
-    const { loadSpellSeed } = await import('/src/data/spellSeed.ts');
+    const idx = await fetch('/seed/%E7%B4%A2%E5%BC%95.json', { cache: 'no-cache' }).then((r) => r.json());
+    res.indexVersion = idx.version;
+    res.indexSpellCount = idx.kinds?.spells?.count;
+    res.indexShardCount = idx.kinds?.spells?.shards?.length;
+    const { loadSpellSeed, getCachedSpellSeed } = await import('/src/data/spellSeed.ts');
     const seed = await loadSpellSeed();
     res.seedCount = seed.length;
+    res.cachedCount = getCachedSpellSeed()?.length ?? 0;
+    const { getSeedSourcePath } = await import('/src/data/seedLoader.ts');
+    res.sourcePath = getSeedSourcePath('spells', 'fireball');
 
     const { spellStore } = await import('/src/data/spellStore.ts');
     await spellStore.fetchAll().catch(() => {});
@@ -67,7 +74,12 @@ async function main() {
     return res;
   });
 
+  check('index has no-cache version', typeof out.indexVersion === 'string', out);
+  check('index spells count 360', out.indexSpellCount === 360, out);
+  check('index spells shards 10', out.indexShardCount === 10, out);
   check('seed loaded 360', out.seedCount === 360, out);
+  check('seed cached copy 360', out.cachedCount === 360, out);
+  check('seed source path resolves 3环', /玩家手册2014\/法术\/3环\.json$/.test(out.sourcePath ?? ''), out.sourcePath);
   check('merged visible 360', out.mergedCount === 360, out);
   check('fireball present', out.hasFire === true);
   check('legacy snapshot does not shadow seed', out.seedWins === true);

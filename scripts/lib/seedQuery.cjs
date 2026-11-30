@@ -16,9 +16,28 @@
  *   node scripts/seed.cjs spell --level 3 --count
  *   node scripts/seed.cjs stats
  */
+const fs = require('node:fs');
+const path = require('node:path');
 const MONSTERS = require('../../src/data/npcTemplates.json');
 const OPTIONS = require('../../src/data/options.json');
-const SPELLS = require('../../src/data/spells.json');
+const BUILTIN_SPELLS = require('../../src/data/spells.json');
+
+// 法术种子分片是唯一事实源（public/seed/玩家手册2014/法术/<环阶>.json）；
+// 分片缺失时回退内置最小集，保证脚本在裁剪仓库外仍可运行。
+const SPELL_SHARD_DIR = path.join(__dirname, '../../public/seed/玩家手册2014/法术');
+function loadSpellShards() {
+  try {
+    const files = fs.readdirSync(SPELL_SHARD_DIR).filter((f) => f.endsWith('.json')).sort();
+    const list = files.flatMap((f) => {
+      const data = JSON.parse(fs.readFileSync(path.join(SPELL_SHARD_DIR, f), 'utf8'));
+      return Array.isArray(data) ? data : [];
+    });
+    return list.length > 0 ? list : BUILTIN_SPELLS;
+  } catch {
+    return BUILTIN_SPELLS;
+  }
+}
+const SPELLS = loadSpellShards();
 
 /** 怪物体型值域（与 CombatSession validSizes 对齐） */
 const SIZE_VALUES = ['微型', '小型', '中型', '大型', '巨型', '超巨型'];
