@@ -28,6 +28,53 @@ interface SeedManifest {
   count: number;
 }
 
+const DICE_RE = /^\d+d\d+([+-]\d+)?$/;
+const NUMBER_RE = /^\d+$/;
+
+/**
+ * 骰式字面校验：schema 只校验字段存在，NaN/拼接错误（如 "11d4d4"、"NaNd4"）
+ * 仍能编译成图并在运行期静默掷 0。此处在产物生成前拦下。
+ */
+function assertDiceExpr(rel: string, blockId: string, field: string, expr: unknown, allowFlat: boolean): void {
+  if (expr === undefined || expr === null) return;
+  const raw = String(expr).trim();
+  if (raw === '') return;
+  if (DICE_RE.test(raw) || (allowFlat && NUMBER_RE.test(raw))) return;
+  throw new Error(`${rel}: 节点 ${blockId} 的 ${field} 骰式非法: "${raw}"（应为 NdM 或 NdM+K）`);
+}
+
+function validateDiceExpressions(rel: string, script: FlowScript): void {
+  const walk = (blocks: unknown[]): void => {
+    for (const b of blocks as Array<Record<string, any>>) {
+      if (!b || typeof b !== 'object') continue;
+      const cfg = b.config ?? {};
+      if (b.nodeType === 'scaled_effect') {
+        assertDiceExpr(rel, b.id, 'baseDice', cfg.baseDice, true);
+        assertDiceExpr(rel, b.id, 'perLevelDice', cfg.perLevelDice, false);
+        if (Array.isArray(cfg.tiers)) {
+          cfg.tiers.forEach((t: any, i: number) =>
+            assertDiceExpr(rel, b.id, `tiers[${i}].value`, t?.value, true));
+        }
+      }
+      if (b.nodeType === 'apply_effect') {
+        if (cfg.effectType === 'damage' || cfg.effectType === 'healing') {
+          assertDiceExpr(rel, b.id, 'value', cfg.value, true);
+        }
+        if (cfg.effectType === 'check_modifier') {
+          assertDiceExpr(rel, b.id, 'modifierDice', cfg.modifierDice, false);
+        }
+        if (Array.isArray(cfg.damageComponents)) {
+          cfg.damageComponents.forEach((c: any, i: number) =>
+            assertDiceExpr(rel, b.id, `damageComponents[${i}].value`, c?.value, false));
+        }
+      }
+      if (Array.isArray(b.onTrue)) walk(b.onTrue);
+      if (Array.isArray(b.onFalse)) walk(b.onFalse);
+    }
+  };
+  walk(script.body);
+}
+
 function listFlowFiles(dir: string): string[] {
   if (!fs.existsSync(dir)) return [];
   const out: string[] = [];
@@ -77,6 +124,7 @@ export function main(check: boolean): void {
     if (!source.script) {
       throw new Error(`${rel}: 缺少 script`);
     }
+    validateDiceExpressions(rel, source.script);
     const expectedPrefix = 'spell:';
     if (!source.id.startsWith(expectedPrefix)) {
       throw new Error(`${rel}: id 必须以 "${expectedPrefix}" 开头，收到 "${source.id}"`);

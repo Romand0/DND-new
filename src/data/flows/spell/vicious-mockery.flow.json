@@ -1,0 +1,83 @@
+{
+  "id": "spell:vicious-mockery",
+  "name": "恶言相加",
+  "category": "spell",
+  "spellId": "vicious-mockery",
+  "description": "感知豁免，失败 1d4 心灵；5/11/17 级升档。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择目标",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        }
+      },
+      {
+        "kind": "if",
+        "nodeType": "saving_throw",
+        "id": "save",
+        "label": "豁免检定",
+        "form": "ifelse",
+        "config": {
+          "ability": "wisdom",
+          "dc": ""
+        },
+        "onTrue": [],
+        "onFalse": [
+          {
+            "kind": "step",
+            "nodeType": "scaled_effect",
+            "id": "dmg",
+            "label": "伤害结算",
+            "config": {
+              "scaleBy": "caster_level",
+              "tiers": [
+                {
+                  "level": 17,
+                  "value": "4d4"
+                },
+                {
+                  "level": 11,
+                  "value": "3d4"
+                },
+                {
+                  "level": 5,
+                  "value": "2d4"
+                },
+                {
+                  "level": 1,
+                  "value": "1d4"
+                }
+              ],
+              "effectType": "damage",
+              "damageType": "psychic"
+            }
+          }
+        ]
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}

@@ -1,5 +1,1367 @@
 [
   {
+    "id": "spell:arms-of-hadar",
+    "name": "哈达之臂",
+    "description": "10 尺内力量豁免，失败 2d6 暗蚀且无法反应；升环每环 +1d6。",
+    "category": "spell",
+    "spellId": "arms-of-hadar",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择目标",
+          "config": {
+            "mode": "area",
+            "maxCount": 1,
+            "areaMode": "group"
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "saving_throw",
+          "id": "save",
+          "label": "豁免检定",
+          "config": {
+            "ability": "strength",
+            "dc": ""
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "scaled_effect",
+          "id": "dmg",
+          "label": "伤害结算",
+          "config": {
+            "scaleBy": "spell_level",
+            "baseLevel": 1,
+            "baseDice": "2d6",
+            "perLevelDice": "1d6",
+            "effectType": "damage",
+            "damageType": "necrotic",
+            "halfDamageOnSave": true
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择目标",
+        "config": {
+          "mode": "area",
+          "maxCount": 1,
+          "areaMode": "group"
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "save",
+        "type": "saving_throw",
+        "label": "豁免检定",
+        "config": {
+          "ability": "strength",
+          "dc": ""
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "dmg",
+        "type": "scaled_effect",
+        "label": "伤害结算",
+        "config": {
+          "scaleBy": "spell_level",
+          "baseLevel": 1,
+          "baseDice": "2d6",
+          "perLevelDice": "1d6",
+          "effectType": "damage",
+          "damageType": "necrotic",
+          "halfDamageOnSave": true
+        },
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 700
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_save",
+        "from": "target",
+        "to": "save",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_save_dmg",
+        "from": "save",
+        "to": "dmg",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_dmg_end",
+        "from": "dmg",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_3_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:blight",
+    "name": "枯萎术",
+    "description": "体质豁免，失败 8d8 暗蚀；升环每环 +1d8。",
+    "category": "spell",
+    "spellId": "blight",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择目标",
+          "config": {
+            "mode": "single",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "saving_throw",
+          "id": "save",
+          "label": "豁免检定",
+          "config": {
+            "ability": "constitution",
+            "dc": ""
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "scaled_effect",
+          "id": "dmg",
+          "label": "伤害结算",
+          "config": {
+            "scaleBy": "spell_level",
+            "baseLevel": 4,
+            "baseDice": "8d8",
+            "perLevelDice": "1d8",
+            "effectType": "damage",
+            "damageType": "necrotic",
+            "halfDamageOnSave": true
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择目标",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "save",
+        "type": "saving_throw",
+        "label": "豁免检定",
+        "config": {
+          "ability": "constitution",
+          "dc": ""
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "dmg",
+        "type": "scaled_effect",
+        "label": "伤害结算",
+        "config": {
+          "scaleBy": "spell_level",
+          "baseLevel": 4,
+          "baseDice": "8d8",
+          "perLevelDice": "1d8",
+          "effectType": "damage",
+          "damageType": "necrotic",
+          "halfDamageOnSave": true
+        },
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 700
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_save",
+        "from": "target",
+        "to": "save",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_save_dmg",
+        "from": "save",
+        "to": "dmg",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_dmg_end",
+        "from": "dmg",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_3_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:burning-hands",
+    "name": "燃烧之手",
+    "description": "15 尺锥，敏捷豁免，失败 3d6 火焰；升环每环 +1d6。",
+    "category": "spell",
+    "spellId": "burning-hands",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择目标",
+          "config": {
+            "mode": "area",
+            "maxCount": 1,
+            "areaMode": "group"
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "saving_throw",
+          "id": "save",
+          "label": "豁免检定",
+          "config": {
+            "ability": "dexterity",
+            "dc": ""
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "scaled_effect",
+          "id": "dmg",
+          "label": "伤害结算",
+          "config": {
+            "scaleBy": "spell_level",
+            "baseLevel": 1,
+            "baseDice": "3d6",
+            "perLevelDice": "1d6",
+            "effectType": "damage",
+            "damageType": "fire",
+            "halfDamageOnSave": true
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择目标",
+        "config": {
+          "mode": "area",
+          "maxCount": 1,
+          "areaMode": "group"
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "save",
+        "type": "saving_throw",
+        "label": "豁免检定",
+        "config": {
+          "ability": "dexterity",
+          "dc": ""
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "dmg",
+        "type": "scaled_effect",
+        "label": "伤害结算",
+        "config": {
+          "scaleBy": "spell_level",
+          "baseLevel": 1,
+          "baseDice": "3d6",
+          "perLevelDice": "1d6",
+          "effectType": "damage",
+          "damageType": "fire",
+          "halfDamageOnSave": true
+        },
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 700
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_save",
+        "from": "target",
+        "to": "save",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_save_dmg",
+        "from": "save",
+        "to": "dmg",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_dmg_end",
+        "from": "dmg",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_3_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:chain-lightning",
+    "name": "连锁闪电",
+    "description": "最多 4 个目标，敏捷豁免，失败 10d8 闪电；升环每环 +1d8。",
+    "category": "spell",
+    "spellId": "chain-lightning",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择目标",
+          "config": {
+            "mode": "multi",
+            "maxCount": 4
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "saving_throw",
+          "id": "save",
+          "label": "豁免检定",
+          "config": {
+            "ability": "dexterity",
+            "dc": ""
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "scaled_effect",
+          "id": "dmg",
+          "label": "伤害结算",
+          "config": {
+            "scaleBy": "spell_level",
+            "baseLevel": 6,
+            "baseDice": "10d8",
+            "perLevelDice": "1d8",
+            "effectType": "damage",
+            "damageType": "lightning",
+            "halfDamageOnSave": true
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择目标",
+        "config": {
+          "mode": "multi",
+          "maxCount": 4
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "save",
+        "type": "saving_throw",
+        "label": "豁免检定",
+        "config": {
+          "ability": "dexterity",
+          "dc": ""
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "dmg",
+        "type": "scaled_effect",
+        "label": "伤害结算",
+        "config": {
+          "scaleBy": "spell_level",
+          "baseLevel": 6,
+          "baseDice": "10d8",
+          "perLevelDice": "1d8",
+          "effectType": "damage",
+          "damageType": "lightning",
+          "halfDamageOnSave": true
+        },
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 700
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_save",
+        "from": "target",
+        "to": "save",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_save_dmg",
+        "from": "save",
+        "to": "dmg",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_dmg_end",
+        "from": "dmg",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_3_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:circle-of-death",
+    "name": "死亡法阵",
+    "description": "60 尺球，体质豁免，失败 8d6 暗蚀；升环每环 +2d6。",
+    "category": "spell",
+    "spellId": "circle-of-death",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择目标",
+          "config": {
+            "mode": "area",
+            "maxCount": 1,
+            "areaMode": "group"
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "saving_throw",
+          "id": "save",
+          "label": "豁免检定",
+          "config": {
+            "ability": "constitution",
+            "dc": ""
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "scaled_effect",
+          "id": "dmg",
+          "label": "伤害结算",
+          "config": {
+            "scaleBy": "spell_level",
+            "baseLevel": 6,
+            "baseDice": "8d6",
+            "perLevelDice": "2d6",
+            "effectType": "damage",
+            "damageType": "necrotic",
+            "halfDamageOnSave": true
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择目标",
+        "config": {
+          "mode": "area",
+          "maxCount": 1,
+          "areaMode": "group"
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "save",
+        "type": "saving_throw",
+        "label": "豁免检定",
+        "config": {
+          "ability": "constitution",
+          "dc": ""
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "dmg",
+        "type": "scaled_effect",
+        "label": "伤害结算",
+        "config": {
+          "scaleBy": "spell_level",
+          "baseLevel": 6,
+          "baseDice": "8d6",
+          "perLevelDice": "2d6",
+          "effectType": "damage",
+          "damageType": "necrotic",
+          "halfDamageOnSave": true
+        },
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 700
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_save",
+        "from": "target",
+        "to": "save",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_save_dmg",
+        "from": "save",
+        "to": "dmg",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_dmg_end",
+        "from": "dmg",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_3_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:cone-of-cold",
+    "name": "寒冰锥",
+    "description": "60 尺锥，体质豁免，失败 8d8 寒冷；升环每环 +1d8。",
+    "category": "spell",
+    "spellId": "cone-of-cold",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择目标",
+          "config": {
+            "mode": "area",
+            "maxCount": 1,
+            "areaMode": "group"
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "saving_throw",
+          "id": "save",
+          "label": "豁免检定",
+          "config": {
+            "ability": "constitution",
+            "dc": ""
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "scaled_effect",
+          "id": "dmg",
+          "label": "伤害结算",
+          "config": {
+            "scaleBy": "spell_level",
+            "baseLevel": 5,
+            "baseDice": "8d8",
+            "perLevelDice": "1d8",
+            "effectType": "damage",
+            "damageType": "cold",
+            "halfDamageOnSave": true
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择目标",
+        "config": {
+          "mode": "area",
+          "maxCount": 1,
+          "areaMode": "group"
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "save",
+        "type": "saving_throw",
+        "label": "豁免检定",
+        "config": {
+          "ability": "constitution",
+          "dc": ""
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "dmg",
+        "type": "scaled_effect",
+        "label": "伤害结算",
+        "config": {
+          "scaleBy": "spell_level",
+          "baseLevel": 5,
+          "baseDice": "8d8",
+          "perLevelDice": "1d8",
+          "effectType": "damage",
+          "damageType": "cold",
+          "halfDamageOnSave": true
+        },
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 700
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_save",
+        "from": "target",
+        "to": "save",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_save_dmg",
+        "from": "save",
+        "to": "dmg",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_dmg_end",
+        "from": "dmg",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_3_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:dissonant-whispers",
+    "name": "不谐低语",
+    "description": "感知豁免，失败 3d6 心灵并被迫远离；升环每环 +1d6。",
+    "category": "spell",
+    "spellId": "dissonant-whispers",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择目标",
+          "config": {
+            "mode": "single",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "saving_throw",
+          "id": "save",
+          "label": "豁免检定",
+          "config": {
+            "ability": "wisdom",
+            "dc": ""
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "scaled_effect",
+          "id": "dmg",
+          "label": "伤害结算",
+          "config": {
+            "scaleBy": "spell_level",
+            "baseLevel": 1,
+            "baseDice": "3d6",
+            "perLevelDice": "1d6",
+            "effectType": "damage",
+            "damageType": "psychic",
+            "halfDamageOnSave": true
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择目标",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "save",
+        "type": "saving_throw",
+        "label": "豁免检定",
+        "config": {
+          "ability": "wisdom",
+          "dc": ""
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "dmg",
+        "type": "scaled_effect",
+        "label": "伤害结算",
+        "config": {
+          "scaleBy": "spell_level",
+          "baseLevel": 1,
+          "baseDice": "3d6",
+          "perLevelDice": "1d6",
+          "effectType": "damage",
+          "damageType": "psychic",
+          "halfDamageOnSave": true
+        },
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 700
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_save",
+        "from": "target",
+        "to": "save",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_save_dmg",
+        "from": "save",
+        "to": "dmg",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_dmg_end",
+        "from": "dmg",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_3_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:fire-storm",
+    "name": "火焰风暴",
+    "description": "范围内敏捷豁免，失败 7d10 火焰；升环每环 +1d10。",
+    "category": "spell",
+    "spellId": "fire-storm",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择目标",
+          "config": {
+            "mode": "area",
+            "maxCount": 1,
+            "areaMode": "group"
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "saving_throw",
+          "id": "save",
+          "label": "豁免检定",
+          "config": {
+            "ability": "dexterity",
+            "dc": ""
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "scaled_effect",
+          "id": "dmg",
+          "label": "伤害结算",
+          "config": {
+            "scaleBy": "spell_level",
+            "baseLevel": 7,
+            "baseDice": "7d10",
+            "perLevelDice": "1d10",
+            "effectType": "damage",
+            "damageType": "fire",
+            "halfDamageOnSave": true
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择目标",
+        "config": {
+          "mode": "area",
+          "maxCount": 1,
+          "areaMode": "group"
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "save",
+        "type": "saving_throw",
+        "label": "豁免检定",
+        "config": {
+          "ability": "dexterity",
+          "dc": ""
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "dmg",
+        "type": "scaled_effect",
+        "label": "伤害结算",
+        "config": {
+          "scaleBy": "spell_level",
+          "baseLevel": 7,
+          "baseDice": "7d10",
+          "perLevelDice": "1d10",
+          "effectType": "damage",
+          "damageType": "fire",
+          "halfDamageOnSave": true
+        },
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 700
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_save",
+        "from": "target",
+        "to": "save",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_save_dmg",
+        "from": "save",
+        "to": "dmg",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_dmg_end",
+        "from": "dmg",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_3_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
     "id": "spell:fireball",
     "name": "火球术",
     "description": "半径 20 尺球状范围内敏捷豁免，失败 8d6 火焰伤害，成功减半；升环每环 +1d6。",
@@ -109,6 +1471,1657 @@
           "perLevelDice": "1d6",
           "effectType": "damage",
           "damageType": "fire",
+          "halfDamageOnSave": true
+        },
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 700
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_save",
+        "from": "target",
+        "to": "save",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_save_dmg",
+        "from": "save",
+        "to": "dmg",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_dmg_end",
+        "from": "dmg",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_3_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:hellish-rebuke",
+    "name": "炼狱叱喝",
+    "description": "反应施法，敏捷豁免，失败 2d10 火焰；升环每环 +1d10。",
+    "category": "spell",
+    "spellId": "hellish-rebuke",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择目标",
+          "config": {
+            "mode": "single",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "saving_throw",
+          "id": "save",
+          "label": "豁免检定",
+          "config": {
+            "ability": "dexterity",
+            "dc": ""
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "scaled_effect",
+          "id": "dmg",
+          "label": "伤害结算",
+          "config": {
+            "scaleBy": "spell_level",
+            "baseLevel": 1,
+            "baseDice": "2d10",
+            "perLevelDice": "1d10",
+            "effectType": "damage",
+            "damageType": "fire",
+            "halfDamageOnSave": true
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择目标",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "save",
+        "type": "saving_throw",
+        "label": "豁免检定",
+        "config": {
+          "ability": "dexterity",
+          "dc": ""
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "dmg",
+        "type": "scaled_effect",
+        "label": "伤害结算",
+        "config": {
+          "scaleBy": "spell_level",
+          "baseLevel": 1,
+          "baseDice": "2d10",
+          "perLevelDice": "1d10",
+          "effectType": "damage",
+          "damageType": "fire",
+          "halfDamageOnSave": true
+        },
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 700
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_save",
+        "from": "target",
+        "to": "save",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_save_dmg",
+        "from": "save",
+        "to": "dmg",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_dmg_end",
+        "from": "dmg",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_3_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:lightning-bolt",
+    "name": "闪电束",
+    "description": "100 尺线状，敏捷豁免，失败 8d6 闪电；升环每环 +1d6。",
+    "category": "spell",
+    "spellId": "lightning-bolt",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择目标",
+          "config": {
+            "mode": "area",
+            "maxCount": 1,
+            "areaMode": "group"
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "saving_throw",
+          "id": "save",
+          "label": "豁免检定",
+          "config": {
+            "ability": "dexterity",
+            "dc": ""
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "scaled_effect",
+          "id": "dmg",
+          "label": "伤害结算",
+          "config": {
+            "scaleBy": "spell_level",
+            "baseLevel": 3,
+            "baseDice": "8d6",
+            "perLevelDice": "1d6",
+            "effectType": "damage",
+            "damageType": "lightning",
+            "halfDamageOnSave": true
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择目标",
+        "config": {
+          "mode": "area",
+          "maxCount": 1,
+          "areaMode": "group"
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "save",
+        "type": "saving_throw",
+        "label": "豁免检定",
+        "config": {
+          "ability": "dexterity",
+          "dc": ""
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "dmg",
+        "type": "scaled_effect",
+        "label": "伤害结算",
+        "config": {
+          "scaleBy": "spell_level",
+          "baseLevel": 3,
+          "baseDice": "8d6",
+          "perLevelDice": "1d6",
+          "effectType": "damage",
+          "damageType": "lightning",
+          "halfDamageOnSave": true
+        },
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 700
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_save",
+        "from": "target",
+        "to": "save",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_save_dmg",
+        "from": "save",
+        "to": "dmg",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_dmg_end",
+        "from": "dmg",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_3_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:otiluke's-freezing-sphere",
+    "name": "欧提路克冰封法球",
+    "description": "60 尺球，体质豁免，失败 10d6 寒冷；升环每环 +1d6。",
+    "category": "spell",
+    "spellId": "otiluke's-freezing-sphere",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择目标",
+          "config": {
+            "mode": "area",
+            "maxCount": 1,
+            "areaMode": "group"
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "saving_throw",
+          "id": "save",
+          "label": "豁免检定",
+          "config": {
+            "ability": "constitution",
+            "dc": ""
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "scaled_effect",
+          "id": "dmg",
+          "label": "伤害结算",
+          "config": {
+            "scaleBy": "spell_level",
+            "baseLevel": 6,
+            "baseDice": "10d6",
+            "perLevelDice": "1d6",
+            "effectType": "damage",
+            "damageType": "cold",
+            "halfDamageOnSave": true
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择目标",
+        "config": {
+          "mode": "area",
+          "maxCount": 1,
+          "areaMode": "group"
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "save",
+        "type": "saving_throw",
+        "label": "豁免检定",
+        "config": {
+          "ability": "constitution",
+          "dc": ""
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "dmg",
+        "type": "scaled_effect",
+        "label": "伤害结算",
+        "config": {
+          "scaleBy": "spell_level",
+          "baseLevel": 6,
+          "baseDice": "10d6",
+          "perLevelDice": "1d6",
+          "effectType": "damage",
+          "damageType": "cold",
+          "halfDamageOnSave": true
+        },
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 700
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_save",
+        "from": "target",
+        "to": "save",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_save_dmg",
+        "from": "save",
+        "to": "dmg",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_dmg_end",
+        "from": "dmg",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_3_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:poison-spray",
+    "name": "毒气喷涌",
+    "description": "体质豁免，失败 1d12 毒素；5/11/17 级升档。",
+    "category": "spell",
+    "spellId": "poison-spray",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择目标",
+          "config": {
+            "mode": "single",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "if",
+          "nodeType": "saving_throw",
+          "id": "save",
+          "label": "豁免检定",
+          "form": "ifelse",
+          "config": {
+            "ability": "constitution",
+            "dc": ""
+          },
+          "onTrue": [],
+          "onFalse": [
+            {
+              "kind": "step",
+              "nodeType": "scaled_effect",
+              "id": "dmg",
+              "label": "伤害结算",
+              "config": {
+                "scaleBy": "caster_level",
+                "tiers": [
+                  {
+                    "level": 17,
+                    "value": "4d12"
+                  },
+                  {
+                    "level": 11,
+                    "value": "3d12"
+                  },
+                  {
+                    "level": 5,
+                    "value": "2d12"
+                  },
+                  {
+                    "level": 1,
+                    "value": "1d12"
+                  }
+                ],
+                "effectType": "damage",
+                "damageType": "poison"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择目标",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "save",
+        "type": "saving_throw",
+        "label": "豁免检定",
+        "config": {
+          "ability": "constitution",
+          "dc": ""
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "dmg",
+        "type": "scaled_effect",
+        "label": "伤害结算",
+        "config": {
+          "scaleBy": "caster_level",
+          "tiers": [
+            {
+              "level": 17,
+              "value": "4d12"
+            },
+            {
+              "level": 11,
+              "value": "3d12"
+            },
+            {
+              "level": 5,
+              "value": "2d12"
+            },
+            {
+              "level": 1,
+              "value": "1d12"
+            }
+          ],
+          "effectType": "damage",
+          "damageType": "poison"
+        },
+        "position": {
+          "x": 300,
+          "y": 550
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_save",
+        "from": "target",
+        "to": "save",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_dmg_end",
+        "from": "dmg",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_save_end",
+        "from": "save",
+        "to": "end",
+        "trigger": "on_success"
+      },
+      {
+        "id": "edge_3_save_dmg",
+        "from": "save",
+        "to": "dmg",
+        "trigger": "on_failure"
+      },
+      {
+        "id": "edge_4_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:sacred-flame",
+    "name": "圣火术",
+    "description": "敏捷豁免，失败 1d8 光耀；5/11/17 级升档。",
+    "category": "spell",
+    "spellId": "sacred-flame",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择目标",
+          "config": {
+            "mode": "single",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "if",
+          "nodeType": "saving_throw",
+          "id": "save",
+          "label": "豁免检定",
+          "form": "ifelse",
+          "config": {
+            "ability": "dexterity",
+            "dc": ""
+          },
+          "onTrue": [],
+          "onFalse": [
+            {
+              "kind": "step",
+              "nodeType": "scaled_effect",
+              "id": "dmg",
+              "label": "伤害结算",
+              "config": {
+                "scaleBy": "caster_level",
+                "tiers": [
+                  {
+                    "level": 17,
+                    "value": "4d8"
+                  },
+                  {
+                    "level": 11,
+                    "value": "3d8"
+                  },
+                  {
+                    "level": 5,
+                    "value": "2d8"
+                  },
+                  {
+                    "level": 1,
+                    "value": "1d8"
+                  }
+                ],
+                "effectType": "damage",
+                "damageType": "radiant"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择目标",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "save",
+        "type": "saving_throw",
+        "label": "豁免检定",
+        "config": {
+          "ability": "dexterity",
+          "dc": ""
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "dmg",
+        "type": "scaled_effect",
+        "label": "伤害结算",
+        "config": {
+          "scaleBy": "caster_level",
+          "tiers": [
+            {
+              "level": 17,
+              "value": "4d8"
+            },
+            {
+              "level": 11,
+              "value": "3d8"
+            },
+            {
+              "level": 5,
+              "value": "2d8"
+            },
+            {
+              "level": 1,
+              "value": "1d8"
+            }
+          ],
+          "effectType": "damage",
+          "damageType": "radiant"
+        },
+        "position": {
+          "x": 300,
+          "y": 550
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_save",
+        "from": "target",
+        "to": "save",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_dmg_end",
+        "from": "dmg",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_save_end",
+        "from": "save",
+        "to": "end",
+        "trigger": "on_success"
+      },
+      {
+        "id": "edge_3_save_dmg",
+        "from": "save",
+        "to": "dmg",
+        "trigger": "on_failure"
+      },
+      {
+        "id": "edge_4_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:shatter",
+    "name": "粉碎音波",
+    "description": "10 尺球，体质豁免，失败 3d8 雷鸣；升环每环 +1d8。",
+    "category": "spell",
+    "spellId": "shatter",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择目标",
+          "config": {
+            "mode": "area",
+            "maxCount": 1,
+            "areaMode": "group"
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "saving_throw",
+          "id": "save",
+          "label": "豁免检定",
+          "config": {
+            "ability": "constitution",
+            "dc": ""
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "scaled_effect",
+          "id": "dmg",
+          "label": "伤害结算",
+          "config": {
+            "scaleBy": "spell_level",
+            "baseLevel": 2,
+            "baseDice": "3d8",
+            "perLevelDice": "1d8",
+            "effectType": "damage",
+            "damageType": "thunder",
+            "halfDamageOnSave": true
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择目标",
+        "config": {
+          "mode": "area",
+          "maxCount": 1,
+          "areaMode": "group"
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "save",
+        "type": "saving_throw",
+        "label": "豁免检定",
+        "config": {
+          "ability": "constitution",
+          "dc": ""
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "dmg",
+        "type": "scaled_effect",
+        "label": "伤害结算",
+        "config": {
+          "scaleBy": "spell_level",
+          "baseLevel": 2,
+          "baseDice": "3d8",
+          "perLevelDice": "1d8",
+          "effectType": "damage",
+          "damageType": "thunder",
+          "halfDamageOnSave": true
+        },
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 700
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_save",
+        "from": "target",
+        "to": "save",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_save_dmg",
+        "from": "save",
+        "to": "dmg",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_dmg_end",
+        "from": "dmg",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_3_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:thunderwave",
+    "name": "雷鸣波",
+    "description": "15 尺立方，体质豁免，失败 2d8 雷鸣并推离；升环每环 +1d8。",
+    "category": "spell",
+    "spellId": "thunderwave",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择目标",
+          "config": {
+            "mode": "area",
+            "maxCount": 1,
+            "areaMode": "group"
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "saving_throw",
+          "id": "save",
+          "label": "豁免检定",
+          "config": {
+            "ability": "constitution",
+            "dc": ""
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "scaled_effect",
+          "id": "dmg",
+          "label": "伤害结算",
+          "config": {
+            "scaleBy": "spell_level",
+            "baseLevel": 1,
+            "baseDice": "2d8",
+            "perLevelDice": "1d8",
+            "effectType": "damage",
+            "damageType": "thunder",
+            "halfDamageOnSave": true
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择目标",
+        "config": {
+          "mode": "area",
+          "maxCount": 1,
+          "areaMode": "group"
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "save",
+        "type": "saving_throw",
+        "label": "豁免检定",
+        "config": {
+          "ability": "constitution",
+          "dc": ""
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "dmg",
+        "type": "scaled_effect",
+        "label": "伤害结算",
+        "config": {
+          "scaleBy": "spell_level",
+          "baseLevel": 1,
+          "baseDice": "2d8",
+          "perLevelDice": "1d8",
+          "effectType": "damage",
+          "damageType": "thunder",
+          "halfDamageOnSave": true
+        },
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 700
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_save",
+        "from": "target",
+        "to": "save",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_save_dmg",
+        "from": "save",
+        "to": "dmg",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_dmg_end",
+        "from": "dmg",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_3_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:vicious-mockery",
+    "name": "恶言相加",
+    "description": "感知豁免，失败 1d4 心灵；5/11/17 级升档。",
+    "category": "spell",
+    "spellId": "vicious-mockery",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择目标",
+          "config": {
+            "mode": "single",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "if",
+          "nodeType": "saving_throw",
+          "id": "save",
+          "label": "豁免检定",
+          "form": "ifelse",
+          "config": {
+            "ability": "wisdom",
+            "dc": ""
+          },
+          "onTrue": [],
+          "onFalse": [
+            {
+              "kind": "step",
+              "nodeType": "scaled_effect",
+              "id": "dmg",
+              "label": "伤害结算",
+              "config": {
+                "scaleBy": "caster_level",
+                "tiers": [
+                  {
+                    "level": 17,
+                    "value": "4d4"
+                  },
+                  {
+                    "level": 11,
+                    "value": "3d4"
+                  },
+                  {
+                    "level": 5,
+                    "value": "2d4"
+                  },
+                  {
+                    "level": 1,
+                    "value": "1d4"
+                  }
+                ],
+                "effectType": "damage",
+                "damageType": "psychic"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择目标",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "save",
+        "type": "saving_throw",
+        "label": "豁免检定",
+        "config": {
+          "ability": "wisdom",
+          "dc": ""
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "dmg",
+        "type": "scaled_effect",
+        "label": "伤害结算",
+        "config": {
+          "scaleBy": "caster_level",
+          "tiers": [
+            {
+              "level": 17,
+              "value": "4d4"
+            },
+            {
+              "level": 11,
+              "value": "3d4"
+            },
+            {
+              "level": 5,
+              "value": "2d4"
+            },
+            {
+              "level": 1,
+              "value": "1d4"
+            }
+          ],
+          "effectType": "damage",
+          "damageType": "psychic"
+        },
+        "position": {
+          "x": 300,
+          "y": 550
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_save",
+        "from": "target",
+        "to": "save",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_dmg_end",
+        "from": "dmg",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_save_end",
+        "from": "save",
+        "to": "end",
+        "trigger": "on_success"
+      },
+      {
+        "id": "edge_3_save_dmg",
+        "from": "save",
+        "to": "dmg",
+        "trigger": "on_failure"
+      },
+      {
+        "id": "edge_4_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:wind-wall",
+    "name": "风墙术",
+    "description": "风墙出现时力量豁免，失败 3d8 钝击；无升环伤害。",
+    "category": "spell",
+    "spellId": "wind-wall",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择目标",
+          "config": {
+            "mode": "area",
+            "maxCount": 1,
+            "areaMode": "group"
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "saving_throw",
+          "id": "save",
+          "label": "豁免检定",
+          "config": {
+            "ability": "strength",
+            "dc": ""
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "scaled_effect",
+          "id": "dmg",
+          "label": "伤害结算",
+          "config": {
+            "scaleBy": "spell_level",
+            "tiers": [
+              {
+                "level": 3,
+                "value": "3d8"
+              }
+            ],
+            "effectType": "damage",
+            "damageType": "bludgeoning",
+            "halfDamageOnSave": true
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择目标",
+        "config": {
+          "mode": "area",
+          "maxCount": 1,
+          "areaMode": "group"
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "save",
+        "type": "saving_throw",
+        "label": "豁免检定",
+        "config": {
+          "ability": "strength",
+          "dc": ""
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "dmg",
+        "type": "scaled_effect",
+        "label": "伤害结算",
+        "config": {
+          "scaleBy": "spell_level",
+          "tiers": [
+            {
+              "level": 3,
+              "value": "3d8"
+            }
+          ],
+          "effectType": "damage",
+          "damageType": "bludgeoning",
           "halfDamageOnSave": true
         },
         "position": {

@@ -1,0 +1,83 @@
+{
+  "id": "spell:poison-spray",
+  "name": "毒气喷涌",
+  "category": "spell",
+  "spellId": "poison-spray",
+  "description": "体质豁免，失败 1d12 毒素；5/11/17 级升档。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择目标",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        }
+      },
+      {
+        "kind": "if",
+        "nodeType": "saving_throw",
+        "id": "save",
+        "label": "豁免检定",
+        "form": "ifelse",
+        "config": {
+          "ability": "constitution",
+          "dc": ""
+        },
+        "onTrue": [],
+        "onFalse": [
+          {
+            "kind": "step",
+            "nodeType": "scaled_effect",
+            "id": "dmg",
+            "label": "伤害结算",
+            "config": {
+              "scaleBy": "caster_level",
+              "tiers": [
+                {
+                  "level": 17,
+                  "value": "4d12"
+                },
+                {
+                  "level": 11,
+                  "value": "3d12"
+                },
+                {
+                  "level": 5,
+                  "value": "2d12"
+                },
+                {
+                  "level": 1,
+                  "value": "1d12"
+                }
+              ],
+              "effectType": "damage",
+              "damageType": "poison"
+            }
+          }
+        ]
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}
