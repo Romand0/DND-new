@@ -61,6 +61,7 @@ import TreasureDistribute from '@/pages/TreasureDistribute';
 import { BindingService } from '@/services/bindingService';
 import { warmSeed } from '@/data/seedLoader';
 import { warmSpellSeed } from '@/data/spellSeed';
+import { warmFlowSeed } from '@/data/flowSeed';
 import { useEffect } from 'react';
 
 // 根路径壳：DM 专属路由的布局壳（requireAdmin 由 ProtectedRoute 保证）
@@ -102,6 +103,8 @@ export default function App() {
     warmSeed('options');
     // 法术种子（public/spells-fallback.json）随刷新预热：战斗施法/图鉴对 getById 的依赖不能等到进图鉴页
     warmSpellSeed();
+    // 流程种子（public/flows-seed.json）随刷新预热：按 spellId 自绑定，战斗施法解析流程时立即可用
+    warmFlowSeed();
   }, []);
 
   return (
