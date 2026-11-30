@@ -101,7 +101,7 @@ export default function App() {
   // 角色卡特性过滤/体系分页/刷新按钮都依赖种子标注（level/system/role），不能等用户进图鉴页才加载
   useEffect(() => {
     warmSeed('options');
-    // 法术种子（public/spells-fallback.json）随刷新预热：战斗施法/图鉴对 getById 的依赖不能等到进图鉴页
+    // 法术种子（public/seed/玩家手册2014/法术/）随刷新预热：战斗施法/图鉴对 getById 的依赖不能等到进图鉴页
     warmSpellSeed();
     // 流程种子（public/flows-seed.json）随刷新预热：按 spellId 自绑定，战斗施法解析流程时立即可用
     warmFlowSeed();

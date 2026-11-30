@@ -232,6 +232,7 @@ async function main() {
     const rd = await import('/src/data/reactionDefinitions.ts');
     const rr = await import('/src/data/reactionRules.ts');
     const { spellStore } = await import('/src/data/spellStore.ts');
+    const { loadSpellSeed } = await import('/src/data/spellSeed.ts');
     const out = {};
 
     // src 捆绑种子：反制法术带 reaction 声明
@@ -239,9 +240,8 @@ async function main() {
     out.rs1 = cs?.reaction?.trigger === 'spell_cast' && cs.reaction?.slotLevel === 3;
     out.rs2 = rd.resolveReactionDefinition('spell:counterspell')?.cost?.spellSlot === 3;
 
-    // fallback 全库三反应法术（护盾术/法术反制/炼狱叱喝）
-    const res = await fetch('/spells-fallback.json');
-    const all = await res.json();
+    // 种子分片全库三反应法术（护盾术/法术反制/炼狱叱喝）
+    const all = await loadSpellSeed();
     const threeIds = ['shield', 'counterspell', 'hellish-rebuke'];
     const three = all.filter(s => threeIds.includes(s.id));
     out.rs3 = three.filter(s => s.reaction?.trigger).map(s => s.id).sort();

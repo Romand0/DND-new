@@ -17,12 +17,12 @@
 
 > 实现时发现图鉴三库（装备/怪物/角色选项）已统一采用 `src/data/libraryMerge.ts` 的 `mergeBaseline` + `seedId`/`deleted` 覆盖行模式。法术直接复用同一模式，替代初稿的「data.override / data.deletedAt + 全局覆盖 + 核对脚本」。
 
-1. **双层结构**：`public/spells-fallback.json` 为唯一事实源（Git 审计），D1 只存覆盖/墓碑/自建行。
+1. **双层结构**：`public/seed/玩家手册2014/法术/<环阶>.json` 为唯一事实源（Git 审计，索引 `public/seed/索引.json` 登记 `spells`），D1 只存覆盖/墓碑/自建行；旧 `public/spells-fallback.json` 仅作历史快照保留。
 2. **复用合并层**：`mergeBaseline(种子, 云端)` —— 覆盖行（`seedId`）赢、墓碑（`deleted`）剔除、自建行并入、无 `seedId` 的旧快照命中种子时种子赢。
 3. **覆盖行**：编辑种子 → 派生 `ovl-<campaignId>-<seedId>`，`campaignId` 为当前团组（团组私有覆盖，天然支持）。
 4. **墓碑行**：删除种子 → 派生 `del-<campaignId>-<seedId>`，`deleted:true`。
 5. **自建行**：新法术按随机 UUID + `campaignId` 存 D1。
-6. **种子加载**：`src/data/spellSeed.ts` 读 `/spells-fallback.json`，`/spells-seed-manifest.json`（version+hash）作幂等键；缓存分 `seed:spells:data` / `seed:spells:version`。
+6. **种子加载**：`src/data/spellSeed.ts` 委托 `seedLoader` 读索引 `spells` 分片，索引版本作幂等键；缓存 `seed:spells:data` / `seed:spells:version` / `seed:spells:source`。
 7. **无需服务端改动**：覆盖/墓碑是普通团组私有行，走既有 `POST/PUT/DELETE /api/spells`。
 8. **无需核对脚本**：`mergeBaseline` 对「无 seedId + id 命中种子」的旧快照直接以种子为准，359 条丢失缺陷自动根治。
 9. **id 稳定**：种子 id 沿用 `rawId.toLowerCase().replace(/_/g,'-')`，`getSpellMechanics` 与角色引用不受影响。
@@ -36,6 +36,15 @@
 1. **旧快照**：不清理，合并层以种子为准（旧快照被忽略）。
 2. **历史删除**：沿用升级后首次删除才写墓碑；升级前无墓碑的条目会复活，接受（旧快照被忽略后无更优信息）。
 3. **团组私有覆盖**：由覆盖行天然支持（`ovl-<cid>-<seedId>`），无需复合主键。
+
+## 分片化迁移记录（2026-11-30）
+
+- 新增 `scripts/build-spell-seed.mjs`：首次 `--from public/spells-fallback.json` 按环阶生成 10 个分片；迁移后分片为源，默认重跑只校验分片并刷新索引；`--check` 挂 build 门禁。
+- `public/seed/索引.json`：新增 `kinds.spells`（360 条 / 10 分片），版本 `2026-11-30.1`。
+- `src/data/seedLoader.ts`：`SeedKind` 增加 `spells`。
+- `src/data/spellSeed.ts`：改为 `seedLoader` 委托，保留 `loadSpellSeed/getCachedSpellSeed/subscribeSpellSeed/warmSpellSeed` 对外签名。
+- `scripts/lib/seedQuery.cjs`：法术查询/校验改为读分片，`npm run seed -- spell` 可见 360 条。
+- `npm run spell-seed` / `npm run validate-spell-seed`；build 前置 `build-spell-seed.mjs --check`。
 
 ## P0 实现记录（2026-11-30）
 

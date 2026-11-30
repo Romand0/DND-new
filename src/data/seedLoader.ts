@@ -1,8 +1,8 @@
-// 三宝书种子加载器：静态种子文件（public/seed/）作为图鉴基线。
+// 三宝书种子加载器：静态种子文件（public/seed/）作为图鉴/法术基线。
 // 索引为唯一事实源，按索引 shards 并发拉取单库全部分片并拼接；版本号作幂等键，
 // 版本变化时覆盖 localStorage 副本。种子与团组无关，全局一份缓存（不按团组分桶）。
 
-export type SeedKind = 'equipments' | 'monsters' | 'options';
+export type SeedKind = 'equipments' | 'monsters' | 'options' | 'spells';
 
 export interface SeedShard {
   book: string;

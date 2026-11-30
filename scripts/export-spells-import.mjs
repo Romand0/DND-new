@@ -11,7 +11,7 @@
  */
 import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'fs';
 import { join } from 'path';
-import { createHash } from 'crypto';
+import { spawnSync } from 'child_process';
 import * as cheerio from 'cheerio';
 
 const dec = new TextDecoder('gb18030', { fatal: false });
@@ -214,20 +214,11 @@ for (const f of files) {
 }
 console.log(`\n合计 ${total} 条。到 数据管理 → 法术导入 → 从 JSON 直接导入 逐环粘贴导入。`);
 
-// 托底数据：全量合并 → public/（随 Pages 部署为同源静态资产，spellStore.fetchAll 云端不可用时兜底）
+// 旧单文件快照仅作迁移输入保留；真正的事实源是 public/seed/玩家手册2014/法术/ 分片
 writeFileSync('public/spells-fallback.json', JSON.stringify(merged));
-console.log(`托底: public/spells-fallback.json（${merged.length} 条）`);
-
-// 种子清单：版本号幂等键 + 内容哈希，客户端据此判断是否需要重新拉取种子
-const serialized = JSON.stringify(merged);
-const hash = createHash('sha256').update(serialized).digest('hex').slice(0, 16);
-let version = 1;
-try {
-  const prev = JSON.parse(readFileSync('public/spells-seed-manifest.json', 'utf8'));
-  version = prev.hash === hash ? Number(prev.version) || 1 : (Number(prev.version) || 0) + 1;
-} catch {
-  // 首次生成
-}
-const manifest = { version, hash, count: merged.length, generatedAt: new Date().toISOString() };
-writeFileSync('public/spells-seed-manifest.json', JSON.stringify(manifest, null, 2));
-console.log(`种子清单: public/spells-seed-manifest.json（v${version}, ${hash}, ${merged.length} 条）`);
+const boot = spawnSync(
+  process.execPath,
+  ['scripts/build-spell-seed.mjs', '--from', 'public/spells-fallback.json'],
+  { stdio: 'inherit' },
+);
+if (boot.status !== 0) process.exit(boot.status ?? 1);
