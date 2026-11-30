@@ -13,6 +13,8 @@
 - [x] 探针：`scripts/probes/probe-flow-seed.cjs` 16/16；冒烟 `probe-out-of-combat-cast` 24/24、`probe-passive2` 45/45
 - [x] tsc + build 验证（rebase 前后各一次）
 - [x] 合并 main 并推送（`aeef321`）
+- [x] B2a 批次：17 条新流程 + fireball 共 18 条（v3，hash `1ae1e1e68e7ccbe2`）；探针 187/187（含真实引擎执行：豁免分支/半伤/升环/多目标混合豁免/分档）
+- [x] 骰式字面门禁：`build-flow-seed` 校验 `baseDice`/`perLevelDice`/`tiers[].value`/`apply_effect` 骰式，拦截 `NaNd4`、`11d4d4` 一类拼接错误
 
 ## 已决策
 
@@ -22,6 +24,8 @@
 - **构建执行方式**：仓库无 TS 运行时，新增 `esbuild` devDependency，`flow-seed-run.mjs` 用 esbuild API 打包 `build-flow-seed.ts` 后动态 import。
 - **产物门禁**：build 时 `--check` 只校验不写；源码改动后必须 `npm run flow-seed` 重新生成并提交产物。
 - **原型范围**：只铺 `fireball`；铺量在端到端验证后另行推进。
+- **B2a 拆分策略**：单目标戏法用 `saving_throw` 分支（成功跳过伤害）；单体/范围/多目标升环法术用顺序 `saving_throw` + `scaled_effect.halfDamageOnSave`，保证多目标混合豁免逐目标减半。
+- **生成器必须先解析骰数再拼表达式**：戏法分档由数字模板生成，字符串直接相加会产出 `11d4`/`NaN`，已改为拆 `NdM` 后计算，并加构建期骰式字面门禁。
 
 ## 已知限制（本期接受）
 
@@ -51,7 +55,8 @@ NODE_PATH=$(npm root -g) QUIET=1 node scripts/probes/probe-out-of-combat-cast.cj
 
 ## 下一步
 
-1. 按 `catalog.md` / `catalog.json` 的批次铺量：B2a（23）→ B1（15）→ B4a（7）→ B2b（28）→ B3（7）→ B5（18）。
-2. 每批先做 3–5 条验证模板，再批量补 `src/data/flows/spell/*.flow.json`，同步跑 `npm run flow-seed` + 探针。
-3. B7（魔能爆/灼热射线/致病射线）等引擎逐段结算；B6/B8 约 253 条维持声明 + DM 裁定。
-4. 后续可选项：种子流程编辑器只读徽标 / 删除墓碑 / 团组私有覆盖。
+1. B2a 剩余 5 条挂起：`酸液飞溅`（2 目标无半伤，需逐目标豁免分支）、`警戒箭阵`（触发式持续箭阵）、`箭如雨下` / `万箭齐发`（伤害类型随材料变化）、`海啸术`（持续水墙 + 重复豁免）。
+2. 按 `catalog.md` / `catalog.json` 继续：B1（15）→ B4a（7）→ B2b（28）→ B3（7）→ B5（18）。
+3. 每批先做 3–5 条验证模板，再批量补 `src/data/flows/spell/*.flow.json`，同步跑 `npm run flow-seed` + 探针。
+4. B7（魔能爆/灼热射线/致病射线）等引擎逐段结算；B6/B8 约 253 条维持声明 + DM 裁定。
+5. 后续可选项：种子流程编辑器只读徽标 / 删除墓碑 / 团组私有覆盖。
