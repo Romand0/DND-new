@@ -1,14 +1,15 @@
-// 战斗外施法申报弹窗（玩家）：选已知法术或背包卷轴 → 选资源（法术位/仪式/卷轴）→ 可选掷骰 → 提交 DM 审批。
-// 目标与效果由 DM 结合上下文理解，法术效果以法术条目为准；这里只处理经济账与可选骰值。
+// 战斗外施法申报弹窗（玩家）：选已知法术或背包卷轴 → 选资源（法术位/仪式/卷轴）→ 可选一句说明 → 提交 DM 审批。
+// 极薄模型：效果与目标主要靠口头界定，这里只守经济账，并给一行机械表派生的只读参考。
 import { useMemo, useState } from 'react';
-import { X, Send, Sparkles, CheckCircle2, Dices } from 'lucide-react';
+import { X, Send, Sparkles, CheckCircle2 } from 'lucide-react';
 import type { Character, Equipment } from '@/types/character';
 import type { Spell } from '@/types/spell';
-import type { SpellCastCost, SpellCastRoll } from '@/types/spellCast';
+import type { SpellCastCost } from '@/types/spellCast';
 import { isScrollItem, evaluateSpellMaterials } from '@/data/spellMaterials';
 import { quoteOutOfCombatCast, buildSpellCastMeta } from '@/lib/outOfCombatCast';
-import { parseDice } from '@/utils/diceExpr';
-import { rollDice, type DiceType } from '@/data/diceService';
+import { getSpellMechanics, resolveSpellMechanics } from '@/data/spellMechanics';
+import { normalizeDamageType } from '@/data/damageRules';
+import { DAMAGE_TYPE_LABELS } from '@/types/damage';
 import SpellListItem from '@/components/spell/SpellListItem';
 import SpellResourceSelector, {
   type SpellResourceSelection,
@@ -31,7 +32,10 @@ interface CastOption {
   scrolls: Equipment[];
 }
 
-const ROLLABLE_SIDES = [4, 6, 8, 10, 12, 20];
+const SAVE_LABELS: Record<string, string> = {
+  strength: '力量', dexterity: '敏捷', constitution: '体质',
+  intelligence: '智力', wisdom: '感知', charisma: '魅力',
+};
 
 function usableSlots(character: Character, spell: Spell): SpellResourceSlot[] {
   if (spell.level === 0) return [];
@@ -101,9 +105,6 @@ export default function OutOfCombatCastDialog({ character, spells, onSubmitted, 
     options[0] ? defaultSelection(character, options[0], []) : null,
   );
   const [note, setNote] = useState('');
-  const [rollExpr, setRollExpr] = useState('');
-  const [roll, setRoll] = useState<SpellCastRoll | null>(null);
-  const [rollError, setRollError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
@@ -146,30 +147,38 @@ export default function OutOfCombatCastDialog({ character, spells, onSubmitted, 
   const hasMaterials = !!materialEval && materialEval.requirements.items.length > 0;
   const canSubmit = !!spell && !!selection && !!quote && quote.ok && !submitting;
 
-  const doRoll = () => {
-    setRollError('');
-    const expr = rollExpr.trim();
-    const parsed = parseDice(expr);
-    if (parsed.count === 0 && parsed.bonus === 0) {
-      setRollError('请输入骰子表达式，如 3d6+4');
-      return;
+  // 机械表派生的只读参考（不参与结算，DM 现场裁定）
+  const mechanicHint = useMemo(() => {
+    if (!spell || !selection) return null;
+    const mechanics = getSpellMechanics(spell);
+    if (!mechanics) return null;
+    const scrollLevel = selection.method === 'scroll'
+      ? scrolls.find((s) => s.childId === selection.scrollChildId)?.level
+      : undefined;
+    const castSlotLevel = selection.method === 'slot'
+      ? selection.slotLevel
+      : selection.method === 'scroll'
+        ? (scrollLevel ?? spell.level)
+        : spell.level;
+    const resolved = resolveSpellMechanics(mechanics, {
+      casterLevel: character.level ?? 0,
+      castSlotLevel,
+    });
+    const checkLabel = resolved.check === 'attack'
+      ? '法术攻击'
+      : resolved.check === 'save'
+        ? `${SAVE_LABELS[resolved.saveAbility ?? 'dexterity'] ?? ''}豁免`
+        : '自动命中';
+    const typeLabel = resolved.damageType
+      ? DAMAGE_TYPE_LABELS[normalizeDamageType(resolved.damageType) ?? '火焰']
+      : '';
+    const pieces = [checkLabel];
+    if (resolved.damageExpr) {
+      pieces.push(`参考伤害 ${resolved.damageExpr}${typeLabel ? ` ${typeLabel}` : ''}${resolved.halfOnSave ? '（豁免成功减半）' : ''}`);
     }
-    if (parsed.count > 0) {
-      if (!ROLLABLE_SIDES.includes(parsed.sides)) {
-        setRollError('仅支持 d4 / d6 / d8 / d10 / d12 / d20');
-        return;
-      }
-      const res = rollDice({
-        sides: parsed.sides as DiceType,
-        count: parsed.count,
-        mode: 'sum',
-        source: 'out-of-combat-cast',
-      });
-      setRoll({ expression: expr, dice: res.values, bonus: parsed.bonus, total: res.total + parsed.bonus });
-    } else {
-      setRoll({ expression: expr, dice: [], bonus: parsed.bonus, total: parsed.bonus });
-    }
-  };
+    if (resolved.rays > 1) pieces.push(`${resolved.rays} 段`);
+    return pieces.join(' · ');
+  }, [spell, selection, scrolls, character.level]);
 
   const submit = async () => {
     if (!spell || !selection) return;
@@ -187,7 +196,6 @@ export default function OutOfCombatCastDialog({ character, spells, onSubmitted, 
         slotLevel: selection.method === 'slot' ? selection.slotLevel : undefined,
         scrollChildId: selection.method === 'scroll' ? selection.scrollChildId : undefined,
         note: note.trim() || undefined,
-        roll: roll ?? undefined,
       });
       setDone(true);
       onSubmitted();
@@ -298,52 +306,19 @@ export default function OutOfCombatCastDialog({ character, spells, onSubmitted, 
                     </div>
                   )}
 
-                  <div className="rounded-lg border p-3 space-y-2 dark:border-border-dark light:border-border-light">
-                    <div className="flex items-center gap-1.5 text-xs font-medium dark:text-text-dark light:text-text-light">
-                      <Dices className="w-4 h-4 text-accent" />
-                      掷骰（可选）
+                  {mechanicHint && (
+                    <div className="rounded-lg border p-2.5 text-xs dark:border-border-dark light:border-border-light dark:text-text-dark-muted light:text-text-light-muted">
+                      参考：{mechanicHint}（由 DM 现场裁定）
                     </div>
-                    <div className="flex items-center gap-2">
-                      <input
-                        value={rollExpr}
-                        onChange={(e) => { setRollExpr(e.target.value); setRollError(''); }}
-                        placeholder="如 3d6+4 / 1d20+5"
-                        className="flex-1 px-2.5 py-1.5 rounded-lg border text-sm dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light outline-none focus:border-primary"
-                      />
-                      <button
-                        onClick={doRoll}
-                        className="flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-accent/15 text-accent hover:bg-accent/25 transition-colors"
-                      >
-                        <Dices className="w-3.5 h-3.5" />
-                        掷骰
-                      </button>
-                      {roll && (
-                        <button
-                          onClick={() => { setRoll(null); setRollExpr(''); }}
-                          className="text-xs px-2 py-1.5 rounded-lg dark:text-text-dark-muted light:text-text-light-muted hover:text-red-500"
-                        >
-                          清除
-                        </button>
-                      )}
-                    </div>
-                    {rollError && <div className="text-xs text-red-500">{rollError}</div>}
-                    {roll && (
-                      <div className="text-xs text-primary font-mono">
-                        {roll.expression}：
-                        {roll.dice.length > 0 ? `${roll.dice.join(' + ')}` : ''}
-                        {roll.bonus !== 0 ? `${roll.dice.length > 0 ? ' ' : ''}${roll.bonus >= 0 ? '+' : ''}${roll.bonus}` : ''}
-                        {` = ${roll.total}`}
-                      </div>
-                    )}
-                  </div>
+                  )}
 
                   <div>
-                    <label className="text-xs dark:text-text-dark-muted light:text-text-light-muted mb-1 block">补充说明（可选）</label>
+                    <label className="text-xs dark:text-text-dark-muted light:text-text-light-muted mb-1 block">说明（可选，一句即可）</label>
                     <input
                       value={note}
                       onChange={(e) => setNote(e.target.value)}
-                      maxLength={1000}
-                      placeholder="例如：在无冬城后巷，目标为四名强盗"
+                      maxLength={500}
+                      placeholder="例如：在无冬城后巷对着四名强盗施放"
                       className="w-full px-2.5 py-2 rounded-lg border text-sm dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light outline-none focus:border-primary"
                     />
                   </div>

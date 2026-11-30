@@ -380,8 +380,12 @@ function SpellRequestCard({
       </div>
       <div className="mt-1 text-xs dark:text-text-dark-muted light:text-text-light-muted">
         {methodLabel}
-        {payload.targetText ? ` · 目标：${payload.targetText}` : ''}
-        {payload.roll ? ` · 骰值 ${payload.roll.total}` : ''}
+        {payload.note
+          ? ` · ${payload.note}`
+          : payload.targetText
+            ? ` · 目标：${payload.targetText}`
+            : ''}
+        {!payload.note && payload.roll ? ` · 骰值 ${payload.roll.total}` : ''}
       </div>
       {result?.reason && (
         <div className="mt-1 text-xs dark:text-text-dark-muted light:text-text-light-muted">DM 理由：{result.reason}</div>
