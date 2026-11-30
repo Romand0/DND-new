@@ -318,17 +318,24 @@ export default function CombatSpellModal({
     (async () => {
       const map = new Map<string, string>();
       await Promise.all(knownSpells.map(async ({ spell }) => {
+        let flowId: string | undefined;
         try {
           const list = await fetchBindingsBySpell(spell.id);
           if (Array.isArray(list) && list.length > 0 && list[0]?.flow_id) {
-            map.set(spell.id, list[0].flow_id);
-          } else {
-            // 有法术但查不到绑定：多半是缓存 id 与云端绑定 spell_id 脱节（角色/缓存陈旧）
-            console.warn('[CombatSpellModal] 法术无绑定流程（缓存 id 可能与云端绑定脱节）:', spell.name, spell.id);
+            flowId = list[0].flow_id;
           }
         } catch (e) {
-          // 单个法术拉取失败不影响其余
-          console.warn('[CombatSpellModal] 绑定拉取失败，流程徽标降级手动:', spell.name, spell.id, e);
+          // 单个法术拉取失败不影响其余；下面尝试种子回退
+          console.warn('[CombatSpellModal] 绑定拉取失败，尝试种子流程回退:', spell.name, spell.id, e);
+        }
+        // D1 无绑定/拉取失败时回退到流程种子（spellId 自绑定），两者皆无则流程入口消失
+        if (!flowId) {
+          flowId = flowStore.findPublishedBySpellId(spell.id)?.id;
+        }
+        if (flowId) {
+          map.set(spell.id, flowId);
+        } else {
+          console.warn('[CombatSpellModal] 法术无绑定流程（缓存 id 可能与云端绑定脱节）:', spell.name, spell.id);
         }
       }));
       if (!cancelled) setFlowBindings(map);

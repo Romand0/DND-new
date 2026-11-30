@@ -3,6 +3,7 @@ import { parseFlowId, ensureNodePositions } from '../types/flow';
 import { apiFetch } from '../lib/api';
 import { createBlankFlow } from './flowFactory';
 import { compileScriptToGraph } from '../lib/flowScriptCompile';
+import { getSeedFlows, subscribeFlowSeed } from './flowSeed';
 
 /**
  * 脚本流程补编译图：script 是唯一事实源，nodes/edges 是运行时（flowCompiler）、
@@ -165,6 +166,19 @@ function readCache(): FlowDefinition[] {
 // 初始化本地数据
 if (typeof window !== 'undefined') {
   flows = readCache();
+  subscribeFlowSeed(() => notify());
+}
+
+/**
+ * 本地镜像 ∪ 流程种子：同 id 时本地镜像（含 D1 拉取结果）优先。
+ * 种子不写入 localStorage，读取期合并，避免污染镜像与远程同步语义。
+ */
+function mergedFlows(): FlowDefinition[] {
+  const seeds = getSeedFlows();
+  if (seeds.length === 0) return flows;
+  const localIds = new Set(flows.map(f => f.id));
+  const extra = seeds.filter(s => !localIds.has(s.id));
+  return extra.length === 0 ? flows : [...flows, ...extra];
 }
 
 const flowStore = {
@@ -245,18 +259,28 @@ const flowStore = {
 
   /** 获取所有流程（草稿 + 已发布，保持插入顺序） */
   getAll(): FlowDefinition[] {
-    return [...flows];
+    return [...mergedFlows()];
   },
 
   /** 获取单个流程 */
   getById(id: string): FlowDefinition | undefined {
-    return flows.find(f => f.id === id);
+    return mergedFlows().find(f => f.id === id);
   },
 
   /** 获取单个已发布版（只读，战斗引擎用此路径） */
   getPublished(id: string): FlowDefinition | undefined {
-    const flow = flows.find(f => f.id === id);
+    const flow = mergedFlows().find(f => f.id === id);
     return flow && flow.publishedVersion && flow.publishedVersion > 0 ? flow : undefined;
+  },
+
+  /** 按法术 ID 查找已发布流程：先精确匹配 spellId，再回退约定 id `spell:<spellId>` */
+  findPublishedBySpellId(spellId: string): FlowDefinition | undefined {
+    if (!spellId) return undefined;
+    const published = mergedFlows().filter(f => !!f.publishedVersion && f.publishedVersion > 0);
+    return (
+      published.find(f => f.spellId === spellId) ??
+      published.find(f => f.id === `spell:${spellId}`)
+    );
   },
 
   // ──────────── 写入 ────────────
@@ -450,12 +474,12 @@ const flowStore = {
 
   /** 获取所有已发布版流程（控制台按名称查找用） */
   getAllPublished(): FlowDefinition[] {
-    return flows.filter(f => !!f.publishedVersion && f.publishedVersion > 0);
+    return mergedFlows().filter(f => !!f.publishedVersion && f.publishedVersion > 0);
   },
 
   /** 按名称查找已发布版流程 */
   getPublishedByName(name: string): FlowDefinition | undefined {
-    return flows.find(f => f.name === name && !!f.publishedVersion && f.publishedVersion > 0);
+    return mergedFlows().find(f => f.name === name && !!f.publishedVersion && f.publishedVersion > 0);
   },
 
   /**

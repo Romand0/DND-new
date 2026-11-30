@@ -1,0 +1,161 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { validateScript } from '@/utils/flow-editor/validation';
+import { compileScriptToGraph } from '@/lib/flowScriptCompile';
+import { ensureNodePositions } from '@/types/flow';
+import type { FlowDefinition, FlowCategory } from '@/types/flow';
+import type { FlowScript } from '@/types/flowScript';
+
+const ROOT = process.cwd();
+const SRC_DIR = path.join(ROOT, 'src/data/flows');
+const OUT_DATA = path.join(ROOT, 'public/flows-seed.json');
+const OUT_MANIFEST = path.join(ROOT, 'public/flows-seed-manifest.json');
+
+interface SeedSource {
+  id: string;
+  name: string;
+  category?: FlowCategory;
+  spellId?: string;
+  description?: string;
+  tags?: string[];
+  script: FlowScript;
+}
+
+interface SeedManifest {
+  version: number;
+  hash: string;
+  count: number;
+}
+
+function listFlowFiles(dir: string): string[] {
+  if (!fs.existsSync(dir)) return [];
+  const out: string[] = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...listFlowFiles(full));
+    else if (entry.isFile() && entry.name.endsWith('.flow.json')) out.push(full);
+  }
+  return out.sort();
+}
+
+function readManifest(): SeedManifest | null {
+  if (!fs.existsSync(OUT_MANIFEST)) return null;
+  try {
+    const raw = JSON.parse(fs.readFileSync(OUT_MANIFEST, 'utf8'));
+    if (typeof raw?.hash === 'string' && typeof raw?.version === 'number') return raw;
+  } catch {
+    /* treat as missing */
+  }
+  return null;
+}
+
+export function main(check: boolean): void {
+  const files = listFlowFiles(SRC_DIR);
+  if (files.length === 0) {
+    throw new Error(`未找到任何流程种子源文件: ${path.relative(ROOT, SRC_DIR)}/**/*.flow.json`);
+  }
+
+  const seenIds = new Map<string, string>();
+  const seenSpellIds = new Map<string, string>();
+  const seeds: FlowDefinition[] = [];
+
+  for (const file of files) {
+    const rel = path.relative(ROOT, file);
+    let source: SeedSource;
+    try {
+      source = JSON.parse(fs.readFileSync(file, 'utf8'));
+    } catch (err) {
+      throw new Error(`${rel}: JSON 解析失败: ${(err as Error).message}`);
+    }
+
+    for (const field of ['id', 'name', 'spellId'] as const) {
+      if (!source[field] || typeof source[field] !== 'string') {
+        throw new Error(`${rel}: 缺少必填字段 "${field}"`);
+      }
+    }
+    if (!source.script) {
+      throw new Error(`${rel}: 缺少 script`);
+    }
+    const expectedPrefix = 'spell:';
+    if (!source.id.startsWith(expectedPrefix)) {
+      throw new Error(`${rel}: id 必须以 "${expectedPrefix}" 开头，收到 "${source.id}"`);
+    }
+    if (source.category && source.category !== 'spell') {
+      throw new Error(`${rel}: category 必须为 "spell"`);
+    }
+
+    if (seenIds.has(source.id)) {
+      throw new Error(`${rel}: id "${source.id}" 与 ${seenIds.get(source.id)} 重复`);
+    }
+    seenIds.set(source.id, rel);
+    if (seenSpellIds.has(source.spellId!)) {
+      throw new Error(`${rel}: spellId "${source.spellId}" 与 ${seenSpellIds.get(source.spellId!)} 重复`);
+    }
+    seenSpellIds.set(source.spellId!, rel);
+
+    const errors = validateScript(source.script);
+    if (errors.length > 0) {
+      const detail = errors
+        .map(e => `  - [${e.type}${e.id ? `:${e.id}` : ''}] ${e.message}`)
+        .join('\n');
+      throw new Error(`${rel}: 脚本校验失败:\n${detail}`);
+    }
+
+    let compiled;
+    try {
+      compiled = compileScriptToGraph(structuredClone(source.script));
+    } catch (err) {
+      throw new Error(`${rel}: 编译失败: ${(err as Error).message}`);
+    }
+
+    const base: FlowDefinition = {
+      id: source.id,
+      name: source.name,
+      description: source.description,
+      category: 'spell',
+      spellId: source.spellId,
+      tags: source.tags,
+      script: source.script,
+      status: 'published',
+      version: 0,
+      publishedVersion: 0,
+      publishedAt: null,
+      createdAt: 0,
+      updatedAt: 0,
+      nodes: compiled.nodes,
+      edges: compiled.edges,
+    };
+
+    seeds.push(ensureNodePositions(base));
+  }
+
+  seeds.sort((a, b) => a.id.localeCompare(b.id));
+
+  const dataText = JSON.stringify(seeds, null, 2) + '\n';
+  const hash = crypto.createHash('sha256').update(dataText).digest('hex').slice(0, 16);
+  const oldManifest = readManifest();
+  const version = oldManifest && oldManifest.hash === hash ? oldManifest.version : (oldManifest?.version ?? 0) + 1;
+  const manifest: SeedManifest = { version, hash, count: seeds.length };
+  const manifestText = JSON.stringify(manifest, null, 2) + '\n';
+
+  const existingData = fs.existsSync(OUT_DATA) ? fs.readFileSync(OUT_DATA, 'utf8') : '';
+  const existingManifest = fs.existsSync(OUT_MANIFEST) ? fs.readFileSync(OUT_MANIFEST, 'utf8') : '';
+  const stale = existingData !== dataText || existingManifest !== manifestText;
+
+  if (check) {
+    if (stale) {
+      throw new Error(
+        `流程种子产物过期，请运行 "npm run flow-seed" 重新生成。\n` +
+          `  源文件: ${files.length} 条，期望产物 hash ${hash}（v${version}）`
+      );
+    }
+    console.log(`[flow-seed] 校验通过：${seeds.length} 条，v${version}，hash ${hash}`);
+    return;
+  }
+
+  fs.mkdirSync(path.dirname(OUT_DATA), { recursive: true });
+  fs.writeFileSync(OUT_DATA, dataText, 'utf8');
+  fs.writeFileSync(OUT_MANIFEST, manifestText, 'utf8');
+  console.log(`[flow-seed] 已生成：${seeds.length} 条 -> ${path.relative(ROOT, OUT_DATA)}（v${version}，hash ${hash}）`);
+}

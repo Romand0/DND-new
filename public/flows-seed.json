@@ -1,0 +1,173 @@
+[
+  {
+    "id": "spell:fireball",
+    "name": "火球术",
+    "description": "半径 20 尺球状范围内敏捷豁免，失败 8d6 火焰伤害，成功减半；升环每环 +1d6。",
+    "category": "spell",
+    "spellId": "fireball",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择目标",
+          "config": {
+            "mode": "area",
+            "maxCount": 1,
+            "areaMode": "group"
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "saving_throw",
+          "id": "save",
+          "label": "敏捷豁免",
+          "config": {
+            "ability": "dexterity",
+            "dc": ""
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "scaled_effect",
+          "id": "dmg",
+          "label": "火焰伤害",
+          "config": {
+            "scaleBy": "spell_level",
+            "baseLevel": 3,
+            "baseDice": "8d6",
+            "perLevelDice": "1d6",
+            "effectType": "damage",
+            "damageType": "fire",
+            "halfDamageOnSave": true
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择目标",
+        "config": {
+          "mode": "area",
+          "maxCount": 1,
+          "areaMode": "group"
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "save",
+        "type": "saving_throw",
+        "label": "敏捷豁免",
+        "config": {
+          "ability": "dexterity",
+          "dc": ""
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "dmg",
+        "type": "scaled_effect",
+        "label": "火焰伤害",
+        "config": {
+          "scaleBy": "spell_level",
+          "baseLevel": 3,
+          "baseDice": "8d6",
+          "perLevelDice": "1d6",
+          "effectType": "damage",
+          "damageType": "fire",
+          "halfDamageOnSave": true
+        },
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 700
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_save",
+        "from": "target",
+        "to": "save",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_save_dmg",
+        "from": "save",
+        "to": "dmg",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_dmg_end",
+        "from": "dmg",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_3_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  }
+]
