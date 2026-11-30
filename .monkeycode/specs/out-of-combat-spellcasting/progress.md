@@ -21,14 +21,23 @@
 |------|------|------|
 | P0 需求 + 设计 | [x] 完成 | 需求与设计定稿（2026-11-29） |
 | P1 类型 + 双端成本引擎 + API | [x] 完成 | 双端成本引擎 / 请求·裁定·撤回端点 / 48 项探针通过 |
-| P2 玩家申报 + DM 审批 + 日志 | [x] 完成 | 申报弹窗 / 审批卡 / 玩家记录与撤回 / 结果回传刷新 / 待人工验收 |
+| P2 玩家申报 + DM 审批 + 日志 | [x] 完成 | 申报弹窗 / 审批卡 / 玩家记录与撤回 / 结果回传刷新 / UI 收敛 + 流程简化 |
 | P3 DM 代录 + 历史 + 账本候选 + 验收 | [ ] 待开工 | `spell-record`、筛选、人工验收 |
 
 ## 下一步
 
-1. P2 已落地，进行人工验收：玩家在角色卡发起申报 → 圆桌出现待审批 → DM 通过/驳回/豁免 → 玩家记录显示结果并刷新角色资源。
+1. P2 收尾已完成（UI 收敛 + 流程简化），进入人工验收：玩家在角色卡发起申报 → 圆桌出现待审批 → DM 通过/驳回/豁免 → 玩家记录显示结果并刷新角色资源。
 2. P3 再做 DM 代录 `spell-record`、历史筛选与剧情账本候选。
 3. 关注信箱增量按 `created_at` 游标、状态回填不实时下发的既有约束：施法已改以 `spell_result` 消息判定已决，撤回走本地乐观标记。
+
+## P2 收尾：UI 收敛 + 流程简化（2026-11-30）
+
+- 抽出共用展示件：`src/components/spell/SpellListItem.tsx`（名称/环阶/仅卷轴/流程/专注/仪式徽记 + 基础信息）、`src/components/spell/SpellResourceSelector.tsx`（卷轴 / 法术位含升环 / 仪式 + 消耗提示）；`CombatSpellModal` 与 `OutOfCombatCastDialog` 共用，保证同一法术两处视觉一致。
+- `OutOfCombatCastDialog` 重构：复用上述两件 + `src/components/combat/SpellMaterialPanel.tsx`（战斗外传 `heldIds:null`）展示材料状态；戏法单独提示不耗资源。
+- 流程简化（用户决策）：目标/效果改为可选；新增可选掷骰（`parseDice` + `rollDice`，支持 `3d6+4` 等，仅 d4/d6/d8/d10/d12/d20），随申报携带骰值+调整值；保留「补充说明」；重点回到经济管理。
+- 服务端 `spell-request.ts`：`targetText`/`effectText` 不再必填，新增 `roll` 归一化校验（表达式/骰面/调整值/总值的范围与类型约束）后写入 payload。
+- 展示：`SpellDeclarationCard`（DM）与 `PlayerRoundTable` 的申报卡按字段存在与否渲染目标/效果，并展示骰值。
+- 验证：`npx tsc -p tsconfig.app.json --noEmit`、`npm run build` 通过；`probe-out-of-combat-cast` 24/24、`probe-table-spell-api` 30/30（新增 K1：目标/效果可选 + 骰值随申报保存）。
 
 ## P2 落地记录
 

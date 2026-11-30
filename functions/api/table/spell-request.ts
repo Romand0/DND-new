@@ -21,6 +21,28 @@ function str(value: unknown, max: number): string {
   return typeof value === 'string' ? value.trim().slice(0, max) : '';
 }
 
+interface NormalizedRoll {
+  expression: string;
+  dice: number[];
+  bonus: number;
+  total: number;
+  label?: string;
+}
+
+function normalizeRoll(value: unknown): NormalizedRoll | undefined {
+  if (!value || typeof value !== 'object') return undefined;
+  const raw = value as Record<string, unknown>;
+  const expression = str(raw.expression, 100);
+  const dice = Array.isArray(raw.dice)
+    ? raw.dice.filter((n) => typeof n === 'number' && Number.isFinite(n)).map((n) => Math.trunc(n as number)).slice(0, 100)
+    : [];
+  const bonus = typeof raw.bonus === 'number' && Number.isFinite(raw.bonus) ? Math.trunc(raw.bonus) : 0;
+  const totalRaw = typeof raw.total === 'number' && Number.isFinite(raw.total) ? Math.trunc(raw.total) : undefined;
+  const total = totalRaw ?? dice.reduce((sum, n) => sum + n, 0) + bonus;
+  if (!expression && dice.length === 0 && bonus === 0) return undefined;
+  return { expression: expression || `${dice.length}d?`, dice, bonus, total, label: str(raw.label, 40) || undefined };
+}
+
 export async function onRequestPost(context: { request: Request; env: EnvWithDb }): Promise<Response> {
   const { request, env } = context;
   const auth = await authenticateRequest(request, env);
@@ -42,12 +64,11 @@ export async function onRequestPost(context: { request: Request; env: EnvWithDb 
   const note = str(body.note, 1000);
   const scrollChildId = str(body.scrollChildId, 200);
   const slotLevel = body.slotLevel === undefined || body.slotLevel === null ? undefined : Number(body.slotLevel);
+  const roll = normalizeRoll(body.roll);
 
   if (!characterId) return errorResponse(400, '缺少 characterId');
   if (!spellId) return errorResponse(400, '缺少 spellId');
   if (method !== 'slot' && method !== 'ritual' && method !== 'scroll') return errorResponse(400, '施法方式无效');
-  if (!targetText) return errorResponse(400, '缺少目标说明');
-  if (!effectText) return errorResponse(400, '缺少预期效果说明');
   if (slotLevel !== undefined && (!Number.isInteger(slotLevel) || slotLevel < 1 || slotLevel > 9)) {
     return errorResponse(400, 'slotLevel 需为 1-9 的整数');
   }
@@ -101,8 +122,9 @@ export async function onRequestPost(context: { request: Request; env: EnvWithDb 
     method,
     slotLevel: quote.cost.slotLevel,
     scrollChildId: quote.cost.scrollChildId,
-    targetText,
-    effectText,
+    targetText: targetText || undefined,
+    effectText: effectText || undefined,
+    roll,
     sceneId: sceneId || undefined,
     locationText: locationText || undefined,
     gameTimeLabel: gameTimeLabel || undefined,

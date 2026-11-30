@@ -316,6 +316,18 @@ async function main() {
     const crossMessage = await call(requestApi.onRequestPost, g9.env, body(), playerToken);
     const crossDecision = await call(decisionApi.onRequestPost, g9.env, { replyTo: crossMessage.body.id, approved: true, reason: '同意' }, dmToken, 'camp-2');
 
+    mark = 'g10';
+    // 10. 简化申报：目标/效果可选，骰值随申报携带
+    const g10 = makeDb();
+    const rollMessage = await call(
+      requestApi.onRequestPost,
+      g10.env,
+      body({ targetText: undefined, effectText: undefined, roll: { expression: '3d6+4', dice: [2, 5, 6], bonus: 4, total: 17, label: '火焰伤害' } }),
+      playerToken,
+    );
+    const rollRow = rollMessage.body?.id ? g10.db.messages.get(rollMessage.body.id) : null;
+    const rollPayload = rollRow ? JSON.parse(rollRow.payload) : null;
+
     mark = 'return';
     return {
       request: { okRequest, unbound, wrongCampaignChar, unknownSpell, badMethod, dmRequest, missingMaterialRequest },
@@ -331,6 +343,7 @@ async function main() {
       conflict: { response: conflict, row: conflictRow, logs: g7.db.logs.size, results: [...g7.db.messages.values()].filter((m) => m.type === 'spell_result').length },
       scroll: { message: scrollMessage, approve: scrollApprove, char: scrollChar },
       cross: crossDecision,
+      simplified: { message: rollMessage, payload: rollPayload },
     };
     } catch (error) {
       return { debug: { mark, message: error.message, stack: error.stack } };
@@ -373,6 +386,17 @@ async function main() {
   check('I1 卷轴审批消耗卷轴', r.scroll.approve.status === 200 && !r.scroll.char.equipment.some((item) => item.childId === 'scroll-1'), r.scroll);
   check('I2 卷轴审批不占法术位', r.scroll.char.spells.spellSlots.level3.used === 0, r.scroll.char.spells.spellSlots.level3);
   check('J1 跨团组裁定 404', r.cross.status === 404, r.cross);
+  check(
+    'K1 目标/效果可选 + 骰值随申报保存',
+    r.simplified.message.status === 200 &&
+      r.simplified.payload &&
+      r.simplified.payload.targetText === undefined &&
+      r.simplified.payload.effectText === undefined &&
+      r.simplified.payload.roll?.expression === '3d6+4' &&
+      r.simplified.payload.roll?.total === 17 &&
+      r.simplified.payload.roll?.bonus === 4,
+    r.simplified,
+  );
 
   await browser.close();
   console.log(`\n${pass} passed, ${fail} failed`);
