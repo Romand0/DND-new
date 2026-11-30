@@ -76,3 +76,12 @@ NODE_PATH=$(npm root -g) QUIET=1 node scripts/probes/probe-table-spell-api.cjs
 - `evaluateSpellMaterials` 默认优先卷轴，按法术位施法时必须启用 `ignoreScroll`，否则会误扣同法术卷轴。
 - 角色法术只存名称；库内改名会导致旧角色无法匹配，首期记录 `spellId` 作为后续迁移依据。
 - D1 批次不按条件中止：审批冲突必须走补偿批次，探针要覆盖无日志、无结果、资源不变。
+
+## P2 再简化：极薄申报（2026-11-30）
+
+- 决策：战斗外效果交 DM 现场裁定；目标/区域/段数/结果主要靠口头界定，网站只守经济账 + 审批门 + 持久记录。声明字段由机械表派生为**只读参考**，不做必填表单、不做区域/段数结构化、不做沙盘拾取。
+- 实现：
+  - `OutOfCombatCastDialog`：移除交互掷骰框；保留一句可选 `note`（maxLength 500）；新增机械表派生的只读参考行（检定方式 / 参考伤害骰 / 半伤 / 段数，按所选环位与角色等级解析）。
+  - `PlayerRoundTable` 的 `SpellRequestCard`：优先展示 `note`，旧 `targetText`/`roll` 作为兼容回退。
+  - 提交不再携带 `roll`；`SpellCastRequestInput` 的 `targetText`/`effectText`/`roll` 保留为兼容字段。
+- 影响：`probe-out-of-combat-cast` 24/24 通过（经济层未变）；`tsc` + `build` 通过。
