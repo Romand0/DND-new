@@ -12,13 +12,13 @@
 - [x] P1 需求文档：`.monkeycode/specs/round-table-search/requirements.md`
 - [x] P2 技术设计：`.monkeycode/specs/round-table-search/design.md`
 - [x] P3 任务拆解：`.monkeycode/specs/round-table-search/tasklist.md`
-- [ ] P4 核心引擎实现（未开工）
-- [ ] P5 Provider 与缓存（未开工）
-- [ ] P6 UI 与页面集成（未开工）
-- [ ] P7 阶段一验收（未开工）
+- [x] P4 核心引擎实现（引擎、分词、排序、摘要 + 引擎探针）
+- [x] P5 Provider 与缓存（四类 provider、TTL、失效、并发去重）
+- [x] P6 UI 与页面集成（GlobalSearch、结果分组、圆桌挂载、选项高亮）
+- [ ] P7 阶段一验收（引擎探针已绿；手动验收未做）
 - [ ] P8 阶段二服务端检索（未开工，可选）
 
-当前：规划完成，代码未改动。优先级低于 v0.9 功能主线，待排期。
+当前：P4-P6 已实现并通过构建；引擎探针 18/18 通过。剩余人工键盘/移动端验收与可选全局探针。
 
 ## 已决策
 
@@ -31,32 +31,34 @@
 - 缓存 TTL 5 分钟，store 变更、账号切换、团组切换时失效。
 - 阶段二新增 `0020_search_index.sql`，使用 FTS5 `trigram`；1 至 2 字符查询回退 LIKE。
 - 阶段一/阶段二共用 `SearchHit` 契约，阶段二通过 transport 开关切换，可回滚。
+- 怪物图鉴搜索仅 `dm` 角色可见；玩家端不展示怪物入口与怪物结果，`/monsters` 公开策略保持不变。
+- 角色选项跳转使用 `/options?category=...&highlight=...`；亚种结果映射到种族页并随种族列表展示。
+- 阶段二暂不开工，先完成阶段一人工验收与真实数据体量观察。
 
 ## 待确认
 
-1. 怪物图鉴可见口径：当前 `/monsters` 与 `/api/templates` 对访客开放出版物，roadmap 写「NPC 模板仅 DM」。阶段一暂按 DM 门控，阶段二前必须确认是收紧公开访问还是扩大搜索角色。
-2. 角色选项跳转：先用 `/options?category=...&highlight=...` 展开，还是新增独立详情路由。
-3. 阶段二是否实施：需先在真实 D1 验证 FTS5 与 `trigram`。
-4. 限流实现：D1 计数表与平台限流能力需评估。
+1. 阶段二是否实施：需先在真实 D1 验证 FTS5 与 `trigram` 可用性。
+2. 限流实现：D1 计数表与平台限流能力需评估。
+3. 怪物图鉴是否长期维持「搜索仅 DM、页面公开」的口径。
 
 ## 下一步
 
-1. 用户确认上述 4 个待确认项，尤其是怪物图鉴口径。
-2. 排期后从最新 main 切 `feature/round-table-search`。
-3. 按 `tasklist.md` 阶段 1 开始实现引擎与探针。
-4. 每阶段结束回写本文件的状态与指标。
+1. 完成手动验收：桌面/移动端、Ctrl/Cmd+K、`/`、方向键、Enter、Escape、输入法、选项高亮。
+2. 补 `scripts/probes/probe-global-search.cjs` 的浏览器链路断言（当前环境无 Playwright）。
+3. 观察真实条目体量；超过 2000 条时再启动阶段二。
+4. 合并功能分支并更新 roadmap。
 
 ## 验证方式
 
 - 类型与构建：`npx tsc -p tsconfig.app.json --noEmit && npm run build`
-- 阶段一探针（待建）：`QUIET=1 node scripts/probes/probe-global-search.cjs`
+- 引擎探针：`node scripts/probes/probe-search-engine.cjs`（2000 条构建约 36-54ms，查询 P95 约 6.4ms）
+- 全局探针（待建）：`QUIET=1 node scripts/probes/probe-global-search.cjs`
 - 基线回归：`sh scripts/probes/run.sh`
 - 性能：2000 条合成文档，索引构建 < 2 秒，查询 P95 < 50 毫秒
 
 ## 分支与提交
 
-- 规划文档提交：待创建分支后提交
-- 功能分支：`feature/round-table-search`（未创建）
+- 功能分支：`feature/round-table-search`
 - 阶段二分支：`feature/round-table-search-server`（未创建）
 
 ## 相关文件

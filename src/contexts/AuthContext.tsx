@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
+import { clearRecentSearches } from '@/lib/search/recent';
 
 interface User {
   id: string;
@@ -108,6 +109,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     setUser(null);
     localStorage.removeItem('auth_token');
     localStorage.removeItem('auth_user');
+    clearRecentSearches();
   };
 
   const updateUser = (partial: Partial<User>) => {

@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Users, Sparkles, Crown, Shield, Search, ChevronDown, ChevronRight } from 'lucide-react';
 import optionStore from '@/data/optionStore';
 import type { CharacterOption, OptionCategory, OptionTrait, ClassTableRow } from '@/types/characterOption';
@@ -164,7 +165,7 @@ function ClassTable({ table }: { table: ClassTableRow[] }) {
   );
 }
 
-function OptionCard({ option, expanded, onToggle }: { option: CharacterOption; expanded: boolean; onToggle: () => void }) {
+function OptionCard({ option, expanded, highlighted, onToggle }: { option: CharacterOption; expanded: boolean; highlighted?: boolean; onToggle: () => void }) {
   // 建议特征默认只展示前 3 条，点击卡片展开全部
   const [openChars, setOpenChars] = useState<Set<number>>(new Set());
   const toggleChar = (i: number) => {
@@ -176,7 +177,12 @@ function OptionCard({ option, expanded, onToggle }: { option: CharacterOption; e
     });
   };
   return (
-    <div className="rounded-xl border border-border-dark bg-white/[0.03] overflow-hidden">
+    <div
+      id={`option-card-${option.id}`}
+      className={`scroll-mt-4 rounded-xl border bg-white/[0.03] overflow-hidden transition-shadow ${
+        highlighted ? 'border-primary ring-2 ring-primary/40' : 'border-border-dark'
+      }`}
+    >
       <button onClick={onToggle} className="w-full flex items-center gap-3 p-4 text-left hover:bg-white/5 transition-colors">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
@@ -264,6 +270,11 @@ export default function OptionsPage() {
   const [search, setSearch] = useState('');
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [options, setOptions] = useState<CharacterOption[]>(() => optionStore.getAll());
+  const [searchParams] = useSearchParams();
+  const [highlightedId, setHighlightedId] = useState<string | null>(null);
+  const [highlightMissing, setHighlightMissing] = useState(false);
+  const highlightId = searchParams.get('highlight');
+  const categoryParam = searchParams.get('category');
 
   useEffect(() => {
     const unsub = optionStore.subscribe(() => setOptions(optionStore.getAll()));
@@ -273,8 +284,46 @@ export default function OptionsPage() {
     return unsub;
   }, []);
 
+  useEffect(() => {
+    if (!categoryParam) return;
+    if (categoryParam === 'subrace') {
+      setCategory('race');
+      return;
+    }
+    if (categoryParam === 'race' || categoryParam === 'background' || categoryParam === 'class' || categoryParam === 'subclass') {
+      setCategory(categoryParam);
+    }
+  }, [categoryParam]);
+
+  useEffect(() => {
+    if (!highlightId) {
+      setHighlightedId(null);
+      setHighlightMissing(false);
+      return;
+    }
+    setExpandedId(highlightId);
+    setHighlightedId(highlightId);
+    const scrollTimer = window.setTimeout(() => {
+      document.getElementById(`option-card-${highlightId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 80);
+    const clearTimer = window.setTimeout(() => setHighlightedId(null), 2600);
+    return () => {
+      window.clearTimeout(scrollTimer);
+      window.clearTimeout(clearTimer);
+    };
+  }, [highlightId, category, options.length]);
+
+  useEffect(() => {
+    if (!highlightId) {
+      setHighlightMissing(false);
+      return;
+    }
+    if (options.length === 0) return;
+    setHighlightMissing(!options.some((option) => option.id === highlightId));
+  }, [highlightId, options]);
+
   const filtered = useMemo(() => {
-    const list = options.filter((o) => o.category === category);
+    const list = options.filter((o) => o.category === category || (category === 'race' && o.category === 'subrace'));
     if (!search.trim()) return list;
     const q = search.trim().toLowerCase();
     return list.filter(
@@ -300,7 +349,7 @@ export default function OptionsPage() {
       {/* 分类切换 */}
       <div className="flex gap-2 mb-4 overflow-x-auto pb-1">
         {CATEGORY_TABS.map((t) => {
-          const count = options.filter((o) => o.category === t.key).length;
+          const count = options.filter((o) => o.category === t.key || (t.key === 'race' && o.category === 'subrace')).length;
           const Icon = t.icon;
           return (
             <button
@@ -331,6 +380,12 @@ export default function OptionsPage() {
         />
       </div>
 
+      {highlightMissing && (
+        <div className="mb-3 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs text-amber-600">
+          目标条目已变更，未能定位；已保留当前分类。
+        </div>
+      )}
+
       {/* 列表 */}
       <div className="space-y-2">
         {sorted.map((o) => (
@@ -338,6 +393,7 @@ export default function OptionsPage() {
             key={o.id}
             option={o}
             expanded={expandedId === o.id}
+            highlighted={highlightedId === o.id}
             onToggle={() => setExpandedId(expandedId === o.id ? null : o.id)}
           />
         ))}

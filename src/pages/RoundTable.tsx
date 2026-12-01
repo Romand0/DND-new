@@ -14,7 +14,7 @@ import { useCampaign } from '@/contexts/CampaignContext';
 import { useAuth } from '@/contexts/AuthContext';
 import TableRing, { type TableDeliverable, type TableSeat } from '@/components/roundtable/TableRing';
 import CollapsibleSection from '@/components/roundtable/CollapsibleSection';
-import SearchEntry from '@/components/roundtable/SearchEntry';
+import GlobalSearch from '@/components/search/GlobalSearch';
 import JumpCard from '@/components/roundtable/JumpCard';
 import SpellDeclarationCard from '@/components/roundtable/SpellDeclarationCard';
 import GrowthTaskCard from '@/components/growth/GrowthTaskCard';
@@ -354,7 +354,7 @@ export default function RoundTable() {
         </button>
       </div>
 
-      <SearchEntry />
+      <GlobalSearch />
 
       <div className="flex gap-2 overflow-x-auto pb-1">
         <JumpCard

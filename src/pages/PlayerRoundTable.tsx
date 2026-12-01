@@ -16,7 +16,7 @@ import GrowthTaskCard from '@/components/growth/GrowthTaskCard';
 import GrowthTaskWizard from '@/components/growth/GrowthTaskWizard';
 import TableRing, { type TableSeat } from '@/components/roundtable/TableRing';
 import CollapsibleSection from '@/components/roundtable/CollapsibleSection';
-import SearchEntry from '@/components/roundtable/SearchEntry';
+import GlobalSearch from '@/components/search/GlobalSearch';
 import JumpCard from '@/components/roundtable/JumpCard';
 import { useCurrentSpectate } from '@/hooks/useSpectatePresence';
 import { useCampaign } from '@/contexts/CampaignContext';
@@ -178,7 +178,7 @@ export default function PlayerRoundTable() {
         </button>
       </div>
 
-      <SearchEntry showMonsters={false} />
+      <GlobalSearch />
 
       <div className="flex gap-2 overflow-x-auto pb-1">
         {currentRoom && (
