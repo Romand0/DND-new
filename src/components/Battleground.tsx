@@ -149,10 +149,19 @@ function bfsStepMap(
   return dist;
 }
 
+// 只读期棋子悬浮信息：PC 显示生命值，怪物只显示名称
+function tokenInspectLabel(c: Combatant): string {
+  if (!c.isPc) return c.name;
+  const hp = `HP ${c.currentHp ?? 0}/${c.maxHp ?? 0}${c.tempHp ? ` +${c.tempHp}` : ''}`;
+  return `${c.name}（${hp}）`;
+}
+
 export default function Battleground({ sessionId, combatants, onRequestAttack, onRequestSpell, onPickupItem, readOnly = false, tokensLocked = false, activeTurnCombatantId = null, playbackOnlyMovableId = null, combatInventories, onRemoveItem, equipmentChangesMap, onUpdateChanges, mode = 'simulation', playbackActive = false, actionsMap = {}, remainingMovementMap = {}, onConsumeMovement, onRefundMovement, onSelectionChange, onPanelHelpClick, onPanelAttackClick, onPanelCastClick, onPanelDashClick, onPanelDodgeClick, onPanelDisengageClick, onPanelHideClick, onPanelSearchClick, onPanelForcedMoveClick, onPanelFeatureClick, multiattackProgress, onPanelMultiattackStart, onPanelMultiattackEnd, isProvingGround = false, provingRecord = null, onTokenMoved, bgData, onRequestMoveToken, projectionOverlay, panelCharacters, panelSpellSlots, viewerSenses = null, onRequestHandChange, onRequestHandState, onRequestStopConcentration }: Props) {
   const navigate = useNavigate();
   // 投影模式：数据来自外部快照，禁止一切写库操作
   const projectionMode = bgData !== undefined;
+  // 只读/暂停时允许查看棋子情报（玩家端非自身回合）
+  const inspectEnabled = projectionMode && (readOnly || tokensLocked);
   const [storeBg, setStoreBg] = useState<BG | null>(null);
   const bg = bgData !== undefined ? bgData : storeBg;
   const [selectedCombatantId, setSelectedCombatantId] = useState<string | null>(null);
@@ -160,6 +169,13 @@ export default function Battleground({ sessionId, combatants, onRequestAttack, o
   useEffect(() => {
     if (tokensLocked) setSelectedCombatantId(null);
   }, [tokensLocked]);
+  // 恢复可操作后关闭只读情报卡，避免下次进入只读时残留
+  useEffect(() => {
+    if (!inspectEnabled) {
+      setHoverInspectId(null);
+      setPinnedInspectId(null);
+    }
+  }, [inspectEnabled]);
   // 同步选中状态到父层
   useEffect(() => {
     onSelectionChange?.(selectedCombatantId);
@@ -169,6 +185,9 @@ export default function Battleground({ sessionId, combatants, onRequestAttack, o
   const [eraserMode, setEraserMode] = useState(false);
   // 双击弹窗
   const [doubleClickedCombatant, setDoubleClickedCombatant] = useState<Combatant | null>(null);
+  // 只读期棋子情报：悬停临时查看 + 点按固定查看
+  const [hoverInspectId, setHoverInspectId] = useState<string | null>(null);
+  const [pinnedInspectId, setPinnedInspectId] = useState<string | null>(null);
   // 缩放与平移状态
   const [scale, setScale] = useState(1);
   const [translate, setTranslate] = useState({ x: 0, y: 0 });
@@ -286,6 +305,11 @@ export default function Battleground({ sessionId, combatants, onRequestAttack, o
     bg?.tokens.forEach((t) => m.set(`${t.col},${t.row}`, t.combatantId));
     return m;
   }, [bg?.tokens]);
+
+  const inspectCombatant = useMemo(() => {
+    const id = hoverInspectId ?? pinnedInspectId;
+    return id ? combatantMap.get(id) ?? null : null;
+  }, [hoverInspectId, pinnedInspectId, combatantMap]);
 
   const paintedSet = useMemo(() => {
     return new Set(bg?.paintedCells || []);
@@ -804,6 +828,12 @@ export default function Battleground({ sessionId, combatants, onRequestAttack, o
 
   // 点击格子：只有未发生拖拽时才触发
   const handleCellClick = (col: number, row: number) => {
+    if (inspectEnabled) {
+      const cid = cellToken.get(`${col},${row}`) ?? null;
+      setHoverInspectId(null);
+      setPinnedInspectId(prev => (prev === cid ? null : cid));
+      return;
+    }
     if (readOnly) return;
     if (touchState.current.moved) {
       touchState.current.moved = false;
@@ -1329,7 +1359,7 @@ export default function Battleground({ sessionId, combatants, onRequestAttack, o
                   isPainted ? 'bg-white dark:bg-white/90 border-gray-300 dark:border-gray-500' : ''
                 }`}
                 style={{ width: cellSize, height: cellSize }}
-                title={combatant ? combatant.name : itemsHere.length > 0 ? itemsHere.map(t => t.name).join(', ') : `${col},${row}`}
+                title={combatant ? (inspectEnabled ? tokenInspectLabel(combatant) : combatant.name) : itemsHere.length > 0 ? itemsHere.map(t => t.name).join(', ') : `${col},${row}`}
               >
                 {/* 地形区域着色（不拦截指针事件） */}
                 {zonesHere.length > 0 && (
@@ -1464,6 +1494,12 @@ export default function Battleground({ sessionId, combatants, onRequestAttack, o
                           ? { outline: '1px solid rgba(255,255,255,0.4)', outlineOffset: '-1px' }
                           : {}),
                     }}
+                    onMouseEnter={() => {
+                      if (inspectEnabled) setHoverInspectId(combatant.id);
+                    }}
+                    onMouseLeave={() => {
+                      if (inspectEnabled) setHoverInspectId(prev => (prev === combatant.id ? null : prev));
+                    }}
                     onPointerDown={(e) => {
                       if (readOnly || tokensLocked) return;
                       // 昏迷/死亡/失能角色不能被拖拽移动
@@ -1559,6 +1595,47 @@ export default function Battleground({ sessionId, combatants, onRequestAttack, o
             opacity: dragLock ? 1 : 0,
           }}
         />
+
+        {/* 只读期棋子情报卡：桌面悬停临时显示，触屏点按固定显示；怪物不展示生命值 */}
+        {inspectCombatant && inspectEnabled && (() => {
+          const c = inspectCombatant;
+          const stateText = c.isDead ? '已死亡' : c.isUnconscious ? '昏迷' : c.isIncapacitated ? '失能' : null;
+          return (
+            <div className="absolute top-2 right-2 z-40 flex items-start gap-2 px-3 py-2 rounded-lg bg-black/75 text-white shadow-lg border border-white/15 max-w-[70%] pointer-events-none">
+              <div
+                className={`rounded-full flex items-center justify-center font-bold text-white shrink-0 ${
+                  c.isPc ? 'bg-info' : 'bg-danger'
+                }`}
+                style={{ width: 28, height: 28, fontSize: 12 }}
+              >
+                {c.name.slice(0, 1)}
+              </div>
+              <div className="min-w-0">
+                <div className="text-sm font-semibold truncate">{c.name}</div>
+                {c.isPc ? (
+                  <div className="text-[11px] text-white/80">
+                    HP {c.currentHp ?? 0} / {c.maxHp ?? 0}
+                    {c.tempHp ? ` (+${c.tempHp})` : ''}
+                  </div>
+                ) : (
+                  <div className="text-[11px] text-white/50">敌方单位</div>
+                )}
+                {stateText && <div className="text-[11px] text-warning">{stateText}</div>}
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setPinnedInspectId(null);
+                  setHoverInspectId(null);
+                }}
+                className="shrink-0 p-0.5 rounded hover:bg-white/20 transition-colors pointer-events-auto"
+                title="关闭"
+              >
+                <X style={{ width: 14, height: 14 }} />
+              </button>
+            </div>
+          );
+        })()}
 
         {/* 半选中框：右上角显示当前半选中棋子的样式和名字 */}
         {(dragLock?.hoveredTargetId || dragLock?.hoveredItemTokenId) && (() => {
