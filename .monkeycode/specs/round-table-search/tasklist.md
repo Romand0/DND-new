@@ -14,58 +14,58 @@ Updated: 2026-11-30
 
 ## 阶段 0：确认与准备
 
-- [ ] T0.1 确认怪物图鉴可见口径：阶段一按 DM 门控，还是跟随当前 `/monsters` 公开策略。
-- [ ] T0.2 确认阶段二是否继续做；若做，先在 D1 验证 FTS5 与 `trigram` 分词器可用。
-- [ ] T0.3 确认角色选项的跳转体验：查询参数展开，还是新增独立详情路由。
-- [ ] T0.4 建立功能分支 `feature/round-table-search`，从最新 main 切出。
+- [x] T0.1 确认怪物图鉴可见口径：阶段一按 DM 门控，页面公开策略不变。
+- [x] T0.2 阶段二暂缓；恢复前先在 D1 验证 FTS5 与 `trigram`。
+- [x] T0.3 采用 `/options?category=...&highlight=...`，不在本阶段新增详情路由。
+- [x] T0.4 建立功能分支 `feature/round-table-search`。
 - [ ] T0.5 记录基线：`sh scripts/probes/run.sh` 全绿；记录当前圆桌页截图供回归对照。
 
 验收：决策写入 `progress.md`；基线可复现。
 
 ## 阶段 1：搜索内核
 
-- [ ] T1.1 新建 `src/lib/search/types.ts`，定义 `SearchRole`、`SearchField`、`SearchDoc`、`SearchHit`、`SearchProvider`、`SearchContext`。
-- [ ] T1.2 新建 `src/lib/search/engine.ts`：
+- [x] T1.1 新建 `src/lib/search/types.ts`，定义 `SearchRole`、`SearchField`、`SearchDoc`、`SearchHit`、`SearchProvider`、`SearchContext`。
+- [x] T1.2 新建 `src/lib/search/engine.ts`：
   - `normalizeText`：NFKC、大小写、全角转半角、空白折叠。
   - `tokenize`：CJK 连续段、拉丁词元、去重、长度限制。
   - `buildIndex`：预计算归一化标题与字段文本。
   - `searchIndex`：AND 语义、字段权重、稳定排序、阈值。
   - `buildSnippet`：定位、切片、前后省略、边界安全。
-- [ ] T1.3 为引擎编写单元测试（若项目暂无测试框架，先写可执行的 `scripts/probes/probe-search-engine.cjs`，用 Node 直接 import 编译产物或使用 `tsx`）。
-- [ ] T1.4 覆盖用例：全角「＋１」、大小写、CJK 子串、多词 AND、标题精确优先、英文名前缀、描述弱命中过滤、平局稳定、代理对摘要。
+- [x] T1.3 为引擎编写单元测试（若项目暂无测试框架，先写可执行的 `scripts/probes/probe-search-engine.cjs`，用 Node 直接 import 编译产物或使用 `tsx`）。
+- [x] T1.4 覆盖用例：全角「＋１」、大小写、CJK 子串、多词 AND、标题精确优先、英文名前缀、描述弱命中过滤、平局稳定、代理对摘要。
 
 验收：引擎探针全绿；2000 条合成文档查询 P95 < 50 毫秒；索引构建 < 2 秒。
 
 ## 阶段 2：Provider 与缓存
 
-- [ ] T2.1 新建 `src/lib/search/registry.ts`：注册、按角色过滤、缓存、TTL、并发去重、失败隔离、`invalidateSearchProvider`。
-- [ ] T2.2 新建 `equipmentProvider.ts`：映射 `name`、`nameEn`、`category`、`subtype`、`rarity`、`properties`、`tags`、`description`；路由 `/equipment/:id`。
-- [ ] T2.3 新建 `spellProvider.ts`：映射 `name`、`level`、`school`、`classes`、`materialInfo`、`description`、`heightenedEffect`；路由 `/spells/:id`。
-- [ ] T2.4 新建 `optionProvider.ts`：映射 `name`、`nameEn`、`category`、`parentName`、`description`、`traits`；路由 `/options?category=...&highlight=...`。
-- [ ] T2.5 新建 `npcProvider.ts`：仅 `dm` 角色；映射 `name`、`templateId`、`cr`、`type`、`creatureSize`、`description`、`features`、`attacks`；路由 `/monsters/:id`。
-- [ ] T2.6 订阅 `equipmentStore`、`spellStore`、`optionStore`、`npcTemplateStore`，变更时失效对应 provider 缓存；账号或团组变化时清空全部缓存。
-- [ ] T2.7 每个 provider 处理空字段、重复 id、超长描述；开发环境对丢弃文档输出警告。
+- [x] T2.1 新建 `src/lib/search/registry.ts`：注册、按角色过滤、缓存、TTL、并发去重、失败隔离、`invalidateSearchProvider`。
+- [x] T2.2 新建 `equipmentProvider.ts`：映射 `name`、`nameEn`、`category`、`subtype`、`rarity`、`properties`、`tags`、`description`；路由 `/equipment/:id`。
+- [x] T2.3 新建 `spellProvider.ts`：映射 `name`、`level`、`school`、`classes`、`materialInfo`、`description`、`heightenedEffect`；路由 `/spells/:id`。
+- [x] T2.4 新建 `optionProvider.ts`：映射 `name`、`nameEn`、`category`、`parentName`、`description`、`traits`；路由 `/options?category=...&highlight=...`。
+- [x] T2.5 新建 `npcProvider.ts`：仅 `dm` 角色；映射 `name`、`templateId`、`cr`、`type`、`creatureSize`、`description`、`features`、`attacks`；路由 `/monsters/:id`。
+- [x] T2.6 订阅 `equipmentStore`、`spellStore`、`optionStore`、`npcTemplateStore`，变更时失效对应 provider 缓存；账号或团组变化时清空全部缓存。
+- [x] T2.7 每个 provider 处理空字段、重复 id、超长描述；开发环境对丢弃文档输出警告。
 
 验收：provider 契约探针通过；guest/player/dm 三种角色的 provider 集合正确；单 provider 失败不影响其他分组。
 
 ## 阶段 3：搜索 Hook 与 UI
 
-- [ ] T3.1 新建 `src/hooks/useGlobalSearch.ts`：查询状态、120 毫秒防抖、IME 组合守卫、`useDeferredValue`、结果分组、加载/错误/重试、最近搜索。
-- [ ] T3.2 新建 `src/components/search/SearchSnippet.tsx`：三段式安全高亮，不使用 `dangerouslySetInnerHTML`。
-- [ ] T3.3 新建 `src/components/search/SearchResults.tsx`：分组、命中数、每组分页/展开、空状态、失败分组提示、总错误重试。
-- [ ] T3.4 新建 `src/components/search/GlobalSearch.tsx`：入口按钮、弹层/移动端抽屉、快捷键 `/` 与 `Ctrl/Cmd+K`、焦点管理、Escape 关闭、ARIA combobox/listbox、方向键与 Enter。
-- [ ] T3.5 键盘快捷键需排除输入框、文本域、`contentEditable` 与已有弹窗场景。
-- [ ] T3.6 最近搜索写入 `localStorage` 键 `dnd.search.recent`，最多 8 条；登出时清空。
+- [x] T3.1 新建 `src/hooks/useGlobalSearch.ts`：查询状态、120 毫秒防抖、IME 组合守卫、`useDeferredValue`、结果分组、加载/错误/重试、最近搜索。
+- [x] T3.2 新建 `src/components/search/SearchSnippet.tsx`：三段式安全高亮，不使用 `dangerouslySetInnerHTML`。
+- [x] T3.3 新建 `src/components/search/SearchResults.tsx`：分组、命中数、每组分页/展开、空状态、失败分组提示、总错误重试。
+- [x] T3.4 新建 `src/components/search/GlobalSearch.tsx`：入口按钮、弹层/移动端抽屉、快捷键 `/` 与 `Ctrl/Cmd+K`、焦点管理、Escape 关闭、ARIA combobox/listbox、方向键与 Enter。
+- [x] T3.5 键盘快捷键需排除输入框、文本域、`contentEditable` 与已有弹窗场景。
+- [x] T3.6 最近搜索写入 `localStorage` 键 `dnd.search.recent`，最多 8 条；登出时清空。
 
 验收：手动验收桌面与移动端；键盘全流程可用；无 XSS 风险；输入法组合不触发中间查询。
 
 ## 阶段 4：页面集成
 
-- [ ] T4.1 `RoundTable.tsx` 首屏挂载搜索入口，位置遵循三区布局（任务流 / 搜索 / 跳转）。
-- [ ] T4.2 `PlayerRoundTable.tsx` 挂载同一组件，使用 `player` 角色上下文。
-- [ ] T4.3 `OptionsPage.tsx` 读取 `category` 初始化页签，读取 `highlight` 展开对应条目并滚动高亮；目标不存在时降级提示。
-- [ ] T4.4 确认跳转后返回搜索状态保留：查询词保留，结果层关闭。
-- [ ] T4.5 处理团组切换与登出：清空索引、最近搜索、结果状态。
+- [x] T4.1 `RoundTable.tsx` 首屏挂载搜索入口，位置遵循三区布局（任务流 / 搜索 / 跳转）。
+- [x] T4.2 `PlayerRoundTable.tsx` 挂载同一组件，使用 `player` 角色上下文。
+- [x] T4.3 `OptionsPage.tsx` 读取 `category` 初始化页签，读取 `highlight` 展开对应条目并滚动高亮；目标不存在时降级提示。
+- [x] T4.4 确认跳转后返回搜索状态保留：查询词保留，结果层关闭。
+- [x] T4.5 处理团组切换与登出：清空索引、最近搜索、结果状态。
 
 验收：四个来源的结果均能跳转正确页面；选项条目自动展开；切换账号后不显示上一账号的受限结果。
 
@@ -77,7 +77,7 @@ Updated: 2026-11-30
   - AND 语义与空查询。
   - provider 失败隔离。
 - [ ] T5.2 手动验收：快捷键、输入法、方向键、Enter、Escape、移动端抽屉、选项高亮。
-- [ ] T5.3 性能验收：2000 条合成数据下索引构建与查询指标达标；记录实际数字到 `progress.md`。
+- [x] T5.3 性能验收：2000 条合成数据索引构建约 36-54ms，查询 P95 约 6.4ms，已记录到 `progress.md`。
 - [ ] T5.4 回归：`sh scripts/probes/run.sh` 全绿；`npm run build` 通过。
 
 验收：探针与手动验收清单全部通过；构建门禁通过。
