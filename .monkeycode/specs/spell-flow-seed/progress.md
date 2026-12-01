@@ -4,7 +4,7 @@
 
 - [x] 可行性评估（FlowDefinition 纯 JSON、validateScript + compileScriptToGraph 可 Node 跑、mergeBaseline 语义可复用）
 - [x] 规格：`requirements.md` / `design.md`
-- [x] 原型源码：`src/data/flows/spell/fireball.flow.json`
+- [x] 原型源码：`src/data/flows/spell/3环/fireball.flow.json`
 - [x] 构建期：`scripts/build-flow-seed.ts` + `scripts/flow-seed-run.mjs`（esbuild 打包执行）
 - [x] 构建产物：`public/flows-seed.json`（1 条，v1，hash `c3639551f439cc2d`）+ `public/flows-seed-manifest.json`
 - [x] 运行期：`src/data/flowSeed.ts`；`flowStore` 读取期合并 + `findPublishedBySpellId`；`App.tsx` 预热
@@ -15,10 +15,12 @@
 - [x] 合并 main 并推送（`aeef321`）
 - [x] B2a 批次：17 条新流程 + fireball 共 18 条（v3，hash `1ae1e1e68e7ccbe2`）；探针 187/187（含真实引擎执行：豁免分支/半伤/升环/多目标混合豁免/分档）
 - [x] 骰式字面门禁：`build-flow-seed` 校验 `baseDice`/`perLevelDice`/`tiers[].value`/`apply_effect` 骰式，拦截 `NaNd4`、`11d4d4` 一类拼接错误
+- [x] 源码按环阶目录结构化：`src/data/flows/spell/{戏法,1环…9环}/`，构建期校验目录环阶与法术等级一致
+- [x] B1 首批 8 条：冷冻射线、火焰箭、燃火术、电爪、荆棘之鞭（含拉近）、颤栗之触、光导箭、致伤术（v4，探针 280/280）
 
 ## 已决策
 
-- **源码布局**：`src/data/flows/spell/<spellId>.flow.json`，只写 `script`，不写 `nodes/edges`；构建期编译并补布局。
+- **源码布局**：`src/data/flows/spell/<环阶>/<spellId>.flow.json`（戏法/1环…9环），只写 `script`，不写 `nodes/edges`；构建期编译并补布局，并校验目录环阶与法术等级一致。
 - **运行期不写缓存镜像**：种子单独存放，`flowStore` 读取期合并（本地镜像/D1 同 id 优先），写入路径不触碰种子。
 - **自绑定**：种子流程以 `spellId` 字段绑定，`publishedVersion = manifest.version`，无需 `spell_flow_bindings`。
 - **构建执行方式**：仓库无 TS 运行时，新增 `esbuild` devDependency，`flow-seed-run.mjs` 用 esbuild API 打包 `build-flow-seed.ts` 后动态 import。
@@ -55,8 +57,9 @@ NODE_PATH=$(npm root -g) QUIET=1 node scripts/probes/probe-out-of-combat-cast.cj
 
 ## 下一步
 
-1. B2a 剩余 5 条挂起：`酸液飞溅`（2 目标无半伤，需逐目标豁免分支）、`警戒箭阵`（触发式持续箭阵）、`箭如雨下` / `万箭齐发`（伤害类型随材料变化）、`海啸术`（持续水墙 + 重复豁免）。
-2. 按 `catalog.md` / `catalog.json` 继续：B1（15）→ B4a（7）→ B2b（28）→ B3（7）→ B5（18）。
-3. 每批先做 3–5 条验证模板，再批量补 `src/data/flows/spell/*.flow.json`，同步跑 `npm run flow-seed` + 探针。
-4. B7（魔能爆/灼热射线/致病射线）等引擎逐段结算；B6/B8 约 253 条维持声明 + DM 裁定。
-5. 后续可选项：种子流程编辑器只读徽标 / 删除墓碑 / 团组私有覆盖。
+1. B1 剩余 7 条挂起：巫术箭/灵体武器/汲血之触（持续或重复攻击）、繁彩球（可选伤害类型）、马友夫强酸箭（未命中半伤 + 延迟伤害）、魔邓肯忠犬/之剑（召唤物）。
+2. B2a 剩余 5 条挂起：`酸液飞溅`（2 目标无半伤，需逐目标豁免分支）、`警戒箭阵`（触发式持续箭阵）、`箭如雨下` / `万箭齐发`（伤害类型随材料变化）、`海啸术`（持续水墙 + 重复豁免）。
+3. 按 `catalog.md` / `catalog.json` 继续：B4a（7）→ B2b（28）→ B3（7）→ B5（18），再回头补 B1/B2a 剩余。
+4. 每批先做 3–5 条验证模板，再批量补 `src/data/flows/spell/<环阶>/*.flow.json`，同步跑 `npm run flow-seed` + 探针。
+5. B7（魔能爆/灼热射线/致病射线）等引擎逐段结算；B6/B8 约 253 条维持声明 + DM 裁定。
+6. 后续可选项：种子流程编辑器只读徽标 / 删除墓碑 / 团组私有覆盖。

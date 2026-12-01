@@ -680,6 +680,207 @@
     ]
   },
   {
+    "id": "spell:chill-touch",
+    "name": "颤栗之触",
+    "description": "远程法术攻击，命中 1d8 暗蚀；5/11/17 级升档。禁疗由 DM 裁定。",
+    "category": "spell",
+    "spellId": "chill-touch",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择目标",
+          "config": {
+            "mode": "single",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "if",
+          "nodeType": "attack_roll",
+          "id": "attack",
+          "label": "法术攻击",
+          "form": "ifelse",
+          "config": {},
+          "onTrue": [
+            {
+              "kind": "step",
+              "nodeType": "scaled_effect",
+              "id": "dmg",
+              "label": "伤害结算",
+              "config": {
+                "scaleBy": "caster_level",
+                "tiers": [
+                  {
+                    "level": 17,
+                    "value": "4d8"
+                  },
+                  {
+                    "level": 11,
+                    "value": "3d8"
+                  },
+                  {
+                    "level": 5,
+                    "value": "2d8"
+                  },
+                  {
+                    "level": 1,
+                    "value": "1d8"
+                  }
+                ],
+                "effectType": "damage",
+                "damageType": "necrotic"
+              }
+            }
+          ],
+          "onFalse": []
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择目标",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "attack",
+        "type": "attack_roll",
+        "label": "法术攻击",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "dmg",
+        "type": "scaled_effect",
+        "label": "伤害结算",
+        "config": {
+          "scaleBy": "caster_level",
+          "tiers": [
+            {
+              "level": 17,
+              "value": "4d8"
+            },
+            {
+              "level": 11,
+              "value": "3d8"
+            },
+            {
+              "level": 5,
+              "value": "2d8"
+            },
+            {
+              "level": 1,
+              "value": "1d8"
+            }
+          ],
+          "effectType": "damage",
+          "damageType": "necrotic"
+        },
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 300,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_attack",
+        "from": "target",
+        "to": "attack",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_dmg_end",
+        "from": "dmg",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_attack_dmg",
+        "from": "attack",
+        "to": "dmg",
+        "trigger": "on_success"
+      },
+      {
+        "id": "edge_3_attack_end",
+        "from": "attack",
+        "to": "end",
+        "trigger": "on_failure"
+      },
+      {
+        "id": "edge_4_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
     "id": "spell:circle-of-death",
     "name": "死亡法阵",
     "description": "60 尺球，体质豁免，失败 8d6 暗蚀；升环每环 +2d6。",
@@ -1191,6 +1392,207 @@
     ]
   },
   {
+    "id": "spell:fire-bolt",
+    "name": "火焰箭",
+    "description": "远程法术攻击，命中 1d10 火焰；5/11/17 级升档。点燃物件由 DM 裁定。",
+    "category": "spell",
+    "spellId": "fire-bolt",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择目标",
+          "config": {
+            "mode": "single",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "if",
+          "nodeType": "attack_roll",
+          "id": "attack",
+          "label": "法术攻击",
+          "form": "ifelse",
+          "config": {},
+          "onTrue": [
+            {
+              "kind": "step",
+              "nodeType": "scaled_effect",
+              "id": "dmg",
+              "label": "伤害结算",
+              "config": {
+                "scaleBy": "caster_level",
+                "tiers": [
+                  {
+                    "level": 17,
+                    "value": "4d10"
+                  },
+                  {
+                    "level": 11,
+                    "value": "3d10"
+                  },
+                  {
+                    "level": 5,
+                    "value": "2d10"
+                  },
+                  {
+                    "level": 1,
+                    "value": "1d10"
+                  }
+                ],
+                "effectType": "damage",
+                "damageType": "fire"
+              }
+            }
+          ],
+          "onFalse": []
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择目标",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "attack",
+        "type": "attack_roll",
+        "label": "法术攻击",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "dmg",
+        "type": "scaled_effect",
+        "label": "伤害结算",
+        "config": {
+          "scaleBy": "caster_level",
+          "tiers": [
+            {
+              "level": 17,
+              "value": "4d10"
+            },
+            {
+              "level": 11,
+              "value": "3d10"
+            },
+            {
+              "level": 5,
+              "value": "2d10"
+            },
+            {
+              "level": 1,
+              "value": "1d10"
+            }
+          ],
+          "effectType": "damage",
+          "damageType": "fire"
+        },
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 300,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_attack",
+        "from": "target",
+        "to": "attack",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_dmg_end",
+        "from": "dmg",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_attack_dmg",
+        "from": "attack",
+        "to": "dmg",
+        "trigger": "on_success"
+      },
+      {
+        "id": "edge_3_attack_end",
+        "from": "attack",
+        "to": "end",
+        "trigger": "on_failure"
+      },
+      {
+        "id": "edge_4_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
     "id": "spell:fire-storm",
     "name": "火焰风暴",
     "description": "范围内敏捷豁免，失败 7d10 火焰；升环每环 +1d10。",
@@ -1533,6 +1935,177 @@
     ]
   },
   {
+    "id": "spell:guiding-bolt",
+    "name": "光导箭",
+    "description": "远程法术攻击，命中 4d6 光耀；升环每环 +1d6。下次攻击优势由 DM 裁定。",
+    "category": "spell",
+    "spellId": "guiding-bolt",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择目标",
+          "config": {
+            "mode": "single",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "if",
+          "nodeType": "attack_roll",
+          "id": "attack",
+          "label": "法术攻击",
+          "form": "ifelse",
+          "config": {},
+          "onTrue": [
+            {
+              "kind": "step",
+              "nodeType": "scaled_effect",
+              "id": "dmg",
+              "label": "伤害结算",
+              "config": {
+                "scaleBy": "spell_level",
+                "baseLevel": 1,
+                "baseDice": "4d6",
+                "perLevelDice": "1d6",
+                "effectType": "damage",
+                "damageType": "radiant"
+              }
+            }
+          ],
+          "onFalse": []
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择目标",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "attack",
+        "type": "attack_roll",
+        "label": "法术攻击",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "dmg",
+        "type": "scaled_effect",
+        "label": "伤害结算",
+        "config": {
+          "scaleBy": "spell_level",
+          "baseLevel": 1,
+          "baseDice": "4d6",
+          "perLevelDice": "1d6",
+          "effectType": "damage",
+          "damageType": "radiant"
+        },
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 300,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_attack",
+        "from": "target",
+        "to": "attack",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_dmg_end",
+        "from": "dmg",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_attack_dmg",
+        "from": "attack",
+        "to": "dmg",
+        "trigger": "on_success"
+      },
+      {
+        "id": "edge_3_attack_end",
+        "from": "attack",
+        "to": "end",
+        "trigger": "on_failure"
+      },
+      {
+        "id": "edge_4_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
     "id": "spell:hellish-rebuke",
     "name": "炼狱叱喝",
     "description": "反应施法，敏捷豁免，失败 2d10 火焰；升环每环 +1d10。",
@@ -1695,6 +2268,177 @@
       },
       {
         "id": "edge_3_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:inflict-wounds",
+    "name": "致伤术",
+    "description": "近战法术攻击，命中 3d10 暗蚀；升环每环 +1d10。",
+    "category": "spell",
+    "spellId": "inflict-wounds",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择目标",
+          "config": {
+            "mode": "single",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "if",
+          "nodeType": "attack_roll",
+          "id": "attack",
+          "label": "法术攻击",
+          "form": "ifelse",
+          "config": {},
+          "onTrue": [
+            {
+              "kind": "step",
+              "nodeType": "scaled_effect",
+              "id": "dmg",
+              "label": "伤害结算",
+              "config": {
+                "scaleBy": "spell_level",
+                "baseLevel": 1,
+                "baseDice": "3d10",
+                "perLevelDice": "1d10",
+                "effectType": "damage",
+                "damageType": "necrotic"
+              }
+            }
+          ],
+          "onFalse": []
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择目标",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "attack",
+        "type": "attack_roll",
+        "label": "法术攻击",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "dmg",
+        "type": "scaled_effect",
+        "label": "伤害结算",
+        "config": {
+          "scaleBy": "spell_level",
+          "baseLevel": 1,
+          "baseDice": "3d10",
+          "perLevelDice": "1d10",
+          "effectType": "damage",
+          "damageType": "necrotic"
+        },
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 300,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_attack",
+        "from": "target",
+        "to": "attack",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_dmg_end",
+        "from": "dmg",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_attack_dmg",
+        "from": "attack",
+        "to": "dmg",
+        "trigger": "on_success"
+      },
+      {
+        "id": "edge_3_attack_end",
+        "from": "attack",
+        "to": "end",
+        "trigger": "on_failure"
+      },
+      {
+        "id": "edge_4_cast_start_target",
         "from": "cast_start",
         "to": "target",
         "trigger": "on_complete"
@@ -2251,6 +2995,408 @@
     ]
   },
   {
+    "id": "spell:produce-flame",
+    "name": "燃火术",
+    "description": "投掷火焰远程法术攻击，命中 1d8 火焰；5/11/17 级升档。",
+    "category": "spell",
+    "spellId": "produce-flame",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择目标",
+          "config": {
+            "mode": "single",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "if",
+          "nodeType": "attack_roll",
+          "id": "attack",
+          "label": "法术攻击",
+          "form": "ifelse",
+          "config": {},
+          "onTrue": [
+            {
+              "kind": "step",
+              "nodeType": "scaled_effect",
+              "id": "dmg",
+              "label": "伤害结算",
+              "config": {
+                "scaleBy": "caster_level",
+                "tiers": [
+                  {
+                    "level": 17,
+                    "value": "4d8"
+                  },
+                  {
+                    "level": 11,
+                    "value": "3d8"
+                  },
+                  {
+                    "level": 5,
+                    "value": "2d8"
+                  },
+                  {
+                    "level": 1,
+                    "value": "1d8"
+                  }
+                ],
+                "effectType": "damage",
+                "damageType": "fire"
+              }
+            }
+          ],
+          "onFalse": []
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择目标",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "attack",
+        "type": "attack_roll",
+        "label": "法术攻击",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "dmg",
+        "type": "scaled_effect",
+        "label": "伤害结算",
+        "config": {
+          "scaleBy": "caster_level",
+          "tiers": [
+            {
+              "level": 17,
+              "value": "4d8"
+            },
+            {
+              "level": 11,
+              "value": "3d8"
+            },
+            {
+              "level": 5,
+              "value": "2d8"
+            },
+            {
+              "level": 1,
+              "value": "1d8"
+            }
+          ],
+          "effectType": "damage",
+          "damageType": "fire"
+        },
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 300,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_attack",
+        "from": "target",
+        "to": "attack",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_dmg_end",
+        "from": "dmg",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_attack_dmg",
+        "from": "attack",
+        "to": "dmg",
+        "trigger": "on_success"
+      },
+      {
+        "id": "edge_3_attack_end",
+        "from": "attack",
+        "to": "end",
+        "trigger": "on_failure"
+      },
+      {
+        "id": "edge_4_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:ray-of-frost",
+    "name": "冷冻射线",
+    "description": "远程法术攻击，命中 1d8 寒冷；5/11/17 级升档。减速效果由 DM 现场裁定。",
+    "category": "spell",
+    "spellId": "ray-of-frost",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择目标",
+          "config": {
+            "mode": "single",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "if",
+          "nodeType": "attack_roll",
+          "id": "attack",
+          "label": "法术攻击",
+          "form": "ifelse",
+          "config": {},
+          "onTrue": [
+            {
+              "kind": "step",
+              "nodeType": "scaled_effect",
+              "id": "dmg",
+              "label": "伤害结算",
+              "config": {
+                "scaleBy": "caster_level",
+                "tiers": [
+                  {
+                    "level": 17,
+                    "value": "4d8"
+                  },
+                  {
+                    "level": 11,
+                    "value": "3d8"
+                  },
+                  {
+                    "level": 5,
+                    "value": "2d8"
+                  },
+                  {
+                    "level": 1,
+                    "value": "1d8"
+                  }
+                ],
+                "effectType": "damage",
+                "damageType": "cold"
+              }
+            }
+          ],
+          "onFalse": []
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择目标",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "attack",
+        "type": "attack_roll",
+        "label": "法术攻击",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "dmg",
+        "type": "scaled_effect",
+        "label": "伤害结算",
+        "config": {
+          "scaleBy": "caster_level",
+          "tiers": [
+            {
+              "level": 17,
+              "value": "4d8"
+            },
+            {
+              "level": 11,
+              "value": "3d8"
+            },
+            {
+              "level": 5,
+              "value": "2d8"
+            },
+            {
+              "level": 1,
+              "value": "1d8"
+            }
+          ],
+          "effectType": "damage",
+          "damageType": "cold"
+        },
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 300,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_attack",
+        "from": "target",
+        "to": "attack",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_dmg_end",
+        "from": "dmg",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_attack_dmg",
+        "from": "attack",
+        "to": "dmg",
+        "trigger": "on_success"
+      },
+      {
+        "id": "edge_3_attack_end",
+        "from": "attack",
+        "to": "end",
+        "trigger": "on_failure"
+      },
+      {
+        "id": "edge_4_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
     "id": "spell:sacred-flame",
     "name": "圣火术",
     "description": "敏捷豁免，失败 1d8 光耀；5/11/17 级升档。",
@@ -2622,6 +3768,439 @@
       },
       {
         "id": "edge_3_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:shocking-grasp",
+    "name": "电爪",
+    "description": "近战法术攻击，命中 1d8 闪电；5/11/17 级升档。无法反应由 DM 裁定。",
+    "category": "spell",
+    "spellId": "shocking-grasp",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择目标",
+          "config": {
+            "mode": "single",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "if",
+          "nodeType": "attack_roll",
+          "id": "attack",
+          "label": "法术攻击",
+          "form": "ifelse",
+          "config": {},
+          "onTrue": [
+            {
+              "kind": "step",
+              "nodeType": "scaled_effect",
+              "id": "dmg",
+              "label": "伤害结算",
+              "config": {
+                "scaleBy": "caster_level",
+                "tiers": [
+                  {
+                    "level": 17,
+                    "value": "4d8"
+                  },
+                  {
+                    "level": 11,
+                    "value": "3d8"
+                  },
+                  {
+                    "level": 5,
+                    "value": "2d8"
+                  },
+                  {
+                    "level": 1,
+                    "value": "1d8"
+                  }
+                ],
+                "effectType": "damage",
+                "damageType": "lightning"
+              }
+            }
+          ],
+          "onFalse": []
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择目标",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "attack",
+        "type": "attack_roll",
+        "label": "法术攻击",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "dmg",
+        "type": "scaled_effect",
+        "label": "伤害结算",
+        "config": {
+          "scaleBy": "caster_level",
+          "tiers": [
+            {
+              "level": 17,
+              "value": "4d8"
+            },
+            {
+              "level": 11,
+              "value": "3d8"
+            },
+            {
+              "level": 5,
+              "value": "2d8"
+            },
+            {
+              "level": 1,
+              "value": "1d8"
+            }
+          ],
+          "effectType": "damage",
+          "damageType": "lightning"
+        },
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 300,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_attack",
+        "from": "target",
+        "to": "attack",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_dmg_end",
+        "from": "dmg",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_attack_dmg",
+        "from": "attack",
+        "to": "dmg",
+        "trigger": "on_success"
+      },
+      {
+        "id": "edge_3_attack_end",
+        "from": "attack",
+        "to": "end",
+        "trigger": "on_failure"
+      },
+      {
+        "id": "edge_4_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:thorn-whip",
+    "name": "荆棘之鞭",
+    "description": "近战法术攻击，命中 1d6 穿刺并朝施法者拉近至多 10 尺；5/11/17 级升档。",
+    "category": "spell",
+    "spellId": "thorn-whip",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择目标",
+          "config": {
+            "mode": "single",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "if",
+          "nodeType": "attack_roll",
+          "id": "attack",
+          "label": "法术攻击",
+          "form": "ifelse",
+          "config": {},
+          "onTrue": [
+            {
+              "kind": "step",
+              "nodeType": "scaled_effect",
+              "id": "dmg",
+              "label": "伤害结算",
+              "config": {
+                "scaleBy": "caster_level",
+                "tiers": [
+                  {
+                    "level": 17,
+                    "value": "4d6"
+                  },
+                  {
+                    "level": 11,
+                    "value": "3d6"
+                  },
+                  {
+                    "level": 5,
+                    "value": "2d6"
+                  },
+                  {
+                    "level": 1,
+                    "value": "1d6"
+                  }
+                ],
+                "effectType": "damage",
+                "damageType": "piercing"
+              }
+            },
+            {
+              "kind": "step",
+              "nodeType": "apply_effect",
+              "id": "pull",
+              "label": "拉近目标",
+              "config": {
+                "effectType": "forced_move",
+                "fmDirectionMode": "toward",
+                "fmDistanceCells": 2
+              }
+            }
+          ],
+          "onFalse": []
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择目标",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "attack",
+        "type": "attack_roll",
+        "label": "法术攻击",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "dmg",
+        "type": "scaled_effect",
+        "label": "伤害结算",
+        "config": {
+          "scaleBy": "caster_level",
+          "tiers": [
+            {
+              "level": 17,
+              "value": "4d6"
+            },
+            {
+              "level": 11,
+              "value": "3d6"
+            },
+            {
+              "level": 5,
+              "value": "2d6"
+            },
+            {
+              "level": 1,
+              "value": "1d6"
+            }
+          ],
+          "effectType": "damage",
+          "damageType": "piercing"
+        },
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "pull",
+        "type": "apply_effect",
+        "label": "拉近目标",
+        "config": {
+          "effectType": "forced_move",
+          "fmDirectionMode": "toward",
+          "fmDistanceCells": 2
+        },
+        "position": {
+          "x": 100,
+          "y": 700
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 300,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_attack",
+        "from": "target",
+        "to": "attack",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_dmg_pull",
+        "from": "dmg",
+        "to": "pull",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_pull_end",
+        "from": "pull",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_3_attack_dmg",
+        "from": "attack",
+        "to": "dmg",
+        "trigger": "on_success"
+      },
+      {
+        "id": "edge_4_attack_end",
+        "from": "attack",
+        "to": "end",
+        "trigger": "on_failure"
+      },
+      {
+        "id": "edge_5_cast_start_target",
         "from": "cast_start",
         "to": "target",
         "trigger": "on_complete"

@@ -98,7 +98,7 @@ B4b 需要固定值治疗配置，暂按 `custom` 节点承载。
 4. **重复伤害**：回合开始/结束触发需 `TurnTodo`，与状态持久化一起做。
 5. **rider**：状态、位移、禁疗、吸血等首版可只备注，伤害主链先跑通。
 6. **升环**：`scaleBy: 'spell_level'` + `baseLevel` / `baseDice` / `perLevelDice` 已覆盖大多数。
-7. **绑定**：流程 id 用 `spell:<spellId>`，文件路径 `src/data/flows/spell/<spellId>.flow.json`；`spellId` 必须与 `public/spells-fallback.json` 的 `id` 一致。
+7. **绑定**：流程 id 用 `spell:<spellId>`，文件路径 `src/data/flows/spell/<环阶>/<spellId>.flow.json`；`spellId` 必须与 `public/seed/玩家手册2014/法术/<环阶>.json` 的 `id` 一致。
 
 ## 10. 建议批次顺序与验收
 

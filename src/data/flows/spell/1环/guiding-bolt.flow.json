@@ -1,0 +1,65 @@
+{
+  "id": "spell:guiding-bolt",
+  "name": "光导箭",
+  "category": "spell",
+  "spellId": "guiding-bolt",
+  "description": "远程法术攻击，命中 4d6 光耀；升环每环 +1d6。下次攻击优势由 DM 裁定。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择目标",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        }
+      },
+      {
+        "kind": "if",
+        "nodeType": "attack_roll",
+        "id": "attack",
+        "label": "法术攻击",
+        "form": "ifelse",
+        "config": {},
+        "onTrue": [
+          {
+            "kind": "step",
+            "nodeType": "scaled_effect",
+            "id": "dmg",
+            "label": "伤害结算",
+            "config": {
+              "scaleBy": "spell_level",
+              "baseLevel": 1,
+              "baseDice": "4d6",
+              "perLevelDice": "1d6",
+              "effectType": "damage",
+              "damageType": "radiant"
+            }
+          }
+        ],
+        "onFalse": []
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}

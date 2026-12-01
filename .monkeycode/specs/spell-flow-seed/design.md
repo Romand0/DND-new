@@ -4,7 +4,7 @@
 
 ```mermaid
 graph TD
-    A["src/data/flows/spell/*.flow.json"] --> B["scripts/build-flow-seed.ts"]
+    A["src/data/flows/spell/<环阶>/*.flow.json"] --> B["scripts/build-flow-seed.ts"]
     B --> C["validateScript"]
     B --> D["compileScriptToGraph + ensureNodePositions"]
     B --> E["public/flows-seed.json"]
@@ -20,7 +20,7 @@ graph TD
 
 ## 2. 源码布局与 schema
 
-- 目录：`src/data/flows/spell/<spellId>.flow.json`
+- 目录：`src/data/flows/spell/<环阶>/<spellId>.flow.json`（戏法/1环…9环）
 - 源文件 = `FlowDefinition` 子集，仅 `id`/`name`/`category`/`spellId`/`description?`/`script`
 - `id` 约定 `spell:<spellId>`，与 `parseFlowId` 的 `spell` 类别一致
 - `spellId` 用于运行期自绑定，必须与法术种子 id 一致

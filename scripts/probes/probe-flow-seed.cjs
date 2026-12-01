@@ -1,5 +1,5 @@
 // E2E probe: 流程种子（public/flows-seed.json）载入、spellId 自绑定与本地镜像优先。
-// 覆盖 B2a 批次 18 条：种子可见/已发布/按 spellId 解析/编译图节点与分支正确。
+// 覆盖 B2a 18 条 + B1 首批 8 条：种子可见/已发布/按 spellId 解析/编译图节点与分支正确。
 const { chromium } = require('playwright');
 const BASE = process.env.BASE_URL || 'http://localhost:5174';
 const QUIET = process.env.QUIET === '1' || process.argv.includes('--quiet');
@@ -23,7 +23,21 @@ const EXPECTED = [
   'spell:circle-of-death',
   'spell:chain-lightning',
   'spell:fire-storm',
+  'spell:ray-of-frost',
+  'spell:fire-bolt',
+  'spell:produce-flame',
+  'spell:shocking-grasp',
+  'spell:thorn-whip',
+  'spell:chill-touch',
+  'spell:guiding-bolt',
+  'spell:inflict-wounds',
 ];
+
+const ATTACK_FLOWS = new Set([
+  'spell:ray-of-frost', 'spell:fire-bolt', 'spell:produce-flame',
+  'spell:shocking-grasp', 'spell:thorn-whip', 'spell:chill-touch',
+  'spell:guiding-bolt', 'spell:inflict-wounds',
+]);
 
 let pass = 0, fail = 0;
 function check(name, cond, extra) {
@@ -83,8 +97,8 @@ async function main() {
   }, EXPECTED);
 
   check('manifest has version', typeof out.manifest?.version === 'number', out.manifest);
-  check('manifest count is 18', out.manifest?.count === 18, out.manifest);
-  check('seed count is 18', out.seedCount === 18, out.seedCount);
+  check('manifest count is 26', out.manifest?.count === 26, out.manifest);
+  check('seed count is 26', out.seedCount === 26, out.seedCount);
 
   for (const id of EXPECTED) {
     const f = out.flows[id];
@@ -92,7 +106,10 @@ async function main() {
     check(`${id} published`, f?.published === true, f?.published);
     check(`${id} resolves by spellId`, f?.resolved === true);
     check(`${id} positioned`, f?.positioned === true);
-    for (const t of ['cast_start', 'select_target', 'saving_throw', 'scaled_effect', 'cast_end']) {
+    const required = ATTACK_FLOWS.has(id)
+      ? ['cast_start', 'select_target', 'attack_roll', 'scaled_effect', 'cast_end']
+      : ['cast_start', 'select_target', 'saving_throw', 'scaled_effect', 'cast_end'];
+    for (const t of required) {
       check(`${id} node ${t}`, f?.nodeTypes?.includes(t), f?.nodeTypes);
     }
   }
@@ -103,6 +120,16 @@ async function main() {
     check(`${id} pass skips damage`, edges.includes('save->end[on_success]'), edges);
     check(`${id} fail deals damage`, edges.includes('save->dmg[on_failure]'), edges);
   }
+  // 攻击法术：命中进伤害，未命中直接结束
+  for (const id of ATTACK_FLOWS) {
+    const edges = out.flows[id]?.edges ?? [];
+    check(`${id} hit deals damage`, edges.includes('attack->dmg[on_success]'), edges);
+    check(`${id} miss skips damage`, edges.includes('attack->end[on_failure]'), edges);
+  }
+  check('thorn whip pulls on hit',
+    (out.flows['spell:thorn-whip']?.edges ?? []).includes('dmg->pull[on_complete]'),
+    out.flows['spell:thorn-whip']?.edges);
+
   // 半伤法术：豁免节点顺序进入伤害，由 halfDamageOnSave 逐目标处理
   for (const id of ['spell:fireball', 'spell:lightning-bolt', 'spell:chain-lightning']) {
     const edges = out.flows[id]?.edges ?? [];
@@ -141,9 +168,14 @@ async function main() {
         castSlotLevel: opts.slot,
       };
       let saveIdx = 0;
+      let attackIdx = 0;
       const diceSource = (req) => {
         if (req.purpose === 'save') {
           const v = opts.saveRolls ? opts.saveRolls[saveIdx++] : (opts.saveFail ? 1 : 20);
+          return v;
+        }
+        if (req.purpose === 'attack') {
+          const v = opts.attackRolls ? opts.attackRolls[attackIdx++] : (opts.attackFail ? 1 : 20);
           return v;
         }
         if (req.purpose === 'effect') return Array(req.count).fill(1);
@@ -166,6 +198,24 @@ async function main() {
     const vmFail = await exec('spell:vicious-mockery', { saveRolls: [1] });
     res.vmFailDmg = vmFail.dmg?.dice?.count === 1 && vmFail.dmg?.dice?.sides === 4
       && vmFail.dmg?.results?.[0]?.newHp === 99;
+
+    // 攻击法术：命中结算 1d8=1，未命中跳过伤害
+    const rfHit = await exec('spell:ray-of-frost', { attackRolls: [20] });
+    res.rfHit = rfHit.dmg?.dice?.count === 1 && rfHit.dmg?.dice?.sides === 8
+      && rfHit.dmg?.results?.[0]?.newHp === 99;
+    const rfMiss = await exec('spell:ray-of-frost', { attackRolls: [1] });
+    res.rfMiss = !rfMiss.log.some((l) => l.startsWith('scaled_effect'));
+    const twHit = await exec('spell:thorn-whip', { attackRolls: [20] });
+    res.twPull = twHit.log.includes('apply_effect:success')
+      && twHit.dmg?.dice?.sides === 6;
+    // 升环：光导箭 1 环 4d6=4，2 环 5d6=5；致伤术 1 环 3d10=3，2 环 4d10=4
+    const gb1 = await exec('spell:guiding-bolt', { slot: 1, attackRolls: [20] });
+    const gb2 = await exec('spell:guiding-bolt', { slot: 2, attackRolls: [20] });
+    const iw1 = await exec('spell:inflict-wounds', { slot: 1, attackRolls: [20] });
+    const iw2 = await exec('spell:inflict-wounds', { slot: 2, attackRolls: [20] });
+    res.attackUpcast = gb1.dmg?.dice?.count === 4 && gb2.dmg?.dice?.count === 5
+      && iw1.dmg?.dice?.count === 3 && iw2.dmg?.dice?.count === 4
+      && iw1.dmg?.dice?.sides === 10;
 
     // 半伤：火球 3 环 8d6，豁免成功减半 → 8/2=4，HP 100→96
     const fbHalf = await exec('spell:fireball', { slot: 3, saveRolls: [20] });
@@ -215,6 +265,10 @@ async function main() {
     check(`${id} cantrip tiers`, JSON.stringify(got) === JSON.stringify(expected), got);
   }
   check('vicious mockery: fail deals 1d4', run.vmFailDmg === true, run.vmFailDmg);
+  check('ray of frost: hit deals 1d8', run.rfHit === true, run.rfHit);
+  check('ray of frost: miss skips damage', run.rfMiss === true, run.rfMiss);
+  check('thorn whip: hit applies pull', run.twPull === true, run.twPull);
+  check('attack spells: upcast dice', run.attackUpcast === true, run.attackUpcast);
 
   check('local mirror overrides seed', out.localWins === true, out);
   check('override keeps single entry', out.noDuplicate === true, out);

@@ -1,0 +1,80 @@
+{
+  "id": "spell:produce-flame",
+  "name": "燃火术",
+  "category": "spell",
+  "spellId": "produce-flame",
+  "description": "投掷火焰远程法术攻击，命中 1d8 火焰；5/11/17 级升档。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择目标",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        }
+      },
+      {
+        "kind": "if",
+        "nodeType": "attack_roll",
+        "id": "attack",
+        "label": "法术攻击",
+        "form": "ifelse",
+        "config": {},
+        "onTrue": [
+          {
+            "kind": "step",
+            "nodeType": "scaled_effect",
+            "id": "dmg",
+            "label": "伤害结算",
+            "config": {
+              "scaleBy": "caster_level",
+              "tiers": [
+                {
+                  "level": 17,
+                  "value": "4d8"
+                },
+                {
+                  "level": 11,
+                  "value": "3d8"
+                },
+                {
+                  "level": 5,
+                  "value": "2d8"
+                },
+                {
+                  "level": 1,
+                  "value": "1d8"
+                }
+              ],
+              "effectType": "damage",
+              "damageType": "fire"
+            }
+          }
+        ],
+        "onFalse": []
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}
