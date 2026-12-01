@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AlertCircle, CheckCircle2, Loader2, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Loader2, Plus, X } from 'lucide-react';
 import type { AbilityKey, Character } from '@/types/character';
 import type { GrowthTask, GrowthTaskChoices } from '@/types/growthTask';
+import type { Spell } from '@/types/spell';
 import { characterStore } from '@/data/characterStore';
 import growthTaskStore from '@/data/growthTaskStore';
+import SpellPicker from '@/components/SpellPicker';
 import { validateGrowthTaskChoices } from '@/lib/growthTaskRules';
 import * as api from '@/lib/api';
 
@@ -22,6 +24,13 @@ const ABILITIES: Array<{ key: AbilityKey; label: string }> = [
   { key: 'charisma', label: '魅力' },
 ];
 
+function splitSpellNames(names?: string[]): string[] {
+  return (names ?? [])
+    .flatMap((entry) => entry.split(/[，,、\n]/))
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+}
+
 function initialAsi(choices: GrowthTaskChoices): { mode: '+2' | '+1/+1'; primary: AbilityKey | ''; secondary: AbilityKey | '' } {
   const entries = Object.entries(choices.abilityScores ?? {}) as Array<[AbilityKey, number]>;
   if (entries.length === 2) return { mode: '+1/+1', primary: entries[0][0], secondary: entries[1][0] };
@@ -34,8 +43,9 @@ export default function GrowthTaskWizard(props: Props) {
   const [character, setCharacter] = useState<Character | null>(null);
   const [choices, setChoices] = useState<GrowthTaskChoices>(() => ({ ...(task.choices ?? {}) }));
   const [asi, setAsi] = useState(() => initialAsi(task.choices ?? {}));
-  const [cantripText, setCantripText] = useState((task.choices?.cantrips ?? []).join('，'));
-  const [spellText, setSpellText] = useState((task.choices?.spells ?? []).join('，'));
+  const [cantrips, setCantrips] = useState<string[]>(() => splitSpellNames(task.choices?.cantrips));
+  const [spells, setSpells] = useState<string[]>(() => splitSpellNames(task.choices?.spells));
+  const [spellPickerTarget, setSpellPickerTarget] = useState<'cantrip' | 'spell' | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [missing, setMissing] = useState<string[]>([]);
@@ -53,6 +63,49 @@ export default function GrowthTaskWizard(props: Props) {
 
   const readOnly = task.status === 'review' || task.status === 'done' || task.status === 'cancelled';
   const asiItem = useMemo(() => task.items.find((item) => item.kind === 'asi'), [task.items]);
+  const spellList = character ? characterStore.getSpellListForCharacter(character) : null;
+  const maxSpellLevel = useMemo(() => {
+    const milestoneSlots = task.pathSnapshot.spellSlots ?? {};
+    const levels = Object.keys(milestoneSlots)
+      .map(Number)
+      .filter((level) => (milestoneSlots[level] ?? 0) > 0);
+    if (levels.length > 0) return Math.max(...levels);
+    const currentSlots = (character?.spells?.spellSlots ?? {}) as Record<string, { max?: number }>;
+    for (let level = 9; level >= 1; level--) {
+      if ((currentSlots[`level${level}`]?.max ?? 0) > 0) return level;
+    }
+    return 0;
+  }, [character, task.pathSnapshot.spellSlots]);
+
+  const cantripLimit = task.pathSnapshot.cantripsKnown ?? 0;
+  const spellLimit = task.pathSnapshot.spellsKnown ?? 0;
+  const selectedSpellNames = useMemo(
+    () => Array.from(new Set([
+      ...(character?.spells?.cantrips ?? []),
+      ...(character?.spells?.custom ?? []),
+      ...cantrips,
+      ...spells,
+    ])),
+    [character, cantrips, spells],
+  );
+
+  const handlePickSpell = (spell: Spell) => {
+    if (spellPickerTarget === 'cantrip') {
+      setCantrips((current) => (
+        current.includes(spell.name) || current.length >= cantripLimit
+          ? current
+          : [...current, spell.name]
+      ));
+      return;
+    }
+    if (spellPickerTarget === 'spell') {
+      setSpells((current) => (
+        current.includes(spell.name) || current.length >= spellLimit
+          ? current
+          : [...current, spell.name]
+      ));
+    }
+  };
 
   useEffect(() => {
     setChoices((current) => {
@@ -71,8 +124,8 @@ export default function GrowthTaskWizard(props: Props) {
 
   const buildChoices = (): GrowthTaskChoices => ({
     ...choices,
-    cantrips: cantripText.split(/[，,、\n]/).map((entry) => entry.trim()).filter(Boolean),
-    spells: spellText.split(/[，,、\n]/).map((entry) => entry.trim()).filter(Boolean),
+    cantrips,
+    spells,
   });
 
   const save = async (): Promise<GrowthTask | null> => {
@@ -298,33 +351,91 @@ export default function GrowthTaskWizard(props: Props) {
 
             if (item.kind === 'spell-cantrip') {
               return (
-                <label key={item.id} className="block space-y-1">
-                  <span className="text-xs font-medium dark:text-text-dark light:text-text-light">{item.label}</span>
-                  <input
-                    disabled={readOnly}
-                    value={cantripText}
-                    onChange={(event) => setCantripText(event.target.value)}
-                    placeholder="用逗号分隔戏法名称"
-                    className="w-full rounded-lg border px-3 py-2 text-sm dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light"
-                  />
-                  {item.gap && <span className="text-[11px] text-amber-600 dark:text-amber-400">{item.gap}</span>}
-                </label>
+                <div key={item.id} className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium dark:text-text-dark light:text-text-light">{item.label}</span>
+                    <span className="text-[11px] dark:text-text-dark-muted light:text-text-light-muted">
+                      {cantrips.length}/{cantripLimit}
+                    </span>
+                  </div>
+                  {cantrips.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {cantrips.map((name) => (
+                        <span
+                          key={name}
+                          className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-1 text-[11px] text-primary"
+                        >
+                          {name}
+                          {!readOnly && (
+                            <button
+                              type="button"
+                              onClick={() => setCantrips((current) => current.filter((entry) => entry !== name))}
+                              className="rounded-full hover:bg-primary/20"
+                              aria-label={`移除 ${name}`}
+                            >
+                              <X className="h-3 w-3" />
+                            </button>
+                          )}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    disabled={readOnly || cantrips.length >= cantripLimit}
+                    onClick={() => setSpellPickerTarget('cantrip')}
+                    className="inline-flex items-center gap-1 rounded-lg border border-dashed px-2.5 py-1.5 text-xs transition-colors disabled:opacity-50 dark:border-border-dark light:border-border-light"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    从法术库选择戏法
+                  </button>
+                  {item.gap && <span className="block text-[11px] text-amber-600 dark:text-amber-400">{item.gap}</span>}
+                </div>
               );
             }
 
             if (item.kind === 'spell-known') {
               return (
-                <label key={item.id} className="block space-y-1">
-                  <span className="text-xs font-medium dark:text-text-dark light:text-text-light">{item.label}</span>
-                  <input
-                    disabled={readOnly}
-                    value={spellText}
-                    onChange={(event) => setSpellText(event.target.value)}
-                    placeholder="用逗号分隔法术名称"
-                    className="w-full rounded-lg border px-3 py-2 text-sm dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light"
-                  />
-                  {item.gap && <span className="text-[11px] text-amber-600 dark:text-amber-400">{item.gap}</span>}
-                </label>
+                <div key={item.id} className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium dark:text-text-dark light:text-text-light">{item.label}</span>
+                    <span className="text-[11px] dark:text-text-dark-muted light:text-text-light-muted">
+                      {spells.length}/{spellLimit}
+                    </span>
+                  </div>
+                  {spells.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {spells.map((name) => (
+                        <span
+                          key={name}
+                          className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-1 text-[11px] text-primary"
+                        >
+                          {name}
+                          {!readOnly && (
+                            <button
+                              type="button"
+                              onClick={() => setSpells((current) => current.filter((entry) => entry !== name))}
+                              className="rounded-full hover:bg-primary/20"
+                              aria-label={`移除 ${name}`}
+                            >
+                              <X className="h-3 w-3" />
+                            </button>
+                          )}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    disabled={readOnly || spells.length >= spellLimit}
+                    onClick={() => setSpellPickerTarget('spell')}
+                    className="inline-flex items-center gap-1 rounded-lg border border-dashed px-2.5 py-1.5 text-xs transition-colors disabled:opacity-50 dark:border-border-dark light:border-border-light"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    从法术库选择法术
+                  </button>
+                  {item.gap && <span className="block text-[11px] text-amber-600 dark:text-amber-400">{item.gap}</span>}
+                </div>
               );
             }
 
@@ -395,6 +506,24 @@ export default function GrowthTaskWizard(props: Props) {
           )}
         </div>
       </div>
+
+      {character && (
+        <SpellPicker
+          key={spellPickerTarget ?? 'closed'}
+          isOpen={spellPickerTarget != null}
+          onClose={() => setSpellPickerTarget(null)}
+          onSelect={handlePickSpell}
+          selectedSpellIds={selectedSpellNames}
+          characterClass={character.profession.class}
+          characterSubclass={character.profession.subclass}
+          spellListSource={spellList?.source}
+          minSpellLevel={spellPickerTarget === 'cantrip' ? 0 : 1}
+          maxSpellLevel={spellPickerTarget === 'cantrip' ? 0 : maxSpellLevel}
+          filterLevel={spellPickerTarget === 'cantrip' ? 'cantrip' : 'all'}
+          matchByName
+          lockClassFilter
+        />
+      )}
     </div>
   );
 }
