@@ -9,9 +9,14 @@ const LIBRARY_LINKS = [
   { to: '/monsters', label: '怪物图鉴', hint: '挑战等级与属性', icon: BookOpen },
 ];
 
-export default function SearchEntry() {
+interface Props {
+  showMonsters?: boolean;
+}
+
+export default function SearchEntry({ showMonsters = true }: Props) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
+  const links = showMonsters ? LIBRARY_LINKS : LIBRARY_LINKS.filter(link => link.to !== '/monsters');
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -38,7 +43,7 @@ export default function SearchEntry() {
       >
         <Search className="h-4 w-4 shrink-0 text-primary" />
         <span className="min-w-0 flex-1 truncate text-sm dark:text-text-dark-muted light:text-text-light-muted">
-          搜索装备、法术、角色选项与怪物
+          {showMonsters ? '搜索装备、法术、角色选项与怪物' : '搜索装备、法术与角色选项'}
         </span>
         <span className="hidden shrink-0 rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] text-amber-600 sm:inline">
           关键词检索下一阶段接入
@@ -54,7 +59,7 @@ export default function SearchEntry() {
             关键词检索将在全站搜索阶段接入；现在可以直接进入资料库浏览。
           </div>
           <div className="grid gap-2 sm:grid-cols-2">
-            {LIBRARY_LINKS.map(({ to, label, hint, icon: Icon }) => (
+            {links.map(({ to, label, hint, icon: Icon }) => (
               <Link
                 key={to}
                 to={to}

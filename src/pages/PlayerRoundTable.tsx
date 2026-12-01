@@ -1,8 +1,7 @@
 // 玩家圆桌：环形桌面 + 任务流 + 搜索入口 + 跳转卡
 // 观战只同步「当前所在战斗」状态（每人同时一场），点击进入 /player/spectate?room=
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Inbox, Clock, CheckCircle2, Ban, Eye, History, Sparkles, ScrollText, Shield, Skull, UserRound, Users, ListTodo } from 'lucide-react';
+import { Inbox, Clock, CheckCircle2, Ban, Eye, History, Sparkles, ScrollText, Shield, UserRound, Users, ListTodo } from 'lucide-react';
 import type { Character } from '@/types/character';
 import type { TableMessage, CheckRequestPayload, BoundCharacterInfo } from '@/types/roundTable';
 import type { SpellCastRequestPayload, SpellCastDecisionPayload } from '@/types/spellCast';
@@ -39,7 +38,6 @@ export default function PlayerRoundTable() {
   const { user, token } = useAuth();
   const { room: currentRoom, refresh: refreshSpectate } = useCurrentSpectate(Boolean(token));
   const [members, setMembers] = useState<CampaignMember[]>([]);
-  const navigate = useNavigate();
 
   useEffect(() => {
     void growthTaskStore.refresh();
@@ -180,7 +178,7 @@ export default function PlayerRoundTable() {
         </button>
       </div>
 
-      <SearchEntry />
+      <SearchEntry showMonsters={false} />
 
       <div className="flex gap-2 overflow-x-auto pb-1">
         {currentRoom && (
@@ -193,13 +191,14 @@ export default function PlayerRoundTable() {
             to={`/player/spectate?room=${encodeURIComponent(currentRoom.roomId)}`}
           />
         )}
-        <JumpCard
-          icon={UserRound}
-          title="我的角色"
-          subtitle={myChars.length === 1 ? '打开角色卡' : `${myChars.length} 张角色卡`}
-          disabled={myChars.length === 0}
-          onClick={() => myChars[0] && navigate(`/player/${myChars[0].id}`)}
-        />
+        {myChars.length === 0 && (
+          <JumpCard
+            icon={UserRound}
+            title="我的角色"
+            subtitle="尚未绑定角色，请联系 DM"
+            disabled
+          />
+        )}
         {myChars.map(char => (
           <JumpCard
             key={char.id}
@@ -239,7 +238,6 @@ export default function PlayerRoundTable() {
         <JumpCard icon={ScrollText} title="剧情道具" subtitle="信件、地图与告示" to="/player/story" />
         <JumpCard icon={Shield} title="装备库" subtitle="武器、护甲、魔法物品" to="/equipment" />
         <JumpCard icon={Sparkles} title="法术库" subtitle="环阶、学派与材料" to="/spells" />
-        <JumpCard icon={Skull} title="怪物图鉴" subtitle="挑战等级与属性" to="/monsters" />
         <JumpCard icon={Users} title="角色选项" subtitle="种族、背景、职业" to="/options" />
       </div>
 
