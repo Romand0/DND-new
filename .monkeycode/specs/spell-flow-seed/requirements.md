@@ -17,7 +17,7 @@
 
 ### R1 Git 为流程种子唯一来源
 
-- R1.1 每条种子流程必须是独立 JSON 文件，位于 `src/data/flows/spell/<spellId>.flow.json`。
+- R1.1 每条种子流程必须是独立 JSON 文件，位于 `src/data/flows/spell/<环阶>/<spellId>.flow.json`（环阶目录与法术等级一致）。
 - R1.2 文件必须包含 `id`、`name`、`category`、`spellId` 与 `script`（`FlowScript` 树）。
 - R1.3 文件内不写 `nodes`/`edges`；由构建期从 `script` 编译生成，禁止手写图数据。
 - R1.4 同一 `id` 或同一 `spellId` 在种子集合内必须唯一。

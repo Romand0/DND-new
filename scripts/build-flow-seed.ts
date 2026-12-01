@@ -11,6 +11,27 @@ const ROOT = process.cwd();
 const SRC_DIR = path.join(ROOT, 'src/data/flows');
 const OUT_DATA = path.join(ROOT, 'public/flows-seed.json');
 const OUT_MANIFEST = path.join(ROOT, 'public/flows-seed-manifest.json');
+const SPELL_SEED_DIR = path.join(ROOT, 'public/seed/玩家手册2014/法术');
+const LEVEL_DIRS: Record<string, number> = {
+  戏法: 0, '1环': 1, '2环': 2, '3环': 3, '4环': 4,
+  '5环': 5, '6环': 6, '7环': 7, '8环': 8, '9环': 9,
+};
+
+function loadSpellLevels(): Map<string, number> {
+  const levels = new Map<string, number>();
+  if (!fs.existsSync(SPELL_SEED_DIR)) return levels;
+  for (const name of fs.readdirSync(SPELL_SEED_DIR)) {
+    if (!name.endsWith('.json')) continue;
+    const list = JSON.parse(fs.readFileSync(path.join(SPELL_SEED_DIR, name), 'utf8'));
+    if (!Array.isArray(list)) continue;
+    for (const spell of list) {
+      if (typeof spell?.id === 'string' && Number.isInteger(spell.level)) {
+        levels.set(spell.id, spell.level);
+      }
+    }
+  }
+  return levels;
+}
 
 interface SeedSource {
   id: string;
@@ -105,6 +126,7 @@ export function main(check: boolean): void {
 
   const seenIds = new Map<string, string>();
   const seenSpellIds = new Map<string, string>();
+  const spellLevels = loadSpellLevels();
   const seeds: FlowDefinition[] = [];
 
   for (const file of files) {
@@ -131,6 +153,17 @@ export function main(check: boolean): void {
     }
     if (source.category && source.category !== 'spell') {
       throw new Error(`${rel}: category 必须为 "spell"`);
+    }
+    const levelDir = path.basename(path.dirname(file));
+    const expectedLevel = LEVEL_DIRS[levelDir];
+    if (expectedLevel === undefined) {
+      throw new Error(`${rel}: 法术流程必须放在环阶目录下（戏法/1环…9环），当前目录 "${levelDir}"`);
+    }
+    const spellLevel = spellLevels.get(source.spellId!);
+    if (spellLevel !== undefined && spellLevel !== expectedLevel) {
+      throw new Error(
+        `${rel}: 目录环阶与法术等级不一致：目录 ${levelDir}(${expectedLevel})，法术 ${source.spellId} 为 ${spellLevel} 环`
+      );
     }
 
     if (seenIds.has(source.id)) {
