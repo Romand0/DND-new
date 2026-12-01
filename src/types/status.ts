@@ -94,12 +94,55 @@ export type DurationType =
   | 'permanent'       // 永久（直到条件满足）
   | 'concentration';  // 需要专注维持
 
+/** 状态分类：标准 5e 条件 vs 通用效果载体 */
+export type StatusKind = 'condition' | 'effect';
+
+/** 标准条件的机械规则描述（由 conditionRules 读取；通用状态不使用） */
+export interface ConditionRuleSpec {
+  /** 隐含条件（由条件包含图展开，不物化实例） */
+  implies?: string[];
+  /** 动作/反应/言语/专注/姿势门控 */
+  blocks?: {
+    action?: boolean;
+    bonusAction?: boolean;
+    reaction?: boolean;
+    speech?: boolean;
+    concentration?: boolean;
+    somatic?: boolean;
+  };
+  /** 自动失败豁免属性 */
+  autoFailSaves?: Array<'strength' | 'dexterity' | 'constitution' | 'intelligence' | 'wisdom' | 'charisma'>;
+  /** 攻击判定修正（own=持有者发起的攻击；incoming=针对持有者的攻击） */
+  attack?: {
+    ownAdvantage?: boolean;
+    ownDisadvantage?: boolean;
+    incomingAdvantage?: boolean;
+    incomingDisadvantage?: boolean;
+    autoCritWithin5ft?: boolean;
+  };
+  /** 速度限制 */
+  speed?: 'zero' | 'half';
+  /** 伤害修正 */
+  damage?: {
+    resistanceAll?: boolean;
+  };
+  /** 力竭等级模型 */
+  exhaustion?: {
+    maxLevel: number;
+    lethalAt: number;
+  };
+}
+
 /** 状态定义 —— 编码在数据库中的"状态模板" */
 export interface StatusDefinition {
   id: string;                          // 唯一标识（如 "incapacitated"）
+  kind: StatusKind;                    // 标准条件 or 通用效果载体
   name: string;                         // 显示名称（如 "失能"）
   description: string;                  // 详细描述
   shortDescription?: string;            // 简短描述（UI 用）
+
+  /** 标准条件的机械规则（仅 kind='condition' 使用） */
+  condition?: ConditionRuleSpec;
 
   // --- 生命周期 ---
   /** 状态开始声明的触发条件 */
@@ -209,8 +252,12 @@ export interface StatusLibrary {
   register(definition: StatusDefinition): void;
   /** 根据 ID 获取状态定义 */
   get(id: string): StatusDefinition | undefined;
-  /** 列出所有已注册状态 */
-  list(): StatusDefinition[];
+  /** 列出已注册状态（可按分类过滤） */
+  list(kind?: StatusKind): StatusDefinition[];
+  /** 列出标准 5e 条件 */
+  listConditions(): StatusDefinition[];
+  /** 列出通用效果载体 */
+  listEffects(): StatusDefinition[];
   /** 根据效果类型反查相关状态 */
   findByEffect(effectType: EffectType): StatusDefinition[];
 }

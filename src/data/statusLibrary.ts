@@ -1,7 +1,7 @@
 // 状态效果库 —— 状态定义注册中心
 // 设计理念：状态是数据，不是代码。所有状态定义在此注册，运行时通过 StatusManager 操作。
 
-import type { StatusDefinition, StatusLibrary, EffectType } from '@/types/status';
+import type { StatusDefinition, StatusKind, StatusLibrary, EffectType } from '@/types/status';
 
 /** 状态定义存储（内存 + localStorage 持久化） */
 class StatusLibraryImpl implements StatusLibrary {
@@ -15,6 +15,13 @@ class StatusLibraryImpl implements StatusLibrary {
   }
 
   register(definition: StatusDefinition): void {
+    // 兼容旧自定义定义：缺失 kind 时按通用效果处理
+    if (definition.kind == null) {
+      definition.kind = 'effect';
+    }
+    if (definition.kind !== 'condition' && definition.kind !== 'effect') {
+      throw new Error(`Invalid status kind "${String(definition.kind)}" for status: ${definition.id}`);
+    }
     this.definitions.set(definition.id, definition);
   }
 
@@ -22,8 +29,17 @@ class StatusLibraryImpl implements StatusLibrary {
     return this.definitions.get(id);
   }
 
-  list(): StatusDefinition[] {
-    return Array.from(this.definitions.values());
+  list(kind?: StatusKind): StatusDefinition[] {
+    const all = Array.from(this.definitions.values());
+    return kind ? all.filter(def => def.kind === kind) : all;
+  }
+
+  listConditions(): StatusDefinition[] {
+    return this.list('condition');
+  }
+
+  listEffects(): StatusDefinition[] {
+    return this.list('effect');
   }
 
   findByEffect(effectType: EffectType): StatusDefinition[] {
@@ -38,6 +54,7 @@ class StatusLibraryImpl implements StatusLibrary {
     // 失能（Incapacitated）
     this.register({
       id: 'incapacitated',
+      kind: 'condition',
       name: '失能',
       description: '无法执行任何动作、附赠动作或反应。无法专注，已有的专注被打断。无法说话。先攻掷骰劣势。',
       shortDescription: '无法行动、专注、说话；先攻劣势',
@@ -116,6 +133,7 @@ class StatusLibraryImpl implements StatusLibrary {
     // config: AdvantageEffectConfig{mode, scene, ability?, appliesTo?, label?}）。
     this.register({
       id: 'advantage',
+      kind: 'effect',
       name: '优劣势',
       description: '临时性的攻击/检定/豁免优势或劣势载体，具体方向与范围由施加方定义。',
       shortDescription: '临时优劣势',
@@ -138,6 +156,7 @@ class StatusLibraryImpl implements StatusLibrary {
     // 预留：中毒（Poisoned）
     this.register({
       id: 'poisoned',
+      kind: 'condition',
       name: '中毒',
       description: '攻击检定和属性检定劣势。',
       shortDescription: '攻击和检定劣势',
@@ -173,6 +192,7 @@ class StatusLibraryImpl implements StatusLibrary {
     // 预留：昏迷（Unconscious）
     this.register({
       id: 'unconscious',
+      kind: 'condition',
       name: '昏迷',
       description: '无法行动、无法说话、无法移动。倒地。攻击检定对抗你的生物有优势；你对其攻击有劣势。你自动失败的敏捷和力量豁免。对 5 尺内的攻击有致命一击。',
       shortDescription: '无法行动、倒地、自动失败豁免',
@@ -240,6 +260,7 @@ class StatusLibraryImpl implements StatusLibrary {
     // 预留：擒抱（Grappled）
     this.register({
       id: 'grappled',
+      kind: 'condition',
       name: '擒抱',
       description: '速度变为 0，无法从擒抱中获益。',
       shortDescription: '速度归零',
@@ -263,6 +284,7 @@ class StatusLibraryImpl implements StatusLibrary {
     // 预留：麻痹（Paralyzed）
     this.register({
       id: 'paralyzed',
+      kind: 'condition',
       name: '麻痹',
       description: '无法行动，自动失败力量和敏捷豁免。攻击者对其有优势，5 尺内的攻击为致命一击。',
       shortDescription: '无法行动、自动失败豁免',
@@ -294,9 +316,10 @@ class StatusLibraryImpl implements StatusLibrary {
     // 预留：石化（Petrified）
     this.register({
       id: 'petrified',
+      kind: 'condition',
       name: '石化',
-      description: '变成无生命实体，无法移动或感知。攻击检定自动成功，其受到的伤害变为易伤。',
-      shortDescription: '化作石像、无法行动',
+      description: '变成无生命实体，无法移动、说话或感知。攻击检定对其有优势，其自动失败力量和敏捷豁免，并对全部伤害具有抗性。',
+      shortDescription: '化作石像、无法行动、全伤害抗性',
       startTrigger: {
         type: 'manual',
         description: '手动声明：由石化类效果触发。',
@@ -325,6 +348,7 @@ class StatusLibraryImpl implements StatusLibrary {
     // 预留：震慑（Stunned）
     this.register({
       id: 'stunned',
+      kind: 'condition',
       name: '震慑',
       description: '无法行动，自动失败力量和敏捷豁免。攻击者对其有优势。',
       shortDescription: '无法行动、自动失败豁免',
@@ -361,6 +385,7 @@ class StatusLibraryImpl implements StatusLibrary {
     // config: { types?, sourceKind?, magical?...}）；durationRounds>0 时注入 expiresAt。
     this.register({
       id: 'damage_affinity',
+      kind: 'effect',
       name: '伤害修饰',
       description: '临时性的伤害抗性/免疫/易伤效果载体，具体类型由施加方定义。',
       shortDescription: '临时伤害修饰',
@@ -385,6 +410,7 @@ class StatusLibraryImpl implements StatusLibrary {
     // 与 damage_affinity 同款通用载体：新增奖惩类法术只需流程节点配参数，状态库零改动。
     this.register({
       id: 'check_modifier',
+      kind: 'effect',
       name: '检定奖惩',
       description: '临时性的检定数值平移效果载体（如祝福术 1d4），具体参数由施加方定义。',
       shortDescription: '临时检定奖惩',
@@ -410,6 +436,7 @@ class StatusLibraryImpl implements StatusLibrary {
     // 叠加按缺省 replace：再次狂暴刷新持续时间（提前结束规则由待办文案提醒）。
     this.register({
       id: 'rage',
+      kind: 'effect',
       name: '狂暴',
       description: '力量检定与力量豁免优势；力量近战武器攻击伤害获得加值；对钝击/穿刺/挥砍伤害具备抗性。回合内既未攻击也未受到伤害则提前结束。',
       shortDescription: '力量检定/豁免优势 + 近战伤害加值 + 物理抗性',
@@ -434,6 +461,7 @@ class StatusLibraryImpl implements StatusLibrary {
     // metadata.attackerId 记录施劲者（引爆入口按此找目标），同时仅一个生物受影响（挂载前扫旧实例解除）。
     this.register({
       id: 'quivering_palm',
+      kind: 'effect',
       name: '渗透劲·劲力',
       description: '武僧的劲力已埋入你体内。施劲武僧可用动作终结你（体质豁免失败生命归 0、成功受 10d10 暗蚀伤害），也可无害解除。',
       shortDescription: '劲力埋体：施劲者可动作引爆（体豁 HP0 / 10d10 暗蚀）',
@@ -456,6 +484,7 @@ class StatusLibraryImpl implements StatusLibrary {
     // P6-2 战技失败状态（战斗大师 rider 豁免失败挂载；手动声明，DM 可随时解除）
     this.register({
       id: 'prone',
+      kind: 'condition',
       name: '倒地',
       description: '唯一移动方式为爬行（每尺额外消耗 1 尺移动）。起身需要消耗一半速度。你的攻击检定有劣势；5 尺内对你发动近战攻击的生物有优势；5 尺外对你发动的远程攻击检定有劣势。',
       shortDescription: '倒地：攻击劣势 / 5 尺内近战对你优势 / 远程对你优势',
@@ -499,6 +528,7 @@ class StatusLibraryImpl implements StatusLibrary {
 
     this.register({
       id: 'frightened',
+      kind: 'condition',
       name: '恐惧',
       description: '你对恐惧源的攻击检定有劣势，且不能自愿向恐惧源移动。',
       shortDescription: '恐惧：对恐惧源攻击劣势 / 不能靠近',
@@ -528,6 +558,7 @@ class StatusLibraryImpl implements StatusLibrary {
 
     this.register({
       id: 'goaded',
+      kind: 'effect',
       name: '挑衅',
       description: '挑衅者在你 5 尺内时，你对挑衅者之外的生物攻击检定有劣势。',
       shortDescription: '挑衅：对挑衅者以外目标攻击劣势',
@@ -557,6 +588,7 @@ class StatusLibraryImpl implements StatusLibrary {
 
     this.register({
       id: 'disarmed',
+      kind: 'effect',
       name: '缴械',
       description: '一件手持武器被击落在地（落在目标占据格内或相邻格）。拾取需要自由互动或动作（DM 把握）。',
       shortDescription: '缴械：手持武器落地待拾取',
@@ -580,6 +612,7 @@ class StatusLibraryImpl implements StatusLibrary {
     // 无优劣势引擎效果——反应可用性由反应通道（reactionRules detectReactions）读取此状态裁决。
     this.register({
       id: 'no_reactions',
+      kind: 'effect',
       name: '无法反应',
       description: '该目标无法执行反应（散打技巧命中效应），持续至施用者下一回合结束。',
       shortDescription: '无法执行反应',
@@ -601,6 +634,7 @@ class StatusLibraryImpl implements StatusLibrary {
 
     this.register({
       id: 'dodging',
+      kind: 'effect',
       name: '回避',
       description: '你专注于回避攻击：至你的下一回合开始前，你可见的敌人对你发动的攻击检定（近战/远程/法术攻击）具有劣势；你的敏捷豁免检定具有优势（豁免法术不受影响）。陷入失能或可用速度归零（能力上，缠绕/约束等）时增益立即失效。',
       shortDescription: '回避：攻击对你劣势 / 敏捷豁免优势（失能或速度归零即失效）',
@@ -640,6 +674,7 @@ class StatusLibraryImpl implements StatusLibrary {
     // 5e 语义：你的移动不引发借机攻击；本项目按「至你的下回合开始」锚定（与 dodging 一致）。
     this.register({
       id: 'disengaging',
+      kind: 'effect',
       name: '撤离',
       description: '你采取撤离动作：至你的下回合开始前，你移动离开敌人触及范围不会引发借机攻击。',
       shortDescription: '撤离：移动不引发借机攻击',
@@ -662,6 +697,7 @@ class StatusLibraryImpl implements StatusLibrary {
     // 躲藏：可见性状态（无自动优劣势 effect——unseen 检测器按目标状态 + 攻方感官裁定）
     this.register({
       id: 'hidden',
+      kind: 'effect',
       name: '躲藏',
       description: '你已躲藏：未被观察者定位前，针对你的攻击具有劣势、你的攻击具有优势（盲视/真实视觉尺数内不受影响）；首次攻击或被发现后解除。',
       shortDescription: '躲藏：攻方劣势 / 己方优势（一攻揭晓）',
@@ -684,6 +720,7 @@ class StatusLibraryImpl implements StatusLibrary {
     // 隐形：可见性状态（一攻不揭晓，仅真实视觉可看破）
     this.register({
       id: 'invisible',
+      kind: 'condition',
       name: '隐形',
       description: '你处于隐形状态：未被真实视觉定位前，针对你的攻击具有劣势、你的攻击具有优势。',
       shortDescription: '隐形：攻方劣势 / 己方优势（真实视觉看破）',
@@ -706,6 +743,7 @@ class StatusLibraryImpl implements StatusLibrary {
     // 束缚：移动归零、攻击劣势、敏捷豁免劣势、受击优势
     this.register({
       id: 'restrained',
+      kind: 'condition',
       name: '束缚',
       description: '你的速度变为 0，攻击检定有劣势，敏捷豁免有劣势；针对你的攻击检定有优势。',
       shortDescription: '速度归零、攻击/敏捷豁免劣势',
@@ -724,6 +762,7 @@ class StatusLibraryImpl implements StatusLibrary {
     // 目盲：看不见、攻击劣势、受击优势
     this.register({
       id: 'blinded',
+      kind: 'condition',
       name: '目盲',
       description: '你无法看见，依赖视觉的检定自动失败；你的攻击检定有劣势，针对你的攻击检定有优势。',
       shortDescription: '目盲：攻击劣势、受击优势',
@@ -742,6 +781,7 @@ class StatusLibraryImpl implements StatusLibrary {
     // 魅惑：无法攻击魅惑者（具体对向由 DM 裁定），社交检定优势
     this.register({
       id: 'charmed',
+      kind: 'condition',
       name: '魅惑',
       description: '你无法攻击魅惑者，魅惑者对你的社交互动检定有优势。',
       shortDescription: '魅惑：不能攻击魅惑者',
@@ -755,6 +795,7 @@ class StatusLibraryImpl implements StatusLibrary {
     // 耳聋：无法听见
     this.register({
       id: 'deafened',
+      kind: 'condition',
       name: '耳聋',
       description: '你无法听见，依赖听觉的检定自动失败。',
       shortDescription: '耳聋：无法听见',
@@ -770,6 +811,7 @@ class StatusLibraryImpl implements StatusLibrary {
     // 减速：速度减半、无法反应
     this.register({
       id: 'slowed',
+      kind: 'effect',
       name: '减速',
       description: '你的速度减半，且无法执行反应。',
       shortDescription: '减速：速度减半、无法反应',
@@ -786,6 +828,7 @@ class StatusLibraryImpl implements StatusLibrary {
     // 无法恢复生命：治疗结算读取并归零
     this.register({
       id: 'no_heal',
+      kind: 'effect',
       name: '无法恢复生命',
       description: '你无法恢复生命值（如颤栗之触命中期间）。',
       shortDescription: '无法恢复生命',
@@ -796,6 +839,24 @@ class StatusLibraryImpl implements StatusLibrary {
         { id: 'no_heal.healing_block', type: 'healing_block', target: 'self', description: '无法恢复生命值' },
       ],
       ui: { badgeColor: 'rose', icon: 'heart-off' },
+    });
+
+    // 力竭：1~6 级累积，长休降低 1 级，6 级死亡
+    this.register({
+      id: 'exhaustion',
+      kind: 'condition',
+      name: '力竭',
+      description: '力竭分为 1 至 6 级。等级累积，完成长休后降低 1 级；6 级力竭导致死亡。',
+      shortDescription: '力竭等级 1-6，6 级死亡',
+      condition: {
+        exhaustion: { maxLevel: 6, lethalAt: 6 },
+      },
+      startTrigger: { type: 'manual', description: '由法术、环境或 DM 施加。' },
+      endTrigger: { type: 'rest', description: '完成一次长休后降低 1 级；降至 0 级时结束。' },
+      duration: { type: 'permanent' },
+      effects: [],
+      stacking: { rule: 'stack', maxStacks: 6 },
+      ui: { badgeColor: 'red', icon: 'battery-low' },
     });
   }
 
