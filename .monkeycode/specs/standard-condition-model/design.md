@@ -65,7 +65,7 @@ export interface ConditionRuleSpec {
   };
   speed?: 'zero' | 'half';
   damage?: {
-    vulnerabilityAll?: boolean;
+    resistanceAll?: boolean;
   };
   exhaustion?: {
     maxLevel: number;
@@ -253,7 +253,7 @@ interface StatusInstance {
 ### P3 战斗规则补全
 
 - 自动失败力量/敏捷豁免。
-- 受击优势、5 尺内致命一击候选、石化易伤。
+- 受击优势、5 尺内致命一击候选、石化全伤害抗性。
 - 擒抱/束缚速度归零、倒地移动与起身成本、恐惧源引用。
 - `advantageRules` 与 `combatAffinities` 接入闭包。
 - 验证：攻击/豁免/速度数据级探针。
@@ -280,7 +280,7 @@ interface StatusInstance {
 - 闭包：`paralyzed` 闭包含 `incapacitated`，`unconscious` 闭包含 `incapacitated` 与 `prone`；无环。
 - 门控：施加 `paralyzed` 后 `deriveCombatantStatusFlags()` 返回 `isIncapacitated=true`，动作拒绝原因非空。
 - 豁免：`paralyzed/petrified/stunned/unconscious` 的力量与敏捷豁免自动失败标记可读。
-- 攻击：受击优势与 5 尺内致命一击候选配置可读；`petrified` 全伤害易伤可读。
+- 攻击：受击优势与 5 尺内致命一击候选配置可读；`petrified` 全伤害抗性可读。
 - 速度：`grappled/restrained` 速度归零，`prone` 移动成本可读。
 - 力竭：连续施加 6 次等级从 1 到 6，第 6 级 `lethal=true`；长休降低 1 级。
 - 免疫：免疫“擒抱”拦截 `grappled`；免疫“伤害修饰”不拦截 `damage_affinity`。

@@ -7,13 +7,13 @@
 
 ## 阶段状态
 - [x] 规划：`requirements.md` + `design.md`（EARS 需求、条件分类/闭包/力竭/免疫/集成与分批实施）
-- [ ] P1 分类与兼容：`StatusDefinition.kind`、`statusLibrary.list(kind)`、内建定义补齐、`conditionRules.ts` 骨架
+- [x] P1 分类与兼容：`StatusDefinition.kind`、`statusLibrary.list(kind)`、内建定义补齐、`conditionRules.ts` 骨架
 - [ ] P2 条件闭包与门控：`expandConditionClosure`、`getActiveConditionClosure`、`getEffects`/`statusRuntime`/`somaticCheck` 接入、移除重复效果
-- [ ] P3 战斗规则补全：自动失败豁免、受击优势/致命一击、石化易伤、速度归零、倒地成本、恐惧源
+- [ ] P3 战斗规则补全：自动失败豁免、受击优势/致命一击、石化抗性、速度归零、倒地成本、恐惧源
 - [ ] P4 力竭与免疫：`exhaustionRules.ts`、全局等级实例、长休降低、6 级死亡、免疫只匹配条件
 - [ ] P5 展示与文档：`StatusAttachPanel` 分组与力竭控件、`CharacterDetail` 标签分组、docs 更新
 
-当前：规划已完成，待进入 P1。
+当前：P1 已完成并通过探针/构建，待进入 P2。
 
 ## 已决策
 - 实例不物化隐含条件：`paralyzed` 只保留自身实例，`incapacitated` 由闭包派生，避免持续时间与展示重复。
@@ -23,12 +23,14 @@
 - 条件免疫只匹配 `kind === 'condition'`：避免 `damage_affinity` 等通用状态被“免疫伤害修饰”误拦截。
 - 兼容旧实例 `metadata.combatantPatch`：读取保留，冲突时以条件闭包推导值为准。
 - 放弃方案：直接把标准条件拆成独立 store —— 会破坏现有 `statusManager`/持久化/流程 `statusId` 接口，收益低于迁移成本。
+- 石化对全部伤害为抗性（5e 规则），修正规划早期“易伤”表述；力竭按 1–6 级累积。
+- P1 的 `conditionRules` 仅作为规则单一事实源，暂不替换 `statusRuntime` 当前推导，避免同阶段改变战斗行为。
 
 ## 下一步
-1. 进入 P1：读 `src/types/status.ts`、`src/data/statusLibrary.ts`、`src/data/statusRuntime.ts`，补 `kind` 与 `ConditionRuleSpec`，实现注册校验与 `list(kind)`。
-2. 新建 `src/data/conditionRules.ts`：先落 `STANDARD_CONDITION_IDS`、`CONDITION_IMPLIES`、`expandConditionClosure()`、`deriveConditionFlags()`。
-3. P1 完成后补 `probe-condition-model.cjs` 的分类与闭包断言，跑 `probe-status-persistence` 回归。
-4. 按 `design.md` 的 P2–P5 顺序推进，每阶段独立提交。
+1. 进入 P2：在 `statusManager.getEffects` 增加 `getActiveConditionClosure()` 并按闭包合并效果（按 `effect.id` 去重）。
+2. `statusRuntime.deriveCombatantStatusFlags()` 改读条件闭包；`somaticCheck` 改由 `condition.blocks.somatic` 推导。
+3. 移除 `paralyzed/petrified/stunned/unconscious` 中重复的 `incapacitated` 效果与 `combatantPatch.isIncapacitated` 依赖。
+4. P2 完成后跑 `probe-condition-model`、`probe-status-persistence`、`probe-status-projection`、`probe-flow-seed`。
 
 ## 验证方式
 - 本功能探针：`NODE_PATH=$(npm root -g) QUIET=1 node scripts/probes/probe-condition-model.cjs`（P1 起建）
@@ -39,4 +41,4 @@
 
 ## 分支与提交
 - 分支：`feature/standard-condition-model`
-- 关键提交：待 P1 提交后回填
+- 关键提交：`051bd97` docs（requirements/design/progress 初稿）；P1 代码提交待回填

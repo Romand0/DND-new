@@ -43,10 +43,10 @@ D&D 5e 的“状态/条件”（blinded、charmed、deafened、frightened、grap
 
 ### R3 标准条件规则
 
-- R3.1 `incapacitated` 必须阻断动作、附赠动作、反应、言语与专注，并含有先攻劣势规则。
+- R3.1 `incapacitated` 必须阻断动作、附赠动作、反应与专注，并含有先攻劣势规则。
 - R3.2 `paralyzed`、`petrified`、`stunned`、`unconscious` 必须自动失败力量与敏捷豁免，`unconscious` 还必须阻断反应。
 - R3.3 针对 `paralyzed`、`petrified`、`stunned`、`unconscious` 的攻击必须具有优势；5 尺内的攻击命中必须标记为致命一击候选。
-- R3.4 `petrified` 必须对全部伤害具有易伤语义，并在攻击判定中体现自动命中候选。
+- R3.4 `petrified` 必须对全部伤害具有抗性语义，并在攻击判定中体现受击优势。
 - R3.5 `grappled` 与 `restrained` 必须将速度设为 0；`prone` 必须体现爬行移动成本、起身消耗与攻击判定修正。
 - R3.6 `frightened` 必须体现对恐惧源的攻击劣势，并保留恐惧源引用供移动限制判定。
 - R3.7 `blinded`、`deafened`、`charmed`、`invisible`、`poisoned` 必须保留现有规则语义，并统一走条件规则读取路径。
@@ -88,6 +88,6 @@ D&D 5e 的“状态/条件”（blinded、charmed、deafened、frightened、grap
 
 - 标准条件数量为 15（14 种条件 + 力竭），且全部为 `kind: 'condition'`。
 - `paralyzed` 的闭包包含 `incapacitated`，动作门控与自动失败豁免均可由数据级探针验证。
-- `petrified` 的易伤与致命一击候选可被攻击结算读取。
+- `petrified` 的全伤害抗性与受击优势可被攻击结算读取。
 - 通用状态不会被条件免疫拦截。
 - 力竭 1 至 6 级可累积、可长休降低、6 级触发死亡。
