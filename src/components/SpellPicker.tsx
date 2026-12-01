@@ -11,8 +11,10 @@ interface SpellPickerProps {
   characterSubclass?: string;
   spellListSource?: string;
   maxSpellLevel?: number;
+  minSpellLevel?: number;
   filterLevel?: number | 'cantrip' | 'all';
   matchByName?: boolean;
+  lockClassFilter?: boolean;
 }
 
 const levelLabels: Record<number, string> = {
@@ -37,8 +39,10 @@ export default function SpellPicker({
   characterSubclass,
   spellListSource,
   maxSpellLevel,
+  minSpellLevel,
   filterLevel = 'all',
   matchByName = false,
+  lockClassFilter = false,
 }: SpellPickerProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [levelFilter, setLevelFilter] = useState<number | 'all'>(
@@ -73,6 +77,8 @@ export default function SpellPicker({
     return Array.from(classes).sort();
   }, [allSpells]);
 
+  const lockedClass = spellListSource || characterClass;
+  const effectiveClass = lockClassFilter ? (lockedClass ?? 'all') : classFilter;
   const filteredSpells = useMemo(() => {
     return allSpells.filter((spell) => {
       if (matchByName) {
@@ -95,13 +101,21 @@ export default function SpellPicker({
         return false;
       }
 
-      if (classFilter !== 'all' && !spell.classes.includes(classFilter)) {
+      if (maxSpellLevel != null && spell.level > maxSpellLevel) {
+        return false;
+      }
+
+      if (minSpellLevel != null && spell.level < minSpellLevel) {
+        return false;
+      }
+
+      if (effectiveClass !== 'all' && !spell.classes.includes(effectiveClass)) {
         return false;
       }
 
       return true;
     });
-  }, [searchQuery, levelFilter, classFilter, selectedSpellIds, matchByName, allSpells]);
+  }, [searchQuery, levelFilter, effectiveClass, maxSpellLevel, minSpellLevel, selectedSpellIds, matchByName, allSpells]);
 
   const sortedSpells = [...filteredSpells].sort((a, b) => {
     if (a.level !== b.level) return a.level - b.level;
@@ -154,7 +168,7 @@ export default function SpellPicker({
               >
                 全部
               </button>
-              {Array.from({ length: maxSpellLevel ? maxSpellLevel + 1 : 10 }, (_, i) => i).map((level) => (
+              {Array.from({ length: (maxSpellLevel ?? 9) - (minSpellLevel ?? 0) + 1 }, (_, i) => i + (minSpellLevel ?? 0)).map((level) => (
                 <button
                   key={level}
                   onClick={() => setLevelFilter(levelFilter === level ? 'all' : level)}
@@ -166,7 +180,7 @@ export default function SpellPicker({
             </div>
 
             {/* 职业筛选 - 胶囊标签样式 */}
-            {availableClasses.length > 0 && (
+            {!lockClassFilter && availableClasses.length > 0 && (
               <div className="flex items-center gap-1.5 flex-wrap">
                 <span className="text-xs font-medium dark:text-text-dark-muted light:text-text-light-muted shrink-0 w-10">职业</span>
                 <button
@@ -187,29 +201,19 @@ export default function SpellPicker({
               </div>
             )}
 
-            {characterClass && (
+            {lockedClass && (
               <p className="text-sm dark:text-text-dark-muted light:text-text-light-muted">
-                {spellListSource ? (
-                  <>
-                    法术列表来源：{spellListSource}
-                    {maxSpellLevel && `（最高${maxSpellLevel}环）`}
-                    <button
-                      onClick={() => setClassFilter(spellListSource)}
-                      className="ml-2 text-primary hover:underline font-medium"
-                    >
-                      只显示该职业可用
-                    </button>
-                  </>
+                {spellListSource ? `法术列表来源：${spellListSource}` : `当前角色职业：${characterClass}`}
+                {maxSpellLevel != null && `（最高${maxSpellLevel}环）`}
+                {lockClassFilter ? (
+                  <span className="ml-2">· 仅显示符合等级、职业且未拥有的条目</span>
                 ) : (
-                  <>
-                    当前角色职业：{characterClass}
-                    <button
-                      onClick={() => setClassFilter(characterClass)}
-                      className="ml-2 text-primary hover:underline font-medium"
-                    >
-                      只显示该职业可用
-                    </button>
-                  </>
+                  <button
+                    onClick={() => setClassFilter(lockedClass)}
+                    className="ml-2 text-primary hover:underline font-medium"
+                  >
+                    只显示该职业可用
+                  </button>
                 )}
               </p>
             )}
