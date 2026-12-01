@@ -1642,6 +1642,108 @@ export class FlowCompiler {
       };
     }
 
+    // 回满生命（律令医疗）：按目标当前损失量结算，避免固定值在低血量目标上溢出。
+    if (effectType === 'full_heal') {
+      const results = context.targets.map((targetId) => {
+        const targetCombatant = this.resolveCombatant(targetId, context);
+        const targetCharacter = this.resolveCharacter(targetId, context);
+        if (!targetCombatant && !targetCharacter) {
+          return { targetId, success: false, effectApplied: false, error: '目标不存在' };
+        }
+        const oldHp = targetCombatant
+          ? (typeof targetCombatant.currentHp === 'number' ? targetCombatant.currentHp : (targetCombatant.maxHp ?? 0))
+          : (targetCharacter?.currentHp ?? 0);
+        const maxHp = targetCombatant ? (targetCombatant.maxHp ?? 0) : (targetCharacter?.maxHp ?? 0);
+        const tempHpBefore = targetCombatant ? Math.max(0, targetCombatant.tempHp ?? 0) : 0;
+        const healingBlocked = listActiveDefinitionIds(targetId).includes('no_heal');
+        const healed = healingBlocked ? 0 : Math.max(0, maxHp - oldHp);
+        return {
+          targetId,
+          targetName: targetCombatant?.name ?? targetCharacter?.name ?? targetId,
+          success: true,
+          effectApplied: true,
+          effectType: 'healing',
+          effectValue: healed,
+          finalValue: healed,
+          oldHp,
+          newHp: healingBlocked ? oldHp : maxHp,
+          maxHp,
+          tempHpBefore,
+          tempAbsorbed: 0,
+          tempHpAfter: tempHpBefore,
+          notes: healingBlocked ? ['目标处于无法恢复生命状态'] : [],
+          message: healingBlocked ? '目标处于无法恢复生命状态' : `生命回满（+${healed}）`,
+        };
+      });
+      return {
+        status: 'success',
+        output: {
+          effectType: 'healing',
+          value: 'full',
+          dice: null,
+          results,
+          totalFinal: results.reduce((sum, r) => sum + (typeof r.finalValue === 'number' ? r.finalValue : 0), 0),
+          anyResisted: false,
+          anyImmune: false,
+          anyVulnerable: false,
+          message: `生命回满结算完成，${results.filter(r => r.success).length}个目标受影响`,
+        },
+      };
+    }
+
+    // 治疗池（群体医疗术）：总量固定，逐目标分配由宿主 UI 完成；编译器只产出池上限与目标清单。
+    if (effectType === 'healing_pool') {
+      const poolTotal = Math.max(0, Math.floor(Number(config?.value ?? 0)));
+      if (poolTotal <= 0) {
+        return { status: 'failure', output: { error: '治疗池缺少有效的总量（value）' } };
+      }
+      const results = context.targets.map((targetId) => {
+        const targetCombatant = this.resolveCombatant(targetId, context);
+        const targetCharacter = this.resolveCharacter(targetId, context);
+        if (!targetCombatant && !targetCharacter) {
+          return { targetId, success: false, effectApplied: false, error: '目标不存在' };
+        }
+        const oldHp = targetCombatant
+          ? (typeof targetCombatant.currentHp === 'number' ? targetCombatant.currentHp : (targetCombatant.maxHp ?? 0))
+          : (targetCharacter?.currentHp ?? 0);
+        const maxHp = targetCombatant ? (targetCombatant.maxHp ?? 0) : (targetCharacter?.maxHp ?? 0);
+        const tempHpBefore = targetCombatant ? Math.max(0, targetCombatant.tempHp ?? 0) : 0;
+        return {
+          targetId,
+          targetName: targetCombatant?.name ?? targetCharacter?.name ?? targetId,
+          success: true,
+          effectApplied: true,
+          effectType: 'healing',
+          effectValue: 0,
+          finalValue: 0,
+          oldHp,
+          newHp: oldHp,
+          maxHp,
+          poolTotal,
+          tempHpBefore,
+          tempAbsorbed: 0,
+          tempHpAfter: tempHpBefore,
+          notes: [] as string[],
+          message: `治疗池共 ${poolTotal} 点，待分配`,
+        };
+      });
+      return {
+        status: 'success',
+        output: {
+          effectType: 'healing_pool',
+          value: String(poolTotal),
+          poolTotal,
+          dice: null,
+          results,
+          totalFinal: 0,
+          anyResisted: false,
+          anyImmune: false,
+          anyVulnerable: false,
+          message: `治疗池 ${poolTotal} 点，${results.filter(r => r.success).length}个目标待分配`,
+        },
+      };
+    }
+
     // 通用状态挂载：statusId 命中状态库时直接挂载定义，并注入持续时间 / 每回合伤害 / 重复豁免。
     // 未填 statusId 时保持下方伤害修饰分支（零回归）。
     const requestedStatusId = String(config?.statusId ?? '').trim();
@@ -1902,7 +2004,9 @@ export class FlowCompiler {
     diceSource?: FlowDiceSource
   ): Promise<NodeExecutionResult> {
     const config = node.config;
-    const effectType = config?.effectType === 'healing' ? 'healing' : 'damage';
+    const effectType = config?.effectType === 'healing'
+      ? 'healing'
+      : config?.effectType === 'temp_hp' ? 'temp_hp' : 'damage';
     const damageType = config?.damageType || '';
 
     // 归一化分档表：过滤非法行 + 按 level 降序（首个命中 = 最大可用档）
@@ -2189,6 +2293,17 @@ export class FlowCompiler {
           newHp = Math.min(maxHp, oldHp + effectValue);
           effectApplied = true;
         }
+      } else if (effectType === 'temp_hp') {
+        // 临时生命不叠加，新值与原值取较高者；HP 本身不变（落库由宿主调 combatStore.addTempHp）
+        if (targetCombatant) {
+          const nextTemp = Math.max(tempHpBefore, Math.max(0, effectValue));
+          tempHpAfter = nextTemp;
+          finalValue = nextTemp;
+        } else {
+          finalValue = 0;
+        }
+        newHp = oldHp;
+        effectApplied = true;
       }
       // 其他效果类型可以在这里扩展
 

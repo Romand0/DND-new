@@ -645,6 +645,9 @@ export const NODE_CONFIG_SCHEMA: Record<FlowNodeType, ConfigFieldSchema[]> = {
         { label: '地形区域', value: 'zone' },
         { label: '强制位移', value: 'forced_move' },
         { label: '移除状态', value: 'remove_status' },
+        { label: '临时生命', value: 'temp_hp' },
+        { label: '回满生命', value: 'full_heal' },
+        { label: '治疗池分配', value: 'healing_pool' },
       ],
       defaultValue: 'damage',
     },
@@ -755,7 +758,7 @@ export const NODE_CONFIG_SCHEMA: Record<FlowNodeType, ConfigFieldSchema[]> = {
       required: true,
       placeholder: '如 8d6、3d8+5',
       defaultValue: '8d6',
-      visibleWhen: { key: 'effectType', in: ['damage', 'healing'] },
+      visibleWhen: { key: 'effectType', in: ['damage', 'healing', 'temp_hp', 'healing_pool'] },
     },
     {
       key: 'damageType',
@@ -1299,6 +1302,7 @@ export const NODE_CONFIG_SCHEMA: Record<FlowNodeType, ConfigFieldSchema[]> = {
       options: [
         { label: '伤害', value: 'damage' },
         { label: '治疗', value: 'healing' },
+        { label: '临时生命', value: 'temp_hp' },
       ],
       defaultValue: 'damage',
     },

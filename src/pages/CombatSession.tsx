@@ -3250,6 +3250,8 @@ export default function CombatSession() {
                 });
               } else if (tr.effectType === 'healing') {
                 handleApplyHealing(tr.combatantId, tr.finalValue);
+              } else if (tr.effectType === 'temp_hp') {
+                combatStore.addTempHp(record.id, tr.combatantId, tr.finalValue);
               }
             });
             // 摘要文本（FlowRunStep 生成的单行紧凑文本）；专注替换/免疫拦截备注追加在末尾

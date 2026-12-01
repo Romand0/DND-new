@@ -42,11 +42,15 @@ export interface FlowCastZoneSpec {
 export interface FlowCastTargetResult {
   combatantId: string;
   name: string;
-  effectType: 'damage' | 'healing' | 'status' | 'check_modifier' | 'advantage' | 'zone' | 'forced_move';
+  effectType: 'damage' | 'healing' | 'temp_hp' | 'status' | 'check_modifier' | 'advantage' | 'zone' | 'forced_move';
   /** 抗性前原始值（保留用于日志/审计） */
   effectValue: number;
   /** 抗性结算后的最终值（HP 扣减依据；status 恒 0） */
   finalValue: number;
+  oldHp?: number;
+  maxHp?: number;
+  /** effectType='healing' 且来自治疗池时：本次可分配的总量 */
+  poolTotal?: number;
   damageType?: string | null;
   affinitySummary?: string;
   notes?: string[];
@@ -190,7 +194,66 @@ export default function FlowRunStep({
       .filter((d): d is Record<string, any> => !!d);
   }, [log]);
 
-  // 主豁免节点（success 语义：主目标豁免失败 = 法术生效）
+  // 主数值效果：多节点法术（如「治疗 + 解除状态」）取最后一个伤害/治疗/临时生命/治疗池输出，
+  // 避免摘要被后续的状态移除节点覆盖；无数值节点时回退到最后一个效果节点。
+  const primaryOutput = useMemo(() => {
+    const VALUE_TYPES = new Set(['damage', 'healing', 'temp_hp', 'healing_pool']);
+    for (let i = effectOutputs.length - 1; i >= 0; i--) {
+      if (VALUE_TYPES.has(effectOutputs[i].effectType)) return effectOutputs[i];
+    }
+    return effectOutput;
+  }, [effectOutputs, effectOutput]);
+
+  // 治疗池分配（群体医疗术）：编译器产出池上限与目标清单，分配量由 DM/玩家逐目标填写
+  const [poolAlloc, setPoolAlloc] = useState<Record<string, string>>({});
+  const poolResultRows = useMemo(() => {
+    return effectOutputs
+      .filter(o => o.effectType === 'healing_pool')
+      .flatMap(o => (Array.isArray(o.results) ? o.results : []) as any[])
+      .filter(r => !r.error);
+  }, [effectOutputs]);
+  const poolTotal = useMemo(() => {
+    const out = effectOutputs.find(o => o.effectType === 'healing_pool');
+    return typeof out?.poolTotal === 'number' ? out.poolTotal : 0;
+  }, [effectOutputs]);
+  const poolUsed = poolResultRows.reduce(
+    (sum, r) => sum + Math.max(0, Math.floor(Number(poolAlloc[r.targetId] ?? 0) || 0)),
+    0,
+  );
+  const poolRemaining = Math.max(0, poolTotal - poolUsed);
+  const renderPoolPanel = () => {
+    if (!ran || running || pendingReq || poolResultRows.length === 0) return null;
+    return (
+      <div className="space-y-2 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3">
+        <div className="flex items-center justify-between text-xs">
+          <span className="font-medium dark:text-text-dark light:text-text-light">治疗池分配</span>
+          <span className={poolUsed > poolTotal ? 'text-red-400' : 'text-emerald-400'}>
+            剩余 {poolRemaining} / {poolTotal}
+          </span>
+        </div>
+        {poolResultRows.map((r: any) => (
+          <div key={r.targetId} className="flex items-center justify-between gap-2 text-xs">
+            <span className="truncate dark:text-text-dark-muted light:text-text-light-muted">
+              {r.targetName ?? r.targetId}（{r.oldHp}/{r.maxHp}）
+            </span>
+            <input
+              type="number"
+              min={0}
+              value={poolAlloc[r.targetId] ?? ''}
+              placeholder="0"
+              onChange={(e) => setPoolAlloc(prev => ({ ...prev, [r.targetId]: e.target.value }))}
+              className={inputCls}
+            />
+          </div>
+        ))}
+        {poolUsed > poolTotal && (
+          <div className="text-[11px] text-red-400">分配总量超过治疗池上限</div>
+        )}
+      </div>
+    );
+  };
+
+
   const saveOutput = useMemo(() => {
     for (let i = log.length - 1; i >= 0; i--) {
       if (log[i].nodeType === 'saving_throw') return log[i].data as Record<string, any> | undefined;
@@ -353,6 +416,10 @@ export default function FlowRunStep({
   const inputCls = 'w-20 rounded-lg px-2 py-1.5 text-sm text-center dark:bg-bg-dark light:bg-bg-light-2 dark:border-border-dark light:border-border-light border dark:text-text-dark light:text-text-light';
 
   const handleApply = () => {
+    if (poolUsed > poolTotal && poolTotal > 0) {
+      setError(`治疗池分配总量 ${poolUsed} 超过上限 ${poolTotal}`);
+      return;
+    }
     const saveResults: any[] = Array.isArray(saveOutput?.results) ? saveOutput.results : [];
     // 豁免成功且未配置半伤时，该目标不应用效果；半伤时仍应用减半后的结果。
     // 半伤开关跟随效果节点自身 config（apply_effect / scaled_effect output 均携带），
@@ -366,16 +433,29 @@ export default function FlowRunStep({
       const halfOnSave = output?.halfDamageOnSave === true;
       return effectResults
         .filter(r => !r.error && r.effectApplied && !isNegated(r.targetId, halfOnSave))
-        .map(r => ({
+        .map(r => {
+          const isPool = typeof r.poolTotal === 'number';
+          const rawOldHp = typeof r.oldHp === 'number' ? r.oldHp : 0;
+          const rawMaxHp = typeof r.maxHp === 'number' ? r.maxHp : rawOldHp;
+          const alloc = isPool
+            ? Math.min(
+                Math.max(0, Math.floor(Number(poolAlloc[r.targetId] ?? 0) || 0)),
+                Math.max(0, rawMaxHp - rawOldHp),
+              )
+            : 0;
+          return {
           combatantId: r.targetId,
           name: r.targetName,
-          effectType: r.effectType as 'damage' | 'healing' | 'status' | 'check_modifier' | 'advantage' | 'zone' | 'forced_move',
-          effectValue: r.effectValue as number,
-          finalValue: (r.finalValue ?? r.effectValue) as number,
+          effectType: r.effectType as 'damage' | 'healing' | 'temp_hp' | 'status' | 'check_modifier' | 'advantage' | 'zone' | 'forced_move',
+          effectValue: isPool ? alloc : r.effectValue as number,
+          finalValue: isPool ? alloc : (r.finalValue ?? r.effectValue) as number,
+          oldHp: typeof r.oldHp === 'number' ? r.oldHp : undefined,
+          maxHp: typeof r.maxHp === 'number' ? r.maxHp : undefined,
+          poolTotal: typeof r.poolTotal === 'number' ? r.poolTotal : undefined,
           damageType: r.damageType ?? null,
           affinitySummary: r.affinitySummary,
           notes: Array.isArray(r.notes) ? r.notes : [],
-          newHp: r.newHp as number,
+          newHp: isPool ? rawOldHp + alloc : r.newHp as number,
           tempAbsorbed: typeof r.tempAbsorbed === 'number' ? r.tempAbsorbed : 0,
           statusId: typeof r.statusId === 'string' ? r.statusId : undefined,
           statusName: typeof r.statusName === 'string' ? r.statusName : undefined,
@@ -388,25 +468,29 @@ export default function FlowRunStep({
           modifierUses: typeof r.modifierUses === 'number' ? r.modifierUses : undefined,
           zone: r.zone && typeof r.zone === 'object' ? (r.zone as FlowCastZoneSpec) : undefined,
           forcedMove: r.forcedMove && typeof r.forcedMove === 'object' ? (r.forcedMove as ForcedMovePlanDraft) : undefined,
-        }));
+          };
+        })
+        .filter(tr => !(typeof tr.poolTotal === 'number' && tr.finalValue <= 0));
     });
 
-    const mainEffect = effectOutput && Array.isArray(effectOutput.results)
-      ? (effectOutput.results as any[]).find(r => r.targetId === target.id) ?? (effectOutput.results as any[])[0]
+    const mainEffect = primaryOutput && Array.isArray(primaryOutput.results)
+      ? (primaryOutput.results as any[]).find(r => r.targetId === target.id) ?? (primaryOutput.results as any[])[0]
       : undefined;
     const mainSave = saveResults.find((r: any) => r.targetId === target.id);
-    const mainHalfOnSave = effectOutput?.halfDamageOnSave === true;
+    const mainHalfOnSave = primaryOutput?.halfDamageOnSave === true;
     const mainNegated = !!mainSave?.success && !mainHalfOnSave;
     const success = saveOutput
       ? (mainSave ? (!mainSave.success || mainHalfOnSave) : true)
       : !!mainEffect?.effectApplied;
     const effectType: 'damage' | 'heal' | 'status' | 'check_modifier' | 'advantage' | 'zone' | 'forced_move' =
-      effectOutput?.effectType === 'healing' ? 'heal' as const
-      : effectOutput?.effectType === 'status' ? 'status' as const
-      : effectOutput?.effectType === 'check_modifier' ? 'check_modifier' as const
-      : effectOutput?.effectType === 'advantage' ? 'advantage' as const
-      : effectOutput?.effectType === 'zone' ? 'zone' as const
-      : effectOutput?.effectType === 'forced_move' ? 'forced_move' as const
+      primaryOutput?.effectType === 'healing' ? 'heal' as const
+      : primaryOutput?.effectType === 'healing_pool' ? 'heal' as const
+      : primaryOutput?.effectType === 'temp_hp' ? 'heal' as const
+      : primaryOutput?.effectType === 'status' ? 'status' as const
+      : primaryOutput?.effectType === 'check_modifier' ? 'check_modifier' as const
+      : primaryOutput?.effectType === 'advantage' ? 'advantage' as const
+      : primaryOutput?.effectType === 'zone' ? 'zone' as const
+      : primaryOutput?.effectType === 'forced_move' ? 'forced_move' as const
       : 'damage' as const;
 
     // 摘要（先攻表格单元格宽度有限，保持一行紧凑；《》【】为渲染器标记：法术名/数值高亮）
@@ -414,7 +498,14 @@ export default function FlowRunStep({
     if (mainSave) {
       parts.push(mainSave.success ? '豁免通过' : '豁免失败');
     }
-    if (mainEffect && !mainEffect.error && !mainNegated && effectType === 'status') {
+    const poolMainResult = primaryOutput?.effectType === 'healing_pool'
+      ? targetResults.find(t => t.combatantId === (mainEffect?.targetId ?? target.id)) ?? targetResults[0]
+      : undefined;
+    if (poolMainResult) {
+      parts.push(`分配【${poolMainResult.finalValue}】生命，HP【${poolMainResult.oldHp}→${poolMainResult.newHp}】`);
+    } else if (mainEffect?.effectType === 'temp_hp' && !mainEffect.error && !mainNegated) {
+      parts.push(`获得临时生命【${mainEffect.finalValue ?? 0}】，现有 ${mainEffect.tempHpBefore ?? 0}→${mainEffect.tempHpAfter ?? mainEffect.finalValue ?? 0}`);
+    } else if (mainEffect && !mainEffect.error && !mainNegated && effectType === 'status') {
       const desc = typeof mainEffect.message === 'string' && mainEffect.message
         ? mainEffect.message
         : `附加状态【${mainEffect.statusName ?? ''}】`;
@@ -471,7 +562,7 @@ export default function FlowRunStep({
       castingTime: spell.castingTime,
       success,
       effectType,
-      amount: success ? (mainEffect?.finalValue ?? mainEffect?.effectValue ?? 0) : 0,
+      amount: success ? (poolMainResult?.finalValue ?? mainEffect?.finalValue ?? mainEffect?.effectValue ?? 0) : 0,
       targetResults,
       summary,
       concentration: spell.concentration === true,
@@ -657,6 +748,7 @@ export default function FlowRunStep({
                 <div className="text-xs dark:text-text-dark-muted light:text-text-light-muted">效果已结算</div>
               )}
             </div>
+            {renderPoolPanel()}
             <button
               onClick={handleApply}
               className="w-full rounded-xl px-4 py-3.5 text-base font-semibold bg-primary text-white hover:bg-primary/90"
@@ -863,6 +955,7 @@ export default function FlowRunStep({
         );
       })}
 
+      {renderPoolPanel()}
       {/* 确认应用：HP 回写交宿主 */}
       <button
         onClick={handleApply}
@@ -870,8 +963,12 @@ export default function FlowRunStep({
         className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium bg-emerald-600 text-white hover:bg-emerald-500 disabled:opacity-50"
       >
         <Check className="w-4 h-4" />
-        确认应用{effectOutput
-          ? `（${effectOutput.effectType === 'healing' ? '治疗' : '伤害'} ${effectOutput.matchedTier?.value ?? effectOutput.value ?? ''}）`
+        确认应用{primaryOutput
+          ? `（${
+              primaryOutput.effectType === 'healing' || primaryOutput.effectType === 'temp_hp'
+                ? '治疗'
+                : primaryOutput.effectType === 'healing_pool' ? '治疗池' : '伤害'
+            } ${primaryOutput.matchedTier?.value ?? primaryOutput.value ?? ''}）`
           : '（无效果节点，仅记录）'}
       </button>
     </div>

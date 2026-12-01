@@ -71,7 +71,7 @@ function validateDiceExpressions(rel: string, script: FlowScript): void {
       const cfg = b.config ?? {};
       if (b.nodeType === 'scaled_effect') {
         assertDiceExpr(rel, b.id, 'baseDice', cfg.baseDice, true);
-        assertDiceExpr(rel, b.id, 'perLevelDice', cfg.perLevelDice, false);
+        assertDiceExpr(rel, b.id, 'perLevelDice', cfg.perLevelDice, true);
         if (Array.isArray(cfg.tiers)) {
           cfg.tiers.forEach((t: any, i: number) =>
             assertDiceExpr(rel, b.id, `tiers[${i}].value`, t?.value, true));

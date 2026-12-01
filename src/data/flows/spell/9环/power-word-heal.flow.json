@@ -1,0 +1,59 @@
+{
+  "id": "spell:power-word-heal",
+  "name": "律令医疗",
+  "category": "spell",
+  "spellId": "power-word-heal",
+  "description": "指定射程内一个生物，将其生命值回满；若其受魅惑、恐慌、麻痹或震慑影响，这些状态立即结束。倒地起身的反应由 DM 现场裁定。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择目标",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "apply_effect",
+        "id": "full",
+        "label": "生命回满",
+        "config": {
+          "effectType": "full_heal"
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "apply_effect",
+        "id": "cleanse",
+        "label": "解除控制状态",
+        "config": {
+          "effectType": "remove_status",
+          "statusRemoveIds": "charmed,frightened,paralyzed,stunned"
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}
