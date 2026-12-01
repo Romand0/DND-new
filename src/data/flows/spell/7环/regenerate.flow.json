@@ -1,0 +1,56 @@
+{
+  "id": "spell:regenerate",
+  "name": "再生术",
+  "category": "spell",
+  "spellId": "regenerate",
+  "description": "触碰一个生物，立即恢复 4d8+15 生命；随后每小时恢复 10 点、断肢再生由 DM 按持续效果追踪。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择目标",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "scaled_effect",
+        "id": "heal",
+        "label": "立即治疗",
+        "config": {
+          "scaleBy": "spell_level",
+          "tiers": [
+            {
+              "level": 7,
+              "value": "4d8+15"
+            }
+          ],
+          "effectType": "healing"
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}

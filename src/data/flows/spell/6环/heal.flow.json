@@ -1,0 +1,78 @@
+{
+  "id": "spell:heal",
+  "name": "医疗术",
+  "category": "spell",
+  "spellId": "heal",
+  "description": "指定 60 尺内一个生物，恢复 70 点生命并解除目盲、耳聋；升环每环 +10。疾病与亡灵/构装限制由 DM 裁定。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择目标",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "scaled_effect",
+        "id": "heal",
+        "label": "治疗结算",
+        "config": {
+          "scaleBy": "spell_level",
+          "tiers": [
+            {
+              "level": 9,
+              "value": "100"
+            },
+            {
+              "level": 8,
+              "value": "90"
+            },
+            {
+              "level": 7,
+              "value": "80"
+            },
+            {
+              "level": 6,
+              "value": "70"
+            }
+          ],
+          "effectType": "healing"
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "apply_effect",
+        "id": "cleanse",
+        "label": "解除目盲耳聋",
+        "config": {
+          "effectType": "remove_status",
+          "statusRemoveIds": "blinded,deafened"
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}

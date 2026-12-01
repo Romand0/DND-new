@@ -1,0 +1,54 @@
+{
+  "id": "spell:healing-word",
+  "name": "治愈真言",
+  "category": "spell",
+  "spellId": "healing-word",
+  "description": "附赠动作，指定 60 尺内一个生物，恢复 1d4+施法属性调整值生命；升环每环 +1d4。对亡灵/构装无效由 DM 裁定。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择目标",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "scaled_effect",
+        "id": "heal",
+        "label": "治疗结算",
+        "config": {
+          "scaleBy": "spell_level",
+          "baseLevel": 1,
+          "baseDice": "1d4",
+          "perLevelDice": "1d4",
+          "effectType": "healing",
+          "addSpellcastingModifier": true
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}
