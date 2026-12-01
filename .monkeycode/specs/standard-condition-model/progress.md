@@ -40,5 +40,5 @@
 - 改源码后冷重启 dev server：`npm run dev -- --port 5174 --strictPort`
 
 ## 分支与提交
-- 分支：`feature/standard-condition-model`
-- 关键提交：`051bd97` docs（requirements/design/progress 初稿）；P1 代码提交待回填
+- 分支：`feature/standard-condition-model`（已合并入 main）
+- 关键提交：`8089335` 规划文档；`7fade90` P1 分类与条件规则；`2955ce6` P1 进度与石化抗性修正；`651616d` merge 提交
