@@ -1530,6 +1530,142 @@
     ]
   },
   {
+    "id": "spell:false-life",
+    "name": "虚假生命",
+    "description": "以自身为目标获得 1d4+4 点临时生命；升环每环额外 +5。临时生命不叠加，取较高者。",
+    "category": "spell",
+    "spellId": "false-life",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择目标",
+          "config": {
+            "mode": "self",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "scaled_effect",
+          "id": "temp",
+          "label": "临时生命",
+          "config": {
+            "scaleBy": "spell_level",
+            "baseLevel": 1,
+            "baseDice": "1d4+4",
+            "perLevelDice": "5",
+            "effectType": "temp_hp"
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择目标",
+        "config": {
+          "mode": "self",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "temp",
+        "type": "scaled_effect",
+        "label": "临时生命",
+        "config": {
+          "scaleBy": "spell_level",
+          "baseLevel": 1,
+          "baseDice": "1d4+4",
+          "perLevelDice": "5",
+          "effectType": "temp_hp"
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_temp",
+        "from": "target",
+        "to": "temp",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_temp_end",
+        "from": "temp",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
     "id": "spell:fire-bolt",
     "name": "火焰箭",
     "description": "远程法术攻击，命中 1d10 火焰；5/11/17 级升档。点燃物件由 DM 裁定。",
@@ -3226,6 +3362,165 @@
     ]
   },
   {
+    "id": "spell:mass-heal",
+    "name": "群体医疗术",
+    "description": "引导治疗能量，在射程内任意数量生物间分配至多 700 点生命，并解除目盲、耳聋；疾病与亡灵/构装限制由 DM 裁定。",
+    "category": "spell",
+    "spellId": "mass-heal",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择目标",
+          "config": {
+            "mode": "multi",
+            "maxCount": 20
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "pool",
+          "label": "治疗池分配",
+          "config": {
+            "effectType": "healing_pool",
+            "value": "700"
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "cleanse",
+          "label": "解除目盲耳聋",
+          "config": {
+            "effectType": "remove_status",
+            "statusRemoveIds": "blinded,deafened"
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择目标",
+        "config": {
+          "mode": "multi",
+          "maxCount": 20
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "pool",
+        "type": "apply_effect",
+        "label": "治疗池分配",
+        "config": {
+          "effectType": "healing_pool",
+          "value": "700"
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "cleanse",
+        "type": "apply_effect",
+        "label": "解除目盲耳聋",
+        "config": {
+          "effectType": "remove_status",
+          "statusRemoveIds": "blinded,deafened"
+        },
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 700
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_pool",
+        "from": "target",
+        "to": "pool",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_pool_cleanse",
+        "from": "pool",
+        "to": "cleanse",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_cleanse_end",
+        "from": "cleanse",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_3_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
     "id": "spell:mass-healing-word",
     "name": "群体治愈真言",
     "description": "附赠动作，指定 60 尺内至多六个生物，每个恢复 1d4+施法属性调整值生命；升环每环 +1d4。对亡灵/构装无效由 DM 裁定。",
@@ -3735,6 +4030,163 @@
       },
       {
         "id": "edge_4_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:power-word-heal",
+    "name": "律令医疗",
+    "description": "指定射程内一个生物，将其生命值回满；若其受魅惑、恐慌、麻痹或震慑影响，这些状态立即结束。倒地起身的反应由 DM 现场裁定。",
+    "category": "spell",
+    "spellId": "power-word-heal",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择目标",
+          "config": {
+            "mode": "single",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "full",
+          "label": "生命回满",
+          "config": {
+            "effectType": "full_heal"
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "cleanse",
+          "label": "解除控制状态",
+          "config": {
+            "effectType": "remove_status",
+            "statusRemoveIds": "charmed,frightened,paralyzed,stunned"
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择目标",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "full",
+        "type": "apply_effect",
+        "label": "生命回满",
+        "config": {
+          "effectType": "full_heal"
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "cleanse",
+        "type": "apply_effect",
+        "label": "解除控制状态",
+        "config": {
+          "effectType": "remove_status",
+          "statusRemoveIds": "charmed,frightened,paralyzed,stunned"
+        },
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 700
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_full",
+        "from": "target",
+        "to": "full",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_full_cleanse",
+        "from": "full",
+        "to": "cleanse",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_cleanse_end",
+        "from": "cleanse",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_3_cast_start_target",
         "from": "cast_start",
         "to": "target",
         "trigger": "on_complete"

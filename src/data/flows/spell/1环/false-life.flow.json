@@ -1,0 +1,53 @@
+{
+  "id": "spell:false-life",
+  "name": "虚假生命",
+  "category": "spell",
+  "spellId": "false-life",
+  "description": "以自身为目标获得 1d4+4 点临时生命；升环每环额外 +5。临时生命不叠加，取较高者。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择目标",
+        "config": {
+          "mode": "self",
+          "maxCount": 1
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "scaled_effect",
+        "id": "temp",
+        "label": "临时生命",
+        "config": {
+          "scaleBy": "spell_level",
+          "baseLevel": 1,
+          "baseDice": "1d4+4",
+          "perLevelDice": "5",
+          "effectType": "temp_hp"
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}

@@ -38,12 +38,18 @@ const EXPECTED = [
   'spell:mass-cure-wounds',
   'spell:regenerate',
   'spell:heal',
+  'spell:false-life',
+  'spell:mass-heal',
+  'spell:power-word-heal',
 ];
 
 const HEAL_FLOWS = new Set([
   'spell:cure-wounds', 'spell:healing-word', 'spell:prayer-of-healing',
   'spell:mass-healing-word', 'spell:mass-cure-wounds', 'spell:regenerate', 'spell:heal',
+  'spell:false-life',
 ]);
+
+const APPLY_HEAL_FLOWS = new Set(['spell:mass-heal', 'spell:power-word-heal']);
 
 const ATTACK_FLOWS = new Set([
   'spell:ray-of-frost', 'spell:fire-bolt', 'spell:produce-flame',
@@ -122,7 +128,9 @@ async function main() {
       ? ['cast_start', 'select_target', 'attack_roll', 'scaled_effect', 'cast_end']
       : HEAL_FLOWS.has(id)
         ? ['cast_start', 'select_target', 'scaled_effect', 'cast_end']
-        : ['cast_start', 'select_target', 'saving_throw', 'scaled_effect', 'cast_end'];
+        : APPLY_HEAL_FLOWS.has(id)
+          ? ['cast_start', 'select_target', 'apply_effect', 'cast_end']
+          : ['cast_start', 'select_target', 'saving_throw', 'scaled_effect', 'cast_end'];
     for (const t of required) {
       check(`${id} node ${t}`, f?.nodeTypes?.includes(t), f?.nodeTypes);
     }
@@ -201,6 +209,9 @@ async function main() {
         dmg: ctx.results.get('dmg'),
         save: ctx.results.get('save'),
         heal: ctx.results.get('heal'),
+        temp: ctx.results.get('temp'),
+        pool: ctx.results.get('pool'),
+        full: ctx.results.get('full'),
         cleanse: ctx.results.get('cleanse'),
       };
     }
@@ -288,6 +299,27 @@ async function main() {
     res.regenFixed = regen.heal?.dice?.sides === 8
       && regen.heal?.dice?.count === 4
       && regen.heal?.results?.[0]?.finalValue === 19;
+
+    // B4b：临时生命 / 治疗池 / 回满生命
+    const fl1 = await exec('spell:false-life', { slot: 1 });
+    const fl2 = await exec('spell:false-life', { slot: 2 });
+    const mh = await exec('spell:mass-heal', { slot: 9, targets: ['t', 't2'] });
+    const savedTargetHp = target.currentHp;
+    target.currentHp = 30;
+    const pwh = await exec('spell:power-word-heal', { slot: 9 });
+    target.currentHp = savedTargetHp;
+    res.falseLife = fl1.temp?.results?.[0]?.effectType === 'temp_hp'
+      && fl1.temp?.results?.[0]?.finalValue === 5
+      && fl2.temp?.results?.[0]?.finalValue === 10;
+    res.massHealPool = mh.pool?.effectType === 'healing_pool'
+      && mh.pool?.poolTotal === 700
+      && mh.pool?.results?.length === 2
+      && mh.pool?.results?.every((r) => r.effectType === 'healing');
+    res.powerWordHeal = pwh.full?.effectType === 'healing'
+      && pwh.full?.results?.[0]?.finalValue === 70
+      && pwh.full?.results?.[0]?.newHp === 100;
+    res.powerWordCleanse = JSON.stringify(pwh.cleanse?.results?.[0]?.removedStatusIds)
+      === JSON.stringify(['charmed', 'frightened', 'paralyzed', 'stunned']);
 
     return res;
   });
@@ -463,6 +495,10 @@ async function main() {
   check('B4: heal fixed 70/upcast 80', run.healFixed === true, run.healFixed);
   check('B4: heal clears blinded/deafened', run.healCleanse === true, run.healCleanse);
   check('B4: regenerate 4d8+15', run.regenFixed === true, run.regenFixed);
+  check('B4b: false life temp HP scales', run.falseLife === true, run.falseLife);
+  check('B4b: mass heal produces 700 pool', run.massHealPool === true, run.massHealPool);
+  check('B4b: power word heal restores all HP', run.powerWordHeal === true, run.powerWordHeal);
+  check('B4b: power word heal clears control statuses', run.powerWordCleanse === true, run.powerWordCleanse);
 
   check('local mirror overrides seed', out.localWins === true, out);
   check('override keeps single entry', out.noDuplicate === true, out);

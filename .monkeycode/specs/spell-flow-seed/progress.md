@@ -19,6 +19,7 @@
 - [x] B1 首批 8 条：冷冻射线、火焰箭、燃火术、电爪、荆棘之鞭（含拉近）、颤栗之触、光导箭、致伤术（v4，探针 280/280）
 - [x] P0 引擎主干：状态挂载/移除（`statusId` / `remove_status` / `flowStatus`）、状态回合 tick 与重复豁免（`statusFlowRules` + `useStatusTurnEffects`）、区域骰式/豁免/移动（`zoneRules` + `moveZone` + 沙盘按钮）、`no_heal` 治疗归零；探针 293/293（含合成流程执行 + 回合规划 + 区域掷骰/豁免）
 - [x] B4 治疗批 7 条：疗伤术、治愈真言、治疗祷言、群体治愈真言、群体疗伤术、再生术、医疗术（v5，hash `26d9016f72c29997`，探针 358/358）；新增 `scaled_effect.addSpellcastingModifier`，医疗术附带解除目盲/耳聋
+- [x] B4b 固定值/临时生命 3 条：虚假生命（`temp_hp`，1d4+4、升环 +5）、群体医疗术（`healing_pool` 700 点逐目标分配 + 解除目盲/耳聋）、律令医疗（`full_heal` 回满 + 解除魅惑/恐慌/麻痹/震慑）（v6，36 条，hash `8ceb17f4be63b84c`，探针 386/386）；`build-flow-seed` 放开 `perLevelDice` 纯固定值（如 `5`）
 
 ## 已决策
 
@@ -31,6 +32,8 @@
 - **B2a 拆分策略**：单目标戏法用 `saving_throw` 分支（成功跳过伤害）；单体/范围/多目标升环法术用顺序 `saving_throw` + `scaled_effect.halfDamageOnSave`，保证多目标混合豁免逐目标减半。
 - **生成器必须先解析骰数再拼表达式**：戏法分档由数字模板生成，字符串直接相加会产出 `11d4`/`NaN`，已改为拆 `NdM` 后计算，并加构建期骰式字面门禁。
 - **治疗加值**：`scaled_effect.addSpellcastingModifier` 统一从施法者读取施法属性调整值（PC 走角色卡，NPC 走 `spellcasting.ability`，缺失取精神三维最大加值）；固定治疗/无升环用 `tiers`，避免公式三件套对纯固定增量的门禁限制。
+- **B4b 固定值语义**：`scaled_effect.effectType=temp_hp`（临时生命取高不叠加）、`apply_effect.effectType=full_heal`（按缺失量回满，受 `no_heal` 拦截）、`apply_effect.effectType=healing_pool`（总量固定，逐目标分配在 `FlowRunStep` 面板完成，落地仍走 healing 通道）。
+- **主数值效果识别**：多节点法术（治疗/回满 + 解除状态）摘要取最后一个 `damage/healing/temp_hp/healing_pool` 输出，避免被后续 `remove_status` 覆盖。
 
 ## 已知限制（本期接受）
 
@@ -60,8 +63,8 @@ NODE_PATH=$(npm root -g) QUIET=1 node scripts/probes/probe-out-of-combat-cast.cj
 
 ## 下一步
 
-1. B4a 剩余：活力灵光（附赠动作重复治疗，需重复治疗/回合驱动引擎）。
-2. B4b 固定值/特殊：虚假生命（临时生命）、群体医疗术（700 点分配）、律令医疗（回满）、英雄宴（生命上限）、神莓术（造物）。
+1. B4a 剩余：活力灵光（附赠动作反复治疗，需重复治疗/回合驱动引擎）。
+2. B4b 剩余：英雄宴（生命上限 +2d10，需 maxHp 修饰与状态过期还原）、神莓术（造物生成 10 颗浆果，需物品创建/消耗引擎）；当前按 DM 裁定，不建流程。
 3. 恢复 B1：剩余 7 条挂起：巫术箭/灵体武器/汲血之触（持续或重复攻击）、繁彩球（可选伤害类型）、马友夫强酸箭（未命中半伤 + 延迟伤害）、魔邓肯忠犬/之剑（召唤物）。
 4. B2a 剩余 5 条挂起：`酸液飞溅`（2 目标无半伤，需逐目标豁免分支）、`警戒箭阵`（触发式持续箭阵）、`箭如雨下` / `万箭齐发`（伤害类型随材料变化）、`海啸术`（持续水墙 + 重复豁免）。
 5. 按 `catalog.md` / `catalog.json` 继续：B2b（28）→ B3（7）→ B5（18），再回头补 B1/B2a 剩余。
