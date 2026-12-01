@@ -1,0 +1,54 @@
+{
+  "id": "spell:mass-cure-wounds",
+  "name": "群体疗伤术",
+  "category": "spell",
+  "spellId": "mass-cure-wounds",
+  "description": "指定 60 尺内一点周边 30 尺球状区域内至多六个生物，每个恢复 3d8+施法属性调整值生命；升环每环 +1d8。对亡灵/构装无效由 DM 裁定。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择目标",
+        "config": {
+          "mode": "multi",
+          "maxCount": 6
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "scaled_effect",
+        "id": "heal",
+        "label": "治疗结算",
+        "config": {
+          "scaleBy": "spell_level",
+          "baseLevel": 5,
+          "baseDice": "3d8",
+          "perLevelDice": "1d8",
+          "effectType": "healing",
+          "addSpellcastingModifier": true
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}

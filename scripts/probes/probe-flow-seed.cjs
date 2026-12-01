@@ -31,7 +31,19 @@ const EXPECTED = [
   'spell:chill-touch',
   'spell:guiding-bolt',
   'spell:inflict-wounds',
+  'spell:cure-wounds',
+  'spell:healing-word',
+  'spell:prayer-of-healing',
+  'spell:mass-healing-word',
+  'spell:mass-cure-wounds',
+  'spell:regenerate',
+  'spell:heal',
 ];
+
+const HEAL_FLOWS = new Set([
+  'spell:cure-wounds', 'spell:healing-word', 'spell:prayer-of-healing',
+  'spell:mass-healing-word', 'spell:mass-cure-wounds', 'spell:regenerate', 'spell:heal',
+]);
 
 const ATTACK_FLOWS = new Set([
   'spell:ray-of-frost', 'spell:fire-bolt', 'spell:produce-flame',
@@ -97,8 +109,8 @@ async function main() {
   }, EXPECTED);
 
   check('manifest has version', typeof out.manifest?.version === 'number', out.manifest);
-  check('manifest count is 26', out.manifest?.count === 26, out.manifest);
-  check('seed count is 26', out.seedCount === 26, out.seedCount);
+  check(`manifest count is ${EXPECTED.length}`, out.manifest?.count === EXPECTED.length, out.manifest);
+  check(`seed count is ${EXPECTED.length}`, out.seedCount === EXPECTED.length, out.seedCount);
 
   for (const id of EXPECTED) {
     const f = out.flows[id];
@@ -108,7 +120,9 @@ async function main() {
     check(`${id} positioned`, f?.positioned === true);
     const required = ATTACK_FLOWS.has(id)
       ? ['cast_start', 'select_target', 'attack_roll', 'scaled_effect', 'cast_end']
-      : ['cast_start', 'select_target', 'saving_throw', 'scaled_effect', 'cast_end'];
+      : HEAL_FLOWS.has(id)
+        ? ['cast_start', 'select_target', 'scaled_effect', 'cast_end']
+        : ['cast_start', 'select_target', 'saving_throw', 'scaled_effect', 'cast_end'];
     for (const t of required) {
       check(`${id} node ${t}`, f?.nodeTypes?.includes(t), f?.nodeTypes);
     }
@@ -186,6 +200,8 @@ async function main() {
         log: ctx.log.map((l) => `${l.nodeType}:${l.status}`),
         dmg: ctx.results.get('dmg'),
         save: ctx.results.get('save'),
+        heal: ctx.results.get('heal'),
+        cleanse: ctx.results.get('cleanse'),
       };
     }
 
@@ -243,6 +259,35 @@ async function main() {
       && cl.dmg?.results?.[0]?.newHp === 95
       && cl.dmg?.results?.[1]?.halved === false
       && cl.dmg?.results?.[1]?.newHp === 90;
+
+    // 治疗：施法属性调整值（魅 18 → +4）与升环/固定值
+    const cw1 = await exec('spell:cure-wounds', { slot: 1 });
+    const cw2 = await exec('spell:cure-wounds', { slot: 2 });
+    const hw = await exec('spell:healing-word', { slot: 1 });
+    const ph = await exec('spell:prayer-of-healing', { slot: 2, targets: ['t', 't2'] });
+    const mhw = await exec('spell:mass-healing-word', { slot: 3, targets: ['t', 't2'] });
+    const mcw = await exec('spell:mass-cure-wounds', { slot: 5, targets: ['t', 't2'] });
+    const heal6 = await exec('spell:heal', { slot: 6 });
+    const heal7 = await exec('spell:heal', { slot: 7 });
+    const regen = await exec('spell:regenerate', { slot: 7 });
+    res.cureMod = cw1.heal?.castingModifier?.value === 4
+      && cw1.heal?.results?.[0]?.finalValue === 5;
+    res.cureUpcast = cw2.heal?.dice?.count === 2
+      && cw2.heal?.results?.[0]?.finalValue === 6;
+    res.healWord = hw.heal?.dice?.sides === 4 && hw.heal?.results?.[0]?.finalValue === 5;
+    res.prayerMulti = ph.heal?.results?.length === 2
+      && ph.heal?.results?.every((r) => r.finalValue === 6);
+    res.massHealWord = mhw.heal?.results?.length === 2
+      && mhw.heal?.results?.every((r) => r.finalValue === 5);
+    res.massCure = mcw.heal?.dice?.count === 3
+      && mcw.heal?.results?.every((r) => r.finalValue === 7);
+    res.healFixed = heal6.heal?.results?.[0]?.finalValue === 70
+      && heal7.heal?.results?.[0]?.finalValue === 80;
+    res.healCleanse = JSON.stringify(heal6.cleanse?.results?.[0]?.removedStatusIds)
+      === JSON.stringify(['blinded', 'deafened']);
+    res.regenFixed = regen.heal?.dice?.sides === 8
+      && regen.heal?.dice?.count === 4
+      && regen.heal?.results?.[0]?.finalValue === 19;
 
     return res;
   });
@@ -408,6 +453,16 @@ async function main() {
   check('P0: zone dice + save half', p0.zoneHalf === true, p0.zoneHalf);
   check('P0: zone save none negates', p0.zoneNone === true, p0.zoneNone);
   check('P0: zone same-round dedup', p0.zoneDup === true, p0.zoneDup);
+
+  check('B4: cure wounds adds casting modifier', run.cureMod === true, run.cureMod);
+  check('B4: cure wounds upcasts dice', run.cureUpcast === true, run.cureUpcast);
+  check('B4: healing word 1d4+mod', run.healWord === true, run.healWord);
+  check('B4: prayer of healing multi-target', run.prayerMulti === true, run.prayerMulti);
+  check('B4: mass healing word multi-target', run.massHealWord === true, run.massHealWord);
+  check('B4: mass cure wounds 3d8+mod', run.massCure === true, run.massCure);
+  check('B4: heal fixed 70/upcast 80', run.healFixed === true, run.healFixed);
+  check('B4: heal clears blinded/deafened', run.healCleanse === true, run.healCleanse);
+  check('B4: regenerate 4d8+15', run.regenFixed === true, run.regenFixed);
 
   check('local mirror overrides seed', out.localWins === true, out);
   check('override keeps single entry', out.noDuplicate === true, out);

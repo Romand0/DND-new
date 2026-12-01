@@ -1303,6 +1303,15 @@ export const NODE_CONFIG_SCHEMA: Record<FlowNodeType, ConfigFieldSchema[]> = {
       defaultValue: 'damage',
     },
     {
+      key: 'addSpellcastingModifier',
+      label: '加施法属性调整值',
+      type: 'boolean',
+      required: false,
+      defaultValue: false,
+      description: '治疗量额外加上施法者的施法属性调整值（每个目标一次）',
+      visibleWhen: { key: 'effectType', equals: 'healing' },
+    },
+    {
       key: 'damageType',
       label: '伤害类型',
       type: 'select',

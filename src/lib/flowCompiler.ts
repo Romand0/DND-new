@@ -168,6 +168,30 @@ export class FlowCompiler {
     return null;
   }
 
+  /** 施法属性调整值：PC 读角色卡施法属性；NPC 读 spellcasting.ability，缺失时取精神三维最大调整值 */
+  private resolveSpellcastingModifier(context: FlowExecutionContext): { value: number; source: string; ability?: AbilityKey } {
+    const character = this.resolveCharacter(context.casterId, context);
+    if (character) {
+      const ability = characterStore.getSpellcastingAbility(character);
+      return {
+        value: ability ? abilityModifier(character, ability) : 0,
+        source: character.name,
+        ...(ability ? { ability } : {}),
+      };
+    }
+    const combatant = this.resolveCombatant(context.casterId, context);
+    if (combatant) {
+      const rawAbility = String(combatant.spellcasting?.ability ?? '').toLowerCase();
+      const ability = ABILITY_KEYS.includes(rawAbility as AbilityKey) ? rawAbility as AbilityKey : null;
+      return {
+        value: ability ? combatantAbilityModifier(combatant, ability) : combatantCastingModifier(combatant),
+        source: combatant.name,
+        ...(ability ? { ability } : {}),
+      };
+    }
+    return { value: 0, source: '未指定施法者' };
+  }
+
   /** 目标豁免加值：纯 NPC 参战者 = 属性调整值 + 熟练属性 × 熟练加值（与 SpellCheckStep 推导一致） */
   private npcSaveBonus(c: Combatant, ability: AbilityKey): number {
     const mod = combatantAbilityModifier(c, ability);
@@ -1949,11 +1973,18 @@ export class FlowCompiler {
       expr = matchedTier.value;
     }
 
-    const { effectValue, diceDetail } = await this.rollEffectValueWithSource(
+    const rolled = await this.rollEffectValueWithSource(
       expr,
       { purpose: 'effect', expr },
       diceSource,
     );
+    const diceDetail = rolled.diceDetail;
+    const castingModifier = config?.addSpellcastingModifier === true
+      ? this.resolveSpellcastingModifier(context)
+      : null;
+    const effectValue = castingModifier
+      ? Math.max(0, rolled.effectValue + castingModifier.value)
+      : rolled.effectValue;
     const normalizedType = normalizeDamageType(damageType);
     const results = this.applyValueToTargets(
       effectType,
@@ -1976,12 +2007,13 @@ export class FlowCompiler {
         formula: formulaNote,
         tiers,
         dice: diceDetail,
+        ...(castingModifier ? { castingModifier } : {}),
         results,
         totalFinal: results.reduce((sum, r) => sum + (typeof r.finalValue === 'number' ? r.finalValue : 0), 0),
         anyResisted: results.some(r => r.resisted),
         anyImmune: results.some(r => r.immune),
         anyVulnerable: results.some(r => r.vulnerable),
-        message: `分级效果（${scaleBy === 'spell_level' ? '环位' : '角色等级'} ${scaleValue} → ${expr}${formulaNote ? `，${formulaNote}` : ''}），${results.filter(r => r.effectApplied).length}个目标受影响`
+        message: `分级效果（${scaleBy === 'spell_level' ? '环位' : '角色等级'} ${scaleValue} → ${expr}${castingModifier ? ` + 施法属性 ${castingModifier.value >= 0 ? '+' : ''}${castingModifier.value}` : ''}${formulaNote ? `，${formulaNote}` : ''}），${results.filter(r => r.effectApplied).length}个目标受影响`
       }
     };
   }
