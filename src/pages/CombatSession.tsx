@@ -14,6 +14,7 @@ import { useSurprise } from '@/hooks/combat/useSurprise';
 import { useThrownDrop } from '@/hooks/combat/useThrownDrop';
 import { useForcedMove } from '@/hooks/combat/useForcedMove';
 import { useZoneEffects } from '@/hooks/combat/useZoneEffects';
+import { useStatusTurnEffects } from '@/hooks/combat/useStatusTurnEffects';
 import { useCampaign } from '@/contexts/CampaignContext';
 import { applyTurnCommit } from '@/lib/turnCommitApply';
 import { fetchBoundCharacters, sendSpectateInvite } from '@/lib/api';
@@ -422,6 +423,7 @@ export default function CombatSession() {
     // 惰性解引用：useZoneEffects 定义在本调用之后（依赖 handleApplyDamage）
     resolveEndTurnZone: (combatantId, round) => resolveEndTurnZone(combatantId, round),
     expireZonesForRound: (round) => { expireZonesForRound(round); },
+    resolveStatusTurn: (combatantId, round, timing) => resolveStatusTurn(combatantId, round, timing),
   });
 
   // 强制位移落位引擎（手动入口与流程绑定共用，design.md 单一落位引擎）
@@ -821,6 +823,12 @@ export default function CombatSession() {
     applyDamage: handleApplyDamage,
     recordOperation: (combatantId, text, kind, detail?, writeCellOverride?) =>
       recordOperation(combatantId, text, kind, detail, writeCellOverride),
+  });
+
+  // 流程状态的持续伤害/重复豁免：回合边界由 useRoundTurn 调用（turn_start / turn_end）。
+  const { resolveStatusTurn } = useStatusTurnEffects(record, {
+    applyDamage: handleApplyDamage,
+    recordOperation: (combatantId, text, kind) => recordOperation(combatantId, text, kind),
   });
 
   // 沙盘变更信号：棋子移动只写 battlegroundStore，不经过 combatStore，
@@ -3131,10 +3139,13 @@ export default function CombatSession() {
                   damage: tr.zone.damage
                     ? {
                         amount: tr.zone.damage.amount,
+                        ...(tr.zone.damage.dice ? { dice: tr.zone.damage.dice } : {}),
                         damageType: (normalizeDamageType(tr.zone.damage.damageType) ?? '火焰'),
                         magical: tr.zone.damage.magical === true,
+                        ...(tr.zone.damage.save ? { save: { ...tr.zone.damage.save } } : {}),
                       }
                     : undefined,
+                  ...(tr.zone.movable === true ? { movable: true } : {}),
                   createdRound: castRound,
                   durationRounds: duration,
                   ...(isPlaybackZone && duration > 0 ? { expireRound: castRound + duration - 1 } : {}),
@@ -3172,6 +3183,15 @@ export default function CombatSession() {
                 //   放映模式 + untilNextTurn → 锚定施法者回合（「直到你的下一回合」，如剑刃防护）
                 //   放映模式 + durationRounds → 绝对回合自动过期
                 //   模拟模式 → 永续待手动取消
+                if (tr.removedStatusIds && tr.removedStatusIds.length > 0) {
+                  const active = globalStatusManager.getActiveCombatInstances(record?.id ?? '')
+                    .filter(i => i.targetId === tr.combatantId && tr.removedStatusIds!.includes(i.definitionId));
+                  for (const inst of active) globalStatusManager.declareEnd(inst.instanceId);
+                  if (active.length > 0) {
+                    recordOperation(spellModal.caster.id, `${c.name} 移除状态：${active.map(i => i.definitionId).join('、')}`, 'spell');
+                  }
+                  return;
+                }
                 if (tr.statusId) {
                   // 条件免疫：免疫的状态跳过挂载（5e 状态免疫语义）
                   const immuneLabel = immunityLabelFor(c, tr.statusId);
@@ -3201,6 +3221,7 @@ export default function CombatSession() {
                   }
                   const statusInstance = globalStatusManager.applyEffect(tr.combatantId, tr.statusId, 'combat', record?.id, {
                     ...(tr.statusEffects && tr.statusEffects.length > 0 ? { instanceEffects: tr.statusEffects } : {}),
+                    ...(tr.flowStatus ? { metadata: { flowStatus: tr.flowStatus } } : {}),
                     ...(tr.durationRounds && tr.durationRounds > 0 ? { durationRounds: tr.durationRounds } : {}),
                     ...(isPlayback
                       ? {

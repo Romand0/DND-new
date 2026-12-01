@@ -14,7 +14,7 @@ import type { ForcedMovePlanDraft } from '@/data/battleGeometry';
 import type { FlowDefinition, FlowExecutionContext, FlowLogEntry, FlowDiceRequest, FlowAreaInput } from '@/types/flow';
 import type { Combatant } from '@/types/combat';
 import type { Spell } from '@/types/spell';
-import type { Effect } from '@/types/status';
+import type { Effect, StatusFlowSpec } from '@/types/status';
 import SpellMaterialPanel from './SpellMaterialPanel';
 import type { MaterialEvaluation, MaterialRequirement } from '@/data/spellMaterials';
 
@@ -24,9 +24,17 @@ export interface FlowCastZoneSpec {
   label: string;
   cells: string[];
   color: string;
-  damage?: { amount: number; damageType: string; magical?: boolean };
+  damage?: {
+    amount: number;
+    dice?: string;
+    damageType: string;
+    magical?: boolean;
+    save?: { ability: string; dc: number; onSuccess: 'half' | 'none' };
+  };
   /** 持续回合数；0 = 永久（需手动移除） */
   durationRounds: number;
+  /** DM 可在区域清单四向移动 */
+  movable?: boolean;
   source?: string;
 }
 
@@ -47,9 +55,13 @@ export interface FlowCastTargetResult {
   tempAbsorbed?: number;
   /** effectType='status' 时：待落地的状态库 ID（宿主确认后调 globalStatusManager.applyEffect） */
   statusId?: string;
+  /** effectType='status' 且为移除时：需要结束的状态库 ID 列表 */
+  removedStatusIds?: string[];
   statusName?: string;
   /** effectType='status' 时：实例级效果规格（通用伤害修饰引擎的参数载体） */
   statusEffects?: Effect[];
+  /** effectType='status' 时：流程注入的持续伤害/重复豁免规格 */
+  flowStatus?: StatusFlowSpec;
   /** effectType='status' 时：按回合自动消退的时长（0 = 直到手动解除） */
   durationRounds?: number;
   /** effectType='status' 时：持续到目标方（施法者）下一次回合开始（如剑刃防护「直到你的下一回合」） */
@@ -367,7 +379,9 @@ export default function FlowRunStep({
           tempAbsorbed: typeof r.tempAbsorbed === 'number' ? r.tempAbsorbed : 0,
           statusId: typeof r.statusId === 'string' ? r.statusId : undefined,
           statusName: typeof r.statusName === 'string' ? r.statusName : undefined,
+          removedStatusIds: Array.isArray(r.removedStatusIds) ? (r.removedStatusIds as string[]) : undefined,
           statusEffects: Array.isArray(r.statusEffects) ? (r.statusEffects as Effect[]) : undefined,
+          flowStatus: r.flowStatus && typeof r.flowStatus === 'object' ? (r.flowStatus as StatusFlowSpec) : undefined,
           durationRounds: typeof r.durationRounds === 'number' ? r.durationRounds : undefined,
           untilNextTurn: r.untilNextTurn === true,
           turnCount: typeof r.turnCount === 'number' ? r.turnCount : undefined,

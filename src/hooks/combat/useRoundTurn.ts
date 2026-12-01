@@ -29,6 +29,8 @@ export interface UseRoundTurnProps {
   autoAdvanceTimerRef: React.MutableRefObject<number | null>;
   /** 结束回合时的地形区域结算（惰性解引用：实现定义在本 hook 之后的 useDamageAndHp） */
   resolveEndTurnZone?: (combatantId: string, round: number) => void;
+  /** 回合开始/结束时的流程状态持续结算 */
+  resolveStatusTurn?: (combatantId: string, round: number, timing: 'turn_start' | 'turn_end') => void;
   /** 进入新回合时清理过期地形区域 */
   expireZonesForRound?: (round: number) => void;
 }
@@ -37,7 +39,7 @@ export function useRoundTurn(record: CombatRecord | null, props: UseRoundTurnPro
   const {
     resetCombatantActions, isPlaybackActive, setCommitModalOpen,
     rollbackSnapshotRef, autoAdvanceRef, autoAdvanceTimerRef,
-    resolveEndTurnZone, expireZonesForRound,
+    resolveEndTurnZone, expireZonesForRound, resolveStatusTurn,
   } = props;
 
   // ✅ 放映模式状态（usePlayback 尚未接线，先由本 hook 持有，P4 迁移时复用）
@@ -181,6 +183,7 @@ export function useRoundTurn(record: CombatRecord | null, props: UseRoundTurnPro
     if (!currentTurn || !record) return;
     // 结束回合的地形区域伤害必须在切换回合前结算（此时棋子仍在原格）
     resolveEndTurnZone?.(currentTurn.combatantId, currentTurn.round);
+    resolveStatusTurn?.(currentTurn.combatantId, currentTurn.round, 'turn_end');
     const currentIdx = record.combatants.findIndex(c => c.id === currentTurn.combatantId);
     const next = findNextValidTurn(currentTurn.round, currentIdx + 1);
     if (next) {
@@ -200,6 +203,7 @@ export function useRoundTurn(record: CombatRecord | null, props: UseRoundTurnPro
       resetCombatantActions(next.combatantId);
       // 回合开始再生（5e：回血/失效/0 生命值死亡），写在快照前使回溯快照包含本次恢复
       combatStore.applyTurnStartRegeneration(record.id, next.combatantId);
+      resolveStatusTurn?.(next.combatantId, next.round, 'turn_start');
       takeTurnSnapshot(next.round, next.combatantId);
       checkAndAutoAdvance(next);
       return;
@@ -237,6 +241,7 @@ export function useRoundTurn(record: CombatRecord | null, props: UseRoundTurnPro
         combatStore.clearAdvantageByExpireCombatant(record.id, firstInNew.combatantId);
         setCurrentTurn(firstInNew);
         resetCombatantActions(firstInNew.combatantId);
+        resolveStatusTurn?.(firstInNew.combatantId, firstInNew.round, 'turn_start');
         takeTurnSnapshot(firstInNew.round, firstInNew.combatantId);
         checkAndAutoAdvance(firstInNew);
       } else {
@@ -252,6 +257,7 @@ export function useRoundTurn(record: CombatRecord | null, props: UseRoundTurnPro
         combatStore.clearAdvantageByExpireCombatant(record.id, firstInNext.combatantId);
         setCurrentTurn(firstInNext);
         resetCombatantActions(firstInNext.combatantId);
+        resolveStatusTurn?.(firstInNext.combatantId, firstInNext.round, 'turn_start');
         takeTurnSnapshot(firstInNext.round, firstInNext.combatantId);
         checkAndAutoAdvance(firstInNext);
       } else {

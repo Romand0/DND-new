@@ -1341,6 +1341,25 @@ export class FlowCompiler {
         ? (preset.damage?.magical ?? true)
         : !(magicalRaw === false || magicalRaw === 'false' || magicalRaw === '0');
       const radius = Math.max(0, Math.floor(Number(config?.zoneRadius ?? 0)) || 0);
+      const diceRaw = String(config?.zoneDamageDice ?? '').trim();
+      const saveAbilityRaw = String(config?.zoneSaveAbility ?? '').trim();
+      const saveDcRaw = Number(config?.zoneSaveDC);
+      const save = saveAbilityRaw && Number.isFinite(saveDcRaw) && saveDcRaw > 0
+        ? {
+            ability: saveAbilityRaw,
+            dc: Math.max(1, Math.floor(saveDcRaw)),
+            onSuccess: config?.zoneSaveOnSuccess === 'none' ? 'none' as const : 'half' as const,
+          }
+        : undefined;
+      const movable = config?.zoneMovable === true;
+      const damageSpec = (amount > 0 || diceRaw)
+        ? { amount, ...(diceRaw ? { dice: diceRaw } : {}), damageType, magical, ...(save ? { save } : {}) }
+        : undefined;
+      const damageText = diceRaw
+        ? `${diceRaw} ${damageType}伤害${save ? `（DC${save.dc} ${save.ability} 豁免${save.onSuccess === 'half' ? '半伤' : '免伤'}）` : ''}`
+        : amount > 0
+          ? `${amount} 点${damageType}伤害${save ? `（DC${save.dc} ${save.ability} 豁免${save.onSuccess === 'half' ? '半伤' : '免伤'}）` : ''}`
+          : '';
 
       // ── 区域效果（zoneCellsFromArea）：格子取自范围施法（select_target 区域模式）算得的
       // AoE 格子集——法术区域先成形，效果经由区域在回合内触发（zoneRules enter/end_turn）。
@@ -1377,8 +1396,9 @@ export class FlowCompiler {
                 label: preset.label,
                 cells,
                 color: preset.color,
-                ...(amount > 0 ? { damage: { amount, damageType, magical } } : {}),
+                ...(damageSpec ? { damage: damageSpec } : {}),
                 durationRounds,
+                movable,
                 source: context.spellId,
               },
               effectValue: 0,
@@ -1387,7 +1407,7 @@ export class FlowCompiler {
               newHp: casterHp,
               tempAbsorbed: 0,
               notes: [] as string[],
-              message: `生成【${preset.label}】（${aoeShapeLabel(area.spec)}）范围 ${cells.length} 格${durationRounds > 0 ? `，持续${durationRounds}轮` : ''}${amount > 0 ? `，每回合 ${amount} 点${damageType}伤害` : ''}`,
+              message: `生成【${preset.label}】（${aoeShapeLabel(area.spec)}）范围 ${cells.length} 格${durationRounds > 0 ? `，持续${durationRounds}轮` : ''}${damageText ? `，每次触发 ${damageText}` : ''}`,
             }],
             totalFinal: 0,
             anyResisted: false,
@@ -1431,8 +1451,9 @@ export class FlowCompiler {
             label: preset.label,
             cells,
             color: preset.color,
-            ...(amount > 0 ? { damage: { amount, damageType, magical } } : {}),
+            ...(damageSpec ? { damage: damageSpec } : {}),
             durationRounds,
+            movable,
             source: context.spellId,
           },
           effectValue: 0,
@@ -1441,7 +1462,7 @@ export class FlowCompiler {
           newHp: currentHp,
           tempAbsorbed: 0,
           notes: [] as string[],
-          message: `生成【${preset.label}】${cells.length}格${durationRounds > 0 ? `，持续${durationRounds}轮` : ''}${amount > 0 ? `，${amount}点${damageType}伤害` : ''}`,
+          message: `生成【${preset.label}】${cells.length}格${durationRounds > 0 ? `，持续${durationRounds}轮` : ''}${damageText ? `，每次触发 ${damageText}` : ''}`,
         };
       });
       return {
@@ -1543,6 +1564,166 @@ export class FlowCompiler {
           anyImmune: false,
           anyVulnerable: false,
           message: `强制位移裁决完成，${results.filter(r => r.success).length}个目标受影响`,
+        },
+      };
+    }
+
+    // 移除状态：按 definitionId 结束目标身上的活跃实例（由宿主通过 statusManager 落地）。
+    // 编译器只产出待移除 ID 清单，不触碰状态机。
+    if (effectType === 'remove_status') {
+      const ids = String(config?.statusRemoveIds ?? config?.statusId ?? '')
+        .split(/[,，、\s]+/)
+        .map(s => s.trim())
+        .filter(Boolean);
+      if (ids.length === 0) {
+        return { status: 'failure', output: { error: '移除状态节点缺少状态 ID（statusRemoveIds）' } };
+      }
+      const results = context.targets.map((targetId) => {
+        const targetCombatant = this.resolveCombatant(targetId, context);
+        const targetCharacter = this.resolveCharacter(targetId, context);
+        if (!targetCombatant && !targetCharacter) {
+          return { targetId, success: false, effectApplied: false, error: '目标不存在' };
+        }
+        const currentHp = targetCombatant
+          ? (typeof targetCombatant.currentHp === 'number' ? targetCombatant.currentHp : (targetCombatant.maxHp ?? 0))
+          : (targetCharacter?.currentHp ?? 0);
+        return {
+          targetId,
+          success: true,
+          effectApplied: true,
+          effectType: 'status',
+          removedStatusIds: ids,
+          effectValue: 0,
+          finalValue: 0,
+          oldHp: currentHp,
+          newHp: currentHp,
+          tempAbsorbed: 0,
+          notes: [] as string[],
+          message: `移除状态：${ids.join('、')}`,
+        };
+      });
+      return {
+        status: 'success',
+        output: {
+          effectType: 'status',
+          value: '0',
+          dice: null,
+          results,
+          totalFinal: 0,
+          anyResisted: false,
+          anyImmune: false,
+          anyVulnerable: false,
+          message: `状态移除完成，${results.filter(r => r.success).length}个目标受影响`,
+        },
+      };
+    }
+
+    // 通用状态挂载：statusId 命中状态库时直接挂载定义，并注入持续时间 / 每回合伤害 / 重复豁免。
+    // 未填 statusId 时保持下方伤害修饰分支（零回归）。
+    const requestedStatusId = String(config?.statusId ?? '').trim();
+    if (effectType === 'status' && requestedStatusId) {
+      const definition = statusLibrary.get(requestedStatusId);
+      if (!definition) {
+        return { status: 'failure', output: { error: `状态库不存在「${requestedStatusId}」` } };
+      }
+      const durationTypeRaw = String(config?.durationType ?? 'rounds');
+      if (durationTypeRaw !== 'rounds' && durationTypeRaw !== 'untilCasterTurn') {
+        return {
+          status: 'failure',
+          output: { error: `未知的持续时间类型「${durationTypeRaw}」（可选 rounds/untilCasterTurn）` },
+        };
+      }
+      const untilCasterTurn = durationTypeRaw === 'untilCasterTurn';
+      const turnCount = Math.max(1, Math.floor(Number(config?.durationTurns ?? 1)) || 1);
+      const durationRounds = Math.max(0, Math.floor(Number(config?.durationRounds ?? 0)) || 0);
+
+      const tickExpr = String(config?.statusTickExpr ?? '').trim();
+      const tickTypeRaw = String(config?.statusTickDamageType ?? '').trim();
+      const tick = tickExpr
+        ? {
+            timing: config?.statusTickTiming === 'turn_start' ? 'turn_start' as const : 'turn_end' as const,
+            expr: tickExpr,
+            damageType: normalizeDamageType(tickTypeRaw) ?? '火焰',
+          }
+        : undefined;
+
+      const saveAbilityRaw = String(config?.statusSaveAbility ?? '').trim();
+      let repeatSave: { ability: AbilityKey; dc: number; endsOnSuccess: boolean } | undefined;
+      if (saveAbilityRaw) {
+        const ability = ABILITY_KEYS.includes(saveAbilityRaw as AbilityKey) ? saveAbilityRaw as AbilityKey : null;
+        if (!ability) {
+          return { status: 'failure', output: { error: `未知的重复豁免属性「${saveAbilityRaw}」` } };
+        }
+        let dc = Number(config?.statusSaveDC);
+        if (!Number.isFinite(dc) || dc <= 0) {
+          const casterCharacter = this.resolveCharacter(context.casterId, context);
+          const casterCombatant = this.resolveCombatant(context.casterId, context);
+          const casterDc = casterCharacter
+            ? characterStore.getSpellSaveDC(casterCharacter)
+            : (casterCombatant?.spellcasting?.dc ?? null);
+          dc = casterDc ?? 10;
+        }
+        repeatSave = {
+          ability,
+          dc: Math.max(1, Math.floor(dc)),
+          endsOnSuccess: config?.statusSaveEnds !== false,
+        };
+      }
+
+      const spellName = spellStore.getById(context.spellId)?.name ?? context.spellId;
+      const flowStatus = {
+        spellName,
+        ...(tick ? { tick } : {}),
+        ...(repeatSave ? { save: repeatSave } : {}),
+      };
+
+      const results = context.targets.map((targetId) => {
+        const targetCombatant = this.resolveCombatant(targetId, context);
+        const targetCharacter = this.resolveCharacter(targetId, context);
+        if (!targetCombatant && !targetCharacter) {
+          return { targetId, success: false, effectApplied: false, error: '目标不存在' };
+        }
+        const currentHp = targetCombatant
+          ? (typeof targetCombatant.currentHp === 'number' ? targetCombatant.currentHp : (targetCombatant.maxHp ?? 0))
+          : (targetCharacter?.currentHp ?? 0);
+        const extras = [
+          durationRounds > 0 ? `持续${durationRounds}回合` : '直到手动解除',
+          tick ? `每${tick.timing === 'turn_start' ? '回合开始' : '回合结束'} ${tick.expr} ${tick.damageType}伤害` : '',
+          repeatSave ? `每回合${repeatSave.ability}豁免 DC${repeatSave.dc}${repeatSave.endsOnSuccess ? '（成功结束）' : ''}` : '',
+        ].filter(Boolean).join('，');
+        return {
+          targetId,
+          success: true,
+          effectApplied: true,
+          effectType: 'status',
+          statusId: requestedStatusId,
+          statusName: definition.name,
+          durationRounds,
+          flowStatus,
+          ...(untilCasterTurn ? { untilNextTurn: true, turnCount } : {}),
+          effectValue: 0,
+          finalValue: 0,
+          oldHp: currentHp,
+          newHp: currentHp,
+          tempAbsorbed: 0,
+          notes: [] as string[],
+          message: `附加状态【${definition.name}】${extras ? `（${extras}）` : ''}`,
+        };
+      });
+      return {
+        status: 'success',
+        output: {
+          effectType: 'status',
+          statusId: requestedStatusId,
+          statusName: definition.name,
+          value: '0',
+          dice: null,
+          results,
+          totalFinal: 0,
+          anyResisted: false,
+          anyImmune: false,
+          anyVulnerable: false,
+          message: `状态挂载完成，${results.filter(r => r.success).length}个目标受影响`,
         },
       };
     }
@@ -1967,8 +2148,15 @@ export class FlowCompiler {
           };
         }
       } else if (effectType === 'healing') {
-        newHp = Math.min(maxHp, oldHp + effectValue);
-        effectApplied = true;
+        const healingBlocked = listActiveDefinitionIds(targetId).includes('no_heal');
+        if (healingBlocked) {
+          newHp = oldHp;
+          finalValue = 0;
+          effectApplied = true;
+        } else {
+          newHp = Math.min(maxHp, oldHp + effectValue);
+          effectApplied = true;
+        }
       }
       // 其他效果类型可以在这里扩展
 
@@ -1997,6 +2185,7 @@ export class FlowCompiler {
         tempAbsorbed,
         tempHpAfter,
         effectApplied,
+        ...(effectType === 'healing' && finalValue === 0 && effectValue > 0 ? { healingBlocked: true, notes: ['目标处于无法恢复生命状态'] } : {}),
         isCombatant: !!targetCombatant,
         resisted: resolution?.anyResisted ?? false,
         immune: resolution?.anyImmune ?? false,
