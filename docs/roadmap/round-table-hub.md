@@ -144,14 +144,14 @@ Related Specs: `.monkeycode/specs/round-table-checks/`（通用检定，已交�
 | M-R1（已交付） | 通用检定 + 信箱底座 | — |
 | M-R2（已交付） | 战斗投送升级为「当前观战房间」状态（每人同时一场） | M-R1 信箱 |
 | M-R3a（已交付） | 圆桌桌面：环形成员头像 + 投递目标区（检定接通，任务/物资占位） | 团组成员 API + 绑定角色 API |
-| **M-R3** | 枢纽页改版：三区布局（任务流 / 搜索框 / 跳转卡）+ 全站搜索阶段一（前端索引，玩家三库 + DM NPC 模板） | 库列表 API（已有） |
+| **M-R3（已交付）** | 枢纽页改版：三区布局（任务流 / 搜索框 / 跳转卡）+ 全站搜索阶段一（前端索引，玩家三库 + DM NPC 模板） | 库列表 API（已有） |
 | **M-R4** | 任务插件：任务卡 type 接入 + 任务状态机 + 剧情任务派发/完成 + 检定消息聚合展示 | 信箱底座 |
 | **M-R5** | 角色成长任务：升级触发 + 选取表单（法术/特性/属性提升）+ DM 审核 diff + 落卡 | M-R4 + 角色卡写权限（已有） |
 | **M-R6** | 搜索阶段二（FTS5 / 服务端相关度）+ provider 生态（模组库等新数据源接入） | M-R3 |
 
 每个里程碑实施前，在 `.monkeycode/specs/` 下按惯例展开独立 spec（requirements.md / design.md / tasklist.md），命名建议 `round-table-tasks`（M-R4+R5）、`round-table-search`（M-R3+R6）。
 
-搜索规格已展开：`.monkeycode/specs/round-table-search/`（2026-11-30，规划完成，未开工）。其中记录了阶段一 provider 契约、排序规则、两级权限边界与阶段二 FTS5 设计。
+搜索规格：`.monkeycode/specs/round-table-search/`（阶段一已交付，引擎探针 18/18 通过）。阶段二 FTS5 设计保留，待真实 D1 验证后启动。
 
 ## 七、跨里程碑架构约束
 
