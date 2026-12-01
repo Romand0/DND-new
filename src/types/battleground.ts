@@ -81,11 +81,22 @@ export interface BattlegroundZone {
   color: string;
   /** 进入 / 回合结束时的伤害 */
   damage?: {
+    /** 固定伤害（无骰式时使用） */
     amount: number;
+    /** 每次触发重掷的伤害骰式；填写后忽略 amount */
+    dice?: string;
     damageType: DamageType;
     /** 魔法伤害（法术创造的区域）；油瓶等普通火焰为非魔法 */
     magical?: boolean;
+    /** 触发时自动豁免；成功按 onSuccess 结算 */
+    save?: {
+      ability: string;
+      dc: number;
+      onSuccess: 'half' | 'none';
+    };
   };
+  /** 是否允许 DM 在区域清单中四向移动（每格 5 尺） */
+  movable?: boolean;
   /** 创建时的回合（放映模式）；模拟模式为 0 */
   createdRound?: number;
   /** 最后一个生效回合；缺省 = 永久，需手动移除 */

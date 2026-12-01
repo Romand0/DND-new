@@ -3,6 +3,9 @@
 import { useCallback, useRef } from 'react';
 import battlegroundStore from '@/data/battlegroundStore';
 import { computeZoneDamage, findTokenPos } from '@/data/zoneRules';
+import { parseDice } from '@/utils/diceExpr';
+import { rollDice } from '@/data/diceService';
+import { saveBonusFor } from '@/data/aoeSaveEngine';
 import type { CombatRecord, OperationLogEntry } from '@/types/combat';
 import type { DamageApplication, DamageApplyResult } from '@/types/damage';
 
@@ -37,7 +40,19 @@ export function useZoneEffects(record: CombatRecord | null, props: UseZoneEffect
     const cell = pos ?? findTokenPos(latest.tokens, combatantId);
     if (!cell) return null;
 
-    const event = computeZoneDamage(latest.zones, combatant, cell, round, trigger, record.id);
+    const event = computeZoneDamage(latest.zones, combatant, cell, round, trigger, record.id, {
+      rollDiceExpr: (expr) => {
+        const parsed = parseDice(expr);
+        const count = Math.max(1, parsed.count || 1);
+        const sides = parsed.sides > 0 ? parsed.sides : 1;
+        return rollDice({ sides: sides as 4 | 6 | 8 | 10 | 12 | 20, count, mode: 'sum' }).total + (parsed.bonus || 0);
+      },
+      rollSave: (ability, dc) => {
+        const bonus = saveBonusFor(combatant, ability).bonus;
+        const roll = rollDice({ sides: 20, count: 1, mode: 'sum' }).total;
+        return { roll, bonus, total: roll + bonus, success: roll + bonus >= dc };
+      },
+    });
     if (!event) return null;
 
     // 会话内去重：同一回合同一区域只触发一次（store 的 hitRounds 作为跨帧持久层）
@@ -45,14 +60,16 @@ export function useZoneEffects(record: CombatRecord | null, props: UseZoneEffect
     if (round > 0 && firedRef.current.has(fireKey)) return null;
     if (round > 0) firedRef.current.add(fireKey);
 
-    const result = applyDamage({
-      targetId: combatantId,
-      amount: event.amount,
-      sourceId: undefined,
-      sourceName: event.zoneLabel,
-      sourceKind: 'effect',
-      damageType: event.damageType,
-    });
+    const result = event.amount > 0
+      ? applyDamage({
+          targetId: combatantId,
+          amount: event.amount,
+          sourceId: undefined,
+          sourceName: event.zoneLabel,
+          sourceKind: 'effect',
+          damageType: event.damageType,
+        })
+      : null;
 
     // 登记受伤回合：同回合再次进入 / 结束回合不再重复结算
     if (round > 0) {
@@ -68,6 +85,11 @@ export function useZoneEffects(record: CombatRecord | null, props: UseZoneEffect
     const newHp = result?.newHp ?? oldHp;
     const triggerText = trigger === 'enter' ? '进入' : '回合结束于';
     let text = `${triggerText}【${event.zoneLabel}】→ ${combatant.name}：【${event.amount}】${event.damageType}伤害`;
+    if (event.diceExpr) text += `（${event.diceExpr}）`;
+    if (event.save) {
+      text += `，${event.save.ability}豁免 ${event.save.roll}${event.save.bonus >= 0 ? '+' : ''}${event.save.bonus}=${event.save.total} vs DC${event.save.dc} ${event.save.success ? '成功' : '失败'}`;
+      if (event.save.success && event.save.onSuccess === 'none') text += '，免受伤害';
+    }
     if (event.resolution && event.amount !== event.baseAmount) {
       text += `（${event.baseAmount}→${event.amount}）`;
     }

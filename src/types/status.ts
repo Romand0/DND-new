@@ -41,6 +41,8 @@ export type EffectType =
   // 感知（预留）
   | 'sight_block'            // 目盲（预留）
   | 'hearing_block'          // 耳聋（预留）
+  // 生命恢复（流程治疗结算读取）
+  | 'healing_block'          // 无法恢复生命
   // 其他
   | 'custom';                // 自定义效果（由具体状态定义解释）
 
@@ -136,6 +138,27 @@ export interface StatusDefinition {
 
 /** 适用域：全域（Character）vs 局域（Combatant） */
 export type StatusScope = 'global' | 'combat';
+
+/** 流程注入的持续结算规格（实例级；手动附加状态不带） */
+export interface StatusFlowSpec {
+  /** 来源法术名，日志用 */
+  spellName?: string;
+  /** 目标回合开始/结束时结算的持续伤害 */
+  tick?: {
+    timing: 'turn_start' | 'turn_end';
+    expr: string;
+    damageType: string;
+  };
+  /** 目标回合开始/结束时重复豁免，成功按配置结束 */
+  save?: {
+    ability: 'strength' | 'dexterity' | 'constitution' | 'intelligence' | 'wisdom' | 'charisma';
+    dc: number;
+    endsOnSuccess: boolean;
+  };
+  /** 已结算过的绝对回合（防止同回合重复触发） */
+  lastTickRound?: number;
+  lastSaveRound?: number;
+}
 
 /** 回合上下文：回合驱动过期判定依据（放映模式由调用方从 currentTurn 推导） */
 export interface StatusRoundCtx {

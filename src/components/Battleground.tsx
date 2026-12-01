@@ -1,6 +1,6 @@
 // 网格沙盘组件 —— 展示参战者位置与移动，支持三种大小预设
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { Grid3x3, Eraser, Trash2, ZoomIn, ZoomOut, Undo2, X, Swords, BookOpen, MoreHorizontal, Package, Pencil, PenTool } from 'lucide-react';
+import { Grid3x3, Eraser, Trash2, ZoomIn, ZoomOut, Undo2, X, Swords, BookOpen, MoreHorizontal, Package, Pencil, PenTool, ArrowUp, ArrowDown, ArrowLeft, ArrowRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import battlegroundStore from '@/data/battlegroundStore';
 import { buildFireLightMap, getEffectiveTierAt, getLightTierAt } from '@/data/visionRules';
@@ -1219,15 +1219,25 @@ export default function Battleground({ sessionId, combatants, onRequestAttack, o
               <span
                 key={z.id}
                 className="px-2 py-1 text-xs rounded-full border flex items-center gap-1.5 dark:border-border-dark light:border-border-light"
-                title={z.damage ? `${z.damage.amount} 点${z.damage.damageType}伤害` : '无伤害'}
+                title={z.damage
+                  ? `${z.damage.dice ?? z.damage.amount} ${z.damage.damageType}伤害${z.damage.save ? `（DC${z.damage.save.dc} ${z.damage.save.ability} 豁免${z.damage.save.onSuccess === 'half' ? '半伤' : '免伤'}）` : ''}`
+                  : '无伤害'}
               >
                 <span className="w-2.5 h-2.5 rounded-sm" style={{ background: z.color }} />
                 <span>{z.label}</span>
                 <span className="opacity-60">
                   {z.cells.length}格
-                  {z.damage ? ` · ${z.damage.amount}${z.damage.damageType}` : ''}
+                  {z.damage ? ` · ${z.damage.dice ?? z.damage.amount}${z.damage.damageType}` : ''}
                   {typeof z.expireRound === 'number' ? ` · 至第${z.expireRound + 1}轮` : ''}
                 </span>
+                {z.movable && !readOnly && !playbackOnlyMovableId && !projectionMode && (
+                  <span className="flex items-center">
+                    <button onClick={() => battlegroundStore.moveZone(sessionId, z.id, 0, -1)} className="text-primary/80 hover:text-primary" title="向上移动 5 尺"><ArrowUp className="w-3 h-3" /></button>
+                    <button onClick={() => battlegroundStore.moveZone(sessionId, z.id, 0, 1)} className="text-primary/80 hover:text-primary" title="向下移动 5 尺"><ArrowDown className="w-3 h-3" /></button>
+                    <button onClick={() => battlegroundStore.moveZone(sessionId, z.id, -1, 0)} className="text-primary/80 hover:text-primary" title="向左移动 5 尺"><ArrowLeft className="w-3 h-3" /></button>
+                    <button onClick={() => battlegroundStore.moveZone(sessionId, z.id, 1, 0)} className="text-primary/80 hover:text-primary" title="向右移动 5 尺"><ArrowRight className="w-3 h-3" /></button>
+                  </span>
+                )}
                 {!readOnly && !playbackOnlyMovableId && !projectionMode && (
                   <button
                     onClick={() => battlegroundStore.removeZone(sessionId, z.id)}

@@ -40,10 +40,21 @@ function normalizeZone(z: any): BattlegroundZone | null {
     damage: z.damage && typeof z.damage === 'object'
       ? {
           amount: Number(z.damage.amount) || 0,
+          ...(typeof z.damage.dice === 'string' && z.damage.dice.trim() ? { dice: z.damage.dice.trim() } : {}),
           damageType: z.damage.damageType ?? '火焰',
           magical: z.damage.magical === true,
+          ...(z.damage.save && typeof z.damage.save === 'object'
+            ? {
+                save: {
+                  ability: String(z.damage.save.ability ?? 'dexterity'),
+                  dc: Math.max(1, Math.floor(Number(z.damage.save.dc) || 0)),
+                  onSuccess: z.damage.save.onSuccess === 'none' ? 'none' : 'half',
+                },
+              }
+            : {}),
         }
       : undefined,
+    ...(z.movable === true ? { movable: true } : {}),
     createdRound: typeof z.createdRound === 'number' ? z.createdRound : 0,
     expireRound: typeof z.expireRound === 'number' ? z.expireRound : undefined,
     // 持续回合数是区域规格的一部分（编辑器回显 / 面板展示），过期判定仍以 expireRound 为准
@@ -406,6 +417,32 @@ const battlegroundStore = {
     const zones = (list[idx].zones ?? []).map((z) => (z.id === zoneId ? { ...z, ...patch } : z));
     list[idx] = { ...list[idx], zones, updatedAt: Date.now() };
     saveAll(list);
+  },
+
+  /** 四向平移区域（movable 区域专用）：按格偏移重算 cells，清空受伤登记；越界格丢弃 */
+  moveZone(sessionId: string, zoneId: string, dc: number, dr: number): BattlegroundZone | null {
+    const list = loadAll();
+    const idx = list.findIndex((b) => b.sessionId === sessionId);
+    if (idx === -1) return null;
+    const zone = (list[idx].zones ?? []).find((z) => z.id === zoneId);
+    if (!zone) return null;
+    const preset = GRID_PRESETS[list[idx].size];
+    const cells = [...new Set(zone.cells.map((s) => {
+      const [c, r] = s.split(',').map(Number);
+      return `${c + dc},${r + dr}`;
+    }))].filter((s) => {
+      const [c, r] = s.split(',').map(Number);
+      return Number.isFinite(c) && Number.isFinite(r) && c >= 0 && c < preset.cols && r >= 0 && r < preset.rows;
+    });
+    if (cells.length === 0) return null;
+    const moved: BattlegroundZone = { ...zone, cells, hitRounds: {} };
+    list[idx] = {
+      ...list[idx],
+      zones: (list[idx].zones ?? []).map((z) => (z.id === zoneId ? moved : z)),
+      updatedAt: Date.now(),
+    };
+    saveAll(list);
+    return moved;
   },
 
   /** 移除单个区域 */

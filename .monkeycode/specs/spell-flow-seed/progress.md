@@ -17,6 +17,7 @@
 - [x] 骰式字面门禁：`build-flow-seed` 校验 `baseDice`/`perLevelDice`/`tiers[].value`/`apply_effect` 骰式，拦截 `NaNd4`、`11d4d4` 一类拼接错误
 - [x] 源码按环阶目录结构化：`src/data/flows/spell/{戏法,1环…9环}/`，构建期校验目录环阶与法术等级一致
 - [x] B1 首批 8 条：冷冻射线、火焰箭、燃火术、电爪、荆棘之鞭（含拉近）、颤栗之触、光导箭、致伤术（v4，探针 280/280）
+- [x] P0 引擎主干：状态挂载/移除（`statusId` / `remove_status` / `flowStatus`）、状态回合 tick 与重复豁免（`statusFlowRules` + `useStatusTurnEffects`）、区域骰式/豁免/移动（`zoneRules` + `moveZone` + 沙盘按钮）、`no_heal` 治疗归零；探针 293/293（含合成流程执行 + 回合规划 + 区域掷骰/豁免）
 
 ## 已决策
 
@@ -57,7 +58,7 @@ NODE_PATH=$(npm root -g) QUIET=1 node scripts/probes/probe-out-of-combat-cast.cj
 
 ## 下一步
 
-1. B1 剩余 7 条挂起：巫术箭/灵体武器/汲血之触（持续或重复攻击）、繁彩球（可选伤害类型）、马友夫强酸箭（未命中半伤 + 延迟伤害）、魔邓肯忠犬/之剑（召唤物）。
+1. 恢复铺量（P0 已完成）：B1 剩余 7 条挂起：巫术箭/灵体武器/汲血之触（持续或重复攻击）、繁彩球（可选伤害类型）、马友夫强酸箭（未命中半伤 + 延迟伤害）、魔邓肯忠犬/之剑（召唤物）。
 2. B2a 剩余 5 条挂起：`酸液飞溅`（2 目标无半伤，需逐目标豁免分支）、`警戒箭阵`（触发式持续箭阵）、`箭如雨下` / `万箭齐发`（伤害类型随材料变化）、`海啸术`（持续水墙 + 重复豁免）。
 3. 按 `catalog.md` / `catalog.json` 继续：B4a（7）→ B2b（28）→ B3（7）→ B5（18），再回头补 B1/B2a 剩余。
 4. 每批先做 3–5 条验证模板，再批量补 `src/data/flows/spell/<环阶>/*.flow.json`，同步跑 `npm run flow-seed` + 探针。

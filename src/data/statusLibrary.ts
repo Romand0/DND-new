@@ -702,6 +702,101 @@ class StatusLibraryImpl implements StatusLibrary {
         icon: 'ghost',
       },
     });
+
+    // 束缚：移动归零、攻击劣势、敏捷豁免劣势、受击优势
+    this.register({
+      id: 'restrained',
+      name: '束缚',
+      description: '你的速度变为 0，攻击检定有劣势，敏捷豁免有劣势；针对你的攻击检定有优势。',
+      shortDescription: '速度归零、攻击/敏捷豁免劣势',
+      startTrigger: { type: 'manual', description: '由法术或能力施加（如纠缠、擒抱类效果）。' },
+      endTrigger: { type: 'manual', description: '效果结束或豁免成功（由流程/ DM 解除）。' },
+      duration: { type: 'permanent' },
+      effects: [
+        { id: 'restrained.speed_zero', type: 'speed_zero', target: 'self', description: '速度变为 0' },
+        { id: 'restrained.attack_disadvantage', type: 'advantage', target: 'self', config: { mode: 'disadvantage', scene: 'attack', appliesTo: 'self' }, description: '攻击检定劣势' },
+        { id: 'restrained.incoming_attack_advantage', type: 'advantage', target: 'self', config: { mode: 'advantage', scene: 'attack', appliesTo: 'incoming' }, description: '针对你的攻击检定有优势' },
+        { id: 'restrained.dex_save_disadvantage', type: 'save_disadvantage', target: 'self', config: { ability: 'dexterity' }, description: '敏捷豁免劣势' },
+      ],
+      ui: { badgeColor: 'amber', icon: 'link' },
+    });
+
+    // 目盲：看不见、攻击劣势、受击优势
+    this.register({
+      id: 'blinded',
+      name: '目盲',
+      description: '你无法看见，依赖视觉的检定自动失败；你的攻击检定有劣势，针对你的攻击检定有优势。',
+      shortDescription: '目盲：攻击劣势、受击优势',
+      startTrigger: { type: 'manual', description: '由法术或能力施加（如目盲术、阳炎爆）。' },
+      endTrigger: { type: 'manual', description: '效果结束或豁免成功。' },
+      duration: { type: 'permanent' },
+      effects: [
+        { id: 'blinded.sight_block', type: 'sight_block', target: 'self', description: '无法看见' },
+        { id: 'blinded.attack_disadvantage', type: 'advantage', target: 'self', config: { mode: 'disadvantage', scene: 'attack', appliesTo: 'self' }, description: '攻击检定劣势' },
+        { id: 'blinded.incoming_attack_advantage', type: 'advantage', target: 'self', config: { mode: 'advantage', scene: 'attack', appliesTo: 'incoming' }, description: '针对你的攻击检定有优势' },
+        { id: 'blinded.check_disadvantage', type: 'check_disadvantage', target: 'self', description: '依赖视觉的属性检定劣势' },
+      ],
+      ui: { badgeColor: 'slate', icon: 'eye-off' },
+    });
+
+    // 魅惑：无法攻击魅惑者（具体对向由 DM 裁定），社交检定优势
+    this.register({
+      id: 'charmed',
+      name: '魅惑',
+      description: '你无法攻击魅惑者，魅惑者对你的社交互动检定有优势。',
+      shortDescription: '魅惑：不能攻击魅惑者',
+      startTrigger: { type: 'manual', description: '由法术或能力施加。' },
+      endTrigger: { type: 'manual', description: '效果结束或受到伤害等触发条件满足。' },
+      duration: { type: 'permanent' },
+      effects: [],
+      ui: { badgeColor: 'pink', icon: 'heart' },
+    });
+
+    // 耳聋：无法听见
+    this.register({
+      id: 'deafened',
+      name: '耳聋',
+      description: '你无法听见，依赖听觉的检定自动失败。',
+      shortDescription: '耳聋：无法听见',
+      startTrigger: { type: 'manual', description: '由法术或能力施加（如不谐低语）。' },
+      endTrigger: { type: 'manual', description: '效果结束或豁免成功。' },
+      duration: { type: 'permanent' },
+      effects: [
+        { id: 'deafened.hearing_block', type: 'hearing_block', target: 'self', description: '无法听见' },
+      ],
+      ui: { badgeColor: 'cyan', icon: 'ear-off' },
+    });
+
+    // 减速：速度减半、无法反应
+    this.register({
+      id: 'slowed',
+      name: '减速',
+      description: '你的速度减半，且无法执行反应。',
+      shortDescription: '减速：速度减半、无法反应',
+      startTrigger: { type: 'manual', description: '由法术或能力施加。' },
+      endTrigger: { type: 'manual', description: '效果结束或豁免成功。' },
+      duration: { type: 'permanent' },
+      effects: [
+        { id: 'slowed.speed_halved', type: 'speed_halved', target: 'self', description: '速度减半' },
+        { id: 'slowed.reaction_block', type: 'reaction_block', target: 'self', description: '无法执行反应' },
+      ],
+      ui: { badgeColor: 'blue', icon: 'hourglass' },
+    });
+
+    // 无法恢复生命：治疗结算读取并归零
+    this.register({
+      id: 'no_heal',
+      name: '无法恢复生命',
+      description: '你无法恢复生命值（如颤栗之触命中期间）。',
+      shortDescription: '无法恢复生命',
+      startTrigger: { type: 'manual', description: '由法术或能力施加。' },
+      endTrigger: { type: 'manual', description: '效果结束。' },
+      duration: { type: 'permanent' },
+      effects: [
+        { id: 'no_heal.healing_block', type: 'healing_block', target: 'self', description: '无法恢复生命值' },
+      ],
+      ui: { badgeColor: 'rose', icon: 'heart-off' },
+    });
   }
 
   private loadCustomStatuses(): void {

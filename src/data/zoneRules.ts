@@ -21,6 +21,24 @@ export interface ZoneDamageEvent {
   resolution: DamageResolution | null;
   /** 触发时机：进入区域 / 回合结束 */
   trigger: 'enter' | 'end_turn';
+  /** 骰式（若有），日志用 */
+  diceExpr?: string;
+  /** 区域豁免结果（若有） */
+  save?: {
+    ability: string;
+    dc: number;
+    roll: number;
+    bonus: number;
+    total: number;
+    success: boolean;
+    onSuccess: 'half' | 'none';
+  };
+}
+
+/** 外部注入的掷骰能力：区域规则保持无 DOM 依赖，实际骰源由调用方提供 */
+export interface ZoneRollOptions {
+  rollDiceExpr?: (expr: string) => number;
+  rollSave?: (ability: string, dc: number) => { roll: number; bonus: number; total: number; success: boolean };
 }
 
 /** 该格子所属区域（支持多区域叠加，按创建顺序返回） */
@@ -55,35 +73,55 @@ export function computeZoneDamage(
   round: number,
   trigger: 'enter' | 'end_turn',
   recordId?: string,
+  options?: ZoneRollOptions,
 ): ZoneDamageEvent | null {
   if (!combatant || !pos) return null;
   if (combatant.isDead) return null;
   const here = getZonesAtCell(zones, pos.col, pos.row).filter(
-    (z) => z.damage && z.damage.amount > 0 && isZoneActiveAt(z, round),
+    (z) => z.damage && (z.damage.amount > 0 || z.damage.dice) && isZoneActiveAt(z, round),
   );
   if (here.length === 0) return null;
   // 同回合多区域叠加时只结算第一个（同一生物每回合只受该伤害作用一次）
   const zone = here.find((z) => !alreadyHitThisRound(z, combatant.id, round));
   if (!zone || !zone.damage) return null;
 
+  const diceExpr = zone.damage.dice?.trim();
+  let baseAmount = zone.damage.amount;
+  if (diceExpr && options?.rollDiceExpr) {
+    baseAmount = Math.max(0, Math.floor(options.rollDiceExpr(diceExpr)));
+  }
+
+  let save: ZoneDamageEvent['save'];
+  if (zone.damage.save && options?.rollSave) {
+    const roll = options.rollSave(zone.damage.save.ability, zone.damage.save.dc);
+    save = { ...roll, ability: zone.damage.save.ability, dc: zone.damage.save.dc, onSuccess: zone.damage.save.onSuccess };
+    if (roll.success) {
+      baseAmount = zone.damage.save.onSuccess === 'none' ? 0 : Math.floor(baseAmount / 2);
+    }
+  }
+
   const affinities = getCombatantAffinities(combatant, recordId);
-  const resolution = resolveDamage(
-    [{ type: zone.damage.damageType, amount: zone.damage.amount }],
-    affinities,
-    { kind: 'effect', magical: zone.damage.magical === true },
-  );
+  const resolution = baseAmount > 0
+    ? resolveDamage(
+        [{ type: zone.damage.damageType, amount: baseAmount }],
+        affinities,
+        { kind: 'effect', magical: zone.damage.magical === true },
+      )
+    : null;
 
   return {
     combatantId: combatant.id,
     combatantName: combatant.name,
     zoneId: zone.id,
     zoneLabel: zone.label,
-    baseAmount: zone.damage.amount,
-    amount: resolution.final,
+    baseAmount,
+    amount: resolution?.final ?? 0,
     damageType: zone.damage.damageType,
     magical: zone.damage.magical === true,
     resolution,
     trigger,
+    ...(diceExpr ? { diceExpr } : {}),
+    ...(save ? { save } : {}),
   };
 }
 

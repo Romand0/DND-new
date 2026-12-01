@@ -270,6 +270,145 @@ async function main() {
   check('thorn whip: hit applies pull', run.twPull === true, run.twPull);
   check('attack spells: upcast dice', run.attackUpcast === true, run.attackUpcast);
 
+  // ── P0 引擎：状态挂载/移除、持续结算规划、区域骰式+豁免 ──
+  const p0 = await page.evaluate(async () => {
+    const { flowCompiler } = await import('/src/lib/flowCompiler.ts');
+    const statusLibrary = (await import('/src/data/statusLibrary.ts')).default;
+    const { globalStatusManager } = await import('/src/data/statusManager.ts');
+    const { planStatusTurn, markStatusTurn } = await import('/src/data/statusFlowRules.ts');
+    const { computeZoneDamage } = await import('/src/data/zoneRules.ts');
+
+    const caster = {
+      id: 'c', name: 'Caster', maxHp: 50, currentHp: 50,
+      strength: 10, dexterity: 10, constitution: 10, intelligence: 10, wisdom: 10, charisma: 18,
+      proficiencyBonus: 2, spellcasting: { dc: 13 },
+    };
+    const target = {
+      id: 't', name: 'Target', maxHp: 100, currentHp: 100,
+      strength: 10, dexterity: 10, constitution: 10, intelligence: 10, wisdom: 10, charisma: 10,
+      proficiencyBonus: 2,
+    };
+    const pos = (i) => ({ x: 100, y: 100 + i * 80 });
+    const buildFlow = (id, steps) => ({
+      id,
+      name: id,
+      category: 'spell',
+      spellId: id.slice('spell:'.length),
+      publishedVersion: 1,
+      nodes: [{ id: 'cast_start', type: 'cast_start', label: 'start', config: {}, position: pos(0) },
+        ...steps.map((st, i) => ({ ...st, position: pos(i + 1) })),
+        { id: 'end', type: 'cast_end', label: 'end', config: {}, position: pos(steps.length + 1) }],
+      edges: [{ from: 'cast_start', to: steps[0].id, trigger: 'on_complete' },
+        ...steps.slice(0, -1).map((st, i) => ({ from: st.id, to: steps[i + 1].id, trigger: 'on_complete' })),
+        { from: steps[steps.length - 1].id, to: 'end', trigger: 'on_complete' }],
+    });
+    const exec = async (flow, opts = {}) => {
+      const ctx = {
+        casterId: 'c', spellId: flow.spellId, targets: opts.targets ?? ['t'],
+        results: new Map(), stateSnapshot: {}, log: [], combatants: { c: caster, t: target },
+      };
+      await flowCompiler.executeFlow(flow, ctx, () => 10);
+      return ctx;
+    };
+
+    const statusFlow = buildFlow('spell:p0-status', [
+      { id: 'target', type: 'select_target', label: 'target', config: { mode: 'single', maxCount: 1 } },
+      { id: 'status', type: 'apply_effect', label: 'status', config: {
+        effectType: 'status', statusId: 'restrained', durationRounds: 2,
+        statusTickExpr: '1d6', statusTickDamageType: 'fire', statusTickTiming: 'turn_end',
+        statusSaveAbility: 'strength', statusSaveDC: 13, statusSaveEnds: true,
+      } },
+    ]);
+    const statusCtx = await exec(statusFlow);
+    const statusOut = statusCtx.results.get('status');
+    const statusRes = statusOut?.results?.[0];
+
+    const removeFlow = buildFlow('spell:p0-remove', [
+      { id: 'target', type: 'select_target', label: 'target', config: { mode: 'single', maxCount: 1 } },
+      { id: 'rm', type: 'apply_effect', label: 'rm', config: {
+        effectType: 'remove_status', statusRemoveIds: 'restrained, prone',
+      } },
+    ]);
+    const removeCtx = await exec(removeFlow);
+    const removeRes = removeCtx.results.get('rm')?.results?.[0];
+
+    const fakeInst = {
+      instanceId: 'i1', definitionId: 'restrained', targetId: 't',
+      metadata: { flowStatus: {
+        tick: { timing: 'turn_end', expr: '1d6', damageType: '火焰' },
+        save: { ability: 'strength', dc: 13, endsOnSuccess: true },
+      } },
+    };
+    const planEnd = planStatusTurn(fakeInst, 'turn_end', 3);
+    const planStart = planStatusTurn(fakeInst, 'turn_start', 3);
+    const marked = { ...fakeInst, metadata: { flowStatus: markStatusTurn(fakeInst, { ticked: true, saved: true, round: 3 }) } };
+    const planAgain = planStatusTurn(marked, 'turn_end', 3);
+
+    const zoneBase = {
+      id: 'z1', label: '火墙', cells: ['1,1'], createdRound: 1,
+      damage: { amount: 0, dice: '2d6', damageType: '火焰', magical: false,
+        save: { ability: 'dexterity', dc: 12, onSuccess: 'half' } },
+    };
+    const half = computeZoneDamage([zoneBase], target, { col: 1, row: 1 }, 3, 'enter', 'probe', {
+      rollDiceExpr: () => 7,
+      rollSave: () => ({ roll: 10, bonus: 2, total: 12, success: true }),
+    });
+    const none = computeZoneDamage([{ ...zoneBase, damage: { ...zoneBase.damage, save: { ...zoneBase.damage.save, onSuccess: 'none' } } }],
+      target, { col: 1, row: 1 }, 3, 'enter', 'probe', {
+        rollDiceExpr: () => 7,
+        rollSave: () => ({ roll: 20, bonus: 2, total: 22, success: true }),
+      });
+    const dup = computeZoneDamage([{ ...zoneBase, hitRounds: { t: 3 } }], target, { col: 1, row: 1 }, 3, 'enter', 'probe', {
+      rollDiceExpr: () => 7,
+      rollSave: () => ({ roll: 1, bonus: 2, total: 3, success: false }),
+    });
+
+    // no_heal 运行时：施加禁疗后治疗流程应归零且不改 HP
+    globalStatusManager.applyEffect('t', 'no_heal', 'combat', 'p0-probe', { durationRounds: 1 });
+    const healFlow = buildFlow('spell:p0-heal', [
+      { id: 'target', type: 'select_target', label: 'target', config: { mode: 'single', maxCount: 1 } },
+      { id: 'heal', type: 'scaled_effect', label: 'heal', config: {
+        scaleBy: 'spell_level', baseLevel: 1, baseDice: '2d8', perLevelDice: '0', effectType: 'healing',
+      } },
+    ]);
+    const healCtx = await exec(healFlow);
+    const healRes = healCtx.results.get('heal')?.results?.[0];
+    for (const inst of globalStatusManager.getActiveStatuses('t', 'combat')) {
+      if (inst.definitionId === 'no_heal') globalStatusManager.declareEnd(inst.instanceId);
+    }
+
+    return {
+      statusMounted: statusRes?.statusId === 'restrained',
+      statusTick: statusRes?.flowStatus?.tick?.expr === '1d6' && statusRes?.flowStatus?.tick?.timing === 'turn_end',
+      statusSave: statusRes?.flowStatus?.save?.ability === 'strength' && statusRes?.flowStatus?.save?.dc === 13,
+      statusDuration: statusRes?.durationRounds === 2,
+      removeIds: removeRes?.removedStatusIds,
+      planEnd: !!planEnd?.tick && !!planEnd?.save,
+      planStartNull: planStart === null,
+      planAgainNull: planAgain === null,
+      noHeal: !!statusLibrary.get('no_heal')?.effects?.some((e) => e.type === 'healing_block'),
+      noHealBlocksHealing: healRes?.finalValue === 0 && healRes?.newHp === 100 && healRes?.effectApplied === true,
+      healDebug: healRes ? { finalValue: healRes.finalValue, newHp: healRes.newHp, effectApplied: healRes.effectApplied, oldHp: healRes.oldHp, error: healRes.error, notes: healRes.notes } : null,
+      zoneHalf: half?.baseAmount === 3 && half?.amount === 3 && half?.save?.success === true,
+      zoneNone: none?.baseAmount === 0 && none?.amount === 0 && none?.resolution === null,
+      zoneDup: dup === null,
+    };
+  });
+
+  check('P0: status mounts by statusId', p0.statusMounted === true, p0.statusMounted);
+  check('P0: status tick spec injected', p0.statusTick === true, p0.statusTick);
+  check('P0: status repeat save injected', p0.statusSave === true, p0.statusSave);
+  check('P0: status duration passed', p0.statusDuration === true, p0.statusDuration);
+  check('P0: remove_status emits ids', JSON.stringify(p0.removeIds) === JSON.stringify(['restrained', 'prone']), p0.removeIds);
+  check('P0: turn plan has tick+save', p0.planEnd === true, p0.planEnd);
+  check('P0: turn_start mismatches turn_end', p0.planStartNull === true, p0.planStartNull);
+  check('P0: same round deduped', p0.planAgainNull === true, p0.planAgainNull);
+  check('P0: no_heal carries healing_block', p0.noHeal === true, p0.noHeal);
+  check('P0: no_heal zeroes healing', p0.noHealBlocksHealing === true, p0.healDebug);
+  check('P0: zone dice + save half', p0.zoneHalf === true, p0.zoneHalf);
+  check('P0: zone save none negates', p0.zoneNone === true, p0.zoneNone);
+  check('P0: zone same-round dedup', p0.zoneDup === true, p0.zoneDup);
+
   check('local mirror overrides seed', out.localWins === true, out);
   check('override keeps single entry', out.noDuplicate === true, out);
 
