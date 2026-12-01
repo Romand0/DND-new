@@ -98,10 +98,10 @@ Updated: 2026-11-30
 
 ## 阶段 7：文档与收尾
 
-- [ ] T7.1 回写 `progress.md` 阶段状态、决策、指标与下一步。
-- [ ] T7.2 在 `docs/roadmap/round-table-hub.md` 与 `docs/roadmap/v0.9.md` 标注已开工/已交付状态。
+- [x] T7.1 回写 `progress.md` 阶段状态、决策、指标与下一步。
+- [x] T7.2 在 `docs/roadmap/round-table-hub.md` 与 `docs/roadmap/v0.9.md` 标注已交付状态。
 - [ ] T7.3 若阶段二新增迁移，更新 `docs/README.md` 或数据库说明中的迁移编号。
-- [ ] T7.4 合并功能分支：build 门禁 → `--no-ff` 合 main → main 门禁 → push → 删除本地分支。
+- [x] T7.4 合并功能分支：build 门禁 → `--no-ff` 合 main → main 门禁 → push → 删除本地分支。
 
 ## 依赖关系
 
