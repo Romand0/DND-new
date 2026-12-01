@@ -358,6 +358,44 @@ CREATE TABLE IF NOT EXISTS story_handout_reads (
 
 笔记树继续复用 `campaign_artifacts`（`kind='story'`），索引已由 `migrations/0011_campaigns.sql` 提供。0017 为手动 apply 迁移；未应用时剧情线删除对索引清理做容错。
 
+## 当前帷幕（P6）
+
+剧情可以高度即兴，不能依赖提前建好的场景块。因此「现在」独立于场景状态，由 DM 手动维护，作为工作台顶部的常驻条。
+
+### 数据模型
+
+```ts
+export type StoryArcKind = 'main' | 'side' | 'personal';
+export type StoryTrack = StoryArcKind | 'free';
+
+export interface StoryNow {
+  track: StoryTrack;          // 是否在主线 / 支线 / 个人线 / 自由推进
+  label: string;              // 当前节点自由标题
+  arcId?: string;             // 可选：关联剧情线
+  sceneId?: string;           // 可选：关联场景（主线节点序号由它派生）
+  location: StoryLocation;    // 当前地点，可自由填写或从场景带入
+  sessionNo?: number;
+  updatedAt: number;
+}
+```
+
+- 时间不进入 `StoryNow`：统一读写 `gameTimeStore`（时刻）与 `calendarStore`（哈普托斯日期），避免剧情时间与全站时钟分叉。
+- 剧情线新增 `kind`（主线/支线/个人线）；关联场景时轨道与节点序号从剧情线派生，DM 仍可手动覆盖。
+- 节点序号由 `sceneNodeProgress(arc, sceneId)` 按章节顺序 + 场景顺序计算，显示为 `index/total`。
+
+### 存储与同步
+
+- 团组单例制品 `campaign_artifacts(kind='story-now', id='singleton')`，走 `queueSingletonPut` / `pullArtifactsOnce`。
+- 本地键 `scopedKey('dnd-story-now')`；云端拉取仅在 `updatedAt` 不早于本地时覆盖，避免旧快照回退。
+- 制品端点白名单新增 `story-now`，沿用 `assertCampaignWrite`：仅 DM/站点管理员可写，玩家无权读取。
+- 无独立迁移；复用 `campaign_artifacts`。
+
+### 时间推进
+
+- 预设按钮只调用游戏时钟：`+10 分`、`+1 时`、`短休 +1 时`、`长休 +8 时`。
+- 日历已挂钩时钟时由 `calendarStore` 自动跨天；未挂钩时按分钟总数计算 `dayDelta` 后显式 `addDays`，保证日期同步。
+- DM 仍可通过既有游戏时钟与日历页面精确调整时间，当前帷幕实时反映。
+
 ## Rollout
 
 1. P1：笔记类型 + `_shared.ts` + `/api/story` 读写与投影 + 探针
@@ -365,6 +403,7 @@ CREATE TABLE IF NOT EXISTS story_handout_reads (
 3. P3：DM 工作台（导入 / 组合 / 私记 / 阅读视图）+ 账本挂载 UI
 4. P4：道具投送 + 玩家道具箱 + 玩家经济视图
 5. P5：结算摘要 + 时间线与筛选 + Markdown 导出
+6. P6：当前帷幕（时间/地点/轨道/主线节点）+ 剧情线主线标记
 
 ## References
 

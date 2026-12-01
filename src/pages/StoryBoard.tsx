@@ -38,6 +38,7 @@ import {
   findScene,
 } from '@/lib/storyModel';
 import SceneEditor from '@/components/story/SceneEditor';
+import StoryNowBar from '@/components/story/StoryNowBar';
 import LedgerPanel from '@/components/story/LedgerPanel';
 import HandoutPanel from '@/components/story/HandoutPanel';
 import StoryReviewPanel from '@/components/story/StoryReviewPanel';
@@ -59,6 +60,11 @@ const STATUS_CLS: Record<StoryScene['status'], string> = {
   active: 'text-yellow-400',
   done: 'text-green-400',
   skipped: 'text-gray-500 line-through',
+};
+const ARC_KIND_LABEL: Record<StoryArc['kind'], string> = {
+  main: '主线',
+  side: '支线',
+  personal: '个人线',
 };
 
 export default function StoryBoard() {
@@ -218,6 +224,14 @@ export default function StoryBoard() {
       .catch(() => undefined);
   }
 
+  function handleOpenNowScene(targetArcId: string, targetSceneId: string) {
+    if (targetArcId !== arcId) {
+      if (dirty && !window.confirm('当前剧情线有未保存修改，切换将丢失，继续？')) return;
+      selectArc(targetArcId);
+    }
+    setSceneId(targetSceneId);
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
@@ -241,6 +255,8 @@ export default function StoryBoard() {
         </div>
       )}
 
+      <StoryNowBar arcs={arcs} onOpenScene={handleOpenNowScene} />
+
       <div className="grid grid-cols-12 gap-4">
         <aside className={`${panelCls} col-span-12 lg:col-span-3 space-y-3`}>
           <h2 className="text-xs font-semibold text-primary">剧情线</h2>
@@ -249,6 +265,7 @@ export default function StoryBoard() {
               <div key={arc.id} className={`group flex items-center gap-1 rounded-lg px-2 py-1.5 ${arcId === arc.id ? 'bg-primary/15' : 'hover:bg-white/5'}`}>
                 <button className="min-w-0 flex-1 text-left text-sm truncate" onClick={() => selectArc(arc.id)}>
                   <span className={arcId === arc.id ? 'text-primary' : 'dark:text-text-dark light:text-text-light'}>{arc.title}</span>
+                  <span className="ml-1.5 text-[10px] text-gray-500">{ARC_KIND_LABEL[arc.kind]}</span>
                 </button>
                 <button className="opacity-0 group-hover:opacity-100 text-gray-500 hover:text-red-400" onClick={() => void handleDeleteArc(arc.id)}>
                   <Trash2 className="w-3.5 h-3.5" />
@@ -313,6 +330,11 @@ export default function StoryBoard() {
                   <option value="planned">计划</option>
                   <option value="active">进行</option>
                   <option value="closed">完结</option>
+                </select>
+                <select className={`${inputCls} w-24`} value={draft.kind} onChange={e => mutate({ ...draft, kind: e.target.value as StoryArc['kind'] })}>
+                  <option value="main">主线</option>
+                  <option value="side">支线</option>
+                  <option value="personal">个人线</option>
                 </select>
                 <button className={btnCls} onClick={handleSave} disabled={!dirty || saving}>
                   <Save className="w-3.5 h-3.5" /> {saving ? '保存中' : '保存'}

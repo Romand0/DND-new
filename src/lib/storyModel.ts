@@ -11,7 +11,7 @@ function uid(): string {
   return crypto.randomUUID();
 }
 
-export function createStoryArc(campaignId: string, userId: string, title = '未命名剧情线'): StoryArc {
+export function createStoryArc(campaignId: string, userId: string, title = '未命名剧情线', kind: StoryArc['kind'] = 'main'): StoryArc {
   const ts = Date.now();
   return {
     id: uid(),
@@ -19,6 +19,7 @@ export function createStoryArc(campaignId: string, userId: string, title = '未�
     title,
     summary: '',
     status: 'planned',
+    kind,
     chapters: [],
     createdBy: userId,
     createdAt: ts,
@@ -155,4 +156,25 @@ export function timeLabel(time: StoryTime, sessionNo?: number): string {
   }
   if (sessionNo !== undefined) parts.push(`第 ${sessionNo} 场`);
   return parts.join(' · ');
+}
+
+export interface SceneNodeProgress {
+  index: number;
+  total: number;
+  chapterTitle: string;
+  sceneTitle: string;
+}
+
+/** 场景在整条剧情线中的节点序号（按章节顺序 + 场景顺序；1-based） */
+export function sceneNodeProgress(arc: StoryArc, sceneId: string): SceneNodeProgress | null {
+  const sorted = sortArc(arc);
+  const nodes = sorted.chapters.flatMap(ch => ch.scenes.map(sc => ({ chapterTitle: ch.title, scene: sc })));
+  const idx = nodes.findIndex(n => n.scene.id === sceneId);
+  if (idx < 0) return null;
+  return {
+    index: idx + 1,
+    total: nodes.length,
+    chapterTitle: nodes[idx].chapterTitle,
+    sceneTitle: nodes[idx].scene.title,
+  };
 }
