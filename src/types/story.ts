@@ -3,6 +3,7 @@
 
 export type StorySceneStatus = 'planned' | 'active' | 'done' | 'skipped';
 export type StoryArcStatus = 'planned' | 'active' | 'closed';
+export type StoryArcKind = 'main' | 'side' | 'personal';
 export type StoryObjectiveKind = 'main' | 'side' | 'personal';
 export type StoryObjectiveOutcome = 'pending' | 'met' | 'missed' | 'dropped';
 
@@ -97,9 +98,29 @@ export interface StoryArc {
   title: string;
   summary: string;
   status: StoryArcStatus;
+  kind: StoryArcKind;
   chapters: StoryChapter[];
   createdBy: string;
   createdAt: number;
+  updatedAt: number;
+}
+
+/** 当前帷幕所处的叙事轨道；free 表示脱离既有剧情线的自由推进 */
+export type StoryTrack = StoryArcKind | 'free';
+
+/**
+ * 当前帷幕：DM 手动维护的「现在」。
+ * 时间不在此重复存储——以 gameTime + calendar 为准；地点与节点可自由填写或从场景带入。
+ */
+export interface StoryNow {
+  id?: string;
+  campaignId?: string;
+  track: StoryTrack;
+  label: string;
+  arcId?: string;
+  sceneId?: string;
+  location: StoryLocation;
+  sessionNo?: number;
   updatedAt: number;
 }
 

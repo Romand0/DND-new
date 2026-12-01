@@ -5,6 +5,7 @@ export const LEDGER_SOURCE_KINDS = ['check', 'item', 'treasure', 'spell', 'growt
 export const HANDOUT_KINDS = ['letter', 'map', 'notice', 'other'];
 const SCENE_STATUSES = ['planned', 'active', 'done', 'skipped'];
 const ARC_STATUSES = ['planned', 'active', 'closed'];
+const ARC_KINDS = ['main', 'side', 'personal'];
 const OBJECTIVE_KINDS = ['main', 'side', 'personal'];
 const OBJECTIVE_OUTCOMES = ['pending', 'met', 'missed', 'dropped'];
 const ENTITY_KINDS = ['equipment', 'spell', 'monster', 'rule'];
@@ -144,6 +145,7 @@ export function normalizeArc(raw: any, campaignId: string, userId: string, times
     title: str(raw?.title, '未命名剧情线'),
     summary: str(raw?.summary),
     status: ARC_STATUSES.includes(raw?.status) ? raw.status : 'planned',
+    kind: ARC_KINDS.includes(raw?.kind) ? raw.kind : 'main',
     chapters: arr(raw?.chapters).map((c: any) => normalizeChapter(c, timestamp)),
     createdBy: str(raw?.createdBy) || userId,
     createdAt: num(raw?.createdAt, timestamp),

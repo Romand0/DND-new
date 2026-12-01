@@ -34,6 +34,7 @@ function load(): StoryArc[] {
       title: a.title || '未命名剧情线',
       summary: a.summary || '',
       status: a.status || 'planned',
+      kind: a.kind === 'side' || a.kind === 'personal' ? a.kind : 'main',
       chapters: Array.isArray(a.chapters) ? a.chapters : [],
       createdBy: a.createdBy || '',
       createdAt: a.createdAt ?? Date.now(),
