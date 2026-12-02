@@ -13,7 +13,7 @@ import type { BoardProjection, CombatDeltaPayload, CombatRosterEntry, RosterActi
 import { TURN_TODO_TYPE_LABELS } from '@/types/combat';
 import type { CombatRecord, Combatant } from '@/types/combat';
 import type { HandSlot } from '@/types/character';
-import { deriveFeatureRole } from '@/data/featureRole';
+import { deriveFeatureActivation, deriveFeatureRole } from '@/data/featureRole';
 import { resolvePoolKey, getPoolCost } from '@/data/featurePool';
 import { spellStore } from '@/data/spellStore';
 import { globalStatusManager } from '@/data/statusManager';
@@ -94,8 +94,8 @@ function projectActiveFeatures(record: CombatRecord, c: Combatant): RosterActive
     return {
       name: f.name,
       description: f.description ?? '',
-      activation: f.activation ?? 'free',
-      resource: f.resource ?? 'manual',
+      activation: deriveFeatureActivation(f),
+      resource: f.resource ?? (poolKey ? 'pool' : 'manual'),
       ...(hasPool
         ? {
             poolKey: poolKey!,

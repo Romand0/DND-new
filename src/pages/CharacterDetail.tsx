@@ -34,7 +34,7 @@ import {
   RefreshCw,
   Search,
 } from 'lucide-react';
-import type { Character, Abilities, AbilityScore, AbilityKey, SkillKey, ProficiencyCategory, Equipment, Attack, Feature, FeatureRole } from '@/types/character';
+import type { Character, Abilities, AbilityScore, AbilityKey, SkillKey, ProficiencyCategory, Equipment, Attack, Feature, FeatureRole, FeatureActivation, FeatureResourceKind, FeaturePoolFormula } from '@/types/character';
 import type { CharacterOption } from '@/types/characterOption';
 import type { Spell } from '@/types/spell';
 import type { EquipmentItem } from '@/types/equipment';
@@ -1354,7 +1354,7 @@ export default function CharacterDetail({
   // role 随选项库种子标注透传（无标注的条目保持缺省走关键词派生）
   const applyOptionTraits = (
     basePatch: Partial<Character>,
-    traits: { name: string; text: string; level?: number; role?: FeatureRole; system?: string; systemKind?: Feature['systemKind']; reaction?: Feature['reaction'] }[],
+    traits: { name: string; text: string; level?: number; role?: FeatureRole; system?: string; systemKind?: Feature['systemKind']; reaction?: Feature['reaction']; activation?: FeatureActivation; resource?: FeatureResourceKind; poolFormula?: FeaturePoolFormula; pool?: string; cost?: number }[],
     removeCategories: string[],
     category: string,
     source: string
@@ -1376,6 +1376,11 @@ export default function CharacterDetail({
         system: t.system,
         systemKind: t.systemKind,
         ...(t.reaction ? { reaction: t.reaction } : {}),
+        ...(t.activation ? { activation: t.activation } : {}),
+        ...(t.resource ? { resource: t.resource } : {}),
+        ...(t.poolFormula ? { poolFormula: t.poolFormula } : {}),
+        ...(t.pool ? { pool: t.pool } : {}),
+        ...(t.cost != null ? { cost: t.cost } : {}),
       }));
     characterStore.update(id, { ...basePatch, features: [...kept, ...fresh] });
     return fresh.length;
