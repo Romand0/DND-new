@@ -40,7 +40,7 @@ import {
 } from '@/data/combatStore';
 import combatStore from '@/data/combatStore';
 import { globalStatusManager } from '@/data/statusManager';
-import { actionDeniedReason } from '@/data/statusRuntime';
+import { actionDeniedReason, applyConditionSpeed } from '@/data/statusRuntime';
 import { formatDamageBreakdown, normalizeDamageType } from '@/data/damageRules';
 import { characterStore } from '@/data/characterStore';
 import { derivePcAttacksPerAction } from '@/lib/pcExtraAttack';
@@ -1711,7 +1711,7 @@ export default function CombatSession() {
     if (!ensureCanEnter(c)) return;
     // 疾走：额外获得等于战斗速度的可用移动力（dashExtraMovement += battleSpeed）
     // 注意：疾走不改变 speedModifier，只增加 dashExtraMovement
-    const battleSpeed = (c.speed ?? 30) + (c.speedModifier ?? 0);
+    const battleSpeed = applyConditionSpeed((c.speed ?? 30) + (c.speedModifier ?? 0), c.id);
     const newDashExtra = (c.dashExtraMovement ?? 0) + battleSpeed;
     combatStore.update(record.id, {
       combatants: record.combatants.map(x =>
@@ -2664,7 +2664,7 @@ export default function CombatSession() {
               targetId: attackModal.target.id,
               ranged: info.usageMode === 'thrown' || attack.subtype?.includes('远程') === true,
               hit: true,
-              critical: info.isNatural20,
+              critical: info.isNatural20 || info.isAutoCrit === true,
               weaponName: attack.name,
               text: `《${attack.name}》→ ${attackModal.target.name}：命中`,
             });
@@ -2673,7 +2673,7 @@ export default function CombatSession() {
               target: attackModal.target,
               attack,
               disadvantage: info.disadvantage,
-              isCritical: info.isNatural20,
+              isCritical: info.isNatural20 || info.isAutoCrit === true,
               d20Rolled: info.d20Rolled,
               d20Final: info.d20Final,
               d20Bonus: info.bonus,
@@ -2909,7 +2909,7 @@ export default function CombatSession() {
                 targetId: reactionTarget.id,
                 ranged: false,
                 hit: true,
-                critical: info.isNatural20,
+                critical: info.isNatural20 || info.isAutoCrit === true,
                 weaponName: attack.name,
                 text: `《${attack.name}》→ ${reactionTarget.name}：${definition?.name ?? '反应'}命中`,
               });
@@ -2918,7 +2918,7 @@ export default function CombatSession() {
                 target: reactionTarget,
                 attack,
                 disadvantage: info.disadvantage,
-                isCritical: info.isNatural20,
+                isCritical: info.isNatural20 || info.isAutoCrit === true,
                 d20Rolled: info.d20Rolled,
                 d20Final: info.d20Final,
                 d20Bonus: info.bonus,
@@ -3221,7 +3221,14 @@ export default function CombatSession() {
                   }
                   const statusInstance = globalStatusManager.applyEffect(tr.combatantId, tr.statusId, 'combat', record?.id, {
                     ...(tr.statusEffects && tr.statusEffects.length > 0 ? { instanceEffects: tr.statusEffects } : {}),
-                    ...(tr.flowStatus ? { metadata: { flowStatus: tr.flowStatus } } : {}),
+                    ...(tr.flowStatus || spellModal.caster.id
+                      ? {
+                          metadata: {
+                            ...(tr.flowStatus ? { flowStatus: tr.flowStatus } : {}),
+                            ...(spellModal.caster.id ? { sourceId: spellModal.caster.id } : {}),
+                          },
+                        }
+                      : {}),
                     ...(tr.durationRounds && tr.durationRounds > 0 ? { durationRounds: tr.durationRounds } : {}),
                     ...(isPlayback
                       ? {

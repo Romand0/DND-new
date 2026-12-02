@@ -185,6 +185,59 @@ export function assertConditionGraphAcyclic(): void {
   }
 }
 
+export type ConditionAbility = NonNullable<ConditionRuleSpec['autoFailSaves']>[number];
+
+/** 从条件闭包汇总自动失败豁免属性（力量/敏捷等） */
+export function deriveAutoFailSaveAbilities(closure: ReadonlySet<string>): Set<ConditionAbility> {
+  const abilities = new Set<ConditionAbility>();
+  for (const id of closure) {
+    const rule = getConditionRule(id);
+    if (!rule?.autoFailSaves) continue;
+    for (const ability of rule.autoFailSaves) abilities.add(ability);
+  }
+  return abilities;
+}
+
+export interface ConditionAttackFlags {
+  ownAdvantage: boolean;
+  ownDisadvantage: boolean;
+  incomingAdvantage: boolean;
+  incomingDisadvantage: boolean;
+  autoCritWithin5ft: boolean;
+}
+
+/** 从条件闭包汇总攻击判定修正（方向已分开，autoCrit 仅在 5 尺内触发） */
+export function deriveAttackFlags(closure: ReadonlySet<string>): ConditionAttackFlags {
+  const flags: ConditionAttackFlags = {
+    ownAdvantage: false,
+    ownDisadvantage: false,
+    incomingAdvantage: false,
+    incomingDisadvantage: false,
+    autoCritWithin5ft: false,
+  };
+  for (const id of closure) {
+    const attack = getConditionRule(id)?.attack;
+    if (!attack) continue;
+    if (attack.ownAdvantage) flags.ownAdvantage = true;
+    if (attack.ownDisadvantage) flags.ownDisadvantage = true;
+    if (attack.incomingAdvantage) flags.incomingAdvantage = true;
+    if (attack.incomingDisadvantage) flags.incomingDisadvantage = true;
+    if (attack.autoCritWithin5ft) flags.autoCritWithin5ft = true;
+  }
+  return flags;
+}
+
+/** 从条件闭包汇总速度限制；'zero' 优先于 'half' */
+export function deriveSpeedRestriction(closure: ReadonlySet<string>): 'zero' | 'half' | null {
+  let half = false;
+  for (const id of closure) {
+    const speed = getConditionRule(id)?.speed;
+    if (speed === 'zero') return 'zero';
+    if (speed === 'half') half = true;
+  }
+  return half ? 'half' : null;
+}
+
 export interface ConditionFlags {
   isIncapacitated: boolean;
   canSpeak: boolean;

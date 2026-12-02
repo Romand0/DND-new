@@ -6,6 +6,7 @@
 // （无掷骰环节，按被动隐匿代填并标注待复核）；action/bonus 目标走槽位授予。
 import combatStore from '@/data/combatStore';
 import { globalStatusManager } from '@/data/statusManager';
+import { applyConditionSpeed } from '@/data/statusRuntime';
 import { collectHideObservers, contestHide } from '@/data/hiddenRules';
 import { characterStore } from '@/data/characterStore';
 import { deriveSkillCheckBonus } from '@/data/passiveCombatRules';
@@ -35,7 +36,7 @@ export function applyConvTarget(recordId: string, combatant: Combatant, target: 
   const latest = combatStore.get(recordId);
   const live = latest?.combatants.find(c => c.id === combatant.id) ?? combatant;
   if (target === 'dash') {
-    const battleSpeed = (live.speed ?? 30) + (live.speedModifier ?? 0);
+    const battleSpeed = applyConditionSpeed((live.speed ?? 30) + (live.speedModifier ?? 0), live.id);
     combatStore.update(recordId, {
       combatants: (latest?.combatants ?? [combatant]).map(c =>
         c.id === combatant.id ? { ...c, dashExtraMovement: (c.dashExtraMovement ?? 0) + battleSpeed } : c

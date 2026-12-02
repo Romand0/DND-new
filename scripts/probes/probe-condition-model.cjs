@@ -88,6 +88,30 @@ async function main() {
   check('invisible 自身攻击优势', rules.getConditionRule('invisible')?.attack?.ownAdvantage === true);
   check('invisible 受击劣势', rules.getConditionRule('invisible')?.attack?.incomingDisadvantage === true);
 
+  // ---- P3 规则推导（自动失败豁免 / 攻击修正 / 速度限制）----
+  const paralyzedAutoFail = rules.deriveAutoFailSaveAbilities(paralyzed);
+  check('P3 麻痹自动失败力量豁免', paralyzedAutoFail.has('strength'), [...paralyzedAutoFail]);
+  check('P3 麻痹自动失败敏捷豁免', paralyzedAutoFail.has('dexterity'), [...paralyzedAutoFail]);
+  check('P3 擒抱不自动失败豁免', rules.deriveAutoFailSaveAbilities(grappled).size === 0);
+  check('P3 恐惧不自动失败豁免', rules.deriveAutoFailSaveAbilities(rules.expandConditionClosure(['frightened'])).size === 0);
+
+  const paralyzedAttack = rules.deriveAttackFlags(paralyzed);
+  check('P3 麻痹受击优势', paralyzedAttack.incomingAdvantage === true, paralyzedAttack);
+  check('P3 麻痹 5 尺内自动暴击', paralyzedAttack.autoCritWithin5ft === true, paralyzedAttack);
+  const blindedAttack = rules.deriveAttackFlags(rules.expandConditionClosure(['blinded']));
+  check('P3 目盲自身攻击劣势', blindedAttack.ownDisadvantage === true, blindedAttack);
+  check('P3 目盲受击优势', blindedAttack.incomingAdvantage === true, blindedAttack);
+  check('P3 目盲无自动暴击', blindedAttack.autoCritWithin5ft === false, blindedAttack);
+  const invisibleAttack = rules.deriveAttackFlags(rules.expandConditionClosure(['invisible']));
+  check('P3 隐形自身攻击优势', invisibleAttack.ownAdvantage === true, invisibleAttack);
+  check('P3 隐形受击劣势', invisibleAttack.incomingDisadvantage === true, invisibleAttack);
+  const proneAttack = rules.deriveAttackFlags(rules.expandConditionClosure(['prone']));
+  check('P3 倒地无自动暴击', proneAttack.autoCritWithin5ft === false, proneAttack);
+
+  check('P3 擒抱速度归零推导', rules.deriveSpeedRestriction(grappled) === 'zero');
+  check('P3 束缚速度归零推导', rules.deriveSpeedRestriction(rules.expandConditionClosure(['restrained'])) === 'zero');
+  check('P3 无速度条件返回 null', rules.deriveSpeedRestriction(rules.expandConditionClosure(['charmed'])) === null);
+
   // ---- 力竭 ----
   const exhaustion = library.get('exhaustion');
   check('力竭已注册且为条件', exhaustion?.kind === 'condition');
@@ -161,6 +185,30 @@ async function main() {
   });
   check('运行时石化无法言语', petrifiedFlags.canSpeak === false, petrifiedFlags);
   check('运行时石化无法手势', petrifiedFlags.canGesticulate === false, petrifiedFlags);
+
+  // ---- P3 运行时闭包推导 ----
+  const autoFailParalyzed = rules.deriveAutoFailSaveAbilities(
+    globalStatusManager.getActiveConditionClosure('probe-paralyzed', 'combat'));
+  check('P3 运行时麻痹自动失败力/敏豁免',
+    autoFailParalyzed.has('strength') && autoFailParalyzed.has('dexterity'), [...autoFailParalyzed]);
+  const runtimeParalyzedAttack = rules.deriveAttackFlags(
+    globalStatusManager.getActiveConditionClosure('probe-paralyzed', 'combat'));
+  check('P3 运行时麻痹受击自动暴击候选', runtimeParalyzedAttack.autoCritWithin5ft === true, runtimeParalyzedAttack);
+  const runtimeParalyzedSpeed = rules.deriveSpeedRestriction(
+    globalStatusManager.getActiveConditionClosure('probe-paralyzed', 'combat'));
+  check('P3 运行时麻痹速度归零', runtimeParalyzedSpeed === 'zero', runtimeParalyzedSpeed);
+  check('P3 运行时擒抱速度归零推导',
+    rules.deriveSpeedRestriction(globalStatusManager.getActiveConditionClosure('probe-grappled', 'combat')) === 'zero');
+  check('P3 速度限制应用到战斗速度（擒抱归零）', runtime.applyConditionSpeed(30, 'probe-grappled') === 0);
+  check('P3 速度限制应用到战斗速度（麻痹归零）', runtime.applyConditionSpeed(30, 'probe-paralyzed') === 0);
+  check('P3 速度限制应用到战斗速度（无状态不限制）', runtime.applyConditionSpeed(30, 'probe-clean') === 30);
+  check('P3 getSpeedRestriction 擒抱返回 zero', runtime.getSpeedRestriction('probe-grappled') === 'zero');
+  globalStatusManager.applyEffect('probe-frightened', 'frightened', 'combat', undefined, {
+    metadata: { sourceId: 'probe-dragon' },
+  });
+  check('P3 恐惧源引用保留', runtime.getFrightenedSourceId('probe-frightened') === 'probe-dragon',
+    runtime.getFrightenedSourceId('probe-frightened'));
+  check('P3 非恐惧条件无恐惧源', runtime.getFrightenedSourceId('probe-grappled') === null);
 
   // ---- 旧自定义定义兼容 ----
   library.register({
