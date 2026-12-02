@@ -1,0 +1,73 @@
+{
+  "id": "spell:chromatic-orb",
+  "name": "繁彩球",
+  "category": "spell",
+  "spellId": "chromatic-orb",
+  "description": "远程法术攻击，命中 3d8 自选类型（强酸/寒冷/火焰/闪电/毒素/雷鸣）；升环每环 +1d8。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择目标",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        }
+      },
+      {
+        "kind": "if",
+        "nodeType": "attack_roll",
+        "id": "attack",
+        "label": "法术攻击",
+        "form": "ifelse",
+        "config": {},
+        "onTrue": [
+          {
+            "kind": "step",
+            "nodeType": "scaled_effect",
+            "id": "dmg",
+            "label": "能量球伤害",
+            "config": {
+              "scaleBy": "spell_level",
+              "baseLevel": 1,
+              "baseDice": "3d8",
+              "perLevelDice": "1d8",
+              "effectType": "damage",
+              "damageType": "acid",
+              "damageTypeOptions": [
+                { "value": "acid", "label": "强酸" },
+                { "value": "cold", "label": "寒冷" },
+                { "value": "fire", "label": "火焰" },
+                { "value": "lightning", "label": "闪电" },
+                { "value": "poison", "label": "毒素" },
+                { "value": "thunder", "label": "雷鸣" }
+              ]
+            }
+          }
+        ],
+        "onFalse": []
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}

@@ -1,7 +1,7 @@
 {
-  "version": "2026-11-30.1",
-  "generatedAt": "2026-11-30",
-  "versionNote": "职业选项体系 system/systemKind 与嵌套 options；种族特质文本剥句首标点；法术库按环阶分片",
+  "version": "2026-12-02.1",
+  "generatedAt": "2026-12-02",
+  "versionNote": "职业选项体系 system/systemKind 与嵌套 options；种族特质文本剥句首标点；法术库按环阶分片；法术库按环阶分片",
   "kinds": {
     "equipments": {
       "label": "装备库",
@@ -294,8 +294,8 @@
           "group": "法术",
           "path": "玩家手册2014/法术/3环.json",
           "count": 50,
-          "bytes": 58109,
-          "gzip": 15674
+          "bytes": 58115,
+          "gzip": 15672
         },
         {
           "book": "玩家手册2014",

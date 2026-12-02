@@ -28,7 +28,7 @@
     "name": "活力灵光",
     "level": 3,
     "school": "塑能系",
-    "castingTime": "1 动作",
+    "castingTime": "1 附赠动作",
     "range": "自身（30 尺半径）",
     "duration": "专注，至多 1 分钟",
     "components": {

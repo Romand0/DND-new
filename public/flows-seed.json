@@ -171,6 +171,154 @@
     ]
   },
   {
+    "id": "spell:aura-of-vitality",
+    "name": "活力灵光",
+    "description": "以自身为中心形成 30 尺灵光；每个自己的回合可用附赠动作为范围内一名生物恢复 2d6 生命。升环每环 +1d6。",
+    "category": "spell",
+    "spellId": "aura-of-vitality",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择自身",
+          "config": {
+            "mode": "self",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "aura",
+          "label": "开启活力灵光",
+          "config": {
+            "effectType": "status",
+            "statusId": "spell_aura_of_vitality",
+            "durationType": "rounds",
+            "durationRounds": 10,
+            "repeatActionType": "bonus",
+            "repeatActionName": "活力灵光治疗",
+            "repeatActionEffect": "healing",
+            "repeatActionExpr": "2d6",
+            "repeatActionBaseLevel": 3,
+            "repeatActionPerLevelDice": "1d6",
+            "repeatAuraFeet": 30
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择自身",
+        "config": {
+          "mode": "self",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "aura",
+        "type": "apply_effect",
+        "label": "开启活力灵光",
+        "config": {
+          "effectType": "status",
+          "statusId": "spell_aura_of_vitality",
+          "durationType": "rounds",
+          "durationRounds": 10,
+          "repeatActionType": "bonus",
+          "repeatActionName": "活力灵光治疗",
+          "repeatActionEffect": "healing",
+          "repeatActionExpr": "2d6",
+          "repeatActionBaseLevel": 3,
+          "repeatActionPerLevelDice": "1d6",
+          "repeatAuraFeet": 30
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_aura",
+        "from": "target",
+        "to": "aura",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_aura_end",
+        "from": "aura",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
     "id": "spell:blight",
     "name": "枯萎术",
     "description": "体质豁免，失败 8d8 暗蚀；升环每环 +1d8。",
@@ -814,6 +962,229 @@
           ],
           "effectType": "damage",
           "damageType": "necrotic"
+        },
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 300,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_attack",
+        "from": "target",
+        "to": "attack",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_dmg_end",
+        "from": "dmg",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_attack_dmg",
+        "from": "attack",
+        "to": "dmg",
+        "trigger": "on_success"
+      },
+      {
+        "id": "edge_3_attack_end",
+        "from": "attack",
+        "to": "end",
+        "trigger": "on_failure"
+      },
+      {
+        "id": "edge_4_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:chromatic-orb",
+    "name": "繁彩球",
+    "description": "远程法术攻击，命中 3d8 自选类型（强酸/寒冷/火焰/闪电/毒素/雷鸣）；升环每环 +1d8。",
+    "category": "spell",
+    "spellId": "chromatic-orb",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择目标",
+          "config": {
+            "mode": "single",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "if",
+          "nodeType": "attack_roll",
+          "id": "attack",
+          "label": "法术攻击",
+          "form": "ifelse",
+          "config": {},
+          "onTrue": [
+            {
+              "kind": "step",
+              "nodeType": "scaled_effect",
+              "id": "dmg",
+              "label": "能量球伤害",
+              "config": {
+                "scaleBy": "spell_level",
+                "baseLevel": 1,
+                "baseDice": "3d8",
+                "perLevelDice": "1d8",
+                "effectType": "damage",
+                "damageType": "acid",
+                "damageTypeOptions": [
+                  {
+                    "value": "acid",
+                    "label": "强酸"
+                  },
+                  {
+                    "value": "cold",
+                    "label": "寒冷"
+                  },
+                  {
+                    "value": "fire",
+                    "label": "火焰"
+                  },
+                  {
+                    "value": "lightning",
+                    "label": "闪电"
+                  },
+                  {
+                    "value": "poison",
+                    "label": "毒素"
+                  },
+                  {
+                    "value": "thunder",
+                    "label": "雷鸣"
+                  }
+                ]
+              }
+            }
+          ],
+          "onFalse": []
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择目标",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "attack",
+        "type": "attack_roll",
+        "label": "法术攻击",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "dmg",
+        "type": "scaled_effect",
+        "label": "能量球伤害",
+        "config": {
+          "scaleBy": "spell_level",
+          "baseLevel": 1,
+          "baseDice": "3d8",
+          "perLevelDice": "1d8",
+          "effectType": "damage",
+          "damageType": "acid",
+          "damageTypeOptions": [
+            {
+              "value": "acid",
+              "label": "强酸"
+            },
+            {
+              "value": "cold",
+              "label": "寒冷"
+            },
+            {
+              "value": "fire",
+              "label": "火焰"
+            },
+            {
+              "value": "lightning",
+              "label": "闪电"
+            },
+            {
+              "value": "poison",
+              "label": "毒素"
+            },
+            {
+              "value": "thunder",
+              "label": "雷鸣"
+            }
+          ]
         },
         "position": {
           "x": 100,
@@ -6235,6 +6606,220 @@
       },
       {
         "id": "edge_3_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:witch-bolt",
+    "name": "巫术箭",
+    "description": "远程法术攻击，命中 1d12 闪电并建立联结；持续期间每个自己的回合可用动作再造成 1d12 闪电。升环每环初始伤害 +1d12。",
+    "category": "spell",
+    "spellId": "witch-bolt",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择目标",
+          "config": {
+            "mode": "single",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "if",
+          "nodeType": "attack_roll",
+          "id": "attack",
+          "label": "法术攻击",
+          "form": "ifelse",
+          "config": {},
+          "onTrue": [
+            {
+              "kind": "step",
+              "nodeType": "scaled_effect",
+              "id": "dmg",
+              "label": "初始闪电伤害",
+              "config": {
+                "scaleBy": "spell_level",
+                "baseLevel": 1,
+                "baseDice": "1d12",
+                "perLevelDice": "1d12",
+                "effectType": "damage",
+                "damageType": "lightning"
+              }
+            },
+            {
+              "kind": "step",
+              "nodeType": "apply_effect",
+              "id": "link",
+              "label": "闪电联结",
+              "config": {
+                "effectType": "status",
+                "statusId": "spell_witch_bolt",
+                "durationType": "rounds",
+                "durationRounds": 10,
+                "repeatActionType": "action",
+                "repeatActionName": "巫术箭续伤",
+                "repeatActionEffect": "damage",
+                "repeatActionExpr": "1d12",
+                "repeatActionDamageType": "lightning"
+              }
+            }
+          ],
+          "onFalse": []
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择目标",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "attack",
+        "type": "attack_roll",
+        "label": "法术攻击",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "dmg",
+        "type": "scaled_effect",
+        "label": "初始闪电伤害",
+        "config": {
+          "scaleBy": "spell_level",
+          "baseLevel": 1,
+          "baseDice": "1d12",
+          "perLevelDice": "1d12",
+          "effectType": "damage",
+          "damageType": "lightning"
+        },
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "link",
+        "type": "apply_effect",
+        "label": "闪电联结",
+        "config": {
+          "effectType": "status",
+          "statusId": "spell_witch_bolt",
+          "durationType": "rounds",
+          "durationRounds": 10,
+          "repeatActionType": "action",
+          "repeatActionName": "巫术箭续伤",
+          "repeatActionEffect": "damage",
+          "repeatActionExpr": "1d12",
+          "repeatActionDamageType": "lightning"
+        },
+        "position": {
+          "x": 100,
+          "y": 700
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 300,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_attack",
+        "from": "target",
+        "to": "attack",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_dmg_link",
+        "from": "dmg",
+        "to": "link",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_link_end",
+        "from": "link",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_3_attack_dmg",
+        "from": "attack",
+        "to": "dmg",
+        "trigger": "on_success"
+      },
+      {
+        "id": "edge_4_attack_end",
+        "from": "attack",
+        "to": "end",
+        "trigger": "on_failure"
+      },
+      {
+        "id": "edge_5_cast_start_target",
         "from": "cast_start",
         "to": "target",
         "trigger": "on_complete"
