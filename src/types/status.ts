@@ -198,6 +198,18 @@ export interface StatusFlowSpec {
     dc: number;
     endsOnSuccess: boolean;
   };
+  /** 持有者可消耗动作重复触发（如活力灵光附赠治疗、巫术箭动作续伤） */
+  repeat?: {
+    action: 'bonus' | 'action';
+    name: string;
+    expr: string;
+    effect: 'healing' | 'damage';
+    damageType?: string;
+    /** 可选目标范围（尺）；0/缺省 = 仅自身 */
+    auraFeet?: number;
+    /** 触发者（施法者）参战者 ID；面板据此判断当前回合归属 */
+    ownerId?: string;
+  };
   /** 已结算过的绝对回合（防止同回合重复触发） */
   lastTickRound?: number;
   lastSaveRound?: number;

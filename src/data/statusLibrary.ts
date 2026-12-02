@@ -846,6 +846,34 @@ class StatusLibraryImpl implements StatusLibrary {
       stacking: { rule: 'stack', maxStacks: 6 },
       ui: { badgeColor: 'red', icon: 'battery-low' },
     });
+
+    // 活力灵光：施法者身上的光环载体，重复治疗由 CombatRepeatActions 消费
+    this.register({
+      id: 'spell_aura_of_vitality',
+      kind: 'effect',
+      name: '活力灵光',
+      description: '30 尺光环内每个你的回合可用附赠动作恢复 2d6 生命（升环每级 +1d6）。',
+      shortDescription: '光环：附赠动作治疗 2d6',
+      startTrigger: { type: 'manual', description: '由活力灵光法术施加。' },
+      endTrigger: { type: 'manual', description: '专注结束或效果解除。' },
+      duration: { type: 'permanent' },
+      effects: [],
+      ui: { badgeColor: 'emerald', icon: 'sun' },
+    });
+
+    // 巫术箭：联结载体，重复伤害由 CombatRepeatActions 消费
+    this.register({
+      id: 'spell_witch_bolt',
+      kind: 'effect',
+      name: '巫术箭联结',
+      description: '你与目标保持闪电联结，可用动作再次造成 1d12 闪电伤害；目标离开 30 尺或获得全掩护时结束。',
+      shortDescription: '联结：动作续伤 1d12 闪电',
+      startTrigger: { type: 'manual', description: '由巫术箭命中施加。' },
+      endTrigger: { type: 'manual', description: '专注结束、目标离开范围或获得全掩护。' },
+      duration: { type: 'permanent' },
+      effects: [],
+      ui: { badgeColor: 'violet', icon: 'zap' },
+    });
   }
 
   private loadCustomStatuses(): void {

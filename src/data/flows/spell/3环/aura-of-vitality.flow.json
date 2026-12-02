@@ -1,0 +1,59 @@
+{
+  "id": "spell:aura-of-vitality",
+  "name": "活力灵光",
+  "category": "spell",
+  "spellId": "aura-of-vitality",
+  "description": "以自身为中心形成 30 尺灵光；每个自己的回合可用附赠动作为范围内一名生物恢复 2d6 生命。升环每环 +1d6。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择自身",
+        "config": {
+          "mode": "self",
+          "maxCount": 1
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "apply_effect",
+        "id": "aura",
+        "label": "开启活力灵光",
+        "config": {
+          "effectType": "status",
+          "statusId": "spell_aura_of_vitality",
+          "durationType": "rounds",
+          "durationRounds": 10,
+          "repeatActionType": "bonus",
+          "repeatActionName": "活力灵光治疗",
+          "repeatActionEffect": "healing",
+          "repeatActionExpr": "2d6",
+          "repeatActionBaseLevel": 3,
+          "repeatActionPerLevelDice": "1d6",
+          "repeatAuraFeet": 30
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}

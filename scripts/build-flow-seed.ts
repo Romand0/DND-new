@@ -88,6 +88,9 @@ function validateDiceExpressions(rel: string, script: FlowScript): void {
           cfg.damageComponents.forEach((c: any, i: number) =>
             assertDiceExpr(rel, b.id, `damageComponents[${i}].value`, c?.value, false));
         }
+        assertDiceExpr(rel, b.id, 'statusTickExpr', cfg.statusTickExpr, false);
+        assertDiceExpr(rel, b.id, 'repeatActionExpr', cfg.repeatActionExpr, false);
+        assertDiceExpr(rel, b.id, 'repeatActionPerLevelDice', cfg.repeatActionPerLevelDice, false);
       }
       if (Array.isArray(b.onTrue)) walk(b.onTrue);
       if (Array.isArray(b.onFalse)) walk(b.onFalse);

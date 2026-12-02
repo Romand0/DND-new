@@ -41,6 +41,9 @@ const EXPECTED = [
   'spell:false-life',
   'spell:mass-heal',
   'spell:power-word-heal',
+  'spell:chromatic-orb',
+  'spell:witch-bolt',
+  'spell:aura-of-vitality',
 ];
 
 const HEAL_FLOWS = new Set([
@@ -51,10 +54,13 @@ const HEAL_FLOWS = new Set([
 
 const APPLY_HEAL_FLOWS = new Set(['spell:mass-heal', 'spell:power-word-heal']);
 
+const APPLY_STATUS_FLOWS = new Set(['spell:aura-of-vitality']);
+
 const ATTACK_FLOWS = new Set([
   'spell:ray-of-frost', 'spell:fire-bolt', 'spell:produce-flame',
   'spell:shocking-grasp', 'spell:thorn-whip', 'spell:chill-touch',
   'spell:guiding-bolt', 'spell:inflict-wounds',
+  'spell:chromatic-orb', 'spell:witch-bolt',
 ]);
 
 let pass = 0, fail = 0;
@@ -128,7 +134,7 @@ async function main() {
       ? ['cast_start', 'select_target', 'attack_roll', 'scaled_effect', 'cast_end']
       : HEAL_FLOWS.has(id)
         ? ['cast_start', 'select_target', 'scaled_effect', 'cast_end']
-        : APPLY_HEAL_FLOWS.has(id)
+        : APPLY_HEAL_FLOWS.has(id) || APPLY_STATUS_FLOWS.has(id)
           ? ['cast_start', 'select_target', 'apply_effect', 'cast_end']
           : ['cast_start', 'select_target', 'saving_throw', 'scaled_effect', 'cast_end'];
     for (const t of required) {
@@ -178,7 +184,8 @@ async function main() {
 
     // 固定骰：豁免 d20 由 saveRolls 决定；效果骰全 1；其它 d20 全 10
     async function exec(id, opts = {}) {
-      const flow = seedFlow(id);
+      let flow = seedFlow(id);
+      if (opts.mutate) { flow = structuredClone(flow); opts.mutate(flow); }
       const ctx = {
         casterId: 'c',
         spellId: id.slice('spell:'.length),
@@ -213,6 +220,8 @@ async function main() {
         pool: ctx.results.get('pool'),
         full: ctx.results.get('full'),
         cleanse: ctx.results.get('cleanse'),
+        link: ctx.results.get('link'),
+        aura: ctx.results.get('aura'),
       };
     }
 
@@ -300,6 +309,38 @@ async function main() {
       && regen.heal?.dice?.count === 4
       && regen.heal?.results?.[0]?.finalValue === 19;
 
+    // B1 增补：繁彩球可选伤害类型 / 巫术箭持续联结 / 活力灵光附赠治疗
+    const coHit = await exec('spell:chromatic-orb', { slot: 1, attackRolls: [20] });
+    const coUp = await exec('spell:chromatic-orb', { slot: 2, attackRolls: [20] });
+    res.chromaticOrb = coHit.dmg?.dice?.count === 3 && coHit.dmg?.dice?.sides === 8
+      && coHit.dmg?.results?.[0]?.damageType === '强酸'
+      && coUp.dmg?.dice?.count === 4;
+    const coFire = await exec('spell:chromatic-orb', {
+      slot: 1,
+      attackRolls: [20],
+      mutate: (flow) => {
+        const node = flow.nodes.find((n) => n.id === 'dmg');
+        if (node) node.config = { ...node.config, damageType: 'fire' };
+      },
+    });
+    res.chromaticChoice = coFire.dmg?.results?.[0]?.damageType === '火焰';
+    const wbHit = await exec('spell:witch-bolt', { slot: 1, attackRolls: [20] });
+    const wbMiss = await exec('spell:witch-bolt', { slot: 1, attackRolls: [1] });
+    const wbRepeat = wbHit.link?.results?.[0]?.flowStatus?.repeat;
+    res.witchBolt = wbHit.dmg?.dice?.sides === 12
+      && wbRepeat?.action === 'action'
+      && wbRepeat?.expr === '1d12'
+      && wbRepeat?.damageType === '闪电'
+      && !wbMiss.log.some((l) => l.startsWith('apply_effect'));
+    const av3 = await exec('spell:aura-of-vitality', { slot: 3 });
+    const av5 = await exec('spell:aura-of-vitality', { slot: 5 });
+    const av3Repeat = av3.aura?.results?.[0]?.flowStatus?.repeat;
+    const av5Repeat = av5.aura?.results?.[0]?.flowStatus?.repeat;
+    res.auraVitality = av3Repeat?.action === 'bonus'
+      && av3Repeat?.expr === '2d6'
+      && av3Repeat?.auraFeet === 30
+      && av5Repeat?.expr === '4d6';
+
     // B4b：临时生命 / 治疗池 / 回满生命
     const fl1 = await exec('spell:false-life', { slot: 1 });
     const fl2 = await exec('spell:false-life', { slot: 2 });
@@ -346,6 +387,10 @@ async function main() {
   check('ray of frost: miss skips damage', run.rfMiss === true, run.rfMiss);
   check('thorn whip: hit applies pull', run.twPull === true, run.twPull);
   check('attack spells: upcast dice', run.attackUpcast === true, run.attackUpcast);
+  check('chromatic orb: 3d8 default acid + upcast', run.chromaticOrb === true, run.chromaticOrb);
+  check('chromatic orb: damage type override', run.chromaticChoice === true, run.chromaticChoice);
+  check('witch bolt: repeat 1d12 link, miss skips', run.witchBolt === true, run.witchBolt);
+  check('aura of vitality: bonus repeat 2d6, upcast 4d6', run.auraVitality === true, run.auraVitality);
 
   // ── P0 引擎：状态挂载/移除、持续结算规划、区域骰式+豁免 ──
   const p0 = await page.evaluate(async () => {
