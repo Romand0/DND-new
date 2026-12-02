@@ -67,6 +67,7 @@ import CharacterLogPanel from '@/components/CharacterLogPanel';
 import CharacterEquipmentCard from '@/components/CharacterEquipmentCard';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { useEquipmentActions } from '@/hooks/useEquipmentActions';
+import { useGoBack } from '@/hooks/useGoBack';
 import TradeModal from '@/components/TradeModal';
 import FeatureExtractorModal from '@/components/FeatureExtractorModal';
 import SpellMaterialRequirementBlock from '@/components/SpellMaterialRequirementBlock';
@@ -929,6 +930,7 @@ export default function CharacterDetail({
   const { id: routeId } = params;
   const { id } = { id: routeId ?? externalCharacter?.id };
   const navigate = useNavigate();
+  const goBack = useGoBack(readOnly ? '/player/home' : '/characters');
   const [character, setCharacter] = useState<Character | null>(externalCharacter);
   const [loading, setLoading] = useState(true);
   const [spellPickerOpen, setSpellPickerOpen] = useState(false);
@@ -1772,13 +1774,13 @@ const totalValue = character
     return (
       <div className="text-center py-16">
         <h2 className="text-xl font-bold dark:text-text-dark light:text-text-light">角色不存在</h2>
-        <Link
-          to="/characters"
+        <button
+          onClick={goBack}
           className="mt-4 inline-flex items-center gap-2 text-primary hover:underline"
         >
           <ArrowLeft className="w-4 h-4" />
           返回角色列表
-        </Link>
+        </button>
       </div>
     );
   }
@@ -1901,12 +1903,12 @@ if (character) {
       )}
 
       {!readOnly && !draftMode && (
-          <Link
-            to="/characters"
+          <button
+            onClick={goBack}
             className="inline-flex items-center gap-2 text-white hover:text-primary transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />
-          </Link>
+          </button>
         )}
 
       <div className={`flex items-center gap-2 flex-wrap ${readOnly ? 'px-2' : ''}`}>
@@ -3546,7 +3548,7 @@ if (character) {
       {!readOnly && !draftMode && (
       <div className="flex justify-between items-center pt-4">
         <button
-          onClick={() => navigate('/characters')}
+          onClick={goBack}
           className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border transition-colors dark:border-border-dark dark:text-text-dark dark:hover:bg-card-dark light:border-border-light light:text-text-light light:hover:bg-card-light"
         >
           <ArrowLeft className="w-4 h-4" />

@@ -5,11 +5,13 @@ import { ArrowLeft, Edit2, Trash2, GripVertical, Shield, Heart, Footprints, Swor
 import { CREATURE_SIZE_LABELS, CREATURE_TYPE_LABELS, normalizeCr } from '@/types/combat';
 import type { NpcTemplate, NpcAttack } from '@/types/combat';
 import MonsterEditor from '@/components/MonsterEditor';
+import { useGoBack } from '@/hooks/useGoBack';
 import npcTemplateStore from '@/data/npcTemplateStore';
 import { getSeedEditUrl } from '@/lib/seedGitHub';
 
 export default function MonsterDetail() {
   const navigate = useNavigate();
+  const goBack = useGoBack('/monsters');
   const { id } = useParams<{ id: string }>();
   const { isAdmin } = useAuth();
   const [template, setTemplate] = useState<NpcTemplate | null>(null);
@@ -67,7 +69,7 @@ export default function MonsterDetail() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <button
-            onClick={() => navigate('/monsters')}
+            onClick={goBack}
             className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light"
           >
             <ArrowLeft className="w-5 h-5" />

@@ -1,11 +1,12 @@
 // 玩家端角色卡页 - 只读渲染正式卡 + 变更请求回路（编辑草稿 / 提交 / 状态跟踪）
 import { useState, useEffect, useCallback } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { RefreshCw, AlertCircle, ArrowLeft, Pencil, Clock, CheckCircle2, XCircle, Undo2, Send } from 'lucide-react';
 import type { Character } from '@/types/character';
 import type { ChangeRequest } from '@/types/changeRequest';
 import { fetchAllCharacters, fetchChangeRequests, withdrawChangeRequest } from '@/lib/api';
 import { normalizeCharacter } from '@/data/characterStore';
+import { useGoBack } from '@/hooks/useGoBack';
 import CharacterDetail from '@/pages/CharacterDetail';
 
 const STATUS_META: Record<ChangeRequest['status'], { label: string; icon: typeof Clock; cls: string }> = {
@@ -17,6 +18,7 @@ const STATUS_META: Record<ChangeRequest['status'], { label: string; icon: typeof
 
 export default function PlayerView() {
   const { playerId } = useParams<{ playerId: string }>();
+  const goBack = useGoBack('/player/home');
   const [character, setCharacter] = useState<Character | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -102,9 +104,9 @@ export default function PlayerView() {
           重试
         </button>
         <div>
-          <Link to="/" className="text-sm text-primary hover:underline">
-            返回首页
-          </Link>
+          <button onClick={goBack} className="text-sm text-primary hover:underline">
+            返回上一层
+          </button>
         </div>
       </div>
     );
@@ -116,12 +118,12 @@ export default function PlayerView() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <Link
-          to="/"
+        <button
+          onClick={goBack}
           className="p-2 rounded-lg border transition-colors dark:border-border-dark dark:text-white dark:hover:bg-card-dark-hover light:border-border-light light:text-white light:hover:bg-card-light-hover"
         >
           <ArrowLeft className="w-5 h-5" />
-        </Link>
+        </button>
         <div className="flex items-center gap-2">
           <button
             onClick={() => { loadCharacter(); loadRequests(); }}

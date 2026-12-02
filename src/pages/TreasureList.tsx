@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, Plus, Gem, Trash2, Edit3, HandCoins, Search } from 'lucide-react';
 import treasureStore from '@/data/treasureStore';
+import { useGoBack } from '@/hooks/useGoBack';
 import type { Treasure } from '@/types/treasure';
 
 function formatCurrency(c: { pp: number; gp: number; sp: number; cp: number }): string {
@@ -16,6 +17,7 @@ function formatCurrency(c: { pp: number; gp: number; sp: number; cp: number }): 
 
 export default function TreasureList() {
   const navigate = useNavigate();
+  const goBack = useGoBack('/inventory');
   const [treasures, setTreasures] = useState<Treasure[]>([]);
   const [search, setSearch] = useState('');
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -45,7 +47,7 @@ export default function TreasureList() {
       {/* 顶栏 */}
       <div className="flex items-center gap-4">
         <button
-          onClick={() => navigate('/inventory')}
+          onClick={goBack}
           className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light"
         >
           <ChevronLeft className="w-5 h-5" />

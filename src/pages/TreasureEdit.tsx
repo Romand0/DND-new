@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ChevronLeft, Plus, Trash2, Save, Package, Edit3 } from 'lucide-react';
 import treasureStore from '@/data/treasureStore';
+import { useGoBack } from '@/hooks/useGoBack';
 import { extractBaseFields } from '@/data/equipmentFactory';
 import EquipmentPicker from '@/components/EquipmentPicker';
 import type { Treasure, TreasureItem, TreasurePriceUnit, TreasureCurrency } from '@/types/treasure';
@@ -13,6 +14,7 @@ const PRICE_UNITS: TreasurePriceUnit[] = ['pp', 'gp', 'ep', 'sp', 'cp'];
 export default function TreasureEdit() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const goBack = useGoBack('/inventory/treasures');
   const isNew = !id;
 
   const [title, setTitle] = useState('');
@@ -116,7 +118,7 @@ export default function TreasureEdit() {
       {/* 顶栏 */}
       <div className="flex items-center gap-4">
         <button
-          onClick={() => navigate('/inventory/treasures')}
+          onClick={goBack}
           className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light"
         >
           <ChevronLeft className="w-5 h-5" />

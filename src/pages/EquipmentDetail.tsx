@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { useEditorState } from '@/data/editorState';
+import { useGoBack } from '@/hooks/useGoBack';
 import { ChevronLeft, Edit, Trash2, Coins, Scale, Tag, Swords, Shield, ExternalLink } from 'lucide-react';
 import EquipmentEditor from '@/components/EquipmentEditor';
 import type { EquipmentItem } from '@/types/equipment';
@@ -12,6 +13,7 @@ import { useAuth } from '@/contexts/AuthContext';
 export default function EquipmentDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const goBack = useGoBack('/equipment');
   const { isAdmin } = useAuth();
   const [item, setItem] = useState<EquipmentItem | null>(null);
   const [loading, setLoading] = useState(true);
@@ -86,9 +88,9 @@ export default function EquipmentDetail() {
     return (
       <div className="max-w-2xl mx-auto space-y-6">
         <div className="flex items-center gap-4">
-          <Link to="/equipment" className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light">
+          <button onClick={goBack} className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light">
             <ChevronLeft className="w-5 h-5" />
-          </Link>
+          </button>
           <h1 className="text-2xl font-bold dark:text-text-dark light:text-text-light">装备详情</h1>
         </div>
         <div className="text-center py-12 dark:text-text-dark-muted light:text-text-light-muted">
@@ -110,9 +112,9 @@ export default function EquipmentDetail() {
   return (
     <div className="max-w-2xl mx-auto space-y-6">
       <div className="flex items-center gap-4">
-        <Link to="/equipment" className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light">
+        <button onClick={goBack} className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light">
           <ChevronLeft className="w-5 h-5" />
-        </Link>
+        </button>
         <div className="flex-1 min-w-0">
           <h1 className="text-2xl font-bold dark:text-text-dark light:text-text-light">{item.name}</h1>
           {item.nameEn && (

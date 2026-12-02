@@ -1,8 +1,9 @@
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { ArrowLeft, Sparkles, Clock, Target, Zap, Hourglass, Edit2, Trash2, GitBranch, Copy } from 'lucide-react';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { apiFetch } from '@/lib/api';
+import { useGoBack } from '@/hooks/useGoBack';
 import SpellEditor from '@/components/SpellEditor';
 import { SpellFlowBindingManager } from '@/components/SpellFlowBindingManager';
 import type { Spell } from '@/types/spell';
@@ -118,6 +119,8 @@ function buildSpellCopyText(spell: Spell): string {
 export default function SpellDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
+  const goBack = useGoBack(location.pathname.startsWith('/player') ? '/player/spells' : '/spells');
   const { isAdmin } = useAuth();
   const [spell, setSpell] = useState<Spell | undefined>(undefined);
   const [loading, setLoading] = useState(true);
@@ -213,7 +216,7 @@ export default function SpellDetail() {
   if (!spell) {
     return (
       <div className="space-y-6">
-        <button onClick={() => navigate('/spells')}
+        <button onClick={goBack}
           className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border transition-colors dark:border-border-dark dark:text-text-dark dark:hover:bg-card-dark light:border-border-light light:text-text-light light:hover:bg-card-light">
           <ArrowLeft className="w-4 h-4" /> 返回列表
         </button>
@@ -234,7 +237,7 @@ export default function SpellDetail() {
     <div className="space-y-6">
       {/* 顶部导航 + DM 操作（移动端仅图标省空间，title 兜底语义） */}
       <div className="flex items-center justify-between">
-        <button onClick={() => navigate('/spells')} title="返回列表"
+        <button onClick={goBack} title="返回列表"
           className="inline-flex items-center gap-2 px-2.5 sm:px-4 py-2 rounded-lg border transition-colors dark:border-border-dark dark:text-text-dark dark:hover:bg-card-dark light:border-border-light light:text-text-light light:hover:bg-card-light">
           <ArrowLeft className="w-4 h-4" /> <span className="hidden sm:inline">返回列表</span>
         </button>

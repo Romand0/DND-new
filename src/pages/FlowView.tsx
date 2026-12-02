@@ -8,6 +8,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import flowStore from '@/data/flowStore';
 import { FlowSpellBindingManager } from '@/components/FlowSpellBindingManager';
 import { fetchBindingsByFlow } from '@/lib/api';
+import { useGoBack } from '@/hooks/useGoBack';
 import type { Spell } from '@/types/spell';
 import FlowGraphView from '@/components/flow-editor/presentation/canvas/FlowGraphView';
 import FlowStructureOutline from '@/components/flow-editor/presentation/FlowStructureOutline';
@@ -40,6 +41,7 @@ function categoryLabel(category?: string): string {
 export default function FlowView() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const goBack = useGoBack('/flows');
   const { isAdmin } = useAuth();
   const { theme } = useTheme();
 
@@ -118,7 +120,7 @@ export default function FlowView() {
     return (
       <div className="space-y-6">
         <button
-          onClick={() => navigate('/flows')}
+          onClick={goBack}
           className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border transition-colors dark:border-border-dark dark:text-text-dark dark:hover:bg-card-dark light:border-border-light light:text-text-light light:hover:bg-card-light"
         >
           <ArrowLeft className="w-4 h-4" /> 返回列表
@@ -137,7 +139,7 @@ export default function FlowView() {
       {/* 顶部导航 + DM 操作 */}
       <div className="flex items-center justify-between">
         <button
-          onClick={() => navigate('/flows')}
+          onClick={goBack}
           className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border transition-colors dark:border-border-dark dark:text-text-dark dark:hover:bg-card-dark light:border-border-light light:text-text-light light:hover:bg-card-light"
         >
           <ArrowLeft className="w-4 h-4" /> 返回列表

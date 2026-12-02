@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { Database, Download, Upload, Loader2, AlertCircle, ArrowLeft } from 'lucide-react';
 import * as api from '@/lib/api';
+import { useGoBack } from '@/hooks/useGoBack';
 import { equipmentStore } from '@/data/equipmentStore';
 import { spellStore } from '@/data/spellStore';
 import { characterStore } from '@/data/characterStore';
@@ -9,7 +9,7 @@ import optionStore from '@/data/optionStore';
 import type { Character } from '@/types/character';
 
 export default function MigrationBackup() {
-  const navigate = useNavigate();
+  const goBack = useGoBack('/settings');
   const [migrating, setMigrating] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -249,7 +249,7 @@ export default function MigrationBackup() {
   return (
     <div className="space-y-6">
       <button
-        onClick={() => navigate('/settings')}
+        onClick={goBack}
         className="flex items-center gap-2 text-sm hover:opacity-80 dark:text-text-dark light:text-text-light"
       >
         <ArrowLeft className="w-4 h-4" />

@@ -3,12 +3,14 @@ import { ArrowLeft, GitBranch, Edit2, Trash2, Zap, Sparkles } from 'lucide-react
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { apiFetch } from '@/lib/api';
+import { useGoBack } from '@/hooks/useGoBack';
 import { FlowSpellBindingManager } from '@/components/FlowSpellBindingManager';
 import type { FlowDefinition } from '@/types/flow';
 
 export default function FlowDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const goBack = useGoBack('/flows');
   const { isAdmin } = useAuth();
   const [flow, setFlow] = useState<FlowDefinition | undefined>(undefined);
   const [loading, setLoading] = useState(true);
@@ -59,7 +61,7 @@ export default function FlowDetail() {
   if (!flow) {
     return (
       <div className="space-y-6">
-        <button onClick={() => navigate('/flows')}
+        <button onClick={goBack}
           className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border transition-colors dark:border-border-dark dark:text-text-dark dark:hover:bg-card-dark light:border-border-light light:text-text-light light:hover:bg-card-light">
           <ArrowLeft className="w-4 h-4" /> 返回列表
         </button>
@@ -74,7 +76,7 @@ export default function FlowDetail() {
     <div className="space-y-6">
       {/* 顶部导航 + DM 操作 */}
       <div className="flex items-center justify-between">
-        <button onClick={() => navigate('/flows')}
+        <button onClick={goBack}
           className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border transition-colors dark:border-border-dark dark:text-text-dark dark:hover:bg-card-dark light:border-border-light light:text-text-light light:hover:bg-card-light">
           <ArrowLeft className="w-4 h-4" /> 返回列表
         </button>

@@ -13,6 +13,7 @@ import {
   Plus,
 } from 'lucide-react';
 import * as api from '@/lib/api';
+import { useGoBack } from '@/hooks/useGoBack';
 import { useAuth } from '@/contexts/AuthContext';
 import CharacterPicker from '@/components/CharacterPicker';
 
@@ -35,6 +36,7 @@ type ModalState =
 
 export default function AdminAccounts() {
   const navigate = useNavigate();
+  const goBack = useGoBack('/settings');
   const { user: currentUser, logout } = useAuth();
   const [users, setUsers] = useState<UserRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -173,7 +175,7 @@ export default function AdminAccounts() {
     <div className="space-y-6">
       {/* 返回按钮 */}
       <button
-        onClick={() => navigate('/settings')}
+        onClick={goBack}
         className="flex items-center gap-2 text-sm hover:opacity-80 dark:text-text-dark light:text-text-light"
       >
         <ArrowLeft className="w-4 h-4" />
