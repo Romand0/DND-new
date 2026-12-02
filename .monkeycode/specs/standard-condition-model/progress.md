@@ -12,9 +12,9 @@
 - [x] P3 战斗规则补全（核心）：自动失败豁免接入豁免结算、5 尺内致命一击、石化抗性、速度归零接入移动/疾走、恐惧源引用
 - [x] P3 余项：倒地爬行/起身成本、恐惧源移动限制、`advantageRules` 攻击修正改读闭包
 - [x] P4 力竭与免疫：`exhaustionRules.ts`、等级累积实例、长休降低、6 级致命、免疫只匹配条件
-- [ ] P5 展示与文档：`StatusAttachPanel` 分组与力竭控件、`CharacterDetail` 标签分组、docs 更新
+- [x] P5 展示与文档：`StatusAttachPanel` 标准条件/通用状态分组与力竭等级、`CharacterDetail` 状态分组、`docs/patterns` 5.18 与 `AGENTS.md` 索引
 
-当前：P3 余项已完成（探针 112 项），倒地爬行双倍消耗/整次支付、起身半速、恐惧不可自愿靠近、条件攻击优劣势走闭包；下一步 P5 展示与文档。
+当前：全部阶段完成（探针 112 项）。标准条件模型已覆盖分类、闭包、动作/豁免/攻击/速度规则、力竭、免疫与展示层。
 
 ## 已决策
 - 实例不物化隐含条件：`paralyzed` 只保留自身实例，`incapacitated` 由闭包派生，避免持续时间与展示重复。
@@ -43,10 +43,11 @@
 - 起身消耗一半战斗速度的移动力并解除倒地；速度归零时成本 0；移动力不足拒绝且保持倒地。
 - 恐惧移动限制只在放映/资源消耗模式生效：目标距离恐惧源必须不减小（切比雪夫距离），由 `Battleground.validateMove` 在移动前拦截。
 - `advantageRules` 跳过 `kind==='condition'` 的定义 effects，统一由 `deriveAttackFlags` 闭包合并，避免重复计数。
+- P5 展示层按 `kind` 分组（标准条件/通用状态），条件定义不复制能力语义；力竭在状态面板与角色卡均显示当前等级。
 
 ## 下一步
-1. P5：`StatusAttachPanel` 状态库拆「标准条件 / 通用状态」两组，力竭显示等级；`CharacterDetail` 条件标签分组。
-2. P5 完成后更新 `docs/` 与 `docs/generated/src/**` 相关概述。
+1. 全部规划阶段已完成；后续新增条件先改 `conditionRules` 规则表，再补探针断言。
+2. `docs/generated/src/**` 由 docs workflow 重新生成，不手改。
 3. 每批完成后跑 `probe-condition-model`、`probe-status-persistence`、`probe-status-projection`、`probe-flow-seed`。
 
 ## 验证方式
@@ -58,4 +59,4 @@
 
 ## 分支与提交
 - 分支：`feature/standard-condition-model`（已合并入 main）
-- 关键提交：`8089335` 规划文档；`7fade90` P1 分类与条件规则；`2955ce6` P1 进度与石化抗性修正；`651616d` P1 merge；`b6ef9a9` P2 条件闭包与门控；`6d12d6e` P2 merge
+- 关键提交：`8089335` 规划文档；`7fade90` P1 分类与条件规则；`2955ce6` P1 进度与石化抗性修正；`651616d` P1 merge；`b6ef9a9` P2 条件闭包与门控；`6d12d6e` P2 merge；`59614c4` P3 核心 merge；`64aea16` P4 merge；`971488f` P3 余项 merge；P5 merge 见 git log

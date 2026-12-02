@@ -268,3 +268,18 @@ getMatchedPendingSourceIds(auto): string[]          // 取本次命中需要消�
 - 还原点三处（与 roundsDm 同构）：`applyRollback` / `finalizeExitPlayback` / `startPlaybackFromBeginning`；legacy 快照缺字段时保持内存现状
 
 **❌ 严禁**：在 statusManager 内直接 import combatStore（单向依赖：持久化桥负责双向，状态机保持无存储依赖）；在组件里手写 statusInstances 序列化（一律走桥模块）。
+
+### 5.18 标准条件模型：`conditionRules.ts` 单一事实源 + 闭包派生
+
+**为什么用**：5e 标准条件的语义会跨动作门控、豁免、攻击优劣势、速度、免疫多处消费。把规则写进各调用点必然漂移；集中成规则表后由闭包统一推导，调用方只消费结果。
+
+**实现约定**：
+- `StatusDefinition.kind` 区分 `condition` / `effect`；条件定义只声明展示与元数据，能力语义放在 `conditionRules` 的 `ConditionRuleSpec`
+- `CONDITION_IMPLIES` 表达隐含关系（如麻痹/石化/震慑 → 失能），实例不物化隐含条件；`getActiveConditionClosure` 返回去重闭包，展示与持续时间始终只挂在显式实例上
+- 能力查询走纯函数：`deriveAutoFailSaveAbilities` / `deriveAttackFlags` / `deriveSpeedRestriction`，结算层不得再读定义 effects 判断条件
+- 力竭是等级型条件：实例用 `scope:'global'` + `metadata.level`，`exhaustionRules` 统一读写，1–6 级累积、6 级致命
+- 条件免疫只匹配 `kind==='condition'`，别名在 `conditionImmunity.conditionNameOf` 归一
+- 倒地移动成本（每尺 2 尺、整次支付）与起身（半速）在 `combatStore` 落地；恐惧靠近限制在移动入口 `Battleground.validateMove` 拦截
+- `advantageRules` 跳过条件定义 effects，统一由闭包 `deriveAttackFlags` 合并，避免重复计数
+
+**❌ 严禁**：在条件定义里再写一份 `advantage`/`combatantPatch` 能力（与规则表重复）；把隐含条件物化成实例（会破坏持续时间与展示）。
