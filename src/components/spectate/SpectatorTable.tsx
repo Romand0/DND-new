@@ -10,12 +10,11 @@ export default function SpectatorTable({
   rounds,
   roster,
   turn,
-  myCharacterIds,
 }: {
   rounds: RoundsProjection;
   roster: CombatRosterEntry[];
   turn: CombatTurnState | null;
-  /** 当前账号绑定角色 ID：表头我方单位显示 HP 数值（敌方仅血条，符合战斗情报水平） */
+  /** 当前账号绑定角色 ID（保留用于识别本人；队友 HP 由 isPc 判定公开） */
   myCharacterIds?: Set<string>;
 }) {
   const [expandedRounds, setExpandedRounds] = useState<Set<number>>(new Set());
@@ -57,7 +56,6 @@ export default function SpectatorTable({
             {roster.map((c, idx) => {
               const downed = c.dead || c.downed;
               const hpRatio = c.maxHp > 0 ? Math.max(0, Math.min(1, (c.hp + c.tempHp) / c.maxHp)) : 0;
-              const isMine = !!c.characterId && myCharacterIds?.has(c.characterId);
               return (
                 <th
                   key={c.id}
@@ -81,8 +79,8 @@ export default function SpectatorTable({
                   <div className="pl-7 space-y-1">
                     <div className="flex items-baseline justify-between gap-1">
                       <span className="font-medium truncate dark:text-text-dark light:text-text-light">{c.name}</span>
-                      {/* 我方单位显示 HP 数值；敌方仅血条（战斗情报水平） */}
-                      {isMine && !c.dead && (
+                      {/* PC 队友公开具体生命值；敌方仅血条 */}
+                      {c.isPc && !c.dead && (
                         <span className="shrink-0 font-mono text-[10px] dark:text-text-dark-muted light:text-text-light-muted">
                           {c.hp}{c.tempHp > 0 ? `+${c.tempHp}` : ''}/{c.maxHp}
                         </span>
@@ -98,15 +96,15 @@ export default function SpectatorTable({
                         />
                       </div>
                     )}
-                    {/* 状态徽章：hidden 默认不渲染（防意外渲染）；其余全量展示 */}
+                    {/* 状态徽章：hidden 默认不渲染；纵向排列向下撑高表头，不挤占名称/血条宽度 */}
                     {(c.statuses ?? []).some((s) => s.definitionId !== 'hidden') && (
-                      <div className="flex gap-1 flex-wrap">
+                      <div className="flex flex-col items-start gap-0.5">
                         {(c.statuses ?? [])
                           .filter((s) => s.definitionId !== 'hidden')
                           .map((s) => (
                             <span
                               key={s.definitionId}
-                              className="px-1.5 py-0.5 rounded text-[10px] bg-sky-600/15 text-sky-600 dark:text-sky-400"
+                              className="max-w-full whitespace-normal break-words px-1.5 py-0.5 rounded text-[10px] bg-sky-600/15 text-sky-600 dark:text-sky-400"
                             >
                               {s.name}
                             </span>
