@@ -10,11 +10,11 @@
 - [x] P1 分类与兼容：`StatusDefinition.kind`、`statusLibrary.list(kind)`、内建定义补齐、`conditionRules.ts` 骨架
 - [x] P2 条件闭包与门控：`expandConditionClosure`、`getActiveConditionClosure`、`getEffects`/`statusRuntime`/`somaticCheck` 接入、移除重复效果
 - [x] P3 战斗规则补全（核心）：自动失败豁免接入豁免结算、5 尺内致命一击、石化抗性、速度归零接入移动/疾走、恐惧源引用
-- [ ] P3 余项：倒地爬行/起身成本、恐惧源移动限制 UI、`advantageRules` 全量改读闭包
+- [x] P3 余项：倒地爬行/起身成本、恐惧源移动限制、`advantageRules` 攻击修正改读闭包
 - [x] P4 力竭与免疫：`exhaustionRules.ts`、等级累积实例、长休降低、6 级致命、免疫只匹配条件
 - [ ] P5 展示与文档：`StatusAttachPanel` 分组与力竭控件、`CharacterDetail` 标签分组、docs 更新
 
-当前：P4 已完成（探针 101 项），力竭可累积/长休降低/6 级致命，条件免疫只匹配标准条件；下一步 P5 展示与文档。
+当前：P3 余项已完成（探针 112 项），倒地爬行双倍消耗/整次支付、起身半速、恐惧不可自愿靠近、条件攻击优劣势走闭包；下一步 P5 展示与文档。
 
 ## 已决策
 - 实例不物化隐含条件：`paralyzed` 只保留自身实例，`incapacitated` 由闭包派生，避免持续时间与展示重复。
@@ -39,12 +39,15 @@
 - `statusManager.applyEffect` 对带 `condition.exhaustion` 的定义走等级累积分支，重复施加不新增实例。
 - 6 级力竭的死亡由施加方落地：`StatusAttachPanel` 将参战者置为死亡并提示。
 - 条件免疫 `conditionNameOf` 仅接受 `kind === 'condition'`，别名补齐麻痹/瘫痪、俯卧/倒地、隐身/隐形、疲劳/力竭等。
+- 倒地爬行每尺耗 2 尺移动力，必须整次支付，不足则拒绝且不消耗半截；撤回按倍率退还，剩余移动力按倍率折算实际距离。
+- 起身消耗一半战斗速度的移动力并解除倒地；速度归零时成本 0；移动力不足拒绝且保持倒地。
+- 恐惧移动限制只在放映/资源消耗模式生效：目标距离恐惧源必须不减小（切比雪夫距离），由 `Battleground.validateMove` 在移动前拦截。
+- `advantageRules` 跳过 `kind==='condition'` 的定义 effects，统一由 `deriveAttackFlags` 闭包合并，避免重复计数。
 
 ## 下一步
 1. P5：`StatusAttachPanel` 状态库拆「标准条件 / 通用状态」两组，力竭显示等级；`CharacterDetail` 条件标签分组。
-2. P3 余项：倒地爬行移动成本与起身（半速移动）交互，恐惧源移动限制 UI 提示。
-3. `advantageRules` 条件攻击修正逐步改读 `deriveAttackFlags` 闭包（当前仍以定义 effects 为主，避免重复计数）。
-4. 每批完成后跑 `probe-condition-model`、`probe-status-persistence`、`probe-status-projection`、`probe-flow-seed`。
+2. P5 完成后更新 `docs/` 与 `docs/generated/src/**` 相关概述。
+3. 每批完成后跑 `probe-condition-model`、`probe-status-persistence`、`probe-status-projection`、`probe-flow-seed`。
 
 ## 验证方式
 - 本功能探针：`NODE_PATH=$(npm root -g) QUIET=1 node scripts/probes/probe-condition-model.cjs`（P1 起建）

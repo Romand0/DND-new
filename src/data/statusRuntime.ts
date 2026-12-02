@@ -38,6 +38,11 @@ export function getSpeedRestriction(targetId: string): 'zero' | 'half' | null {
   return deriveSpeedRestriction(getActiveConditionClosure(targetId));
 }
 
+/** 倒地爬行每尺消耗 2 尺移动力；其余条件返回 1 */
+export function getMovementCostMultiplier(targetId: string): number {
+  return getActiveConditionClosure(targetId).has('prone') ? 2 : 1;
+}
+
 /** 应用条件速度限制后的战斗速度（向下取整） */
 export function applyConditionSpeed(baseSpeed: number, targetId: string): number {
   const restriction = getSpeedRestriction(targetId);

@@ -40,6 +40,7 @@ import {
 } from '@/data/combatStore';
 import combatStore from '@/data/combatStore';
 import { globalStatusManager } from '@/data/statusManager';
+import { getCombatRoundCtx } from '@/data/combatAffinities';
 import { actionDeniedReason, applyConditionSpeed } from '@/data/statusRuntime';
 import { formatDamageBreakdown, normalizeDamageType } from '@/data/damageRules';
 import { characterStore } from '@/data/characterStore';
@@ -2307,6 +2308,18 @@ export default function CombatSession() {
         multiattackProgress={record.multiattackProgress}
         onPanelMultiattackStart={startMultiattackSequence}
         onPanelMultiattackEnd={endMultiattackSequence}
+        validateMove={(moverId, to) => {
+          const frightened = globalStatusManager.getActiveStatuses(moverId, 'combat', getCombatRoundCtx(record.id))
+            .find(i => i.definitionId === 'frightened');
+          const sourceId = frightened?.metadata?.sourceId;
+          if (typeof sourceId !== 'string') return null;
+          const from = combatantPositions?.[moverId];
+          const source = combatantPositions?.[sourceId];
+          if (!from || !source) return null;
+          const currentDistance = Math.max(Math.abs(from.col - source.col), Math.abs(from.row - source.row));
+          const nextDistance = Math.max(Math.abs(to.col - source.col), Math.abs(to.row - source.row));
+          return nextDistance < currentDistance ? '恐惧：不能自愿向恐惧源移动' : null;
+        }}
         isProvingGround={record.isProvingGround ?? false}
         provingRecord={record.isProvingGround ? record : null}
         combatInventories={combatInventories}
