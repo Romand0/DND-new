@@ -271,6 +271,9 @@ export function useCombatBroadcast(record: CombatRecord | null): {
     const flush = () => {
       const current = combatStore.get(roomId.slice('combat-'.length));
       if (!current) return;
+      // 玩家投影的唯一信息源是放映模式：模拟模式的实时改动不得下发。
+      // 退出放映后保持最后一次放映快照，避免玩家端被模拟数据覆盖或清空。
+      if (current.mode !== 'playback') return;
       const payload = buildCombatDelta(current);
       clientRef.current?.send({ t: 'combat.delta', payload });
     };
