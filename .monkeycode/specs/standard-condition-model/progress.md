@@ -9,11 +9,12 @@
 - [x] 规划：`requirements.md` + `design.md`（EARS 需求、条件分类/闭包/力竭/免疫/集成与分批实施）
 - [x] P1 分类与兼容：`StatusDefinition.kind`、`statusLibrary.list(kind)`、内建定义补齐、`conditionRules.ts` 骨架
 - [x] P2 条件闭包与门控：`expandConditionClosure`、`getActiveConditionClosure`、`getEffects`/`statusRuntime`/`somaticCheck` 接入、移除重复效果
-- [ ] P3 战斗规则补全：自动失败豁免、受击优势/致命一击、石化抗性、速度归零、倒地成本、恐惧源
+- [x] P3 战斗规则补全（核心）：自动失败豁免接入豁免结算、5 尺内致命一击、石化抗性、速度归零接入移动/疾走、恐惧源引用
+- [ ] P3 余项：倒地爬行/起身成本、恐惧源移动限制 UI、`advantageRules` 全量改读闭包
 - [ ] P4 力竭与免疫：`exhaustionRules.ts`、全局等级实例、长休降低、6 级死亡、免疫只匹配条件
 - [ ] P5 展示与文档：`StatusAttachPanel` 分组与力竭控件、`CharacterDetail` 标签分组、docs 更新
 
-当前：P2 已完成并通过探针/构建，待进入 P3。
+当前：P3 核心已完成（探针 87 项、类型检查通过），倒地成本与恐惧移动限制留待后续；下一步进入 P4 力竭与免疫。
 
 ## 已决策
 - 实例不物化隐含条件：`paralyzed` 只保留自身实例，`incapacitated` 由闭包派生，避免持续时间与展示重复。
@@ -29,12 +30,17 @@
 - 标准条件定义移除 `combatantPatch`；能力标志统一由条件闭包与规则表推导。
 - `incapacitated` 不再阻断言语；言语封锁只由 `paralyzed/petrified/unconscious` 等明确条件声明。
 - `grappled` 不再阻断手势，只保留速度归零；石化的全伤害抗性以 `damage_resistance` 定义效果落地。
+- P3 用 `conditionRules` 纯函数推导（`deriveAutoFailSaveAbilities`/`deriveAttackFlags`/`deriveSpeedRestriction`），豁免结算与战斗速度消费推导结果，不复制条件语义。
+- 自动失败豁免兼容仅 `isUnconscious` 标记、未挂状态实例的旧数据。
+- 致命一击在 `CombatAttackModal` 按「目标闭包 autoCritWithin5ft + 距离 ≤1 格」计算并回传 `isAutoCrit`，战斗事件与伤害结算共同读取。
+- 条件速度归零在 `consumeMovement` 中直接返回 0，避免未配置 `speed` 时回退放行；疾走与剩余移动力同步应用。
+- 流程落地的状态实例写入 `metadata.sourceId`（施法者），`getFrightenedSourceId` 读取恐惧源。
 
 ## 下一步
-1. 进入 P3：把 `conditionRules` 的自动失败豁免、受击优势/致命一击、抗性/速度规则接入攻击与豁免结算。
-2. `advantageRules` 攻击优劣势改读条件闭包（含 `unconscious → prone` 的隐含攻击修正）。
-3. 审核 `combatAffinities` 与 `checkModifierRules` 的闭包读取结果，补倒地移动成本与恐惧源引用。
-4. P3 完成后跑 `probe-condition-model`、`probe-status-persistence`、`probe-status-projection`、`probe-flow-seed`。
+1. P3 余项：倒地爬行移动成本（每尺额外消耗）与起身（半速移动）交互，恐惧源移动限制 UI 提示。
+2. `advantageRules` 条件攻击修正逐步改读 `deriveAttackFlags` 闭包（当前仍以定义 effects 为主，避免重复计数）。
+3. P4：新增 `exhaustionRules.ts`、全局等级实例、长休降低、6 级死亡；`conditionImmunity` 只匹配标准条件并补别名。
+4. 每批完成后跑 `probe-condition-model`、`probe-status-persistence`、`probe-status-projection`、`probe-flow-seed`。
 
 ## 验证方式
 - 本功能探针：`NODE_PATH=$(npm root -g) QUIET=1 node scripts/probes/probe-condition-model.cjs`（P1 起建）
@@ -45,4 +51,4 @@
 
 ## 分支与提交
 - 分支：`feature/standard-condition-model`（已合并入 main）
-- 关键提交：`8089335` 规划文档；`7fade90` P1 分类与条件规则；`2955ce6` P1 进度与石化抗性修正；`651616d` P1 merge；`b6ef9a9` P2 条件闭包与门控
+- 关键提交：`8089335` 规划文档；`7fade90` P1 分类与条件规则；`2955ce6` P1 进度与石化抗性修正；`651616d` P1 merge；`b6ef9a9` P2 条件闭包与门控；`6d12d6e` P2 merge
