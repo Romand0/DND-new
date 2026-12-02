@@ -89,6 +89,26 @@ export interface ActiveSpectateRoom {
   updatedAt: number;
 }
 
+/** 当前战局总览中的玩家（角色共享玩家的当前战局） */
+export interface SpectateOverviewPlayer {
+  userId: string;
+  username: string;
+  characters: { id: string; name: string }[];
+  roomId: string | null;
+  roomTitle: string | null;
+  updatedAt: number | null;
+}
+
+/** 当前战局总览中的战斗房间 */
+export interface SpectateOverviewRoom extends ActiveSpectateRoom {
+  players: { userId: string; username: string; characterNames: string[] }[];
+}
+
+export interface SpectateOverview {
+  players: SpectateOverviewPlayer[];
+  rooms: SpectateOverviewRoom[];
+}
+
 export interface TableMessage {
   id: string;
   campaignId: string | null;

@@ -2,7 +2,7 @@
 import { getCampaignId } from '@/data/campaignScope';
 import type { Campaign, CampaignMember } from '@/types/campaign';
 import type { ChangeRequest } from '@/types/changeRequest';
-import type { ActiveSpectateRoom, CurrentSpectateRoom } from '@/types/roundTable';
+import type { ActiveSpectateRoom, CurrentSpectateRoom, SpectateOverview } from '@/types/roundTable';
 import type { SpellCastCost, SpellCastDecisionInput, SpellCastRequestInput } from '@/types/spellCast';
 
 const AUTH_TOKEN_KEY = 'auth_token';
@@ -583,8 +583,18 @@ export async function sendSpectateInvite(body: {
   roomId: string;
   title: string;
   campaignId?: string;
+  /** 显式收件玩家；不传则投送本团全部绑定玩家 */
+  userIds?: string[];
 }): Promise<{ ok: boolean; recipients: number; roomId: string }> {
   return apiFetch('/table/spectate-invite', { method: 'POST', headers: authHeaders(), body: JSON.stringify(body) });
+}
+
+/** DM 查询当前战局总览：本团绑定玩家 + 角色 + 当前所在战斗 */
+export async function fetchSpectateOverview<T = SpectateOverview>(
+  campaignId?: string
+): Promise<T> {
+  const qs = campaignId ? `?campaignId=${encodeURIComponent(campaignId)}` : '';
+  return apiFetch<T>(`/table/spectate-overview${qs}`, { headers: authHeaders() });
 }
 
 /** 玩家查询自己当前所在的观战房间 */

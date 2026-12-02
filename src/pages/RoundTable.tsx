@@ -8,7 +8,6 @@ import { useRoundTableInbox } from '@/hooks/useRoundTableInbox';
 import type { BoundCharacterInfo } from '@/types/roundTable';
 import type { CampaignMember } from '@/types/campaign';
 import type { GrowthTask } from '@/types/growthTask';
-import combatStore from '@/data/combatStore';
 import growthTaskStore from '@/data/growthTaskStore';
 import { useCampaign } from '@/contexts/CampaignContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -19,7 +18,8 @@ import JumpCard from '@/components/roundtable/JumpCard';
 import SpellDeclarationCard from '@/components/roundtable/SpellDeclarationCard';
 import GrowthTaskCard from '@/components/growth/GrowthTaskCard';
 import GrowthTaskReview from '@/components/growth/GrowthTaskReview';
-import { useActiveSpectateRooms } from '@/hooks/useSpectatePresence';
+import BattlePushPanel from '@/components/roundtable/BattlePushPanel';
+import { useSpectateOverview } from '@/hooks/useSpectatePresence';
 import * as api from '@/lib/api';
 
 const ABILITY_KEYS = ['strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma'] as const;
@@ -48,7 +48,8 @@ export default function RoundTable() {
   const outbox = useRoundTableInbox({ outbox: true });
   const { current: campaign } = useCampaign();
   const { user } = useAuth();
-  const { rooms: activeRooms, refresh: refreshActiveSpectate } = useActiveSpectateRooms(campaign?.id, Boolean(user));
+  const { overview: spectateOverview, loading: overviewLoading, refresh: refreshOverview } = useSpectateOverview(campaign?.id, Boolean(user));
+  const activeRooms = spectateOverview?.rooms ?? [];
 
   const [boundChars, setBoundChars] = useState<BoundCharacterInfo[]>([]);
   const [members, setMembers] = useState<CampaignMember[]>([]);
@@ -63,14 +64,10 @@ export default function RoundTable() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
-  // 战斗投送：本机战斗记录（未封存），发送前重读保证最新
-  const [combats, setCombats] = useState(() => combatStore.getAll());
-  const [spectateRecordId, setSpectateRecordId] = useState('');
   const [growthTasks, setGrowthTasks] = useState<GrowthTask[]>(() => growthTaskStore.getAll());
   const [reviewTask, setReviewTask] = useState<GrowthTask | null>(null);
-  const [sendingInvite, setSendingInvite] = useState(false);
   const [composerOpen, setComposerOpen] = useState(false);
-  const usableCombats = combats.filter(c => !c.settledAt);
+  const [battlePushOpen, setBattlePushOpen] = useState(false);
 
   useEffect(() => {
     void growthTaskStore.refresh();
@@ -212,7 +209,7 @@ export default function RoundTable() {
   );
   const pendingTotal = activeGrowthTasks.length + pendingSpells.length + pendingDecisions.length + pendingChecks.length;
   const hasHistory = closedChecks.length + closedDecisions.length + closedSpells.length > 0;
-  const hasTaskContent = pendingTotal > 0 || activeRooms.length > 0 || hasHistory;
+  const hasTaskContent = pendingTotal > 0 || hasHistory;
 
   const submit = useCallback(async () => {
     const char = boundChars.find(c => c.id === charId);
@@ -250,39 +247,6 @@ export default function RoundTable() {
       setError(e?.message || '撤回失败');
     }
   }, [outbox]);
-
-  const endSpectate = useCallback(async (roomId: string) => {
-    try {
-      await api.cancelSpectateRoom(roomId);
-      setNotice('已结束该场战斗投送');
-      refreshActiveSpectate();
-    } catch (e: any) {
-      setError(e?.message || '结束投送失败');
-    }
-  }, [refreshActiveSpectate]);
-
-  // 投送当前战斗：把收件人的「当前房间」切换为本场（每人同时只在一场）
-  const sendSpectate = useCallback(async () => {
-    const record = combatStore.get(spectateRecordId);
-    if (!record) { setError('请选择要抛送的战斗'); return; }
-    setSendingInvite(true);
-    setError('');
-    setNotice('');
-    try {
-      setCombats(combatStore.getAll());
-      const res = await api.sendSpectateInvite({
-        roomId: `combat-${record.id}`,
-        title: record.title,
-        campaignId: campaign?.id || undefined,
-      });
-      setNotice(`已将 ${res.recipients} 名玩家切换到「${record.title}」观战`);
-      refreshActiveSpectate();
-    } catch (e: any) {
-      setError(e?.message || '抛送失败，请重试');
-    } finally {
-      setSendingInvite(false);
-    }
-  }, [spectateRecordId, campaign, refreshActiveSpectate]);
 
   const renderCheckCard = (msg: TableMessage) => {
     const payload = msg.payload as CheckRequestPayload;
@@ -341,13 +305,13 @@ export default function RoundTable() {
             )}
           </h1>
           <p className="mt-1 text-sm dark:text-text-dark-muted light:text-text-light-muted">
-            抛送检定与战斗观战，处理成长任务和战斗外施法审批
+            检定投送与战斗投送分离管理，处理成长任务和战斗外施法审批
             {(inbox.connectionLost || outbox.connectionLost) && <span className="ml-2 text-xs text-red-500">（连接中断，重试中）</span>}
           </p>
         </div>
         <button
           type="button"
-          onClick={() => { inbox.refresh(); outbox.refresh(); refreshActiveSpectate(); }}
+          onClick={() => { inbox.refresh(); outbox.refresh(); refreshOverview(); }}
           className="rounded-lg border px-2.5 py-1.5 text-xs transition-colors hover:text-primary dark:border-border-dark light:border-border-light dark:text-text-dark-muted light:text-text-light-muted"
         >
           刷新
@@ -367,11 +331,20 @@ export default function RoundTable() {
           }}
         />
         <JumpCard
-          icon={Swords}
-          title="当前战斗"
-          subtitle={activeRooms.length > 0 ? `${activeRooms.length} 场投送中` : '进入战斗工作台'}
+          icon={Eye}
+          title="战斗投送"
+          subtitle={activeRooms.length > 0 ? `${activeRooms.length} 场进行中` : '管理各角色当前战局'}
           badge={activeRooms.length || undefined}
           tone="emerald"
+          onClick={() => {
+            setBattlePushOpen(true);
+            setTimeout(() => scrollToSection('battle-push'), 0);
+          }}
+        />
+        <JumpCard
+          icon={Swords}
+          title="战斗工作台"
+          subtitle="创建与管理战斗记录"
           to="/combat"
         />
         <JumpCard icon={ScrollText} title="剧情工作台" subtitle="笔记、账本、道具投送" to="/story" />
@@ -430,7 +403,7 @@ export default function RoundTable() {
           </div>
 
           <CollapsibleSection
-            title="发起检定与战斗投送"
+            title="发起检定"
             icon={Dices}
             id="check-composer"
             defaultOpen={false}
@@ -551,40 +524,25 @@ export default function RoundTable() {
             {sending ? '抛送中…' : '抛送检定'}
           </button>
 
-          {/* 战斗投送：把收件人的当前观战房间切换为本场 */}
-          <div className="border-t pt-3 space-y-2 dark:border-border-dark light:border-border-light">
-            <div className="text-sm font-medium dark:text-text-dark light:text-text-light flex items-center gap-1.5">
-              <Eye className="w-4 h-4 text-emerald-500" />
-              投送当前战斗
             </div>
-            <select
-              value={spectateRecordId}
-              onChange={e => setSpectateRecordId(e.target.value)}
-              className="w-full px-2.5 py-2 rounded-lg border text-sm dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light outline-none focus:border-primary"
-            >
-              <option value="">选择战斗…</option>
-              {usableCombats.map(c => (
-                <option key={c.id} value={c.id}>
-                  {c.title}（{c.combatants.length} 名参战者{c.mode === 'playback' ? ' · 放映中' : ''}）
-                </option>
-              ))}
-            </select>
-            {usableCombats.length === 0 && (
-              <div className="text-xs mt-1 text-amber-500">暂无未结算的战斗记录，先在战斗页创建</div>
-            )}
-            <button
-              onClick={sendSpectate}
-              disabled={sendingInvite || !spectateRecordId}
-              className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 text-white text-sm hover:bg-emerald-600/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              <Eye className="w-4 h-4" />
-              {sendingInvite ? '投送中…' : '投送当前战斗'}
-            </button>
-            <div className="text-[11px] leading-relaxed dark:text-text-dark-muted light:text-text-light-muted">
-              玩家同一时间只处于一场战斗；再次投送会把名单切换到本场。
-            </div>
-          </div>
-            </div>
+          </CollapsibleSection>
+
+          <CollapsibleSection
+            title="战斗投送"
+            icon={Eye}
+            id="battle-push"
+            defaultOpen={false}
+            open={battlePushOpen}
+            onToggle={setBattlePushOpen}
+            tone="emerald"
+            hint="管理各角色当前战局"
+          >
+            <BattlePushPanel
+              campaignId={campaign?.id}
+              overview={spectateOverview}
+              loading={overviewLoading}
+              onRefresh={refreshOverview}
+            />
           </CollapsibleSection>
         </div>
 
@@ -625,7 +583,7 @@ export default function RoundTable() {
             <div className="rounded-xl border p-10 text-center dark:border-border-dark light:border-border-light dark:bg-card-dark light:bg-card-light">
               <Inbox className="mx-auto h-10 w-10 opacity-40 dark:text-text-dark-muted light:text-text-light-muted" />
               <div className="mt-3 text-sm dark:text-text-dark-muted light:text-text-light-muted">
-                暂无待办，使用左侧面板发起检定或投送战斗
+                暂无待办，使用左侧面板发起检定或管理战斗投送
               </div>
             </div>
           )}
@@ -684,45 +642,6 @@ export default function RoundTable() {
                   hint="检定请求已抛送"
                 >
                   {pendingChecks.map(renderCheckCard)}
-                </CollapsibleSection>
-                </div>
-              )}
-
-              {activeRooms.length > 0 && (
-                <div id="hub-active-rooms" className="scroll-mt-4">
-                <CollapsibleSection
-                  title="当前战斗投送"
-                  icon={Eye}
-                  count={activeRooms.length}
-                  tone="emerald"
-                  hint="玩家同一时间只在一场"
-                >
-                  {activeRooms.map(room => (
-                    <div
-                      key={room.roomId}
-                      className="flex items-center justify-between gap-2 rounded-lg border p-3 dark:border-border-dark light:border-border-light"
-                    >
-                      <div className="min-w-0">
-                        <div className="truncate text-sm font-bold dark:text-text-dark light:text-text-light">
-                          {room.title}
-                        </div>
-                        <div className="text-xs dark:text-text-dark-muted light:text-text-light-muted">
-                          {room.recipients} 名玩家 · {new Date(room.updatedAt).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                        </div>
-                        <div className="truncate font-mono text-[11px] dark:text-text-dark-muted light:text-text-light-muted">
-                          {room.roomId}
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => endSpectate(room.roomId)}
-                        className="flex shrink-0 items-center gap-1 rounded-lg bg-red-500/10 px-2 py-1 text-xs text-red-500 hover:bg-red-500/20"
-                      >
-                        <Ban className="h-3.5 w-3.5" />
-                        结束投送
-                      </button>
-                    </div>
-                  ))}
                 </CollapsibleSection>
                 </div>
               )}
