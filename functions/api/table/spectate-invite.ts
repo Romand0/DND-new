@@ -20,6 +20,7 @@ export async function onRequestPost(context: { request: Request; env: EnvWithDb 
   const roomId = typeof body.roomId === 'string' ? body.roomId.trim() : '';
   const title = typeof body.title === 'string' ? body.title.trim().slice(0, 100) : '';
   const campaignId = typeof body.campaignId === 'string' ? body.campaignId.trim() : '';
+  const explicitRecipients = Array.isArray(body.userIds);
 
   if (!roomId || roomId.length > 80) return errorResponse('缺少观战房间号', 400);
   if (!title) return errorResponse('缺少战斗标题', 400);
@@ -34,16 +35,35 @@ export async function onRequestPost(context: { request: Request; env: EnvWithDb 
     )
     .bind(campaignId, campaignId)
     .all<{ user_id: string }>();
-  const recipients = (bindRows.results ?? []).map((r) => r.user_id);
-  if (recipients.length === 0) return errorResponse('当前团没有绑定角色卡的玩家账号', 400);
+  const allowed = [...new Set((bindRows.results ?? []).map((r) => r.user_id))];
+  if (allowed.length === 0) return errorResponse('当前团没有绑定角色卡的玩家账号', 400);
+
+  let recipients = allowed;
+  if (explicitRecipients) {
+    const requested = [
+      ...new Set(
+        (body.userIds as unknown[])
+          .filter((v): v is string => typeof v === 'string')
+          .map((v) => v.trim())
+          .filter(Boolean)
+      ),
+    ].slice(0, 500);
+    if (requested.length === 0) return errorResponse('请至少选择一名接收玩家', 400);
+    const allowedSet = new Set(allowed);
+    recipients = requested.filter((id) => allowedSet.has(id));
+    if (recipients.length === 0) return errorResponse('所选玩家不在本团绑定角色列表', 400);
+  }
 
   const ts = now();
 
-  // 同一 DM 对同一房间重发：先清空旧名单，再按最新收件人重建
-  await env.DB
-    .prepare('DELETE FROM table_spectate_presence WHERE from_user_id = ? AND room_id = ?')
-    .bind(auth.sub, roomId)
-    .run();
+  // 旧行为（未筛选收件人）重发同一房间时先清空旧名单再重建；
+  // 显式筛选只 upsert 选中玩家，未选中的玩家保留原当前战局。
+  if (!explicitRecipients) {
+    await env.DB
+      .prepare('DELETE FROM table_spectate_presence WHERE from_user_id = ? AND room_id = ?')
+      .bind(auth.sub, roomId)
+      .run();
+  }
 
   const upsert = env.DB.prepare(
     `INSERT INTO table_spectate_presence

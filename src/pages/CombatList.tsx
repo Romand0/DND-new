@@ -5,9 +5,10 @@ import combatStore from '@/data/combatStore';
 import { characterStore } from '@/data/characterStore';
 import battlegroundStore from '@/data/battlegroundStore';
 import type { CombatRecord, Combatant, RoundAction } from '@/types/combat';
-import { Zap, Trash2, Download, Upload, FileJson, FlaskConical, BadgeCheck } from 'lucide-react';
+import { Zap, Trash2, Download, Upload, FileJson, FlaskConical, BadgeCheck, Eye } from 'lucide-react';
 import QuickCreateCombatDialog, { type QuickCreateResult } from '@/components/combat/QuickCreateCombatDialog';
 import SettlementDialog from '@/components/combat/SettlementDialog';
+import BattlePushDialog from '@/components/roundtable/BattlePushDialog';
 
 export default function CombatList() {
   const { isAdmin } = useAuth();
@@ -16,6 +17,8 @@ export default function CombatList() {
   const [quickCreateOpen, setQuickCreateOpen] = useState(false);
   // 战斗结算弹窗目标记录
   const [settleTarget, setSettleTarget] = useState<CombatRecord | null>(null);
+  // 快捷战斗投送目标记录
+  const [pushTarget, setPushTarget] = useState<CombatRecord | null>(null);
 
   // 加载战斗记录
   const loadRecords = useCallback(() => {
@@ -229,6 +232,19 @@ export default function CombatList() {
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
+                  {/* 快捷战斗投送：把所选玩家的当前战局覆盖为本场 */}
+                  {!record.settledAt && !record.isProvingGround && (
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setPushTarget(record);
+                      }}
+                      className="p-2 rounded-lg text-emerald-600 dark:text-emerald-400 hover:bg-emerald-600/15 transition-colors"
+                      title="战斗投送：覆盖玩家当前战局"
+                    >
+                      <Eye className="w-4 h-4" />
+                    </button>
+                  )}
                   {/* 结算入口：试验场不提供（沙盘数据不并入角色卡）；已封存显示只读标识 */}
                   {!record.isProvingGround && (
                     <button
@@ -279,6 +295,12 @@ export default function CombatList() {
           onClose={() => setSettleTarget(null)}
         />
       )}
+
+      <BattlePushDialog
+        record={pushTarget}
+        onClose={() => setPushTarget(null)}
+        onSent={(recipients, record) => alert(`已将 ${recipients} 名玩家的当前战局切换为「${record.title}」`)}
+      />
     </div>
   );
 }

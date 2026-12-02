@@ -15,9 +15,8 @@ import { useThrownDrop } from '@/hooks/combat/useThrownDrop';
 import { useForcedMove } from '@/hooks/combat/useForcedMove';
 import { useZoneEffects } from '@/hooks/combat/useZoneEffects';
 import { useStatusTurnEffects } from '@/hooks/combat/useStatusTurnEffects';
-import { useCampaign } from '@/contexts/CampaignContext';
 import { applyTurnCommit } from '@/lib/turnCommitApply';
-import { fetchBoundCharacters, sendSpectateInvite } from '@/lib/api';
+import { fetchBoundCharacters } from '@/lib/api';
 import InitiativeTable from '@/components/combat/InitiativeTable';
 import OperationLogPanel from '@/components/OperationLogPanel';
 import InitiativeRollDialog from '@/components/combat/InitiativeRollDialog';
@@ -88,6 +87,7 @@ import CombatResourceHud from '@/components/combat/CombatResourceHud';
 import CombatantInfoPanel from '@/components/CombatantInfoPanel';
 import ForcedMoveDialog from '@/components/ForcedMoveDialog';
 import CombatCommitModal from '@/components/CombatCommitModal';
+import BattlePushDialog from '@/components/roundtable/BattlePushDialog';
 import SandboxDummyDialog, { type SandboxDummyConfig } from '@/components/combat/SandboxDummyDialog';
 import { deriveCharacterAffinities, deriveSpeedModifier } from '@/data/passiveCombatRules';
 
@@ -684,26 +684,8 @@ export default function CombatSession() {
   // 实时观战广播（DM 端）：record 变化 → combat.delta 幂等快照 → realtime Worker 房间
   const combatBroadcast = useCombatBroadcast(record);
 
-  // 抛送观战邀请到玩家圆桌（与圆桌页同一接口：fan-out 给本团绑定玩家）
-  const { current: campaign } = useCampaign();
-  const [inviteSending, setInviteSending] = useState(false);
-  const handleSendSpectateInvite = async () => {
-    if (!record) return;
-    const roomId = combatBroadcast.roomId || `combat-${record.id}`;
-    setInviteSending(true);
-    try {
-      const res = await sendSpectateInvite({
-        roomId,
-        title: record.title,
-        campaignId: campaign?.id || undefined,
-      });
-      alert(`观战邀请已抛送给 ${res.recipients} 个玩家账号\n\n玩家可在「圆桌」页点击邀请卡片直接进入观战`);
-    } catch (e) {
-      alert(`抛送失败：${(e as Error)?.message ?? '请重试'}`);
-    } finally {
-      setInviteSending(false);
-    }
-  };
+  // 战斗投送：把所选玩家的当前战局覆盖为本场
+  const [pushDialogOpen, setPushDialogOpen] = useState(false);
 
   // HP / 昏迷 / 死亡豁免待办生命周期：由 hook 接管
   const { handleApplyDamage, handleApplyHealing, autoFillDownedMarkers } = useDamageAndHp(record, {
@@ -1852,18 +1834,17 @@ export default function CombatSession() {
           <h1 className="text-base sm:text-xl font-bold dark:text-text-dark light:text-text-light truncate">
             {record.title}
           </h1>
-          {/* 实时观战广播状态：绿点=已连上实时房间；点击把本场战斗抛送到玩家圆桌 */}
-          {combatBroadcast.connected && (
+          {/* 战斗投送：绿点表示实时房间已连接；点击打开投送弹窗 */}
+          {!record.settledAt && (
             <button
               type="button"
-              onClick={handleSendSpectateInvite}
-              disabled={inviteSending}
-              title={`实时同步已连接：${combatBroadcast.roomId}（点击抛送观战邀请到玩家圆桌）`}
-              className="shrink-0 flex items-center gap-1 px-2 py-1 rounded-full bg-emerald-600/15 text-emerald-600 dark:text-emerald-400 text-xs hover:bg-emerald-600/25 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              onClick={() => setPushDialogOpen(true)}
+              title={`战斗投送：覆盖玩家当前战局${combatBroadcast.connected ? `（实时房间 ${combatBroadcast.roomId}）` : ''}`}
+              className="shrink-0 flex items-center gap-1 px-2 py-1 rounded-full bg-emerald-600/15 text-emerald-600 dark:text-emerald-400 text-xs hover:bg-emerald-600/25 transition-colors"
             >
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              {combatBroadcast.connected && <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />}
               <Send className="w-3 h-3" />
-              <span className="hidden md:inline">{inviteSending ? '抛送中…' : '抛送观战'}</span>
+              <span className="hidden md:inline">战斗投送</span>
             </button>
           )}
         </div>
@@ -3876,6 +3857,12 @@ export default function CombatSession() {
       recordId={sessionId}
       isOpen={commitModalOpen}
       onClose={() => setCommitModalOpen(false)}
+    />
+
+    <BattlePushDialog
+      record={pushDialogOpen ? record : null}
+      onClose={() => setPushDialogOpen(false)}
+      onSent={(recipients, pushed) => alert(`已将 ${recipients} 名玩家的当前战局切换为「${pushed.title}」`)}
     />
     </div>
   );
