@@ -45,6 +45,7 @@ import { diffCharacter, summarizeDiff } from '@/lib/characterDiff';
 import { submitChangeRequest } from '@/lib/api';
 import type { CharacterDiffRow } from '@/types/changeRequest';
 import statusLibrary from '@/data/statusLibrary';
+import { decreaseExhaustion } from '@/data/exhaustionRules';
 import { useNumberInput, type UseNumberInputResult } from '@/hooks/useInput';
 import { buildAbilityEntries, collectCharacterAbilityBonuses } from '@/data/abilityBonus';
 import { computeFinalProficiencies, collectProficiencyBonusRules, buildFinalProficiencies } from '@/data/proficiencyBonus';
@@ -2773,6 +2774,7 @@ if (character) {
                     onClick={() => {
                       characterStore.resetSpellSlots(id!);
                       characterStore.resetFeaturePools(id!, 'long');
+                      decreaseExhaustion(id!);
                       reloadChar();
                     }}
                     className="px-2 py-1 text-xs rounded border dark:border-border-dark dark:text-text-dark-muted hover:border-primary hover:text-primary light:border-border-light light:text-text-light-muted light:hover:border-primary light:hover:text-primary"
@@ -2917,6 +2919,11 @@ if (character) {
                             >
                               <span className="flex-1 min-w-0">
                                 <span className="dark:text-text-dark light:text-text-light">{def?.name ?? s.definitionId}</span>
+                                {s.definitionId === 'exhaustion' && (
+                                  <span className="ml-2 font-semibold text-danger">
+                                    Lv.{typeof s.metadata?.level === 'number' ? s.metadata.level : 1}
+                                  </span>
+                                )}
                                 <span className="ml-2 dark:text-text-dark-muted light:text-text-light-muted">{duration}</span>
                                 {def?.shortDescription && (
                                   <span className="ml-2 dark:text-text-dark-muted light:text-text-light-muted opacity-80 truncate">

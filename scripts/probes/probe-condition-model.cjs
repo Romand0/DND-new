@@ -210,6 +210,46 @@ async function main() {
     runtime.getFrightenedSourceId('probe-frightened'));
   check('P3 非恐惧条件无恐惧源', runtime.getFrightenedSourceId('probe-grappled') === null);
 
+  // ---- P4 力竭与条件免疫 ----
+  const exhaustionRules = await jiti.import('@/data/exhaustionRules');
+  check('P4 初始力竭等级 0', exhaustionRules.getExhaustionLevel('probe-exhaust') === 0);
+  const ex1 = exhaustionRules.increaseExhaustion('probe-exhaust');
+  const ex2 = exhaustionRules.increaseExhaustion('probe-exhaust');
+  check('P4 首次施加 1 级', ex1.level === 1 && ex1.lethal === false, ex1);
+  check('P4 再次施加累积到 2 级', ex2.level === 2, ex2);
+  check('P4 只保留一条力竭实例',
+    globalStatusManager.getActiveStatuses('probe-exhaust').filter(i => i.definitionId === 'exhaustion').length === 1);
+  check('P4 等级读取与实例同步', exhaustionRules.getExhaustionLevel('probe-exhaust') === 2);
+  const exDecreased = exhaustionRules.decreaseExhaustion('probe-exhaust');
+  check('P4 长休降低 1 级', exDecreased === 1);
+  exhaustionRules.decreaseExhaustion('probe-exhaust');
+  check('P4 降至 0 级结束实例',
+    exhaustionRules.getExhaustionLevel('probe-exhaust') === 0
+    && globalStatusManager.getActiveStatuses('probe-exhaust').filter(i => i.definitionId === 'exhaustion').length === 0);
+
+  globalStatusManager.applyEffect('probe-exhaust-apply', 'exhaustion', 'combat');
+  globalStatusManager.applyEffect('probe-exhaust-apply', 'exhaustion', 'combat');
+  const appliedExhaust = globalStatusManager.getActiveStatuses('probe-exhaust-apply')
+    .filter(i => i.definitionId === 'exhaustion');
+  check('P4 applyEffect 重复施加只提升等级',
+    appliedExhaust.length === 1 && appliedExhaust[0].metadata?.level === 2, appliedExhaust.map(i => i.metadata));
+
+  let lethalResult = null;
+  for (let i = 0; i < 6; i++) lethalResult = exhaustionRules.increaseExhaustion('probe-exhaust-lethal');
+  check('P4 6 级力竭致命', lethalResult.level === 6 && lethalResult.lethal === true, lethalResult);
+  const capped = exhaustionRules.increaseExhaustion('probe-exhaust-lethal');
+  check('P4 力竭等级不超过 6', capped.level === 6, capped);
+
+  const immunity = await jiti.import('@/data/conditionImmunity');
+  check('P4 条件免疫命中标准条件',
+    immunity.isImmuneToStatus({ conditionImmunities: ['麻痹'] }, 'paralyzed') === true);
+  check('P4 条件别名归一（瘫痪→麻痹）',
+    immunity.isImmuneToStatus({ conditionImmunities: ['瘫痪'] }, 'paralyzed') === true);
+  check('P4 恐惧别名归一（恐慌→恐惧）',
+    immunity.isImmuneToStatus({ conditionImmunities: ['恐慌'] }, 'frightened') === true);
+  check('P4 通用效果不参与条件免疫',
+    immunity.isImmuneToStatus({ conditionImmunities: ['优势'] }, 'advantage') === false);
+
   // ---- 旧自定义定义兼容 ----
   library.register({
     id: 'legacy-test-status',
