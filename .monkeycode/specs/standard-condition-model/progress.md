@@ -11,10 +11,10 @@
 - [x] P2 条件闭包与门控：`expandConditionClosure`、`getActiveConditionClosure`、`getEffects`/`statusRuntime`/`somaticCheck` 接入、移除重复效果
 - [x] P3 战斗规则补全（核心）：自动失败豁免接入豁免结算、5 尺内致命一击、石化抗性、速度归零接入移动/疾走、恐惧源引用
 - [ ] P3 余项：倒地爬行/起身成本、恐惧源移动限制 UI、`advantageRules` 全量改读闭包
-- [ ] P4 力竭与免疫：`exhaustionRules.ts`、全局等级实例、长休降低、6 级死亡、免疫只匹配条件
+- [x] P4 力竭与免疫：`exhaustionRules.ts`、等级累积实例、长休降低、6 级致命、免疫只匹配条件
 - [ ] P5 展示与文档：`StatusAttachPanel` 分组与力竭控件、`CharacterDetail` 标签分组、docs 更新
 
-当前：P3 核心已完成（探针 87 项、类型检查通过），倒地成本与恐惧移动限制留待后续；下一步进入 P4 力竭与免疫。
+当前：P4 已完成（探针 101 项），力竭可累积/长休降低/6 级致命，条件免疫只匹配标准条件；下一步 P5 展示与文档。
 
 ## 已决策
 - 实例不物化隐含条件：`paralyzed` 只保留自身实例，`incapacitated` 由闭包派生，避免持续时间与展示重复。
@@ -35,11 +35,15 @@
 - 致命一击在 `CombatAttackModal` 按「目标闭包 autoCritWithin5ft + 距离 ≤1 格」计算并回传 `isAutoCrit`，战斗事件与伤害结算共同读取。
 - 条件速度归零在 `consumeMovement` 中直接返回 0，避免未配置 `speed` 时回退放行；疾走与剩余移动力同步应用。
 - 流程落地的状态实例写入 `metadata.sourceId`（施法者），`getFrightenedSourceId` 读取恐惧源。
+- 力竭持久源是角色卡 `character.statuses`；战斗域提升只写内存实例，结算按继承流程回写，避免同一次力竭双份。
+- `statusManager.applyEffect` 对带 `condition.exhaustion` 的定义走等级累积分支，重复施加不新增实例。
+- 6 级力竭的死亡由施加方落地：`StatusAttachPanel` 将参战者置为死亡并提示。
+- 条件免疫 `conditionNameOf` 仅接受 `kind === 'condition'`，别名补齐麻痹/瘫痪、俯卧/倒地、隐身/隐形、疲劳/力竭等。
 
 ## 下一步
-1. P3 余项：倒地爬行移动成本（每尺额外消耗）与起身（半速移动）交互，恐惧源移动限制 UI 提示。
-2. `advantageRules` 条件攻击修正逐步改读 `deriveAttackFlags` 闭包（当前仍以定义 effects 为主，避免重复计数）。
-3. P4：新增 `exhaustionRules.ts`、全局等级实例、长休降低、6 级死亡；`conditionImmunity` 只匹配标准条件并补别名。
+1. P5：`StatusAttachPanel` 状态库拆「标准条件 / 通用状态」两组，力竭显示等级；`CharacterDetail` 条件标签分组。
+2. P3 余项：倒地爬行移动成本与起身（半速移动）交互，恐惧源移动限制 UI 提示。
+3. `advantageRules` 条件攻击修正逐步改读 `deriveAttackFlags` 闭包（当前仍以定义 effects 为主，避免重复计数）。
 4. 每批完成后跑 `probe-condition-model`、`probe-status-persistence`、`probe-status-projection`、`probe-flow-seed`。
 
 ## 验证方式
