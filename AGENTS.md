@@ -19,6 +19,7 @@
 | 改战斗逻辑（背包派生、AC、动作、弹药、装填） | `src/data/combatStore.ts` + `src/pages/CombatSession.tsx` | combatStore 是纯计算层，CombatSession 是交互层，分离要保持 |
 | 改攻击检定弹窗（射程、弹药、装填检查） | `src/components/CombatAttackModal.tsx` | 可用性检查统一走 `getAttackStatus`，不要在按钮里硬加判断 |
 | 改优劣势判定（检定 / 豁免 / 伤害展示） | `src/data/advantageRules.ts`（注册式引擎）+ `src/types/combat.ts` 的 `PendingAdvantageSource` | 不要在 `CombatAttackModal` / `CombatSpellModal` 里硬编码判定分支，新特性一律 `registerDetector` 或 `addPendingAdvantage`；手动覆盖优先级最高，优劣势互斥抵消 |
+| 改标准条件（14 条件 + 力竭） | `src/data/conditionRules.ts`（单一事实源/闭包/规则推导）+ `src/data/statusLibrary.ts`（定义/kind）+ `src/data/exhaustionRules.ts`（力竭等级） | 不要在 `advantageRules`/结算/移动里复制条件语义；隐含条件只由闭包派生，实例不物化 |
 | 改手动优劣势菜单 UI | `src/components/AdvDisadvToggle.tsx` | 被 `CombatAttackModal` / `CombatSpellModal` 共用，改一个组件即同步两处 |
 | 改回合待办（持续效果提醒） | `src/components/TurnTodoBoard.tsx` + `src/data/combatStore.ts` 的 `addTurnTodo / removeTurnTodo / toggleTurnTodo / resetTurnTodosForRound` | 待办数据内嵌在 CombatRecord，与 equipmentChanges 同层级；只在放映模式 + 已开始放映时显示 |
 | 改沙盘交互（双指缩放、白圈、拾取） | `src/components/Battleground.tsx` | 触摸事件链（pointerdown→move→up→click）脆弱，改之前先通读一遍 |
@@ -296,6 +297,7 @@ CombatSession
 | 5.14 文档路由 | 跨模块侦查 | `docs/generated/src/**` |
 | 5.16 躲藏 per-observer 可见性 | 改 hidden 状态/搜索揭晓/可见性优劣势 | `data/hiddenRules.ts` · `statusManager.patchMetadata` · `advantageRules.detectUnseen` |
 | 5.17 战斗状态持久化桥 | 改状态机存储/刷新恢复/回合回溯 | `data/statusPersistence.ts` · `CombatRecord.statusInstances` · `data/turnSnapshot.ts` |
+| 5.18 标准条件模型 | 改条件语义/闭包/免疫/力竭 | `data/conditionRules.ts` · `statusLibrary.ts` · `exhaustionRules.ts` |
 
 新模式的通用判据：逻辑跨 3 处以上复用、或涉及「临时副本/状态生命周期」时，先在此表登记再实现。
 

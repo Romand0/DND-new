@@ -2896,13 +2896,24 @@ if (character) {
                     s => s.isActive && (!s.expiresAt || s.expiresAt > Date.now()),
                   );
                   if (statuses.length === 0) return null;
+                  const groups = [
+                    { label: '标准条件', items: statuses.filter(s => statusLibrary.get(s.definitionId)?.kind === 'condition') },
+                    { label: '通用状态', items: statuses.filter(s => statusLibrary.get(s.definitionId)?.kind !== 'condition') },
+                  ].filter(g => g.items.length > 0);
                   return (
                     <div>
                       <div className="text-sm font-medium mb-2 dark:text-text-dark light:text-text-light">
                         持续状态 ({statuses.length})
                       </div>
-                      <div className="space-y-1.5">
-                        {statuses.map(s => {
+                      <div className="space-y-2">
+                        {groups.map(group => (
+                          <div key={group.label} className="space-y-1.5">
+                            {groups.length > 1 && (
+                              <div className="text-[11px] font-semibold dark:text-text-dark-muted light:text-text-light-muted">
+                                {group.label} ({group.items.length})
+                              </div>
+                            )}
+                            {group.items.map(s => {
                           const def = statusLibrary.get(s.definitionId);
                           let duration = '';
                           if (s.expiresAt) {
@@ -2944,7 +2955,9 @@ if (character) {
                               </button>
                             </div>
                           );
-                        })}
+                            })}
+                          </div>
+                        ))}
                       </div>
                     </div>
                   );

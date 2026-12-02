@@ -6,7 +6,7 @@ import { Plus, X, Zap, Dices, TrendingUp, ArrowUp } from 'lucide-react';
 import statusLibrary from '@/data/statusLibrary';
 import { globalStatusManager } from '@/data/statusManager';
 import { immunityLabelFor } from '@/data/conditionImmunity';
-import { increaseExhaustion } from '@/data/exhaustionRules';
+import { getExhaustionLevel, increaseExhaustion } from '@/data/exhaustionRules';
 import { GENERIC_ADVANTAGE_STATUS_ID, GENERIC_AFFINITY_STATUS_ID } from '@/lib/flowCompiler';
 import { getCombatRoundCtx } from '@/data/combatAffinities';
 import combatStore from '@/data/combatStore';
@@ -126,7 +126,8 @@ export default function StatusAttachPanel({ recordId, combatant }: Props) {
     [recordId, tick],
   );
 
-  const allDefinitions = useMemo(() => statusLibrary.list(), []);
+  const conditionDefinitions = useMemo(() => statusLibrary.list('condition'), []);
+  const effectDefinitions = useMemo(() => statusLibrary.list('effect'), []);
   const activeDefIds = useMemo(
     () => new Set(activeInstances.map(i => i.definitionId)),
     [activeInstances],
@@ -387,6 +388,11 @@ export default function StatusAttachPanel({ recordId, combatant }: Props) {
                   <div className="min-w-0">
                     <div className="font-medium dark:text-text-dark light:text-text-light truncate">
                       {def?.name ?? instance.definitionId}
+                      {instance.definitionId === 'exhaustion' && (
+                        <span className="ml-1.5 text-[10px] font-semibold text-amber-500">
+                          Lv.{getExhaustionLevel(combatant.id) || (instance.metadata?.level as number) || 1}
+                        </span>
+                      )}
                     </div>
                     <div className="dark:text-text-dark-muted light:text-text-light-muted truncate">
                       {remainingText(instance)}
@@ -709,13 +715,47 @@ export default function StatusAttachPanel({ recordId, combatant }: Props) {
         </button>
       </div>
 
-      {/* 状态库全量 */}
+      {/* 标准条件库 */}
       <div>
         <h4 className="text-xs font-semibold dark:text-text-dark light:text-text-light mb-2">
-          状态库（{allDefinitions.length}）
+          标准条件（{conditionDefinitions.length}）
         </h4>
         <div className="space-y-1.5 max-h-64 overflow-y-auto">
-          {allDefinitions.map(def => (
+          {conditionDefinitions.map(def => (
+            <div
+              key={def.id}
+              className="flex items-center justify-between text-xs rounded border border-gray-200 dark:border-gray-700 px-2 py-1.5"
+            >
+              <div className="min-w-0">
+                <div className="font-medium dark:text-text-dark light:text-text-light truncate">
+                  {def.name}
+                  {activeDefIds.has(def.id) && (
+                    <span className="ml-1.5 text-[10px] text-accent">已激活</span>
+                  )}
+                </div>
+                <div className="dark:text-text-dark-muted light:text-text-light-muted truncate">
+                  {def.shortDescription || def.description}
+                </div>
+              </div>
+              <button
+                onClick={() => handleAttach(def)}
+                className="ml-2 shrink-0 p-1 rounded text-accent hover:bg-accent/10"
+                title={def.id === 'exhaustion' ? '提升 1 级力竭' : activeDefIds.has(def.id) ? '重复附加将刷新（replace）' : '附加'}
+              >
+                <Plus size={13} />
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* 通用状态库 */}
+      <div>
+        <h4 className="text-xs font-semibold dark:text-text-dark light:text-text-light mb-2">
+          通用状态（{effectDefinitions.length}）
+        </h4>
+        <div className="space-y-1.5 max-h-64 overflow-y-auto">
+          {effectDefinitions.map(def => (
             <div
               key={def.id}
               className="flex items-center justify-between text-xs rounded border border-gray-200 dark:border-gray-700 px-2 py-1.5"
