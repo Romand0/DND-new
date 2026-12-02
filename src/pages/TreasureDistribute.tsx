@@ -26,6 +26,7 @@ import { extractBaseFields } from '@/data/equipmentFactory';
 import { characterStore } from '@/data/characterStore';
 import { sortInventory } from '@/data/combatStore';
 import { pushCharacterLog } from '@/lib/characterLog';
+import { useGoBack } from '@/hooks/useGoBack';
 
 /* ─── 类型 ─── */
 
@@ -89,6 +90,7 @@ function treasurePriceToEquipmentPrice(p: TreasurePrice): { amount: number; unit
 export default function TreasureDistribute() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const goBack = useGoBack('/inventory/treasures');
 
   const [treasure, setTreasure] = useState<Treasure | null>(null);
   const [remainingItems, setRemainingItems] = useState<TreasureItem[]>([]);
@@ -542,7 +544,7 @@ export default function TreasureDistribute() {
       {/* 顶栏 */}
       <div className="flex items-center gap-4">
         <button
-          onClick={() => navigate('/inventory/treasures')}
+          onClick={goBack}
           className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light"
         >
           <ChevronLeft className="w-5 h-5" />

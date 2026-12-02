@@ -34,6 +34,7 @@ import {
 } from 'lucide-react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useTextInput } from '@/hooks/useInput';
+import { useGoBack } from '@/hooks/useGoBack';
 import flowStore from '@/data/flowStore';
 import type {
   FlowDefinition,
@@ -273,6 +274,7 @@ export default function FlowEditor() {
 
   const canvasRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
+  const goBack = useGoBack('/flows');
   const [exitModalOpen, setExitModalOpen] = useState(false);
   const skipNameSync = useRef(true);
   
@@ -876,7 +878,7 @@ flowStore.saveViewportSnapshot(flowId, {
             warnings={migration.warnings}
             isDark={isDark}
             onConfirm={confirmMigration}
-            onCancel={() => navigate('/flows')}
+            onCancel={goBack}
           />
         ) : (
           <>
@@ -1201,7 +1203,7 @@ flowStore.saveViewportSnapshot(flowId, {
                     try {
                       await saveFlow();
                       setExitModalOpen(false);
-                      navigate('/flows');
+                      goBack();
                     } catch {
                       // saveFlow 已提示失败原因，留在编辑器让用户处理
                     }
@@ -1212,7 +1214,7 @@ flowStore.saveViewportSnapshot(flowId, {
                 </button>
               )}
               <button
-                onClick={() => { setExitModalOpen(false); navigate('/flows'); }}
+                onClick={() => { setExitModalOpen(false); goBack(); }}
                 className={`px-4 py-2 text-sm rounded-lg border ${isDirty ? 'border-red-400 text-red-400 hover:bg-red-400/10' : 'border-primary text-primary hover:bg-primary/10'}`}
               >
                 {isDirty ? '丢弃改动并退出' : '退出'}

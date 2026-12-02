@@ -3,6 +3,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, Coins, Search, Users, X } from 'lucide-react';
 import { characterStore } from '@/data/characterStore';
+import { useGoBack } from '@/hooks/useGoBack';
 import type { Character, Currency } from '@/types/character';
 import TradeModal from '@/components/TradeModal';
 
@@ -19,6 +20,7 @@ function formatCurrency(c: Currency): string {
 
 export default function TradePage() {
   const navigate = useNavigate();
+  const goBack = useGoBack('/inventory');
   const [characters, setCharacters] = useState<Character[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -48,7 +50,7 @@ export default function TradePage() {
       {/* 顶栏 */}
       <div className="flex items-center gap-4">
         <button
-          onClick={() => navigate('/inventory')}
+          onClick={goBack}
           className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light"
         >
           <ChevronLeft className="w-5 h-5" />

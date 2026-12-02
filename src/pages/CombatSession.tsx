@@ -10,6 +10,7 @@ import { useInitiative } from '@/hooks/combat/useInitiative';
 import { useManualRecord } from '@/hooks/combat/useManualRecord';
 import { usePlayback } from '@/hooks/combat/usePlayback';
 import { useRoundTurn } from '@/hooks/combat/useRoundTurn';
+import { useGoBack } from '@/hooks/useGoBack';
 import { useSurprise } from '@/hooks/combat/useSurprise';
 import { useThrownDrop } from '@/hooks/combat/useThrownDrop';
 import { useForcedMove } from '@/hooks/combat/useForcedMove';
@@ -210,6 +211,7 @@ export default function CombatSession() {
   // 原内容：完全保留，一个字都没改（和App.tsx路由参数完全对齐）
   const { sessionId } = useParams<{ sessionId: string }>();
   const navigate = useNavigate();
+  const goBack = useGoBack('/combat');
   const { isAdmin } = useAuth();
   const [record, setRecord] = useState<CombatRecord | null>(null);
 
@@ -975,7 +977,7 @@ export default function CombatSession() {
   if (!isAdmin) {
     return (
       <div className="max-w-4xl mx-auto p-4">
-        <button onClick={() => navigate('/combat')} className="text-primary hover:underline flex items-center gap-1">
+        <button onClick={goBack} className="text-primary hover:underline flex items-center gap-1">
           <ArrowLeft className="w-4 h-4" />
           返回
         </button>
@@ -988,7 +990,7 @@ export default function CombatSession() {
   if (!record) {
     return (
       <div className="max-w-4xl mx-auto p-4">
-        <button onClick={() => navigate('/combat')} className="text-primary hover:underline flex items-center gap-1">
+        <button onClick={goBack} className="text-primary hover:underline flex items-center gap-1">
           <ArrowLeft className="w-4 h-4" />
           返回
         </button>
@@ -1829,7 +1831,7 @@ export default function CombatSession() {
     <div className="max-w-full mx-auto p-4 space-y-4">
       <div className="flex items-center justify-between gap-2 sm:gap-4">
         <div className="flex items-center gap-2 min-w-0">
-          <button onClick={() => navigate('/combat')} className="p-2 rounded-lg hover:bg-white/10 transition-colors shrink-0">
+          <button onClick={goBack} className="p-2 rounded-lg hover:bg-white/10 transition-colors shrink-0">
             <ArrowLeft className="w-5 h-5" />
           </button>
           <h1 className="text-base sm:text-xl font-bold dark:text-text-dark light:text-text-light truncate">

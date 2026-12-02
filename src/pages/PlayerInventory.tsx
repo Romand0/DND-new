@@ -1,13 +1,15 @@
 // 玩家端背包页面 - 从后端 API 加载角色卡数据
 import { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { RefreshCw, AlertCircle, Eye } from 'lucide-react';
 import type { Character } from '@/types/character';
 import { fetchAllCharacters } from '@/lib/api';
+import { useGoBack } from '@/hooks/useGoBack';
 import CharacterInventory from '@/pages/CharacterInventory';
 
 export default function PlayerInventory() {
   const { playerId } = useParams<{ playerId: string }>();
+  const goBack = useGoBack(playerId ? `/player/${playerId}` : '/player/home');
   const [character, setCharacter] = useState<Character | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -64,9 +66,9 @@ export default function PlayerInventory() {
           重试
         </button>
         <div>
-          <Link to="/" className="text-sm text-primary hover:underline">
-            返回首页
-          </Link>
+          <button onClick={goBack} className="text-sm text-primary hover:underline">
+            返回上一层
+          </button>
         </div>
       </div>
     );

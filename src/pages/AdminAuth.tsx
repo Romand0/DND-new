@@ -1,10 +1,10 @@
-import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, ShieldCheck, User as UserIcon, Info } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCampaign } from '@/contexts/CampaignContext';
+import { useGoBack } from '@/hooks/useGoBack';
 
 export default function AdminAuth() {
-  const navigate = useNavigate();
+  const goBack = useGoBack('/settings');
   const { user, isAdmin } = useAuth();
   const { campaignRole } = useCampaign();
   const isDM = campaignRole === 'dm';
@@ -12,7 +12,7 @@ export default function AdminAuth() {
   return (
     <div className="space-y-6">
       <button
-        onClick={() => navigate('/settings')}
+        onClick={goBack}
         className="flex items-center gap-2 text-sm hover:opacity-80 dark:text-text-dark light:text-text-light"
       >
         <ArrowLeft className="w-4 h-4" />

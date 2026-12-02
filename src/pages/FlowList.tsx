@@ -2,12 +2,15 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, Plus, GitBranch, Trash2, Edit3, Search, Download, Upload, Zap, CloudUpload, CheckCircle2, Zap as ZapIcon } from 'lucide-react';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useGoBack } from '@/hooks/useGoBack';
+import { getCampaignId } from '@/data/campaignScope';
 import flowStore from '@/data/flowStore';
 import FlowConsole from '@/components/FlowConsole';
 import type { FlowDefinition } from '@/types/flow';
 
 export default function FlowList() {
   const navigate = useNavigate();
+  const goBack = useGoBack(`/c/${getCampaignId()}/home`);
   const { theme } = useTheme();
   const isDark = theme === 'dark';
 
@@ -89,7 +92,7 @@ export default function FlowList() {
       {/* 顶栏 */}
       <div className="flex items-center gap-4">
         <button
-          onClick={() => navigate('/')}
+          onClick={goBack}
           className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light"
         >
           <ChevronLeft className="w-5 h-5" />

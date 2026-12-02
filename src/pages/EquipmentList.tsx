@@ -9,6 +9,7 @@ import EquipmentEditor from '@/components/EquipmentEditor';
 import type { EquipmentItem } from '@/types/equipment';
 import { equipmentStore } from '@/data/equipmentStore';
 import { getSeedEditUrl } from '@/lib/seedGitHub';
+import { useGoBack } from '@/hooks/useGoBack';
 import { isMagicGenerator } from '@/data/magicGenerators';
 import {
   type EquipmentFilters,
@@ -27,6 +28,7 @@ import {
 
 export default function EquipmentList() {
   const navigate = useNavigate();
+  const goBack = useGoBack('/inventory');
   const { isAdmin } = useAuth();
   const { current } = useCampaign();
   // 无团组登录用户：出版物只读可见，自定义条目写入需团组归属（R6）
@@ -293,7 +295,7 @@ export default function EquipmentList() {
     <div className="max-w-4xl mx-auto space-y-6">
       {/* 顶栏 */}
       <div className="flex items-center gap-4">
-        <button onClick={() => navigate('/inventory')} className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light">
+        <button onClick={goBack} className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light">
           <ChevronLeft className="w-5 h-5" />
         </button>
         <h1 className="text-2xl font-bold dark:text-text-dark light:text-text-light">装备库</h1>

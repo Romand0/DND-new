@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { useEditorState } from '@/data/editorState';
+import { useGoBack } from '@/hooks/useGoBack';
 import {
   ChevronLeft,
   Plus,
@@ -59,6 +60,7 @@ export default function CharacterInventory({
 } = {}) {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const goBack = useGoBack(readOnly ? '/player/home' : '/characters');
   const character = externalCharacter || (id ? characterStore.get(id) : null);
 
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -263,20 +265,20 @@ const handleUpdateEquipmentQuantity = (equipId: string, delta: number) => {
 <div className="w-16 md:w-20 border-r dark:border-border-dark light:border-border-light dark:bg-card-dark light:bg-card-light flex flex-col items-center py-4 gap-2">
   {!readOnly ? (
     <button
-      onClick={() => navigate(`/characters/${id}`)}
+      onClick={goBack}
       className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light mb-1"
       title="返回角色卡"
     >
       <ChevronLeft className="w-4 h-4" />
     </button>
   ) : (
-    <Link
-      to={`/player/${character?.id}`}
+    <button
+      onClick={goBack}
       className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light mb-1"
       title="返回角色卡"
     >
       <ArrowLeft className="w-4 h-4" />
-    </Link>
+    </button>
   )}
 
   {/* 状态栏按钮 */}
