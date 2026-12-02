@@ -13,6 +13,7 @@ import type {
   StatusChangeListener,
 } from '@/types/status';
 import statusLibrary from './statusLibrary';
+import { expandConditionClosure } from './conditionRules';
 
 /** 状态实例存储 */
 interface StatusStore {
@@ -236,6 +237,11 @@ export function createStatusManager(): StatusManagerWithApply {
       });
     },
 
+    getActiveConditionClosure(targetId: string, scope?: StatusScope, ctx?: StatusRoundCtx): Set<string> {
+      const ids = this.getActiveStatuses(targetId, scope, ctx).map(i => i.definitionId);
+      return expandConditionClosure(ids);
+    },
+
     hasEffect(targetId: string, effectType: EffectType, scope?: StatusScope): boolean {
       const effects = this.getEffects(targetId, scope);
       return effects.some(e => e.type === effectType);
@@ -244,13 +250,23 @@ export function createStatusManager(): StatusManagerWithApply {
     getEffects(targetId: string, scope?: StatusScope, ctx?: StatusRoundCtx): Effect[] {
       const activeInstances = this.getActiveStatuses(targetId, scope, ctx);
       const effects: Effect[] = [];
+      const definitionEffectIds = new Set<string>();
 
       for (const instance of activeInstances) {
-        const definition = statusLibrary.get(instance.definitionId);
-        if (definition) {
-          effects.push(...definition.effects);
+        // 条件闭包：paralyzed 等隐含 incapacitated 的定义效果也参与结算；
+        // 按 effect.id 去重，避免显式条件与隐含条件重复叠加。
+        const closure = expandConditionClosure([instance.definitionId]);
+        for (const definitionId of closure) {
+          const definition = statusLibrary.get(definitionId);
+          if (!definition) continue;
+          for (const effect of definition.effects) {
+            if (definitionEffectIds.has(effect.id)) continue;
+            definitionEffectIds.add(effect.id);
+            effects.push(effect);
+          }
         }
-        // 实例级效果（applyEffect options 注入）：通用状态的参数载体
+        // 实例级效果（applyEffect options 注入）：通用状态的参数载体，
+        // 携带实例级 config，不能与静态定义效果按 id 合并。
         const instanceEffects = instance.metadata?.effects;
         if (Array.isArray(instanceEffects)) {
           effects.push(...(instanceEffects as Effect[]));

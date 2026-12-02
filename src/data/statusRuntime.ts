@@ -1,6 +1,6 @@
 import type { Combatant } from '@/types/combat';
 import { globalStatusManager } from './statusManager';
-import statusLibrary from './statusLibrary';
+import { deriveConditionFlags } from './conditionRules';
 import { SOMATIC_BLOCKING_CONDITIONS } from './somaticCheck';
 
 export interface CombatantStatusFlags {
@@ -10,30 +10,26 @@ export interface CombatantStatusFlags {
   concentrationBroken: boolean;
 }
 
-const INCAPACITATING_DEFINITION_IDS = new Set(
-  statusLibrary.list()
-    .filter(def => def.combatantPatch?.isIncapacitated === true)
-    .map(def => def.id),
-);
-
 /** 目标当前活跃状态 definitionId（战斗范围） */
 export function listActiveDefinitionIds(targetId: string): string[] {
   return globalStatusManager.getActiveStatuses(targetId, 'combat').map(i => i.definitionId);
 }
 
 /**
- * 从活跃状态 + HP 标志推导参战者能力字段。
+ * 从活跃状态闭包 + HP 标志推导参战者能力字段。
  * 不回读旧 isIncapacitated / canSpeak / canGesticulate，避免回合重置或过期状态把标志写脏。
  */
 export function deriveCombatantStatusFlags(
   combatant: Pick<Combatant, 'id' | 'isDead' | 'isUnconscious'>,
 ): CombatantStatusFlags {
   const down = !!(combatant.isDead || combatant.isUnconscious);
+  const closure = globalStatusManager.getActiveConditionClosure(combatant.id, 'combat');
+  const conditionFlags = deriveConditionFlags(closure);
   const effects = globalStatusManager.getEffects(combatant.id, 'combat');
   const definitionIds = listActiveDefinitionIds(combatant.id);
-  const fromStatus = effects.some(e => e.type === 'action_block')
-    || definitionIds.some(id => INCAPACITATING_DEFINITION_IDS.has(id));
-  const isIncapacitated = down || fromStatus;
+
+  const isIncapacitated = down || conditionFlags.isIncapacitated
+    || effects.some(e => e.type === 'action_block');
   const speechBlocked = effects.some(e => e.type === 'speech_block');
   const somaticBlocked = definitionIds.some(id => SOMATIC_BLOCKING_CONDITIONS.has(id));
   const concentrationBlocked = effects.some(
@@ -42,9 +38,9 @@ export function deriveCombatantStatusFlags(
 
   return {
     isIncapacitated,
-    canSpeak: !(down || isIncapacitated || speechBlocked),
-    canGesticulate: !(down || isIncapacitated || somaticBlocked),
-    concentrationBroken: down || isIncapacitated || concentrationBlocked,
+    canSpeak: !(down || !conditionFlags.canSpeak || speechBlocked),
+    canGesticulate: !(down || !conditionFlags.canGesticulate || somaticBlocked),
+    concentrationBroken: down || conditionFlags.concentrationBroken || concentrationBlocked,
   };
 }
 

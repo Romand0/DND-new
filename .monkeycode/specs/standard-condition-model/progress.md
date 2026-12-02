@@ -8,12 +8,12 @@
 ## 阶段状态
 - [x] 规划：`requirements.md` + `design.md`（EARS 需求、条件分类/闭包/力竭/免疫/集成与分批实施）
 - [x] P1 分类与兼容：`StatusDefinition.kind`、`statusLibrary.list(kind)`、内建定义补齐、`conditionRules.ts` 骨架
-- [ ] P2 条件闭包与门控：`expandConditionClosure`、`getActiveConditionClosure`、`getEffects`/`statusRuntime`/`somaticCheck` 接入、移除重复效果
+- [x] P2 条件闭包与门控：`expandConditionClosure`、`getActiveConditionClosure`、`getEffects`/`statusRuntime`/`somaticCheck` 接入、移除重复效果
 - [ ] P3 战斗规则补全：自动失败豁免、受击优势/致命一击、石化抗性、速度归零、倒地成本、恐惧源
 - [ ] P4 力竭与免疫：`exhaustionRules.ts`、全局等级实例、长休降低、6 级死亡、免疫只匹配条件
 - [ ] P5 展示与文档：`StatusAttachPanel` 分组与力竭控件、`CharacterDetail` 标签分组、docs 更新
 
-当前：P1 已完成并通过探针/构建，待进入 P2。
+当前：P2 已完成并通过探针/构建，待进入 P3。
 
 ## 已决策
 - 实例不物化隐含条件：`paralyzed` 只保留自身实例，`incapacitated` 由闭包派生，避免持续时间与展示重复。
@@ -21,16 +21,20 @@
 - `statusLibrary.get(id)` 保持全量查询：现有调用方零改动，新分类通过 `list(kind)` 与条件规则逐步接入。
 - 旧自定义定义缺少 `kind` 时按 `effect` 处理：保证历史 `localStorage` 数据可加载。
 - 条件免疫只匹配 `kind === 'condition'`：避免 `damage_affinity` 等通用状态被“免疫伤害修饰”误拦截。
-- 兼容旧实例 `metadata.combatantPatch`：读取保留，冲突时以条件闭包推导值为准。
+- 旧实例 `metadata.combatantPatch` 不再参与推导：历史数据保留但无消费方，能力标志以条件闭包为准。
 - 放弃方案：直接把标准条件拆成独立 store —— 会破坏现有 `statusManager`/持久化/流程 `statusId` 接口，收益低于迁移成本。
 - 石化对全部伤害为抗性（5e 规则），修正规划早期“易伤”表述；力竭按 1–6 级累积。
 - P1 的 `conditionRules` 仅作为规则单一事实源，暂不替换 `statusRuntime` 当前推导，避免同阶段改变战斗行为。
+- P2 的 `getEffects` 按 `effect.id` 去重静态定义效果，实例级效果独立追加（携带实例 config，不能合并）。
+- 标准条件定义移除 `combatantPatch`；能力标志统一由条件闭包与规则表推导。
+- `incapacitated` 不再阻断言语；言语封锁只由 `paralyzed/petrified/unconscious` 等明确条件声明。
+- `grappled` 不再阻断手势，只保留速度归零；石化的全伤害抗性以 `damage_resistance` 定义效果落地。
 
 ## 下一步
-1. 进入 P2：在 `statusManager.getEffects` 增加 `getActiveConditionClosure()` 并按闭包合并效果（按 `effect.id` 去重）。
-2. `statusRuntime.deriveCombatantStatusFlags()` 改读条件闭包；`somaticCheck` 改由 `condition.blocks.somatic` 推导。
-3. 移除 `paralyzed/petrified/stunned/unconscious` 中重复的 `incapacitated` 效果与 `combatantPatch.isIncapacitated` 依赖。
-4. P2 完成后跑 `probe-condition-model`、`probe-status-persistence`、`probe-status-projection`、`probe-flow-seed`。
+1. 进入 P3：把 `conditionRules` 的自动失败豁免、受击优势/致命一击、抗性/速度规则接入攻击与豁免结算。
+2. `advantageRules` 攻击优劣势改读条件闭包（含 `unconscious → prone` 的隐含攻击修正）。
+3. 审核 `combatAffinities` 与 `checkModifierRules` 的闭包读取结果，补倒地移动成本与恐惧源引用。
+4. P3 完成后跑 `probe-condition-model`、`probe-status-persistence`、`probe-status-projection`、`probe-flow-seed`。
 
 ## 验证方式
 - 本功能探针：`NODE_PATH=$(npm root -g) QUIET=1 node scripts/probes/probe-condition-model.cjs`（P1 起建）
@@ -41,4 +45,4 @@
 
 ## 分支与提交
 - 分支：`feature/standard-condition-model`（已合并入 main）
-- 关键提交：`8089335` 规划文档；`7fade90` P1 分类与条件规则；`2955ce6` P1 进度与石化抗性修正；`651616d` merge 提交
+- 关键提交：`8089335` 规划文档；`7fade90` P1 分类与条件规则；`2955ce6` P1 进度与石化抗性修正；`651616d` P1 merge；`b6ef9a9` P2 条件闭包与门控
