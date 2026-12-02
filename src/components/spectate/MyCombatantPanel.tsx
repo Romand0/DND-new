@@ -421,7 +421,7 @@ function ActionsTab({
                     <span className="truncate flex-1 dark:text-text-dark light:text-text-light">{f.name}</span>
                     {f.poolMax != null && (
                       <span className={`flex-shrink-0 tabular-nums text-[10px] ${exhausted ? 'text-danger' : 'text-accent'}`}>
-                        {f.poolLeft ?? 0}/{f.poolMax}
+                        资源 {f.poolLeft ?? 0}/{f.poolMax}
                       </span>
                     )}
                     <span className="flex-shrink-0 text-[10px] dark:text-text-dark-muted light:text-text-light-muted">

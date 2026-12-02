@@ -35,6 +35,11 @@ export function createSystemMemberFeature(member: SystemMember): Feature {
     role: member.role,
     system: member.system,
     systemKind: 'member',
+    activation: member.activation,
+    resource: member.resource,
+    poolFormula: member.poolFormula,
+    pool: member.pool,
+    cost: member.cost,
   };
 }
 

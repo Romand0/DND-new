@@ -1,5 +1,5 @@
 // 特性作用方式分类引擎：CharacterDetail（分类页渲染）与 CombatantInfoPanel（战斗主动技能区）共用
-import type { Feature, FeatureRole } from '@/types/character';
+import type { Feature, FeatureActivation, FeatureRole } from '@/types/character';
 
 export type { FeatureRole };
 
@@ -37,4 +37,15 @@ export function deriveFeatureRole(f: Feature): FeatureRole {
   if (PROFILE_ROLE_DESC_RE.test(desc)) return 'profile';
   if (ACTIVE_DESC_RE.test(desc)) return 'active';
   return 'passive';
+}
+
+// 施法形态派生：种子标注缺失时按描述文本兜底（与 scripts/annotate-feature-resources.mjs 同口径）。
+// 老卡/体系成员常只带 role 不带 activation，若不派生会被投影与战斗层当成「自由」而漏扣动作。
+export function deriveFeatureActivation(f: Pick<Feature, 'description' | 'activation'>): FeatureActivation {
+  if (f.activation) return f.activation;
+  const desc = f.description || '';
+  if (/附赠动作/.test(desc)) return 'bonus';
+  if (/反应/.test(desc)) return 'reaction';
+  if (/一个动作|用动作|用你的动作|使用动作/.test(desc)) return 'action';
+  return 'free';
 }

@@ -8,6 +8,7 @@ import type { Character, Feature, FeatureReaction, FeatureRole, FeatureActivatio
 import { optionStore } from '@/data/optionStore';
 import { getClassProficiencyInfo } from '@/data/classProficiencies';
 import { getSubclassDisplayName } from '@/data/subclasses';
+import { deriveFeatureActivation, deriveFeatureRole } from '@/data/featureRole';
 
 export interface OptionFeatureEntry {
   name: string;
@@ -158,28 +159,35 @@ export function mergeFeatureMechanics(character: Character): {
   let changed = false;
   const features = (character.features || []).map((f) => {
     const e = expMap.get(`${f.category || ''}:${f.name}`);
-    if (!e) return f;
     const patch: Partial<Feature> = {};
-    const seedFields: Partial<Record<keyof Feature, unknown>> = {
-      level: e.level,
-      role: e.role,
-      system: e.system,
-      systemKind: e.systemKind,
-      reaction: e.reaction,
-      activation: e.activation,
-      resource: e.resource,
-      poolFormula: e.poolFormula,
-      pool: e.pool,
-      cost: e.cost,
-    };
-    for (const [k, v] of Object.entries(seedFields)) {
-      // 库无标注（undefined）时保留卡上现有值——合并只做「库有而卡缺/过期」的升级，零破坏
-      if (v == null) continue;
-      const key = k as keyof Feature;
-      if (JSON.stringify(f[key]) !== JSON.stringify(v)) {
-        (patch as Record<string, unknown>)[k] = v;
+    if (e) {
+      const seedFields: Partial<Record<keyof Feature, unknown>> = {
+        level: e.level,
+        role: e.role,
+        system: e.system,
+        systemKind: e.systemKind,
+        reaction: e.reaction,
+        activation: e.activation,
+        resource: e.resource,
+        poolFormula: e.poolFormula,
+        pool: e.pool,
+        cost: e.cost,
+      };
+      for (const [k, v] of Object.entries(seedFields)) {
+        // 库无标注（undefined）时保留卡上现有值——合并只做「库有而卡缺/过期」的升级，零破坏
+        if (v == null) continue;
+        const key = k as keyof Feature;
+        if (JSON.stringify(f[key]) !== JSON.stringify(v)) {
+          (patch as Record<string, unknown>)[k] = v;
+        }
       }
     }
+    // 体系成员（卓越战技/超魔法等）在种子 options 里往往只有 role/system，缺 activation/resource，
+    // 且 collectOptionFeatureEntries 不展开 options，命不中 expMap。这里按描述补动作形态，
+    // 并把「挂在池体系上的 active 成员」标成 pool；否则战斗层会当自由动作、玩家端也显示自由。
+    const active = deriveFeatureRole(f) === 'active';
+    if (!f.activation && active) patch.activation = deriveFeatureActivation(f);
+    if (!f.resource && active && f.systemKind === 'member' && f.system) patch.resource = 'pool';
     if (Object.keys(patch).length === 0) return f;
     changed = true;
     return { ...f, ...patch };

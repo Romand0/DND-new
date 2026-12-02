@@ -1,5 +1,5 @@
 // 从选项库收集角色职业链上的玩法体系组（容器 + 全貌成员），供 FeatureSystemView 只读消费。
-import type { Character, Feature, FeatureRole } from '@/types/character';
+import type { Character, Feature, FeatureRole, FeatureActivation, FeatureResourceKind, FeaturePoolFormula } from '@/types/character';
 import type { OptionTrait } from '@/types/characterOption';
 import { optionStore } from '@/data/optionStore';
 import { getSubclassDisplayName } from '@/data/subclasses';
@@ -14,6 +14,11 @@ export interface SystemMember {
   category: '职业特性';
   system: string;
   containerName: string;
+  activation?: FeatureActivation;
+  resource?: FeatureResourceKind;
+  poolFormula?: FeaturePoolFormula;
+  pool?: string;
+  cost?: number;
   custom?: boolean;
 }
 
@@ -60,6 +65,11 @@ function pushTrait(groups: SystemGroup[], t: OptionTrait, source: string) {
         category: '职业特性',
         system: t.system,
         containerName: t.name,
+        activation: o.activation,
+        resource: o.resource,
+        poolFormula: o.poolFormula,
+        pool: o.pool,
+        cost: o.cost,
       });
     }
   }
@@ -80,6 +90,11 @@ function pushTrait(groups: SystemGroup[], t: OptionTrait, source: string) {
         category: '职业特性',
         system: t.system,
         containerName: g.containerName,
+        activation: t.activation,
+        resource: t.resource,
+        poolFormula: t.poolFormula,
+        pool: t.pool,
+        cost: t.cost,
       });
     }
   }
@@ -130,6 +145,11 @@ export function collectSystemGroups(character: {
       category: '职业特性',
       system: f.system,
       containerName: g.containerName,
+      activation: f.activation,
+      resource: f.resource,
+      poolFormula: f.poolFormula,
+      pool: f.pool,
+      cost: f.cost,
       custom: true,
     });
   }
