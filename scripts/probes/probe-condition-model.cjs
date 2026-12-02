@@ -95,6 +95,73 @@ async function main() {
   check('力竭最大 6 级', exhaustion?.condition?.exhaustion?.maxLevel === 6);
   check('力竭按叠加规则', exhaustion?.stacking?.rule === 'stack' && exhaustion?.stacking?.maxStacks === 6);
 
+  // ---- 运行时闭包接入（statusManager / statusRuntime / somaticCheck）----
+  const { globalStatusManager } = await jiti.import('@/data/statusManager');
+  const runtime = await jiti.import('@/data/statusRuntime');
+  const somatic = await jiti.import('@/data/somaticCheck');
+
+  globalStatusManager.applyEffect('probe-paralyzed', 'paralyzed', 'combat');
+  const paralyzedClosure = globalStatusManager.getActiveConditionClosure('probe-paralyzed', 'combat');
+  const paralyzedEffects = globalStatusManager.getEffects('probe-paralyzed', 'combat');
+  const paralyzedEffectIds = paralyzedEffects.map(e => e.id);
+  check('运行时闭包含 incapacitated', paralyzedClosure.has('incapacitated'), [...paralyzedClosure]);
+  check('运行时 getEffects 带入失能动作封锁',
+    paralyzedEffects.some(e => e.type === 'action_block'), paralyzedEffectIds);
+  check('运行时 getEffects 含麻痹言语封锁',
+    paralyzedEffects.some(e => e.id === 'paralyzed.speech_block'), paralyzedEffectIds);
+  check('运行时 getEffects 无重复 effect.id',
+    new Set(paralyzedEffectIds).size === paralyzedEffectIds.length,
+    paralyzedEffectIds.filter((id, i) => paralyzedEffectIds.indexOf(id) !== i));
+
+  const paralyzedFlags = runtime.deriveCombatantStatusFlags({
+    id: 'probe-paralyzed', isDead: false, isUnconscious: false,
+  });
+  check('运行时麻痹判定失能', paralyzedFlags.isIncapacitated === true, paralyzedFlags);
+  check('运行时麻痹无法言语', paralyzedFlags.canSpeak === false, paralyzedFlags);
+  check('运行时麻痹无法手势', paralyzedFlags.canGesticulate === false, paralyzedFlags);
+  check('运行时麻痹打断专注', paralyzedFlags.concentrationBroken === true, paralyzedFlags);
+
+  globalStatusManager.applyEffect('probe-stunned', 'stunned', 'combat');
+  const stunnedEffects = globalStatusManager.getEffects('probe-stunned', 'combat');
+  const stunnedFlags = runtime.deriveCombatantStatusFlags({
+    id: 'probe-stunned', isDead: false, isUnconscious: false,
+  });
+  check('运行时震慑带入动作封锁', stunnedEffects.some(e => e.type === 'action_block'));
+  check('运行时震慑不封锁言语', !stunnedEffects.some(e => e.type === 'speech_block'));
+  check('运行时震慑仍可言语', stunnedFlags.canSpeak === true, stunnedFlags);
+  check('运行时震慑判定失能', stunnedFlags.isIncapacitated === true, stunnedFlags);
+
+  globalStatusManager.applyEffect('probe-grappled', 'grappled', 'combat');
+  const grappleEffects = globalStatusManager.getEffects('probe-grappled', 'combat');
+  const runtimeGrappleFlags = runtime.deriveCombatantStatusFlags({
+    id: 'probe-grappled', isDead: false, isUnconscious: false,
+  });
+  check('运行时擒抱速度归零', grappleEffects.some(e => e.type === 'speed_zero'), grappleEffects);
+  check('运行时擒抱不判定失能', runtimeGrappleFlags.isIncapacitated === false, runtimeGrappleFlags);
+  check('运行时擒抱不禁手势', runtimeGrappleFlags.canGesticulate === true, runtimeGrappleFlags);
+  check('姿态阻断集合含麻痹', somatic.SOMATIC_BLOCKING_CONDITIONS.has('paralyzed'));
+  check('姿态阻断集合含震慑', somatic.SOMATIC_BLOCKING_CONDITIONS.has('stunned'));
+  check('姿态阻断集合不含擒抱', !somatic.SOMATIC_BLOCKING_CONDITIONS.has('grappled'));
+
+  globalStatusManager.applyEffect('probe-unconscious', 'unconscious', 'combat');
+  const unconsciousClosure = globalStatusManager.getActiveConditionClosure('probe-unconscious', 'combat');
+  const unconsciousEffects = globalStatusManager.getEffects('probe-unconscious', 'combat');
+  check('运行时昏迷闭包含倒地', unconsciousClosure.has('prone'), [...unconsciousClosure]);
+  check('运行时昏迷带入倒地攻击劣势',
+    unconsciousEffects.some(e => e.id === 'prone.own_attack_disadvantage'),
+    unconsciousEffects.map(e => e.id));
+  check('运行时昏迷带全伤害抗性石化通道正常（无石化实例）',
+    !unconsciousEffects.some(e => e.id === 'petrified.damage_resistance'));
+
+  globalStatusManager.applyEffect('probe-petrified', 'petrified', 'combat');
+  const petrifiedEffects = globalStatusManager.getEffects('probe-petrified', 'combat');
+  check('运行时石化为全伤害抗性', petrifiedEffects.some(e => e.type === 'damage_resistance'), petrifiedEffects);
+  const petrifiedFlags = runtime.deriveCombatantStatusFlags({
+    id: 'probe-petrified', isDead: false, isUnconscious: false,
+  });
+  check('运行时石化无法言语', petrifiedFlags.canSpeak === false, petrifiedFlags);
+  check('运行时石化无法手势', petrifiedFlags.canGesticulate === false, petrifiedFlags);
+
   // ---- 旧自定义定义兼容 ----
   library.register({
     id: 'legacy-test-status',

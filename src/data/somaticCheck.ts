@@ -1,9 +1,14 @@
 import statusLibrary from './statusLibrary';
+import { getConditionRule } from './conditionRules';
 
-/** 哪些 condition 会阻断姿态成分 —— 从定义的 combatantPatch 自动推导 */
+/** 哪些状态会阻断姿态成分 —— 标准条件读规则表，自定义效果兼容旧 combatantPatch */
 function buildSomaticBlockingSet(): Set<string> {
   const ids = new Set<string>();
   for (const def of statusLibrary.list()) {
+    if (def.kind === 'condition') {
+      if (getConditionRule(def.id)?.blocks?.somatic) ids.add(def.id);
+      continue;
+    }
     if (def.combatantPatch && def.combatantPatch.canGesticulate === false) {
       ids.add(def.id);
     }

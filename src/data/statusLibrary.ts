@@ -56,8 +56,8 @@ class StatusLibraryImpl implements StatusLibrary {
       id: 'incapacitated',
       kind: 'condition',
       name: '失能',
-      description: '无法执行任何动作、附赠动作或反应。无法专注，已有的专注被打断。无法说话。先攻掷骰劣势。',
-      shortDescription: '无法行动、专注、说话；先攻劣势',
+      description: '无法执行任何动作、附赠动作或反应。无法专注，已有的专注被打断。先攻掷骰劣势。',
+      shortDescription: '无法行动、专注；先攻劣势',
 
       startTrigger: {
         type: 'manual',
@@ -104,20 +104,12 @@ class StatusLibraryImpl implements StatusLibrary {
           description: '无法开始新的专注（预留）',
         },
         {
-          id: 'incapacitated.speech_block',
-          type: 'speech_block',
-          target: 'self',
-          description: '无法说话或发出声音',
-        },
-        {
           id: 'incapacitated.initiative_disadvantage',
           type: 'initiative_disadvantage',
           target: 'self',
           description: '先攻掷骰劣势',
         },
       ],
-
-      combatantPatch: { isIncapacitated: true, canGesticulate: false, canSpeak: false },
 
       ui: {
         badgeColor: 'purple',
@@ -209,12 +201,6 @@ class StatusLibraryImpl implements StatusLibrary {
       duration: { type: 'permanent' },
       effects: [
         {
-          id: 'unconscious.action_block',
-          type: 'action_block',
-          target: 'self',
-          description: '无法执行动作',
-        },
-        {
           id: 'unconscious.speech_block',
           type: 'speech_block',
           target: 'self',
@@ -249,8 +235,6 @@ class StatusLibraryImpl implements StatusLibrary {
         },
       ],
 
-      combatantPatch: { isUnconscious: true, canGesticulate: false, canSpeak: false },
-
       ui: {
         badgeColor: 'gray',
         icon: 'moon',
@@ -273,8 +257,9 @@ class StatusLibraryImpl implements StatusLibrary {
         description: '手动声明：挣脱擒抱或擒抱者被控制时结束。',
       },
       duration: { type: 'permanent' },
-      effects: [],
-      combatantPatch: { canGesticulate: false },
+      effects: [
+        { id: 'grappled.speed_zero', type: 'speed_zero', target: 'self', description: '速度变为 0' },
+      ],
       ui: {
         badgeColor: 'orange',
         icon: 'grab',
@@ -286,8 +271,8 @@ class StatusLibraryImpl implements StatusLibrary {
       id: 'paralyzed',
       kind: 'condition',
       name: '麻痹',
-      description: '无法行动，自动失败力量和敏捷豁免。攻击者对其有优势，5 尺内的攻击为致命一击。',
-      shortDescription: '无法行动、自动失败豁免',
+      description: '无法行动、说话或移动，自动失败力量和敏捷豁免。攻击者对其有优势，5 尺内的攻击为致命一击。',
+      shortDescription: '无法行动/说话/移动、自动失败豁免',
       startTrigger: {
         type: 'manual',
         description: '手动声明：由法术或生物能力触发。',
@@ -298,6 +283,8 @@ class StatusLibraryImpl implements StatusLibrary {
       },
       duration: { type: 'permanent' },
       effects: [
+        { id: 'paralyzed.speech_block', type: 'speech_block', target: 'self', description: '无法说话' },
+        { id: 'paralyzed.speed_zero', type: 'speed_zero', target: 'self', description: '无法移动' },
         {
           id: 'paralyzed.incoming_attack_advantage',
           type: 'advantage',
@@ -306,7 +293,6 @@ class StatusLibraryImpl implements StatusLibrary {
           description: '针对你的攻击检定有优势',
         },
       ],
-      combatantPatch: { isIncapacitated: true, canGesticulate: false, canSpeak: false },
       ui: {
         badgeColor: 'purple',
         icon: 'disable',
@@ -330,6 +316,9 @@ class StatusLibraryImpl implements StatusLibrary {
       },
       duration: { type: 'permanent' },
       effects: [
+        { id: 'petrified.speech_block', type: 'speech_block', target: 'self', description: '无法说话' },
+        { id: 'petrified.speed_zero', type: 'speed_zero', target: 'self', description: '无法移动' },
+        { id: 'petrified.damage_resistance', type: 'damage_resistance', target: 'self', description: '对全部伤害具有抗性' },
         {
           id: 'petrified.incoming_attack_advantage',
           type: 'advantage',
@@ -338,7 +327,6 @@ class StatusLibraryImpl implements StatusLibrary {
           description: '针对你的攻击检定有优势',
         },
       ],
-      combatantPatch: { isIncapacitated: true, canGesticulate: false, canSpeak: false },
       ui: {
         badgeColor: 'gray',
         icon: 'stone',
@@ -350,8 +338,8 @@ class StatusLibraryImpl implements StatusLibrary {
       id: 'stunned',
       kind: 'condition',
       name: '震慑',
-      description: '无法行动，自动失败力量和敏捷豁免。攻击者对其有优势。',
-      shortDescription: '无法行动、自动失败豁免',
+      description: '无法行动或移动，自动失败力量和敏捷豁免。攻击者对其有优势。',
+      shortDescription: '无法行动/移动、自动失败豁免',
       startTrigger: {
         type: 'manual',
         description: '手动声明：由震慑类效果触发。',
@@ -362,6 +350,7 @@ class StatusLibraryImpl implements StatusLibrary {
       },
       duration: { type: 'permanent' },
       effects: [
+        { id: 'stunned.speed_zero', type: 'speed_zero', target: 'self', description: '无法移动' },
         {
           id: 'stunned.incoming_attack_advantage',
           type: 'advantage',
@@ -370,7 +359,6 @@ class StatusLibraryImpl implements StatusLibrary {
           description: '针对你的攻击检定有优势',
         },
       ],
-      combatantPatch: { isIncapacitated: true, canGesticulate: false },
       ui: {
         badgeColor: 'yellow',
         icon: 'star',

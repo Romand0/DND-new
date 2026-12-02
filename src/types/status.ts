@@ -292,6 +292,9 @@ export interface StatusManager {
   /** 查询目标的所有激活状态；ctx 供回合驱动过期判定（放映模式传当前回合/当前行动者） */
   getActiveStatuses(targetId: string, scope?: StatusScope, ctx?: StatusRoundCtx): StatusInstance[];
 
+  /** 目标活跃条件闭包（含隐含条件，如 paralyzed → incapacitated） */
+  getActiveConditionClosure(targetId: string, scope?: StatusScope, ctx?: StatusRoundCtx): Set<string>;
+
   /** 检查目标是否具有特定效果 */
   hasEffect(targetId: string, effectType: EffectType, scope?: StatusScope): boolean;
 

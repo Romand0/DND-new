@@ -75,6 +75,7 @@ export const CONDITION_RULES: Record<StandardConditionId, ConditionRuleSpec> = {
     },
     autoFailSaves: ['strength', 'dexterity'],
     attack: { incomingAdvantage: true, autoCritWithin5ft: true },
+    speed: 'zero',
   },
   petrified: {
     blocks: {
@@ -114,6 +115,7 @@ export const CONDITION_RULES: Record<StandardConditionId, ConditionRuleSpec> = {
     },
     autoFailSaves: ['strength', 'dexterity'],
     attack: { incomingAdvantage: true },
+    speed: 'zero',
   },
   unconscious: {
     blocks: {
