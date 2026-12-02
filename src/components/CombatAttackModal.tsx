@@ -10,6 +10,8 @@ import { detectAdvantage, resolveRollMode, getMatchedPendingSourceIds, type Adva
 import { buildOffhandAttackCandidates } from '@/lib/twoWeaponFighting';
 import { detectCheckModifiers, computeModifierTotal, collectDiceRequests, getAppliedModifierRefs, resolveModifierValue, type CheckModifierContext } from '@/data/checkModifierRules';
 import { getCombatRoundCtx } from '@/data/combatAffinities';
+import { globalStatusManager } from '@/data/statusManager';
+import { deriveAttackFlags } from '@/data/conditionRules';
 import { suggestCoverHint, COVER_LABELS } from '@/data/visionRules';
 import { getAmmoNames, matchesAmmoName, isTwoHandedGripOk, hasAmmoProperty } from '@/data/ammo';
 import CheckModifierPanel from './combat/CheckModifierPanel';
@@ -39,6 +41,8 @@ interface Props {
     isTwoHandedWield?: boolean; // 多用武器是否双手握持
     /** 弹药消耗信息（弹药属性武器攻击时自动计算） */
     ammoConsumed?: { ammoChildId: string; ammoName: string };
+    /** 目标条件触发的致命一击（如 5 尺内攻击麻痹/昏迷目标） */
+    isAutoCrit?: boolean;
   }) => void;
   /** 攻击未命中：回传主，写入先攻表格 */
   onAttackMiss?: (info: {
@@ -406,6 +410,13 @@ export default function CombatAttackModal({ attacker, target, onClose, attackerP
     return Math.max(Math.abs(attackerPos.col - targetPos.col), Math.abs(attackerPos.row - targetPos.row));
   }, [attackerPos, targetPos]);
 
+  // 目标处于 5 尺内且带「受击自动暴击」条件（麻痹/昏迷）时，命中即视为致命一击
+  const autoCrit = useMemo(() => {
+    if (!attackerPos || !targetPos || distanceCells > 1) return false;
+    const closure = globalStatusManager.getActiveConditionClosure(target.id, 'combat');
+    return deriveAttackFlags(closure).autoCritWithin5ft;
+  }, [attackerPos, targetPos, distanceCells, target.id]);
+
   // 获取某攻击下目标所处的射程等级
   const getRangeTier = (attack: Attack | NpcAttack, usageMode?: UsageMode): RangeTier => {
     const ranges = getRangeInfo(attack, usageMode);
@@ -734,6 +745,7 @@ export default function CombatAttackModal({ attacker, target, onClose, attackerP
       usageMode: usageMode ?? undefined,
       isTwoHandedWield: isVersatileWeapon(selectedAttack) ? isTwoHandedWield : undefined,
       ammoConsumed: ammoInfo,
+      isAutoCrit: autoCrit,
     };
 
     // 装填属性武器：射击后变为未装填（已装填/未装填都执行此操作）

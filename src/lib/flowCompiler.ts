@@ -25,6 +25,8 @@ import { spellStore } from '@/data/spellStore';
 import { rollDie, rollDice } from '@/data/diceService';
 import { deriveCanGesticulate, SOMATIC_BLOCKING_CONDITIONS, type SomaticBlockingCondition } from '@/data/somaticCheck';
 import { listActiveDefinitionIds } from '@/data/statusRuntime';
+import { globalStatusManager } from '@/data/statusManager';
+import { deriveAutoFailSaveAbilities, type ConditionAbility } from '@/data/conditionRules';
 import { parseDice } from '@/utils/diceExpr';
 import { bearing8, oppositeBearing, BEARING_LABELS } from '@/data/battleGeometry';
 import { evaluateSpellMaterials } from '@/data/spellMaterials';
@@ -871,6 +873,30 @@ export class FlowCompiler {
       const abilityScore = targetCharacter
         ? targetCharacter.abilities?.[ability as AbilityKey]?.score
         : (targetCombatant as unknown as Record<string, unknown>)[ability];
+
+      // 标准条件自动失败：闭包汇总（麻痹/石化/震慑/昏迷 → 力量&敏捷），
+      // 另兼容仅设 isUnconscious 未挂状态实例的旧数据
+      const autoFailAbilities = deriveAutoFailSaveAbilities(
+        globalStatusManager.getActiveConditionClosure(targetId, 'combat'),
+      );
+      const autoFail = autoFailAbilities.has(ability as ConditionAbility)
+        || (!!targetCombatant?.isUnconscious && (ability === 'strength' || ability === 'dexterity'));
+      if (autoFail) {
+        results.push({
+          targetId,
+          targetName,
+          ability,
+          abilityScore,
+          saveBonus,
+          modifierTotal: 0,
+          dc,
+          d20Roll: 0,
+          total: 0,
+          success: false,
+          autoFail: true,
+        });
+        continue;
+      }
 
       // 现场投骰：骰源注入时先询问手动值（附 DC 上下文供输入界面显示），null 回落自动掷
       const d20Roll = await this.rollCheckD20(

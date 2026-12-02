@@ -10,7 +10,7 @@ import { characterStore } from './characterStore';
 import { equipmentStore } from './equipmentStore';
 import { hydrateMagicFields } from './equipmentFactory';
 import { globalStatusManager } from './statusManager';
-import { deriveCombatantStatusFlags } from './statusRuntime';
+import { applyConditionSpeed, deriveCombatantStatusFlags, getSpeedRestriction } from './statusRuntime';
 import type { Equipment, Character, SpellSlotLevel, HandSlot, HandState } from '@/types/character';
 import type { StatusInstance } from '@/types/status';
 import statusLibrary from './statusLibrary';
@@ -1201,9 +1201,11 @@ const combatStore = {
     const idx = record.combatants.findIndex(c => c.id === combatantId);
     if (idx === -1) return distanceFeet;
     const combatant = record.combatants[idx];
-    const battleSpeed = (combatant.speed ?? 0) + (combatant.speedModifier ?? 0);
+    const battleSpeed = applyConditionSpeed((combatant.speed ?? 0) + (combatant.speedModifier ?? 0), combatantId);
     const dashExtra = combatant.dashExtraMovement ?? 0;
     const totalAvailable = battleSpeed + dashExtra;
+    // 条件速度归零必须完全阻断移动，即使未配置 speed 也不能回退允许
+    if (getSpeedRestriction(combatantId) === 'zero') return 0;
     if (totalAvailable <= 0) return distanceFeet;
     const used = combatant.movementUsed ?? 0;
     const remaining = Math.max(0, totalAvailable - used);
@@ -1242,7 +1244,8 @@ const combatStore = {
    */
   /** 查询参战者剩余移动力；enforceConsumption=true（试验场资源消耗模式）时模拟环境也扣减显示 */
   getRemainingMovement(combatant: Combatant, mode?: 'simulation' | 'playback', playbackActive?: boolean, enforceConsumption?: boolean): number {
-    const availableMovement = (combatant.speed ?? 0) + (combatant.speedModifier ?? 0) + (combatant.dashExtraMovement ?? 0);
+    const battleSpeed = applyConditionSpeed((combatant.speed ?? 0) + (combatant.speedModifier ?? 0), combatant.id);
+    const availableMovement = battleSpeed + (combatant.dashExtraMovement ?? 0);
     if (!enforceConsumption && (!mode || mode === 'simulation' || !playbackActive)) return availableMovement;
     return Math.max(0, availableMovement - (combatant.movementUsed ?? 0));
   },
