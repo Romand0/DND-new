@@ -67,7 +67,7 @@ import { detectReactions } from '@/data/reactionRules';
 import { resolveReactionDefinition } from '@/data/reactionDefinitions';
 import { isOneActionCast, isBonusActionCast } from '@/types/combat';
 import type { PlayerActionRequest } from '@/types/realtime';
-import { Plus, Trash2, ArrowLeft, Users, X, Check, SkipForward, Undo2, CheckCircle2, Swords, Pause, PlayCircle, Coins, RotateCcw, Send } from 'lucide-react';
+import { Plus, Trash2, ArrowLeft, Users, X, Check, SkipForward, Undo2, CheckCircle2, Swords, Pause, PlayCircle, Coins, RotateCcw, Send, Pencil } from 'lucide-react';
 import Battleground from '@/components/Battleground';
 import NpcCreator from '@/components/NpcCreator';
 import CombatAttackModal from '@/components/CombatAttackModal';
@@ -214,6 +214,9 @@ export default function CombatSession() {
   const goBack = useGoBack('/combat');
   const { isAdmin } = useAuth();
   const [record, setRecord] = useState<CombatRecord | null>(null);
+  // 战斗名称后期编辑：标题旁铅笔进入，Enter/对勾保存，Esc/叉取消
+  const [titleEditing, setTitleEditing] = useState(false);
+  const [titleDraft, setTitleDraft] = useState('');
 
   // DM 明细合并视图：roundsDm 格非空则优先（机器明细），否则回退玩家行；
   // DM 手动编辑走 handleCellChange 会清对应 roundsDm 格，之后显示回退到玩家行
@@ -1826,6 +1829,24 @@ export default function CombatSession() {
     if (inst) globalStatusManager.declareEnd(inst.instanceId);
   };
 
+  const startRename = () => {
+    if (!record) return;
+    setTitleDraft(record.title);
+    setTitleEditing(true);
+  };
+
+  const saveRename = () => {
+    if (!record) return;
+    const next = titleDraft.trim();
+    if (next && next !== record.title) combatStore.update(record.id, { title: next });
+    setTitleEditing(false);
+  };
+
+  const cancelRename = () => {
+    setTitleEditing(false);
+    setTitleDraft(record?.title ?? '');
+  };
+
   // 原内容：完全保留，一个字都没改（页面结构主体不变）
   return (
     <div className="max-w-full mx-auto p-4 space-y-4">
@@ -1834,9 +1855,56 @@ export default function CombatSession() {
           <button onClick={goBack} className="p-2 rounded-lg hover:bg-white/10 transition-colors shrink-0">
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <h1 className="text-base sm:text-xl font-bold dark:text-text-dark light:text-text-light truncate">
-            {record.title}
-          </h1>
+          {titleEditing ? (
+            <div className="flex min-w-0 items-center gap-1">
+              <input
+                autoFocus
+                value={titleDraft}
+                onChange={(e) => setTitleDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') saveRename();
+                  else if (e.key === 'Escape') cancelRename();
+                }}
+                maxLength={80}
+                aria-label="战斗名称"
+                className="w-40 min-w-0 rounded-lg border px-2 py-1 text-base font-bold outline-none focus:border-primary sm:w-64 dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light"
+              />
+              <button
+                type="button"
+                onClick={saveRename}
+                title="保存名称"
+                className="shrink-0 rounded-lg p-1.5 text-emerald-600 hover:bg-emerald-600/15 dark:text-emerald-400"
+              >
+                <Check className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={cancelRename}
+                title="取消改名"
+                className="shrink-0 rounded-lg p-1.5 hover:bg-white/10 dark:text-text-dark light:text-text-light"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          ) : (
+            <div className="flex min-w-0 items-center gap-1">
+              <h1
+                onDoubleClick={startRename}
+                title="双击重命名"
+                className="truncate text-base font-bold dark:text-text-dark light:text-text-light sm:text-xl"
+              >
+                {record.title}
+              </h1>
+              <button
+                type="button"
+                onClick={startRename}
+                title="重命名战斗"
+                className="shrink-0 rounded-lg p-1.5 opacity-60 transition-colors hover:bg-white/10 hover:opacity-100 dark:text-text-dark light:text-text-light"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
           {/* 战斗投送：绿点表示实时房间已连接；点击打开投送弹窗 */}
           {!record.settledAt && (
             <button
