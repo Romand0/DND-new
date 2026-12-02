@@ -17,6 +17,7 @@ import type { Effect } from '@/types/status';
 import { globalStatusManager } from './statusManager';
 import { isHiddenFrom } from './hiddenRules';
 import statusLibrary from './statusLibrary';
+import { deriveAttackFlags } from './conditionRules';
 import { detectPassiveFeatureRules } from './passiveCombatRules';
 import { getEffectiveTierAt, canSenseInDark, canSeeThroughHide, type LightTier } from './visionRules';
 
@@ -263,6 +264,9 @@ function collectSideConditions(
       if (combatant.isDead || combatant.isUnconscious || combatant.isIncapacitated || speed <= 0) continue;
     }
     const definition = statusLibrary.get(instance.definitionId);
+    // 标准条件的攻击修正统一走 conditionRules 闭包（detectCondition 内合并），
+    // 避免定义里的 advantage 效果与规则表重复计数。
+    if (definition?.kind === 'condition') continue;
     const statusLabel = definition?.name ?? instance.definitionId;
     const instanceEffects: Effect[] = [
       ...(definition?.effects ?? []),
@@ -298,21 +302,45 @@ function collectSideConditions(
   return { advantage, disadvantage };
 }
 
+/** 标准条件闭包 → 攻击优劣势（own/incoming 分开，含隐含条件） */
+function collectConditionRuleAttack(
+  combatant: Combatant | null | undefined,
+  side: 'self' | 'incoming',
+  ctx: AdvantageContext,
+): AdvantageResult {
+  const advantage: AdvantageReason[] = [];
+  const disadvantage: AdvantageReason[] = [];
+  if (!combatant || !sceneMatches('attack', ctx.scene)) return { advantage, disadvantage };
+
+  const closure = globalStatusManager.getActiveConditionClosure(combatant.id, 'combat', ctx.roundCtx);
+  const flags = deriveAttackFlags(closure);
+  if (side === 'self') {
+    if (flags.ownAdvantage) advantage.push({ kind: 'condition', label: '条件：自身攻击优势' });
+    if (flags.ownDisadvantage) disadvantage.push({ kind: 'condition', label: '条件：自身攻击劣势' });
+  } else {
+    if (flags.incomingAdvantage) advantage.push({ kind: 'condition', label: '条件：受击优势' });
+    if (flags.incomingDisadvantage) disadvantage.push({ kind: 'condition', label: '条件：受击劣势' });
+  }
+  return { advantage, disadvantage };
+}
+
 function detectCondition(ctx: AdvantageContext): AdvantageResult {
   const advantage: AdvantageReason[] = [];
   const disadvantage: AdvantageReason[] = [];
   const roller = ctx.attacker;
   if (roller) {
     const own = collectSideConditions(roller, 'self', ctx);
-    advantage.push(...own.advantage);
-    disadvantage.push(...own.disadvantage);
+    const ownRules = collectConditionRuleAttack(roller, 'self', ctx);
+    advantage.push(...own.advantage, ...ownRules.advantage);
+    disadvantage.push(...own.disadvantage, ...ownRules.disadvantage);
   }
   // 对方身上标记「针对持有者的检定」的效果（如昏迷 → 攻击者对其有优势）
   const counterpart = ctx.target && ctx.target.id !== roller?.id ? ctx.target : null;
   if (counterpart) {
     const incoming = collectSideConditions(counterpart, 'incoming', ctx);
-    advantage.push(...incoming.advantage);
-    disadvantage.push(...incoming.disadvantage);
+    const incomingRules = collectConditionRuleAttack(counterpart, 'incoming', ctx);
+    advantage.push(...incoming.advantage, ...incomingRules.advantage);
+    disadvantage.push(...incoming.disadvantage, ...incomingRules.disadvantage);
   }
   return { advantage, disadvantage };
 }

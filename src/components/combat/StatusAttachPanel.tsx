@@ -2,7 +2,7 @@
 // 数据源 statusLibrary.list() 与 globalStatusManager，与战斗引擎同一状态机。
 // damage_affinity 通用伤害修饰按 flowCompiler status 分支同构的 Effect 注入（实例级）。
 import { useEffect, useMemo, useState } from 'react';
-import { Plus, X, Zap, Dices, TrendingUp } from 'lucide-react';
+import { Plus, X, Zap, Dices, TrendingUp, ArrowUp } from 'lucide-react';
 import statusLibrary from '@/data/statusLibrary';
 import { globalStatusManager } from '@/data/statusManager';
 import { immunityLabelFor } from '@/data/conditionImmunity';
@@ -168,6 +168,22 @@ export default function StatusAttachPanel({ recordId, combatant }: Props) {
 
   const handleDetach = (instance: StatusInstance) => {
     globalStatusManager.declareEnd(instance.instanceId);
+    setTick(t => t + 1);
+  };
+
+  const handleStandUp = () => {
+    const record = combatStore.get(recordId);
+    const result = combatStore.standUpFromProne(
+      recordId,
+      combatant.id,
+      record?.mode ?? 'simulation',
+      record?.mode === 'playback',
+    );
+    if (!result.ok) {
+      setError(result.reason ?? '起身失败');
+      return;
+    }
+    setError(`起身完成${result.cost ? `（消耗 ${result.cost} 尺移动力）` : ''}`);
     setTick(t => t + 1);
   };
 
@@ -377,6 +393,15 @@ export default function StatusAttachPanel({ recordId, combatant }: Props) {
                       {metaEffects.map(e => e.description).filter(Boolean).join('；') && ` · ${metaEffects.map(e => e.description).filter(Boolean).join('；')}`}
                     </div>
                   </div>
+                  {instance.definitionId === 'prone' && (
+                    <button
+                      onClick={handleStandUp}
+                      className="ml-2 shrink-0 p-1 rounded text-accent hover:bg-accent/10"
+                      title="起身（消耗一半速度的移动力）"
+                    >
+                      <ArrowUp size={13} />
+                    </button>
+                  )}
                   <button
                     onClick={() => handleDetach(instance)}
                     className="ml-2 shrink-0 p-1 rounded text-red-500 hover:bg-red-50 dark:hover:bg-red-900/30"

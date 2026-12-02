@@ -79,6 +79,8 @@ interface Props {
   actionsMap?: Record<string, number>;
   /** 各参战者剩余移动力（尺），key 为 combatantId；沙盘展示范围 / 合法性校验均以它为准 */
   remainingMovementMap?: Record<string, number>;
+  /** 父层移动限制（如恐惧不能自愿靠近恐惧源）；返回原因字符串时阻止移动 */
+  validateMove?: (combatantId: string, to: { col: number; row: number }) => string | null;
   /** 某次移动实际生效后：要求父层扣掉 movementUsed（放映中按 D&D 5e 扣减，模拟/暂停不扣）。
    *  返回 true 表示允许本次移动，false 表示移动力不足要拒绝。 */
   onConsumeMovement?: (combatantId: string, feet: number) => boolean;
@@ -156,7 +158,7 @@ function tokenInspectLabel(c: Combatant): string {
   return `${c.name}（${hp}）`;
 }
 
-export default function Battleground({ sessionId, combatants, onRequestAttack, onRequestSpell, onPickupItem, readOnly = false, tokensLocked = false, activeTurnCombatantId = null, playbackOnlyMovableId = null, combatInventories, onRemoveItem, equipmentChangesMap, onUpdateChanges, mode = 'simulation', playbackActive = false, actionsMap = {}, remainingMovementMap = {}, onConsumeMovement, onRefundMovement, onSelectionChange, onPanelHelpClick, onPanelAttackClick, onPanelCastClick, onPanelDashClick, onPanelDodgeClick, onPanelDisengageClick, onPanelHideClick, onPanelSearchClick, onPanelForcedMoveClick, onPanelFeatureClick, multiattackProgress, onPanelMultiattackStart, onPanelMultiattackEnd, isProvingGround = false, provingRecord = null, onTokenMoved, bgData, onRequestMoveToken, projectionOverlay, panelCharacters, panelSpellSlots, viewerSenses = null, onRequestHandChange, onRequestHandState, onRequestStopConcentration }: Props) {
+export default function Battleground({ sessionId, combatants, onRequestAttack, onRequestSpell, onPickupItem, readOnly = false, tokensLocked = false, activeTurnCombatantId = null, playbackOnlyMovableId = null, combatInventories, onRemoveItem, equipmentChangesMap, onUpdateChanges, mode = 'simulation', playbackActive = false, actionsMap = {}, remainingMovementMap = {}, validateMove, onConsumeMovement, onRefundMovement, onSelectionChange, onPanelHelpClick, onPanelAttackClick, onPanelCastClick, onPanelDashClick, onPanelDodgeClick, onPanelDisengageClick, onPanelHideClick, onPanelSearchClick, onPanelForcedMoveClick, onPanelFeatureClick, multiattackProgress, onPanelMultiattackStart, onPanelMultiattackEnd, isProvingGround = false, provingRecord = null, onTokenMoved, bgData, onRequestMoveToken, projectionOverlay, panelCharacters, panelSpellSlots, viewerSenses = null, onRequestHandChange, onRequestHandState, onRequestStopConcentration }: Props) {
   const navigate = useNavigate();
   // 投影模式：数据来自外部快照，禁止一切写库操作
   const projectionMode = bgData !== undefined;
@@ -872,6 +874,11 @@ export default function Battleground({ sessionId, combatants, onRequestAttack, o
         return true; // 原地不动：允许（当作选中操作）
       }
       const feet = distCells * 5;
+      const blocked = validateMove?.(moverId, to);
+      if (blocked) {
+        alert(blocked);
+        return false;
+      }
       const combatant = combatantMap.get(moverId);
       const speed = combatant?.speed ?? 0;
       // 剩余移动力不足：禁止（仅当我们确实追踪剩余力时才禁止；未传 remainingMovementMap 则允许）

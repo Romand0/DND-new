@@ -10,7 +10,7 @@ import { characterStore } from './characterStore';
 import { equipmentStore } from './equipmentStore';
 import { hydrateMagicFields } from './equipmentFactory';
 import { globalStatusManager } from './statusManager';
-import { applyConditionSpeed, deriveCombatantStatusFlags, getSpeedRestriction } from './statusRuntime';
+import { applyConditionSpeed, deriveCombatantStatusFlags, getMovementCostMultiplier, getSpeedRestriction } from './statusRuntime';
 import type { Equipment, Character, SpellSlotLevel, HandSlot, HandState } from '@/types/character';
 import type { StatusInstance } from '@/types/status';
 import statusLibrary from './statusLibrary';
@@ -1209,12 +1209,13 @@ const combatStore = {
     if (totalAvailable <= 0) return distanceFeet;
     const used = combatant.movementUsed ?? 0;
     const remaining = Math.max(0, totalAvailable - used);
-    const allowed = Math.min(remaining, distanceFeet);
-    if (allowed <= 0) return 0;
-    record.combatants[idx] = { ...combatant, movementUsed: used + allowed };
+    // 倒地爬行：每尺消耗 2 尺；一次移动必须完整支付，不足则拒绝（不消耗半截）
+    const cost = distanceFeet * getMovementCostMultiplier(combatantId);
+    if (cost > remaining) return 0;
+    record.combatants[idx] = { ...combatant, movementUsed: used + cost };
     record.updatedAt = Date.now();
     save(records);
-    return allowed;
+    return distanceFeet;
   },
 
   /**
@@ -1232,7 +1233,8 @@ const combatStore = {
     if (idx === -1) return;
     const combatant = record.combatants[idx];
     const used = combatant.movementUsed ?? 0;
-    record.combatants[idx] = { ...combatant, movementUsed: Math.max(0, used - feet) };
+    const refund = feet * getMovementCostMultiplier(combatantId);
+    record.combatants[idx] = { ...combatant, movementUsed: Math.max(0, used - refund) };
     record.updatedAt = Date.now();
     save(records);
   },
@@ -1246,8 +1248,50 @@ const combatStore = {
   getRemainingMovement(combatant: Combatant, mode?: 'simulation' | 'playback', playbackActive?: boolean, enforceConsumption?: boolean): number {
     const battleSpeed = applyConditionSpeed((combatant.speed ?? 0) + (combatant.speedModifier ?? 0), combatant.id);
     const availableMovement = battleSpeed + (combatant.dashExtraMovement ?? 0);
-    if (!enforceConsumption && (!mode || mode === 'simulation' || !playbackActive)) return availableMovement;
-    return Math.max(0, availableMovement - (combatant.movementUsed ?? 0));
+    const multiplier = getMovementCostMultiplier(combatant.id);
+    const rawRemaining = (!enforceConsumption && (!mode || mode === 'simulation' || !playbackActive))
+      ? availableMovement
+      : Math.max(0, availableMovement - (combatant.movementUsed ?? 0));
+    // 倒地爬行可移动的实际距离 = 剩余移动力 / 2（向下取整）
+    return multiplier > 1 ? Math.floor(rawRemaining / multiplier) : rawRemaining;
+  },
+
+  /**
+   * 起身：消耗一半速度的移动力并解除倒地。
+   * 移动力不足时拒绝且不解除；速度归零（如被擒抱）时起身成本为 0。
+   */
+  standUpFromProne(
+    recordId: string,
+    combatantId: string,
+    mode: 'simulation' | 'playback',
+    playbackActive: boolean,
+  ): { ok: boolean; cost?: number; reason?: string } {
+    const records = load();
+    const record = records.find(r => r.id === recordId);
+    if (!record) return { ok: false, reason: '战斗记录不存在' };
+    const idx = record.combatants.findIndex(c => c.id === combatantId);
+    if (idx === -1) return { ok: false, reason: '参战者不存在' };
+    const combatant = record.combatants[idx];
+    const prone = globalStatusManager.getActiveStatuses(combatantId, 'combat')
+      .find(i => i.definitionId === 'prone');
+    if (!prone) return { ok: false, reason: '目标未处于倒地状态' };
+
+    const battleSpeed = applyConditionSpeed((combatant.speed ?? 0) + (combatant.speedModifier ?? 0), combatantId);
+    const cost = Math.floor(battleSpeed / 2);
+    const enforce = !!record.resourceConsumption || (mode === 'playback' && playbackActive);
+    const used = combatant.movementUsed ?? 0;
+    const rawRemaining = Math.max(0, battleSpeed + (combatant.dashExtraMovement ?? 0) - used);
+    if (enforce && cost > rawRemaining) {
+      return { ok: false, reason: `起身需要 ${cost} 尺移动力，但只剩 ${rawRemaining} 尺` };
+    }
+
+    globalStatusManager.declareEnd(prone.instanceId);
+    if (enforce && cost > 0) {
+      record.combatants[idx] = { ...combatant, movementUsed: used + cost };
+      record.updatedAt = Date.now();
+      save(records);
+    }
+    return { ok: true, cost };
   },
 
   // =======================

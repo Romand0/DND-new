@@ -250,6 +250,90 @@ async function main() {
   check('P4 通用效果不参与条件免疫',
     immunity.isImmuneToStatus({ conditionImmunities: ['优势'] }, 'advantage') === false);
 
+  // ---- P3 攻击优劣势闭包接入 ----
+  const advantageRules = await jiti.import('@/data/advantageRules');
+  const makeCombatant = id => ({ id, name: id, isDead: false, isUnconscious: false, speed: 30 });
+  globalStatusManager.applyEffect('probe-adv-target', 'prone', 'combat');
+  const proneTargetResult = advantageRules.detectAdvantage({
+    scene: 'attack_melee',
+    attacker: makeCombatant('probe-adv-attacker'),
+    target: makeCombatant('probe-adv-target'),
+  });
+  check('P3 倒地目标给攻击者优势',
+    proneTargetResult.advantage.some(r => r.kind === 'condition'), proneTargetResult);
+
+  globalStatusManager.applyEffect('probe-adv-prone-attacker', 'prone', 'combat');
+  const proneAttackerResult = advantageRules.detectAdvantage({
+    scene: 'attack_melee',
+    attacker: makeCombatant('probe-adv-prone-attacker'),
+    target: makeCombatant('probe-adv-clean'),
+  });
+  check('P3 倒地攻击者自身劣势',
+    proneAttackerResult.disadvantage.some(r => r.kind === 'condition'), proneAttackerResult);
+
+  globalStatusManager.applyEffect('probe-adv-blinded', 'blinded', 'combat');
+  const blindedResult = advantageRules.detectAdvantage({
+    scene: 'attack_melee',
+    attacker: makeCombatant('probe-adv-blinded'),
+    target: makeCombatant('probe-adv-clean-2'),
+  });
+  check('P3 目盲攻击者自身劣势',
+    blindedResult.disadvantage.some(r => r.kind === 'condition'), blindedResult);
+
+  globalStatusManager.applyEffect('probe-adv-invis', 'invisible', 'combat');
+  const invisResult = advantageRules.detectAdvantage({
+    scene: 'attack_melee',
+    attacker: makeCombatant('probe-adv-clean-3'),
+    target: makeCombatant('probe-adv-invis'),
+  });
+  check('P3 隐形目标受击劣势',
+    invisResult.disadvantage.some(r => r.kind === 'condition'), invisResult);
+
+  globalStatusManager.applyEffect('probe-adv-frightened', 'frightened', 'combat');
+  const frightResult = advantageRules.detectAdvantage({
+    scene: 'attack_melee',
+    attacker: makeCombatant('probe-adv-frightened'),
+    target: makeCombatant('probe-adv-clean-4'),
+  });
+  check('P3 恐惧攻击者自身劣势',
+    frightResult.disadvantage.some(r => r.kind === 'condition'), frightResult);
+
+  // ---- P3 倒地移动成本 / 起身 ----
+  const combatStore = await jiti.import('@/data/combatStore');
+  const moveRec = combatStore.create('探针倒地移动', [
+    { name: '爬行者', isMonster: true, currentHp: 10, maxHp: 10, speed: 30 },
+    { name: '力竭爬行者', isMonster: true, currentHp: 10, maxHp: 10, speed: 30, movementUsed: 25 },
+  ]);
+  const [crawler, tiredCrawler] = moveRec.combatants;
+  globalStatusManager.applyEffect(crawler.id, 'prone', 'combat');
+  globalStatusManager.applyEffect(tiredCrawler.id, 'prone', 'combat');
+
+  const paid = combatStore.consumeMovement(moveRec.id, crawler.id, 10, 'playback', true);
+  let moveAfter = combatStore.get(moveRec.id).combatants.find(c => c.id === crawler.id);
+  check('P3 倒地移动 10 尺扣 20 尺移动力', paid === 10 && moveAfter.movementUsed === 20, moveAfter);
+
+  const remain = combatStore.getRemainingMovement(moveAfter, 'playback', true);
+  check('P3 倒地剩余移动力折算实际距离', remain === 5, remain);
+
+  const rejected = combatStore.consumeMovement(moveRec.id, crawler.id, 10, 'playback', true);
+  moveAfter = combatStore.get(moveRec.id).combatants.find(c => c.id === crawler.id);
+  check('P3 倒地移动力不足整次拒绝', rejected === 0 && moveAfter.movementUsed === 20, moveAfter);
+
+  combatStore.refundMovement(moveRec.id, crawler.id, 10, 'playback', true);
+  moveAfter = combatStore.get(moveRec.id).combatants.find(c => c.id === crawler.id);
+  check('P3 撤回倒地移动按倍率退还', moveAfter.movementUsed === 0, moveAfter.movementUsed);
+
+  const stood = combatStore.standUpFromProne(moveRec.id, crawler.id, 'playback', true);
+  moveAfter = combatStore.get(moveRec.id).combatants.find(c => c.id === crawler.id);
+  const proneGone = !globalStatusManager.getActiveStatuses(crawler.id, 'combat').some(i => i.definitionId === 'prone');
+  check('P3 起身消耗半速并解除倒地',
+    stood.ok && stood.cost === 15 && moveAfter.movementUsed === 15 && proneGone, { stood, used: moveAfter.movementUsed, proneGone });
+
+  const failedStand = combatStore.standUpFromProne(moveRec.id, tiredCrawler.id, 'playback', true);
+  const tiredStillProne = globalStatusManager.getActiveStatuses(tiredCrawler.id, 'combat').some(i => i.definitionId === 'prone');
+  check('P3 移动力不足起身失败且保持倒地',
+    !failedStand.ok && tiredStillProne, { failedStand, tiredStillProne });
+
   // ---- 旧自定义定义兼容 ----
   library.register({
     id: 'legacy-test-status',
