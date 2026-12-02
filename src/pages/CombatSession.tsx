@@ -83,6 +83,7 @@ import DamageAbsorbModal from '@/components/DamageAbsorbModal';
 import WildShapeModal from '@/components/WildShapeModal';
 import { applyWildShapeForm, restoreWildShapeForm } from '@/data/wildShapeBeasts';
 import TurnTodoBoard from '@/components/TurnTodoBoard';
+import CombatRepeatActions from '@/components/combat/CombatRepeatActions';
 import CombatResourceHud from '@/components/combat/CombatResourceHud';
 import CombatantInfoPanel from '@/components/CombatantInfoPanel';
 import ForcedMoveDialog from '@/components/ForcedMoveDialog';
@@ -2222,6 +2223,20 @@ export default function CombatSession() {
           record={record}
           currentTurn={currentTurn}
           combatants={record.combatants}
+        />
+      )}
+
+      {record.mode === 'playback' && playbackStarted && currentTurn && !playbackPaused && (
+        <CombatRepeatActions
+          record={record}
+          currentTurn={currentTurn}
+          combatantPositions={combatantPositions}
+          canUseAction={canUseAction}
+          canUseBonusAction={canUseBonusAction}
+          consumeAction={consumeCombatantAction}
+          consumeBonusAction={consumeCombatantBonusAction}
+          onApplyDamage={handleApplyDamage}
+          onApplyHealing={handleApplyHealing}
         />
       )}
 

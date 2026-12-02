@@ -141,6 +141,37 @@ export default function FlowRunStep({
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // 可选伤害类型（繁彩球等）：流程节点声明候选，执行前选择并覆写该节点配置
+  const damageTypeChoice = useMemo(() => {
+    for (const node of flow.nodes) {
+      const opts = (node.config as Record<string, any> | undefined)?.damageTypeOptions;
+      if (Array.isArray(opts) && opts.length > 0) {
+        return {
+          nodeId: node.id,
+          options: opts.map((o: any) => ({
+            value: String(o.value ?? ''),
+            label: String(o.label ?? o.value ?? ''),
+          })).filter((o: { value: string }) => o.value),
+          defaultValue: String((node.config as Record<string, any>).damageType ?? opts[0]?.value ?? ''),
+        };
+      }
+    }
+    return null;
+  }, [flow]);
+  const [chosenDamageType, setChosenDamageType] = useState('');
+  useEffect(() => {
+    setChosenDamageType(damageTypeChoice?.defaultValue ?? '');
+  }, [damageTypeChoice]);
+  const effectiveFlow = useMemo<FlowDefinition>(() => {
+    if (!damageTypeChoice || !chosenDamageType) return flow;
+    return {
+      ...flow,
+      nodes: flow.nodes.map(node => node.id === damageTypeChoice.nodeId
+        ? { ...node, config: { ...node.config, damageType: chosenDamageType } }
+        : node),
+    };
+  }, [flow, damageTypeChoice, chosenDamageType]);
+
   // 骰源：默认手动（现场投骰后输入）；关闭则全自动。ref 供 executeFlow 闭包读取最新值
   const [manualDice, setManualDice] = useState(true);
   const manualDiceRef = useRef(manualDice);
@@ -334,7 +365,7 @@ export default function FlowRunStep({
     modifierResolver: resolveCheckModifierTotal,
   };
       // 骰源：手动模式下每个检定/效果骰暂停等输入；自动模式直接回落编译器随机
-      await flowCompiler.executeFlow(flow, context, async (req) => {
+      await flowCompiler.executeFlow(effectiveFlow, context, async (req) => {
         if (!manualDiceRef.current) return null;
         setLog([...context.log]);
         return new Promise<number | number[] | null>(resolve => {
@@ -569,6 +600,23 @@ export default function FlowRunStep({
     });
   };
 
+  // ── 可选伤害类型选择器（繁彩球等）──
+  const damageTypePicker = damageTypeChoice ? (
+    <label className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm dark:border-border-dark light:border-border-light">
+      <span className="dark:text-text-dark-muted light:text-text-light-muted shrink-0">伤害类型</span>
+      <select
+        value={chosenDamageType}
+        onChange={e => setChosenDamageType(e.target.value)}
+        disabled={running}
+        className="flex-1 rounded-md border px-2 py-1 dark:bg-bg-dark light:bg-bg-light-2 dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light"
+      >
+        {damageTypeChoice.options.map(o => (
+          <option key={o.value} value={o.value}>{o.label}</option>
+        ))}
+      </select>
+    </label>
+  ) : null;
+
   // ── 玩家引导视图：单步聚焦 + 通俗文案 + 大输入框 ──
   // 文案规则：说「谁要做什么、难度多少、请投什么骰」，隐藏节点/骰式/编译器术语
   if (variant === 'player') {
@@ -637,6 +685,8 @@ export default function FlowRunStep({
         {materialEvaluation && !materialEvaluation.satisfied && (
           <SpellMaterialPanel evaluation={materialEvaluation} spellName={spell.name} onCraftMaterial={onCraftMaterial} compact />
         )}
+
+        {damageTypePicker}
 
         {/* 未开始：大按钮 */}
         {!ran && !running && (
@@ -783,6 +833,8 @@ export default function FlowRunStep({
           compact
         />
       )}
+
+      {damageTypePicker}
 
       {/* 手动掷骰开关（默认开：现场投骰后输入；关 = 全自动随机） */}
       <label className="flex items-center gap-1.5 text-xs dark:text-text-dark-muted light:text-text-light-muted cursor-pointer select-none">

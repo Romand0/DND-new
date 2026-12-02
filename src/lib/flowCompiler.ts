@@ -35,7 +35,7 @@ import { evaluateExpression } from '@/lib/flowExpression';
 import { createUntypedResolution, normalizeDamageType, resolveDamage } from '@/data/damageRules';
 import { getCombatantAffinities } from '@/data/combatAffinities';
 import statusLibrary from '@/data/statusLibrary';
-import type { Effect } from '@/types/status';
+import type { Effect, StatusFlowSpec } from '@/types/status';
 import type { DamageSource, DamageType } from '@/types/damage';
 import { ZONE_PRESETS, type ZoneType } from '@/types/battleground';
 import { computeAoeCells, filterAoeTargets, spellAoeSpec, describeAoeSpec as aoeShapeLabel, type AoeSpec } from '@/data/aoeShapes';
@@ -1823,10 +1823,44 @@ export class FlowCompiler {
       }
 
       const spellName = spellStore.getById(context.spellId)?.name ?? context.spellId;
+      const repeatActionTypeRaw = String(config?.repeatActionType ?? '').trim();
+      const repeatExpr = String(config?.repeatActionExpr ?? '').trim();
+      let repeat: StatusFlowSpec['repeat'];
+      if ((repeatActionTypeRaw === 'bonus' || repeatActionTypeRaw === 'action') && repeatExpr) {
+        const repeatDamageTypeRaw = String(config?.repeatActionDamageType ?? '').trim();
+        const repeatBaseLevel = Number(config?.repeatActionBaseLevel);
+        const repeatPerRaw = String(config?.repeatActionPerLevelDice ?? '').trim();
+        let repeatFinalExpr = repeatExpr;
+        if (Number.isFinite(repeatBaseLevel) && repeatPerRaw) {
+          const spell = context.spellId ? spellStore.getById(context.spellId) : null;
+          const slotLevel = context.castSlotLevel ?? spell?.level ?? repeatBaseLevel;
+          const extra = Math.max(0, Math.floor(slotLevel) - repeatBaseLevel);
+          const baseDice = parseDice(repeatExpr);
+          const perDice = parseDice(repeatPerRaw);
+          if (extra > 0 && baseDice.sides > 0 && perDice.sides === baseDice.sides) {
+            const count = baseDice.count + perDice.count * extra;
+            const bonus = baseDice.bonus + perDice.bonus * extra;
+            repeatFinalExpr = `${count}d${baseDice.sides}${bonus ? `+${bonus}` : ''}`;
+          } else if (extra > 0 && baseDice.sides > 0 && perDice.sides === 0) {
+            const bonus = baseDice.bonus + perDice.bonus * extra;
+            repeatFinalExpr = `${baseDice.count}d${baseDice.sides}${bonus ? `+${bonus}` : ''}`;
+          }
+        }
+        repeat = {
+          action: repeatActionTypeRaw,
+          name: String(config?.repeatActionName ?? '').trim() || `${definition.name}重复效果`,
+          expr: repeatFinalExpr,
+          effect: config?.repeatActionEffect === 'damage' ? 'damage' : 'healing',
+          ownerId: context.casterId,
+          ...(normalizeDamageType(repeatDamageTypeRaw) ? { damageType: normalizeDamageType(repeatDamageTypeRaw)! } : {}),
+          ...(Number(config?.repeatAuraFeet) > 0 ? { auraFeet: Math.floor(Number(config?.repeatAuraFeet)) } : {}),
+        };
+      }
       const flowStatus = {
         spellName,
         ...(tick ? { tick } : {}),
         ...(repeatSave ? { save: repeatSave } : {}),
+        ...(repeat ? { repeat } : {}),
       };
 
       const results = context.targets.map((targetId) => {
