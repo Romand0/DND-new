@@ -9,8 +9,26 @@ import type { Combatant } from '@/types/combat';
 /** 种子用词变体 → 状态库标准名 */
 const CONDITION_ALIASES: Record<string, string> = {
   受擒: '擒抱',
+  擒抱: '擒抱',
   恐慌: '恐惧',
   惊恐: '恐惧',
+  恐惧: '恐惧',
+  麻痹: '麻痹',
+  瘫痪: '麻痹',
+  石化: '石化',
+  震慑: '震慑',
+  昏迷: '昏迷',
+  目盲: '目盲',
+  耳聋: '耳聋',
+  魅惑: '魅惑',
+  中毒: '中毒',
+  倒地: '倒地',
+  俯卧: '倒地',
+  束缚: '束缚',
+  隐形: '隐形',
+  隐身: '隐形',
+  力竭: '力竭',
+  疲劳: '力竭',
 };
 
 /** 归一条件名（去空格 + 别名映射） */
@@ -19,10 +37,11 @@ export function normalizeConditionName(name: string): string {
   return CONDITION_ALIASES[trimmed] ?? trimmed;
 }
 
-/** 状态 ID → 标准条件名；状态库无此定义返回 null */
+/** 状态 ID → 标准条件名；非标准条件（通用效果或无定义）返回 null */
 export function conditionNameOf(statusId: string): string | null {
   const def = statusLibrary.get(statusId);
-  return def ? normalizeConditionName(def.name) : null;
+  if (!def || def.kind !== 'condition') return null;
+  return normalizeConditionName(def.name);
 }
 
 type ImmunitySource = Pick<Combatant, 'conditionImmunities'> | null | undefined;

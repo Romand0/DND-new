@@ -6,6 +6,7 @@ import { Plus, X, Zap, Dices, TrendingUp } from 'lucide-react';
 import statusLibrary from '@/data/statusLibrary';
 import { globalStatusManager } from '@/data/statusManager';
 import { immunityLabelFor } from '@/data/conditionImmunity';
+import { increaseExhaustion } from '@/data/exhaustionRules';
 import { GENERIC_ADVANTAGE_STATUS_ID, GENERIC_AFFINITY_STATUS_ID } from '@/lib/flowCompiler';
 import { getCombatRoundCtx } from '@/data/combatAffinities';
 import combatStore from '@/data/combatStore';
@@ -136,6 +137,25 @@ export default function StatusAttachPanel({ recordId, combatant }: Props) {
     const immuneLabel = immunityLabelFor(combatant, def.id);
     if (immuneLabel) {
       setError(`「${combatant.name}」免疫${immuneLabel}，无法附加该状态`);
+      return;
+    }
+    if (def.id === 'exhaustion') {
+      const { level, lethal } = increaseExhaustion(combatant.id, { scope: 'combat', combatId: recordId });
+      if (lethal) {
+        const record = combatStore.get(recordId);
+        if (record) {
+          combatStore.update(recordId, {
+            combatants: record.combatants.map(c =>
+              c.id === combatant.id ? { ...c, isDead: true, isUnconscious: false, currentHp: 0 } : c
+            ),
+            updatedAt: Date.now(),
+          });
+        }
+        setError(`力竭达到 ${level} 级：${combatant.name} 死亡`);
+      } else {
+        setError('');
+      }
+      setTick(t => t + 1);
       return;
     }
     try {

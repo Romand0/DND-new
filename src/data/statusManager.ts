@@ -309,10 +309,35 @@ export function createStatusManager(): StatusManagerWithApply {
       metadata?: Record<string, any>;
     }
     ): StatusInstance {
+      const definition = statusLibrary.get(statusId);
+
+      // 力竭：等级累积而非新增实例（stacking='stack' 的语义特例）。
+      // 重复施加只提升 metadata.level，至多 maxLevel。
+      const exhaustionRule = definition?.condition?.exhaustion;
+      if (exhaustionRule) {
+        const existing = store.instances.find(
+          i => i.definitionId === statusId && i.targetId === targetId && i.isActive,
+        );
+        if (existing) {
+          const prevRaw = existing.metadata?.level;
+          const prev = typeof prevRaw === 'number' && Number.isFinite(prevRaw) ? prevRaw : 1;
+          const level = Math.min(exhaustionRule.maxLevel, Math.max(1, prev + 1));
+          existing.metadata = { ...existing.metadata, ...(options?.metadata ?? {}), level };
+          if (definition) {
+            emit({ type: 'update', instance: existing, definition, timestamp: Date.now() });
+          }
+          return existing;
+        }
+        const created = this.declareStart(statusId, targetId, scope, combatId);
+        created.metadata = { ...created.metadata, ...(options?.metadata ?? {}), level: 1 };
+        if (definition) {
+          emit({ type: 'update', instance: created, definition, timestamp: Date.now() });
+        }
+        return created;
+      }
+
       // 应用状态
       const instance = this.declareStart(statusId, targetId, scope, combatId);
-
-      const definition = statusLibrary.get(statusId);
 
       if (definition?.combatantPatch) {
         instance.metadata = { ...instance.metadata, combatantPatch: definition.combatantPatch };
