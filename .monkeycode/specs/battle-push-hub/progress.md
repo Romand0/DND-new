@@ -26,9 +26,9 @@
 3. 人工冒烟圆桌、战斗列表、战斗页与玩家端当前战局。
 
 ## 验证方式
-- 构建：`npx tsc -p tsconfig.app.json --noEmit && npm run build`
-- 数据级：投送后检查 `spectate-overview` 的 `players[].roomId`；筛选只改变所选玩家；结束房间清空该房间玩家。
-- 人工：`/` 圆桌、`/combat` 列表、`/combat/:id`、`/player` 当前战局。
+- 构建：`npx tsc -p tsconfig.app.json --noEmit && npm run build`，main 合并后 exit 0。
+- 数据级（mock D1 探针已通过）：显式筛选只 upsert 选中玩家且不删旧名单；未传 `userIds` 先清房间再全量重建；空选/非本团玩家返回 400；总览按玩家聚合角色、保留孤儿当前战局并过滤空房间。
+- 待部署后：真实 D1 上验证筛选/覆盖/结束/连投两场，并人工冒烟 `/` 圆桌、`/combat` 列表、`/combat/:id`、`/player` 当前战局。
 
 ## 分支与提交
 - 分支：`feature/battle-push-hub`
