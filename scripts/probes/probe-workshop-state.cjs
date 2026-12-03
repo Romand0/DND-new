@@ -1,0 +1,142 @@
+// Data-level probe: 创意工坊状态机与本地 store（P1）
+const { chromium } = require('playwright');
+const BASE = process.env.BASE_URL || 'http://localhost:5174';
+const QUIET = process.env.QUIET === '1' || process.argv.includes('--quiet');
+
+let pass = 0;
+let fail = 0;
+function check(name, cond, extra) {
+  if (cond) {
+    pass++;
+    if (!QUIET) console.log(`PASS ${name}`);
+  } else {
+    fail++;
+    console.log(`FAIL ${name}`, extra === undefined ? '' : JSON.stringify(extra));
+  }
+}
+
+async function main() {
+  const browser = await chromium.launch();
+  const page = await browser.newContext().then((ctx) => ctx.newPage());
+  page.on('pageerror', (e) => console.error('PAGE ERROR:', e.message));
+  await page.goto(BASE + '/', { waitUntil: 'networkidle' });
+
+  const result = await page.evaluate(async () => {
+    const state = await import('/src/lib/workshopState.ts');
+    const store = (await import('/src/data/workshopStore.ts')).default;
+
+    const player = { userId: 'u-player', isDM: false };
+    const dm = { userId: 'u-dm', isDM: true };
+    const transitions = {
+      draftToPendingAuthor: state.canTransition('draft', 'pending', player, true),
+      draftToPendingOther: state.canTransition('draft', 'pending', player, false),
+      draftToPublishedPlayer: state.canTransition('draft', 'published', player, true),
+      draftToPublishedDm: state.canTransition('draft', 'published', dm, true),
+      pendingToWithdrawAuthor: state.canTransition('pending', 'withdrawn', player, true),
+      pendingToWithdrawOther: state.canTransition('pending', 'withdrawn', player, false),
+      pendingToRejectPlayer: state.canTransition('pending', 'rejected', player, false),
+      pendingToRejectDm: state.canTransition('pending', 'rejected', dm, false),
+      publishedToPending: state.canTransition('published', 'pending', dm, true),
+      rejectedResubmit: state.canTransition('rejected', 'pending', player, true),
+      illegalDraftToWithdraw: state.canTransition('draft', 'withdrawn', player, true),
+    };
+
+    const visibility = {
+      publishedPlayer: state.isVisibleTo({ status: 'published', authorId: 'other' }, player),
+      pendingAuthor: state.isVisibleTo({ status: 'pending', authorId: 'u-player' }, player),
+      pendingOther: state.isVisibleTo({ status: 'pending', authorId: 'other' }, player),
+      pendingDm: state.isVisibleTo({ status: 'pending', authorId: 'other' }, dm),
+    };
+
+    const permissions = {
+      editDraft: state.isEditable('draft'),
+      editPending: state.isEditable('pending'),
+      withdrawOwn: state.canWithdraw({ status: 'pending', authorId: 'u-player' }, player),
+      withdrawOther: state.canWithdraw({ status: 'pending', authorId: 'other' }, player),
+      reviewPending: state.canReview({ status: 'pending' }, dm),
+      reviewPlayer: state.canReview({ status: 'pending' }, player),
+      publishDraft: state.canPublishDirect({ status: 'draft', authorId: 'u-player' }, dm),
+      rejectNote: state.needsReviewNote('pending', 'reject'),
+      approveNote: state.needsReviewNote('pending', 'approve'),
+    };
+
+    // 本地 store 8 件套：create/get/getAll/update/delete/subscribe
+    let notifications = 0;
+    const unsubscribe = store.subscribe(() => { notifications++; });
+    const base = {
+      id: 'probe-sub-1',
+      campaignId: 'probe',
+      kind: 'equipment',
+      targetId: 'probe-target',
+      status: 'draft',
+      title: '探针装备',
+      payload: { name: '探针装备' },
+      authorId: 'u-player',
+      revisionNo: 1,
+      createdAt: 1,
+      updatedAt: 1,
+    };
+    store.create(base);
+    const created = store.get('probe-sub-1');
+    const allDraft = store.getAll({ kind: 'equipment', status: 'draft' }).length;
+    store.update('probe-sub-1', { title: '已更新', updatedAt: 2 });
+    const updated = store.get('probe-sub-1');
+    const notFound = store.get('missing');
+    store.delete('probe-sub-1');
+    const deleted = store.get('probe-sub-1');
+    unsubscribe();
+
+    return {
+      statuses: state.WORKSHOP_STATUSES,
+      labels: Object.keys(state.WORKSHOP_STATUS_LABELS).length,
+      transitions,
+      visibility,
+      permissions,
+      store: {
+        created: !!created,
+        allDraft,
+        updatedTitle: updated?.title,
+        notFound: notFound === null,
+        deleted: deleted === null,
+        notifications,
+      },
+    };
+  });
+
+  check('状态枚举 5 种', result.statuses.length === 5, result.statuses);
+  check('状态标签齐全', result.labels === 5, result.labels);
+  check('草稿→待审：作者可提交', result.transitions.draftToPendingAuthor === true);
+  check('草稿→待审：非作者不可提交', result.transitions.draftToPendingOther === false);
+  check('草稿→发布：玩家不可直发', result.transitions.draftToPublishedPlayer === false);
+  check('草稿→发布：DM 可直发', result.transitions.draftToPublishedDm === true);
+  check('待审→撤回：作者可撤回', result.transitions.pendingToWithdrawAuthor === true);
+  check('待审→撤回：非作者不可撤回', result.transitions.pendingToWithdrawOther === false);
+  check('待审→驳回：玩家不可审核', result.transitions.pendingToRejectPlayer === false);
+  check('待审→驳回：DM 可审核', result.transitions.pendingToRejectDm === true);
+  check('已发布不可回退待审', result.transitions.publishedToPending === false);
+  check('驳回后可重新提交', result.transitions.rejectedResubmit === true);
+  check('草稿不可直接撤回', result.transitions.illegalDraftToWithdraw === false);
+  check('已发布对普通成员可见', result.visibility.publishedPlayer === true);
+  check('待审对作者可见', result.visibility.pendingAuthor === true);
+  check('待审对他人不可见', result.visibility.pendingOther === false);
+  check('待审对 DM 可见', result.visibility.pendingDm === true);
+  check('仅 draft 可编辑', result.permissions.editDraft === true && result.permissions.editPending === false);
+  check('仅作者可撤回', result.permissions.withdrawOwn === true && result.permissions.withdrawOther === false);
+  check('仅 DM 可审核', result.permissions.reviewPending === true && result.permissions.reviewPlayer === false);
+  check('DM 可直发草稿', result.permissions.publishDraft === true);
+  check('仅驳回要求审核意见', result.permissions.rejectNote === true && result.permissions.approveNote === false);
+  check('store create/get/getAll', result.store.created && result.store.allDraft === 1, result.store);
+  check('store update 更新标题', result.store.updatedTitle === '已更新', result.store);
+  check('store get 未命中返回 null', result.store.notFound === true);
+  check('store delete 生效', result.store.deleted === true);
+  check('store subscribe 收到变更', result.store.notifications >= 3, result.store);
+
+  await browser.close();
+  console.log(`\n${pass} passed, ${fail} failed`);
+  process.exit(fail === 0 ? 0 : 1);
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

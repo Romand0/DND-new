@@ -1,0 +1,38 @@
+# 进度：creative-workshop
+
+> 跨会话接力的唯一状态源。每段会话收尾时更新本文件，会话历史不作为交接依据。
+
+## 目标
+团组内自制装备、法术复合条目与技能模板的草稿、提案、审核与发布，内容只在当前团组流通。
+
+## 阶段状态
+- [x] P1 骨架：migration 0020、类型、状态机、清单/草稿/提交/撤回/发布/审核/技能模板读取 API、`workshopApi`、`workshopStore`、纯函数探针
+- [ ] P2 装备工坊：编辑 UI、种子覆盖、恢复种子、DM 直发 + 玩家提案审核界面
+- [ ] P3 技能模板：AbilityEditor、角色卡自定义特性入口
+- [ ] P4 法术复合条目：流程团组归属、复合事务发布、绑定幂等 + 选择器联动
+- [ ] P5 玩家工坊页、通知接入、归档/永久删除/引用检查、旧自建条目纳入
+
+当前：P1 已完成待合并。
+
+## 已决策
+- 状态机集中在 `src/lib/workshopState.ts`；服务端 `functions/api/workshop/_shared.ts` 做同语义校验（Functions 不跨目录 import src）。
+- 已发布内容落原生表：装备/法术写 `equipments`/`spells`，技能模板写 `workshop_abilities`，法术流程写 `flows` + `spell_flow_bindings`。
+- 发布使用 D1 `batch` 作为事务边界，状态回写与业务写入同批。
+- `rejected`/`withdrawn` 再次提交由服务端克隆新版本，旧版本保持冻结。
+- `flows.campaign_id` 为 NULL 表示既有全局流程。
+- 放弃方案：单独建工坊内容表存已发布装备/法术 —— 会让既有选择器与流程消费端分叉。
+
+## 下一步
+1. P2：在 `src/pages/Workshop.tsx` 与 `src/components/workshop/*` 接装备编辑器，复用 `EquipmentEditor`。
+2. P2：种子覆盖发布时校验 `seedId`，补 `reset-seed` 端点与 UI。
+3. P2：玩家提案页 `src/pages/PlayerWorkshop.tsx` 与审核队列 `ReviewPanel`。
+
+## 验证方式
+- 基线：相关探针按需执行，不默认跑全量 `scripts/probes/run.sh`。
+- 本功能探针：`NODE_PATH=$(npm root -g) QUIET=1 node scripts/probes/probe-workshop-state.cjs`（27 passed）
+- 构建：`npx tsc -p tsconfig.app.json --noEmit && npm run build`（已通过）
+- 探针前冷重启 dev server：`npm run dev -- --port 5174 --strictPort`
+
+## 分支与提交
+- 分支：`feature/creative-workshop-p1`（待合并）
+- 关键提交：待提交
