@@ -3,7 +3,7 @@
 // 只在 DM 确认伤害时写库（applyAttackRiders），与「勾选声明不扣资源」语义一致。
 import combatStore from '@/data/combatStore';
 import { characterStore } from '@/data/characterStore';
-import { resolveFeatureCapability, type AttackRiderSpec } from '@/data/featureCapabilities';
+import { resolveFeatureCapability, resolveAttackRiderHint, type AttackRiderSpec } from '@/data/featureCapabilities';
 import { resolvePoolKey } from '@/data/featurePool';
 import { globalStatusManager } from '@/data/statusManager';
 import { isImmuneToStatus } from '@/data/conditionImmunity';
@@ -14,7 +14,7 @@ import type { Character, SpellSlotLevel } from '@/types/character';
 import type { RosterActiveFeature, RosterSpellSlot } from '@/types/realtime';
 
 /** 豁免失败效果文本（行记录 + 弹窗失败提示共用） */
-const FAIL_LABELS: Record<NonNullable<AttackRiderSpec['save']>['failStatus'], string> = {
+const FAIL_LABELS: Record<string, string> = {
   stunned: '震慑',
   prone: '倒地',
   frightened: '恐惧',
@@ -108,7 +108,7 @@ export function getAttackRiders(record: CombatRecord, attacker: Combatant): Atta
       if (poolKey == null || available == null || available < cost) continue;
       options.push({
         featureName: f.name,
-        hint: spec.hint,
+        hint: resolveAttackRiderHint(spec, char),
         kind: 'pool',
         poolKey,
         poolCost: cost,
@@ -117,7 +117,14 @@ export function getAttackRiders(record: CombatRecord, attacker: Combatant): Atta
         damage,
         bonusDice: spec.bonusDice,
         save: spec.save
-          ? { abilityLabel: ABILITY_LABELS[spec.save.ability] ?? spec.save.ability, dc: spec.save.dc(char), failHint: spec.save.todo, failLabel: FAIL_LABELS[spec.save.failStatus] }
+          ? {
+              abilityLabel: ABILITY_LABELS[spec.save.ability] ?? spec.save.ability,
+              dc: spec.save.dc(char),
+              failHint: spec.save.todo ?? '',
+              failLabel: spec.save.failStatus
+                ? FAIL_LABELS[spec.save.failStatus]
+                : spec.push ? `推离 ${spec.push.feet} 尺` : '无附加效果',
+            }
           : undefined,
       });
     } else if (spec.cost.kind === 'spellSlot') {
@@ -134,7 +141,7 @@ export function getAttackRiders(record: CombatRecord, attacker: Combatant): Atta
       if (levels.length === 0) continue;
       options.push({
         featureName: f.name,
-        hint: spec.hint,
+        hint: resolveAttackRiderHint(spec, char),
         kind: 'spellSlot',
         slotLevels: levels,
         damage,
@@ -145,7 +152,7 @@ export function getAttackRiders(record: CombatRecord, attacker: Combatant): Atta
       // free 成本：无资源扣减；choice 型展开选项（DC 按攻击者卡算好）
       options.push({
         featureName: f.name,
-        hint: spec.hint,
+        hint: resolveAttackRiderHint(spec, char),
         kind: 'free',
         damage,
         bonusDice: spec.bonusDice,
@@ -191,7 +198,7 @@ export function getAttackRidersForPlayer(
       if (!poolKey || rf.disabled || rf.poolLeft == null || rf.poolLeft < cost) continue;
       options.push({
         featureName: rf.name,
-        hint: spec.hint,
+        hint: resolveAttackRiderHint(spec, char),
         kind: 'pool',
         poolKey,
         poolCost: cost,
@@ -200,7 +207,14 @@ export function getAttackRidersForPlayer(
         damage,
         bonusDice: spec.bonusDice,
         save: spec.save
-          ? { abilityLabel: ABILITY_LABELS[spec.save.ability] ?? spec.save.ability, dc: spec.save.dc(char), failHint: spec.save.todo, failLabel: FAIL_LABELS[spec.save.failStatus] }
+          ? {
+              abilityLabel: ABILITY_LABELS[spec.save.ability] ?? spec.save.ability,
+              dc: spec.save.dc(char),
+              failHint: spec.save.todo ?? '',
+              failLabel: spec.save.failStatus
+                ? FAIL_LABELS[spec.save.failStatus]
+                : spec.push ? `推离 ${spec.push.feet} 尺` : '无附加效果',
+            }
           : undefined,
       });
     } else if (spec.cost.kind === 'spellSlot') {
@@ -215,7 +229,7 @@ export function getAttackRidersForPlayer(
       if (levels.length === 0) continue;
       options.push({
         featureName: rf.name,
-        hint: spec.hint,
+        hint: resolveAttackRiderHint(spec, char),
         kind: 'spellSlot',
         slotLevels: levels,
         damage,
@@ -226,7 +240,7 @@ export function getAttackRidersForPlayer(
       // free 成本（玩家端无 perRound 投影，限制由 DM 端落地时把关）
       options.push({
         featureName: rf.name,
-        hint: spec.hint,
+        hint: resolveAttackRiderHint(spec, char),
         kind: 'free',
         damage,
         bonusDice: spec.bonusDice,
@@ -388,10 +402,15 @@ export function applyAttackRiders(
         line += `：目标${abilityLabel}豁免失败，${applyPush(spec.push.feet)}`;
       } else if (isFail) {
         // 豁免失败：挂状态（push 型只位移不挂状态）+ TurnTodo 提醒解除（endRound 与 P2 status 约定同构：start + duration）
-        const alive = opts?.targetAlive !== false;
-        const applied = alive && applyStatusWithTodo(spec.save!.failStatus, spec.save!.durationRounds, spec.save!.todo);
-        line += `：目标${abilityLabel}豁免失败，${FAIL_LABELS[spec.save!.failStatus]}`;
-        if (alive && !applied) line += '（目标免疫，未生效）';
+        const failStatus = spec.save!.failStatus;
+        if (!failStatus) {
+          line += `：目标${abilityLabel}豁免失败`;
+        } else {
+          const alive = opts?.targetAlive !== false;
+          const applied = alive && applyStatusWithTodo(failStatus, spec.save!.durationRounds, spec.save!.todo ?? FAIL_LABELS[failStatus]);
+          line += `：目标${abilityLabel}豁免失败，${FAIL_LABELS[failStatus]}`;
+          if (alive && !applied) line += '（目标免疫，未生效）';
+        }
       } else {
         line += `：目标${abilityLabel}豁免成功`;
       }

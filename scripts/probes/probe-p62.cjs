@@ -170,9 +170,20 @@ async function main() {
     characterStore.update(monkCardId, { experience: 140000 });
     const divine14 = getAttackRiders(combatStore.get(rec.id), mnk).find(r => r.featureName === '神圣打击');
     characterStore.update(monkCardId, { experience: 6500 });
+    const bmCardId = characterStore.getAll().find(c => c.name === 'P6探针·战斗大师')?.id;
+    combatStore.update(rec.id, { featureUses: {} });
+    characterStore.update(bmCardId, { experience: 64000 });
+    const trip10 = getAttackRiders(combatStore.get(rec.id), atk).find(r => r.featureName === '摔绊攻击');
+    characterStore.update(bmCardId, { experience: 265000 });
+    const trip18 = getAttackRiders(combatStore.get(rec.id), atk).find(r => r.featureName === '摔绊攻击');
+    characterStore.update(bmCardId, { experience: 6500 });
     return {
       names, tripDc: trip?.save?.dc, pushDc: pushOpt?.save?.dc,
       tripDamage: trip?.damage?.dice, tripFailLabel: trip?.save?.failLabel,
+      tripAbility: trip?.save?.abilityLabel, pushAbility: pushOpt?.save?.abilityLabel,
+      disarmAbility: riders.find(r => r.featureName === '缴械攻击')?.save?.abilityLabel,
+      tripHint: trip?.hint, trip10Dice: trip10?.damage?.dice, trip18Dice: trip18?.damage?.dice,
+      trip10Hint: trip10?.hint,
       poolMax: pool?.max, poolAvail: pool?.available,
       tripFail, scareFail, goadFail, disarmFail, pushFail, pushOk, tripOk,
       monkNames,
@@ -193,9 +204,12 @@ async function main() {
   check('B6 恐吓 fail → 恐惧状态', wire.scareFail.states.includes('frightened'), wire.scareFail);
   check('B7 挑衅 fail → 挑衅状态', wire.goadFail.states.includes('goaded'), wire.goadFail);
   check('B8 缴械 fail → 缴械状态 + 行文本', wire.disarmFail.states.includes('disarmed') && wire.disarmFail.lines.join('').includes('缴械'), wire.disarmFail);
-  check('B9 推撞 fail → 目标推 2 格 (4,2)→(6,2) + 不挂状态', wire.pushFail.tgtCol === 6 && wire.pushFail.tgtRow === 2 && !wire.pushFail.states.some(s => s !== ''), wire.pushFail);
+  check('B9 推撞 fail → 目标推 3 格 (4,2)→(7,2) + 不挂状态', wire.pushFail.tgtCol === 7 && wire.pushFail.tgtRow === 2 && !wire.pushFail.states.some(s => s !== ''), wire.pushFail);
   check('B10 推撞成功 → 目标不动', wire.pushOk.tgtCol === 4 && wire.pushOk.tgtRow === 2, wire.pushOk);
   check('B11 摔绊成功 → 无状态挂载', !wire.tripOk.states.includes('prone'), wire.tripOk);
+  check('B12 摔绊/缴械/推撞豁免属性 = 力量', wire.tripAbility === '力量' && wire.disarmAbility === '力量' && wire.pushAbility === '力量', { trip: wire.tripAbility, disarm: wire.disarmAbility, push: wire.pushAbility });
+  check('B13 L5 战技提示含当前骰面 d8', (wire.tripHint ?? '').includes('d8'), wire.tripHint);
+  check('B14 L10/L18 卓越骰 d10/d12 且提示同步', wire.trip10Dice === '1d10' && wire.trip18Dice === '1d12' && (wire.trip10Hint ?? '').includes('d10'), { d10: wire.trip10Dice, d18: wire.trip18Dice, hint: wire.trip10Hint });
 
   // C 组：散打技巧 choice 三选一 + 神圣打击 perRound
   check('C1 散打技巧 free 型 + choice 3 项（prone/push/no_reactions）', wire.openHandKind === 'free' && wire.openHandChoice?.length === 3 && wire.openHandChoice.map(o => o.key).sort().join() === 'no_reactions,prone,push', wire.openHandChoice);
