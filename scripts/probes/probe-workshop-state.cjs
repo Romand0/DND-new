@@ -86,6 +86,19 @@ async function main() {
     const deleted = store.get('probe-sub-1');
     unsubscribe();
 
+    // P2: 恢复种子端点（拦截 fetch 断言 URL/方法/回填）
+    const fetchCalls = [];
+    const origFetch = window.fetch;
+    window.fetch = async (url, opts) => {
+      fetchCalls.push({ url: String(url), method: opts?.method });
+      return new Response(JSON.stringify({ ok: true, deleted: 2 }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    };
+    const resetDeleted = await store.resetSeed('equipment', 'seed-1');
+    window.fetch = origFetch;
+
     return {
       statuses: state.WORKSHOP_STATUSES,
       labels: Object.keys(state.WORKSHOP_STATUS_LABELS).length,
@@ -100,6 +113,7 @@ async function main() {
         deleted: deleted === null,
         notifications,
       },
+      reset: { fetchCalls, resetDeleted },
     };
   });
 
@@ -130,6 +144,14 @@ async function main() {
   check('store get 未命中返回 null', result.store.notFound === true);
   check('store delete 生效', result.store.deleted === true);
   check('store subscribe 收到变更', result.store.notifications >= 3, result.store);
+  check(
+    '恢复种子请求 URL 正确',
+    result.reset.fetchCalls.length === 1 &&
+      result.reset.fetchCalls[0].method === 'POST' &&
+      result.reset.fetchCalls[0].url.includes('/workshop/items/equipment/seed-1/reset-seed'),
+    result.reset,
+  );
+  check('恢复种子回填删除条数', result.reset.resetDeleted === 2, result.reset);
 
   await browser.close();
   console.log(`\n${pass} passed, ${fail} failed`);
