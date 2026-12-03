@@ -12,7 +12,7 @@
 - [x] P4 法术复合条目：DM 工坊新建法术（复用 `SpellEditor`）、绑定/更换已发布流程（`FlowBindingPicker`）、复合事务发布与绑定幂等（`_shared.publishSubmission`）。**玩家侧不做法术提案**（本轮收敛）
 - [ ] P5 通知接入、归档/永久删除/引用检查、旧自建条目纳入
 
-当前：P1 已合并入 main（`44a7773`）；P2 已合并入 main（`8663ab1`）；P3 已合并入 main（`3be7230`）；P4 完成待合并。
+当前：P1 已合并入 main（`44a7773`）；P2 已合并入 main（`8663ab1`）；P3 已合并入 main（`3be7230`）；P4 已合并入 main（`cb7a351`）。
 
 ## 已决策
 - 状态机集中在 `src/lib/workshopState.ts`；服务端 `functions/api/workshop/_shared.ts` 做同语义校验（Functions 不跨目录 import src）。
@@ -32,5 +32,5 @@
 - 探针前冷重启 dev server：`npm run dev -- --port 5174 --strictPort`
 
 ## 分支与提交
-- 分支：`feature/creative-workshop-p1`、`feature/creative-workshop-p2`、`feature/creative-workshop-p3`（均已合并删除）、`feature/creative-workshop-p4`（待合并删除）
-- 关键提交：`c52909a` P1 骨架与提交审核 API；`01cf623` P2 装备编辑器/恢复种子/玩家提案页（合并 `8663ab1`）；`d384a58` P3 技能模板编辑器与角色卡选择器（合并 `3be7230`）；P4 法术复合条目与流程绑定
+- 分支：`feature/creative-workshop-p1`、`feature/creative-workshop-p2`、`feature/creative-workshop-p3`、`feature/creative-workshop-p4`（均已合并删除）
+- 关键提交：`c52909a` P1 骨架与提交审核 API；`01cf623` P2 装备编辑器/恢复种子/玩家提案页（合并 `8663ab1`）；`d384a58` P3 技能模板编辑器与角色卡选择器（合并 `3be7230`）；`ea7ea90` P4 法术复合条目与流程绑定（合并 `cb7a351`）
