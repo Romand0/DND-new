@@ -38,7 +38,7 @@
 
 ## 分支与提交
 - 分支：`feature/battle-master-maneuvers`
-- 关键提交：见 `git log --grep "battle master"`（P0 规则修正、共享事实源与探针）
+- 关键提交：`288cdf4` feat: 修正战斗大师战技豁免与骰面规则
 
 ## 踩坑记录
 - Vite dev server 长时间运行后 HMR 会给模块 URL 加 `?t=`，探针里的动态 `import('/src/...')` 与源码里的 `@/...` 可能拿到两个模块实例（store 内存缓存不共享）。表现为落地写入成功但探针读不到状态/待办/池扣。跑探针前重启 dev server（`--force`）即可消除。
