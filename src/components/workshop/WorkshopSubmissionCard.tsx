@@ -1,4 +1,4 @@
-import { Edit, Send, CheckCircle2, XCircle, RotateCcw, Undo2, Sparkles } from 'lucide-react';
+import { Edit, Send, CheckCircle2, XCircle, RotateCcw, Undo2, Sparkles, GitBranch } from 'lucide-react';
 import type { WorkshopActor } from '@/lib/workshopState';
 import type { WorkshopSubmission } from '@/types/workshop';
 import WorkshopStatusBadge from './WorkshopStatusBadge';
@@ -13,6 +13,7 @@ interface Props {
   onReview?: (submission: WorkshopSubmission) => void;
   onRevise?: (submission: WorkshopSubmission) => void;
   onResetSeed?: (submission: WorkshopSubmission) => void;
+  onBindFlow?: (submission: WorkshopSubmission) => void;
 }
 
 function formatTime(ts?: number | null): string {
@@ -51,6 +52,7 @@ export default function WorkshopSubmissionCard({
   onReview,
   onRevise,
   onResetSeed,
+  onBindFlow,
 }: Props) {
   const isAuthor = submission.authorId === actor.userId;
   const payload = submission.payload as any;
@@ -65,6 +67,7 @@ export default function WorkshopSubmissionCard({
     (submission.status === 'rejected' || submission.status === 'withdrawn' || submission.status === 'published') &&
     (isAuthor || actor.isDM);
   const canResetSeed = submission.status === 'published' && actor.isDM && !!submission.seedId;
+  const canBindFlow = submission.kind === 'spell' && submission.status === 'draft' && !!onBindFlow;
 
   const actionClass =
     'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors';
@@ -150,6 +153,15 @@ export default function WorkshopSubmissionCard({
             className={`${actionClass} border dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:border-primary hover:text-primary`}
           >
             <RotateCcw className="w-3.5 h-3.5" /> 修订
+          </button>
+        )}
+        {canBindFlow && (
+          <button
+            onClick={() => onBindFlow!(submission)}
+            className={`${actionClass} border dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:border-primary hover:text-primary`}
+          >
+            <GitBranch className="w-3.5 h-3.5" />
+            {submission.flowPayload ? '更换流程' : '绑定流程'}
           </button>
         )}
         {canResetSeed && onResetSeed && (

@@ -122,6 +122,31 @@ async function main() {
     const cachedAbilities = store.getAbilities();
     window.fetch = origFetch;
 
+    // P4: 法术复合条目绑定流程（保存草稿携带 flowPayload）
+    const draftCalls = [];
+    window.fetch = async (url, opts) => {
+      draftCalls.push({ url: String(url), method: opts?.method, body: opts?.body });
+      return new Response(
+        JSON.stringify({
+          id: 'sub-spell',
+          campaignId: 'probe',
+          kind: 'spell',
+          targetId: 'ws-sub-spell',
+          status: 'draft',
+          title: '探针法术',
+          payload: { name: '探针法术' },
+          flowPayload: { id: 'flow-probe', name: '探针流程' },
+          authorId: 'u-dm',
+          revisionNo: 1,
+          createdAt: 1,
+          updatedAt: 1,
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    };
+    await store.saveDraft('sub-spell', { flowPayload: { id: 'flow-probe', name: '探针流程' } });
+    window.fetch = origFetch;
+
     return {
       statuses: state.WORKSHOP_STATUSES,
       labels: Object.keys(state.WORKSHOP_STATUS_LABELS).length,
@@ -138,6 +163,7 @@ async function main() {
       },
       reset: { fetchCalls, resetDeleted },
       ability: { abilityCalls, abilities, cachedAbilities },
+      spellBinding: { draftCalls },
     };
   });
 
@@ -186,6 +212,13 @@ async function main() {
     '技能模板读取并缓存',
     result.ability.abilities.length === 1 && result.ability.cachedAbilities.length === 1,
     result.ability,
+  );
+  check(
+    '法术复合条目保存携带 flowPayload',
+    result.spellBinding.draftCalls.length === 1 &&
+      result.spellBinding.draftCalls[0].method === 'PUT' &&
+      String(result.spellBinding.draftCalls[0].body || '').includes('flow-probe'),
+    result.spellBinding,
   );
 
   await browser.close();

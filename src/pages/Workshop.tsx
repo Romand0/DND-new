@@ -4,12 +4,16 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useCampaign } from '@/contexts/CampaignContext';
 import { useGoBack } from '@/hooks/useGoBack';
 import EquipmentEditor from '@/components/EquipmentEditor';
+import SpellEditor from '@/components/SpellEditor';
 import AbilityEditor from '@/components/workshop/AbilityEditor';
+import FlowBindingPicker from '@/components/workshop/FlowBindingPicker';
 import WorkshopSubmissionCard from '@/components/workshop/WorkshopSubmissionCard';
 import ReviewPanel from '@/components/workshop/ReviewPanel';
 import workshopStore from '@/data/workshopStore';
 import { equipmentStore } from '@/data/equipmentStore';
 import type { EquipmentItem } from '@/types/equipment';
+import type { Spell } from '@/types/spell';
+import type { FlowDefinition } from '@/types/flow';
 import type { WorkshopAbility, WorkshopStatus, WorkshopSubmission } from '@/types/workshop';
 
 const STATUS_TABS: { value: 'all' | WorkshopStatus; label: string }[] = [
@@ -42,6 +46,10 @@ export default function Workshop() {
   const [abilityEditorOpen, setAbilityEditorOpen] = useState(false);
   const [editingAbilityDraft, setEditingAbilityDraft] = useState<WorkshopSubmission | null>(null);
   const [editingAbility, setEditingAbility] = useState<WorkshopAbility | null>(null);
+  const [spellEditorOpen, setSpellEditorOpen] = useState(false);
+  const [editingSpellDraft, setEditingSpellDraft] = useState<WorkshopSubmission | null>(null);
+  const [editingSpell, setEditingSpell] = useState<Spell | undefined>(undefined);
+  const [flowBindingTarget, setFlowBindingTarget] = useState<WorkshopSubmission | null>(null);
 
   const load = async () => {
     setError('');
@@ -107,6 +115,12 @@ export default function Workshop() {
       setAbilityEditorOpen(true);
       return;
     }
+    if (draft.kind === 'spell') {
+      setEditingSpellDraft(draft);
+      setEditingSpell(draft.payload as Spell);
+      setSpellEditorOpen(true);
+      return;
+    }
     setEditingDraft(draft);
     setEditingItem(draft.payload as EquipmentItem);
     setEditorOpen(true);
@@ -116,6 +130,12 @@ export default function Workshop() {
     setEditingDraft(null);
     setEditingItem(undefined);
     setEditorOpen(true);
+  };
+
+  const openNewSpell = () => {
+    setEditingSpellDraft(null);
+    setEditingSpell(undefined);
+    setSpellEditorOpen(true);
   };
 
   const openNewAbility = () => {
@@ -205,6 +225,41 @@ export default function Workshop() {
     }
   };
 
+  const handleSaveSpell = async (spell: Spell) => {
+    setSaving(true);
+    setError('');
+    try {
+      if (editingSpellDraft) {
+        await workshopStore.saveDraft(editingSpellDraft.id, { title: spell.name, payload: spell });
+      } else {
+        await workshopStore.createDraft({ kind: 'spell', title: spell.name, payload: spell });
+      }
+      setSpellEditorOpen(false);
+      setEditingSpellDraft(null);
+      setEditingSpell(undefined);
+      await load();
+    } catch (e: any) {
+      setError(e.message || '保存法术失败');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleBindFlow = async (flow: FlowDefinition | null) => {
+    if (!flowBindingTarget) return;
+    setSaving(true);
+    setError('');
+    try {
+      await workshopStore.saveDraft(flowBindingTarget.id, { flowPayload: flow ?? null });
+      setFlowBindingTarget(null);
+      await load();
+    } catch (e: any) {
+      setError(e.message || '绑定流程失败');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const runAction = async (fn: () => Promise<unknown>, message: string) => {
     setSaving(true);
     setError('');
@@ -278,6 +333,13 @@ export default function Workshop() {
         </button>
         <div className="ml-auto flex items-center gap-2">
           <button
+            onClick={openNewSpell}
+            disabled={saving || !current}
+            className="flex items-center gap-2 px-4 py-2 rounded-lg border text-sm font-medium dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:border-primary hover:text-primary disabled:opacity-50 whitespace-nowrap"
+          >
+            <Sparkles className="w-4 h-4" /> 新建法术
+          </button>
+          <button
             onClick={openNewAbility}
             disabled={saving || !current}
             className="flex items-center gap-2 px-4 py-2 rounded-lg border text-sm font-medium dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:border-primary hover:text-primary disabled:opacity-50 whitespace-nowrap"
@@ -347,6 +409,7 @@ export default function Workshop() {
                 onReview={setReviewTarget}
                 onRevise={handleRevise}
                 onResetSeed={handleResetSeed}
+                onBindFlow={setFlowBindingTarget}
               />
             ))}
           </div>
@@ -423,6 +486,23 @@ export default function Workshop() {
           onSave={handleSaveAbility}
           onClose={() => { setAbilityEditorOpen(false); setEditingAbilityDraft(null); setEditingAbility(null); }}
           loading={saving}
+        />
+      )}
+
+      {spellEditorOpen && (
+        <SpellEditor
+          spell={editingSpell}
+          isOpen={spellEditorOpen}
+          onClose={() => { setSpellEditorOpen(false); setEditingSpellDraft(null); setEditingSpell(undefined); }}
+          onSave={handleSaveSpell}
+        />
+      )}
+
+      {flowBindingTarget && (
+        <FlowBindingPicker
+          currentFlowId={(flowBindingTarget.flowPayload as FlowDefinition | null)?.id ?? null}
+          onSelect={handleBindFlow}
+          onClose={() => setFlowBindingTarget(null)}
         />
       )}
 
