@@ -70,6 +70,7 @@ import { useEquipmentActions } from '@/hooks/useEquipmentActions';
 import { useGoBack } from '@/hooks/useGoBack';
 import TradeModal from '@/components/TradeModal';
 import FeatureExtractorModal from '@/components/FeatureExtractorModal';
+import WorkshopAbilityPicker from '@/components/workshop/WorkshopAbilityPicker';
 import SpellMaterialRequirementBlock from '@/components/SpellMaterialRequirementBlock';
 import GrowthPathTimeline from '@/components/growth/GrowthPathTimeline';
 
@@ -976,6 +977,8 @@ export default function CharacterDetail({
   const [infoFeatureId, setInfoFeatureId] = useState('');
   // 特性数据提取器（feature-fullcycle P2）：目标特性 → 弹窗
   const [extractorFeature, setExtractorFeature] = useState<Feature | null>(null);
+  // 创意工坊技能模板选择器（P3）：把团组已发布特性追加到角色卡
+  const [workshopPickerOpen, setWorkshopPickerOpen] = useState(false);
   // 隐藏操作需二次确认（防误触）；恢复显示无破坏性，直接执行
   const [hideConfirmKey, setHideConfirmKey] = useState<string | null>(null);
   const toggleFeatureHidden = (key: string) => {
@@ -1546,6 +1549,19 @@ export default function CharacterDetail({
       features: (character.features || []).map((f) => (f.id === feature.id ? { ...f, chosenForm: next } : f)),
     });
     reloadChar();
+  };
+
+  // 从工坊技能模板追加特性（同名去重），追加后立即回读
+  const handleAddWorkshopAbility = (feature: Feature) => {
+    if (!id || readOnly) return;
+    const exists = (character?.features || []).some((f) => f.name === feature.name);
+    if (!exists) {
+      characterStore.update(id, {
+        features: [...(character?.features || []), feature],
+      });
+      reloadChar();
+    }
+    setWorkshopPickerOpen(false);
   };
 
   // 特性/特质卡片（主列表与底部隐藏折叠块共用）；inHiddenBlock 时眼睛按钮变为恢复
@@ -3220,6 +3236,15 @@ if (character) {
                 <RefreshCw className="w-4 h-4" />
                 {refreshingFeatures ? '正在同步选项库…' : '刷新选项特性与特质'}
               </button>
+              <button
+                onClick={() => setWorkshopPickerOpen(true)}
+                disabled={readOnly}
+                className="w-full py-1.5 text-xs rounded-lg border border-dashed transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50 dark:border-border-dark dark:text-text-dark-muted dark:hover:border-primary dark:hover:text-primary light:border-border-light light:text-text-light-muted light:hover:border-primary light:hover:text-primary"
+                title="从当前团组创意工坊选择已发布的技能模板追加到角色卡"
+              >
+                <Sparkles className="w-4 h-4" />
+                从工坊添加特性
+              </button>
               {/* 作用方式分页（主动技能最大展示度 → 被动技能 → 属性调整融入数值）+ 跨分类搜索 */}
               <div className="flex items-center gap-1.5 flex-wrap">
                 {FEATURE_RENDER_ORDER.map((key) => {
@@ -3617,6 +3642,14 @@ if (character) {
           featureName={extractorFeature.name}
           description={extractorFeature.description ?? ''}
           onClose={() => setExtractorFeature(null)}
+        />
+      )}
+
+      {workshopPickerOpen && (
+        <WorkshopAbilityPicker
+          existingNames={(character?.features || []).map((f) => f.name)}
+          onAdd={handleAddWorkshopAbility}
+          onClose={() => setWorkshopPickerOpen(false)}
         />
       )}
 

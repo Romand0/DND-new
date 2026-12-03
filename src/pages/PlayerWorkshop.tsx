@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, Hammer, Plus, RefreshCw, Search, Package } from 'lucide-react';
+import { ChevronLeft, Hammer, Plus, RefreshCw, Search, Package, Sparkles } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCampaign } from '@/contexts/CampaignContext';
 import { useGoBack } from '@/hooks/useGoBack';
 import EquipmentEditor from '@/components/EquipmentEditor';
+import AbilityEditor from '@/components/workshop/AbilityEditor';
 import WorkshopSubmissionCard from '@/components/workshop/WorkshopSubmissionCard';
 import workshopStore from '@/data/workshopStore';
 import { equipmentStore } from '@/data/equipmentStore';
 import type { EquipmentItem } from '@/types/equipment';
-import type { WorkshopSubmission } from '@/types/workshop';
+import type { WorkshopAbility, WorkshopSubmission } from '@/types/workshop';
 
 export default function PlayerWorkshop() {
   const goBack = useGoBack('/player/home');
@@ -27,6 +28,9 @@ export default function PlayerWorkshop() {
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingDraft, setEditingDraft] = useState<WorkshopSubmission | null>(null);
   const [editingItem, setEditingItem] = useState<EquipmentItem | undefined>(undefined);
+  const [abilityEditorOpen, setAbilityEditorOpen] = useState(false);
+  const [editingAbilityDraft, setEditingAbilityDraft] = useState<WorkshopSubmission | null>(null);
+  const [editingAbility, setEditingAbility] = useState<WorkshopAbility | null>(null);
 
   const load = async () => {
     setError('');
@@ -40,7 +44,7 @@ export default function PlayerWorkshop() {
       setEquipments(items);
     } catch (e: any) {
       setError(e.message || '加载失败');
-      setSubmissions(workshopStore.getAll({ kind: 'equipment' }));
+      setSubmissions(workshopStore.getAll());
       setEquipments(equipmentStore.getAll());
     } finally {
       setLoading(false);
@@ -51,12 +55,12 @@ export default function PlayerWorkshop() {
 
   useEffect(() => {
     return workshopStore.subscribe(() => {
-      setSubmissions(workshopStore.getAll({ kind: 'equipment' }));
+      setSubmissions(workshopStore.getAll());
     });
   }, []);
 
   const mySubmissions = useMemo(
-    () => submissions.filter((s) => s.kind === 'equipment' && s.authorId === actor.userId),
+    () => submissions.filter((s) => s.authorId === actor.userId),
     [submissions, actor.userId],
   );
 
@@ -69,6 +73,12 @@ export default function PlayerWorkshop() {
   }, [equipments, librarySearch]);
 
   const openDraft = (draft: WorkshopSubmission) => {
+    if (draft.kind === 'ability') {
+      setEditingAbilityDraft(draft);
+      setEditingAbility(draft.payload as WorkshopAbility);
+      setAbilityEditorOpen(true);
+      return;
+    }
     setEditingDraft(draft);
     setEditingItem(draft.payload as EquipmentItem);
     setEditorOpen(true);
@@ -78,6 +88,12 @@ export default function PlayerWorkshop() {
     setEditingDraft(null);
     setEditingItem(undefined);
     setEditorOpen(true);
+  };
+
+  const openNewAbility = () => {
+    setEditingAbilityDraft(null);
+    setEditingAbility(null);
+    setAbilityEditorOpen(true);
   };
 
   const openLibraryItem = async (item: EquipmentItem) => {
@@ -131,6 +147,33 @@ export default function PlayerWorkshop() {
       await load();
     } catch (e: any) {
       setError(e.message || '保存草稿失败');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSaveAbility = async (ability: WorkshopAbility) => {
+    setSaving(true);
+    setError('');
+    try {
+      if (editingAbilityDraft) {
+        await workshopStore.saveDraft(editingAbilityDraft.id, { title: ability.name, payload: ability });
+        setMessage('草稿已保存，可继续编辑或提交审核');
+      } else {
+        await workshopStore.createDraft({
+          kind: 'ability',
+          title: ability.name,
+          payload: ability,
+          seedId: null,
+        });
+        setMessage('草稿已创建，提交后由 DM 审核');
+      }
+      setAbilityEditorOpen(false);
+      setEditingAbilityDraft(null);
+      setEditingAbility(null);
+      await load();
+    } catch (e: any) {
+      setError(e.message || '保存技能模板失败');
     } finally {
       setSaving(false);
     }
@@ -196,7 +239,14 @@ export default function PlayerWorkshop() {
         >
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
         </button>
-        <div className="ml-auto">
+        <div className="ml-auto flex items-center gap-2">
+          <button
+            onClick={openNewAbility}
+            disabled={saving || !current}
+            className="flex items-center gap-2 px-4 py-2 rounded-lg border text-sm font-medium dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:border-primary hover:text-primary disabled:opacity-50 whitespace-nowrap"
+          >
+            <Sparkles className="w-4 h-4" /> 提出技能模板
+          </button>
           <button
             onClick={openNew}
             disabled={saving || !current}
@@ -301,6 +351,15 @@ export default function PlayerWorkshop() {
           showPackSize={true}
           onSave={handleSaveEquipment}
           onClose={() => { setEditorOpen(false); setEditingDraft(null); setEditingItem(undefined); }}
+          loading={saving}
+        />
+      )}
+
+      {abilityEditorOpen && (
+        <AbilityEditor
+          ability={editingAbility}
+          onSave={handleSaveAbility}
+          onClose={() => { setAbilityEditorOpen(false); setEditingAbilityDraft(null); setEditingAbility(null); }}
           loading={saving}
         />
       )}

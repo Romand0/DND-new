@@ -99,6 +99,29 @@ async function main() {
     const resetDeleted = await store.resetSeed('equipment', 'seed-1');
     window.fetch = origFetch;
 
+    // P3: 技能模板读取（拦截 fetch 断言端点与缓存）
+    const abilityCalls = [];
+    window.fetch = async (url, opts) => {
+      abilityCalls.push({ url: String(url), method: opts?.method });
+      return new Response(
+        JSON.stringify([
+          {
+            id: 'ability-1',
+            name: '探针技能',
+            category: 'feat',
+            description: '探针描述',
+            feature: { name: '探针技能', description: '探针描述', category: '专长' },
+            createdAt: 1,
+            updatedAt: 1,
+          },
+        ]),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    };
+    const abilities = await store.fetchAbilities();
+    const cachedAbilities = store.getAbilities();
+    window.fetch = origFetch;
+
     return {
       statuses: state.WORKSHOP_STATUSES,
       labels: Object.keys(state.WORKSHOP_STATUS_LABELS).length,
@@ -114,6 +137,7 @@ async function main() {
         notifications,
       },
       reset: { fetchCalls, resetDeleted },
+      ability: { abilityCalls, abilities, cachedAbilities },
     };
   });
 
@@ -152,6 +176,17 @@ async function main() {
     result.reset,
   );
   check('恢复种子回填删除条数', result.reset.resetDeleted === 2, result.reset);
+  check(
+    '技能模板读取端点正确',
+    result.ability.abilityCalls.length === 1 &&
+      result.ability.abilityCalls[0].url.includes('/workshop/abilities'),
+    result.ability,
+  );
+  check(
+    '技能模板读取并缓存',
+    result.ability.abilities.length === 1 && result.ability.cachedAbilities.length === 1,
+    result.ability,
+  );
 
   await browser.close();
   console.log(`\n${pass} passed, ${fail} failed`);
