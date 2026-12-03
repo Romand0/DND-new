@@ -4,8 +4,9 @@ const BASE = process.env.BASE_URL || 'http://localhost:5174';
 
 let pass = 0, fail = 0;
 const failures = [];
+const QUIET = process.env.QUIET === '1';
 function check(name, cond, detail) {
-  if (cond) { pass++; console.log('PASS ' + name); }
+  if (cond) { pass++; if (!QUIET) console.log('PASS ' + name); }
   else { fail++; failures.push(name); console.log('FAIL ' + name + ' :: ' + JSON.stringify(detail)); }
 }
 
