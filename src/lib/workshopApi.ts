@@ -79,3 +79,14 @@ export async function fetchWorkshopAbilities(includeArchived = false): Promise<W
   const suffix = includeArchived ? '?includeArchived=1' : '';
   return apiFetch<WorkshopAbility[]>(`/workshop/abilities${suffix}`);
 }
+
+export async function resetWorkshopSeed(
+  kind: 'equipment' | 'spell',
+  seedId: string,
+): Promise<{ ok: boolean; deleted: number }> {
+  return apiFetch<{ ok: boolean; deleted: number }>(
+    `/workshop/items/${kind}/${encodeURIComponent(seedId)}/reset-seed`,
+    { method: 'POST' },
+  );
+}
+

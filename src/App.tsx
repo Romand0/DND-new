@@ -52,6 +52,8 @@ import StoryBoard from '@/pages/StoryBoard';
 import CampaignSettings from '@/pages/CampaignSettings';
 import DicePage from '@/pages/DicePage';
 import UserProfile from '@/pages/UserProfile';
+import Workshop from '@/pages/Workshop';
+import PlayerWorkshop from '@/pages/PlayerWorkshop';
 import { getCampaignId } from '@/data/campaignScope';
 import TripleTapGesture from '@/components/TripleTapGesture';
 import KeyboardShortcutDetector from '@/components/KeyboardShortcutDetector';
@@ -178,6 +180,7 @@ export default function App() {
               <Route path="/player/spectate" element={<PlayerSpectate />} />
               <Route path="/player/spells" element={<SpellList />} />
               <Route path="/player/spells/:id" element={<SpellDetail />} />
+              <Route path="/player/workshop" element={<PlayerWorkshop />} />
               <Route path="/player/account" element={<UserProfile />} />
             </Route>
 
@@ -243,6 +246,7 @@ export default function App() {
               <Route path="clock" element={<GameClockPage />} />
               <Route path="calendar" element={<CalendarPage />} />
               <Route path="dice" element={<DicePage />} />
+              <Route path="workshop" element={<Workshop />} />
               <Route path="account" element={<UserProfile />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>

@@ -175,6 +175,11 @@ export const workshopStore = {
     return data;
   },
 
+  async resetSeed(kind: 'equipment' | 'spell', seedId: string): Promise<number> {
+    const result = await api.resetWorkshopSeed(kind, seedId);
+    return result.deleted ?? 0;
+  },
+
   getAbilities(includeArchived = false): WorkshopAbility[] {
     return loadAbilities().filter((it) => (includeArchived ? true : it.archived !== true));
   },

@@ -20,6 +20,7 @@ import {
   GitBranch,
   Inbox,
   TrendingUp,
+  Hammer,
 } from 'lucide-react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -39,6 +40,7 @@ const allNavItems = [
   { path: '/story', label: '剧情工作台', icon: ScrollText },
   { path: '/notes', label: '剧情笔记', icon: ScrollText },
   { path: '/flows', label: '流程库', icon: GitBranch },
+  { path: '/workshop', label: '创意工坊', icon: Hammer },
   { path: '/clock', label: '游戏时钟', icon: Clock },
   { path: '/calendar', label: '日历', icon: Calendar },
   { path: '/dice', label: '骰子', icon: Dices },
@@ -50,6 +52,7 @@ const playerNavItems = [
   { path: '/player/combat', label: '战斗记录', icon: Swords },
   { path: '/player/inventory', label: '物资钱币', icon: Coins },
   { path: '/player/spells', label: '法术库', icon: Sparkles },
+  { path: '/player/workshop', label: '创意工坊', icon: Hammer },
 ];
 
 // 移动端菜单顶部「剧情工具」领域：DM 专属页面（玩家路由无此三页）
