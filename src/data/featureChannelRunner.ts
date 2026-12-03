@@ -85,6 +85,7 @@ export function executeFeatureChannel(
         }))
       : undefined;
     const instance = globalStatusManager.applyEffect(combatant.id, statusKey, 'combat', record.id, {
+      metadata: { sourceId: combatant.id, sourceName: combatant.name },
       ...(instanceEffects ? { instanceEffects } : {}),
       ...(durationRounds && durationRounds > 0 ? { durationRounds } : {}),
       ...(record.mode === 'playback'

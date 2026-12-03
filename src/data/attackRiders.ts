@@ -1,7 +1,7 @@
 // attack_rider 通道执行器：命中触发类特性（至圣斩/震慑拳）的可用性构建与落地结算。
 // 可用性在伤害弹窗打开时只读派生（池漏斗 + 法术位 delta 口径）；资源消耗与状态挂载
 // 只在 DM 确认伤害时写库（applyAttackRiders），与「勾选声明不扣资源」语义一致。
-import combatStore from '@/data/combatStore';
+import combatStore, { getCombatInventory, applyEquipmentChange } from '@/data/combatStore';
 import { characterStore } from '@/data/characterStore';
 import { resolveFeatureCapability, resolveAttackRiderHint, type AttackRiderSpec } from '@/data/featureCapabilities';
 import { resolvePoolKey } from '@/data/featurePool';
@@ -26,6 +26,78 @@ const FAIL_LABELS: Record<string, string> = {
 function resolveDamage(spec: AttackRiderSpec, attacker: Character): { dice: string; damageType: string } | undefined {
   if (!spec.damage) return undefined;
   return typeof spec.damage === 'function' ? spec.damage(attacker) : spec.damage;
+}
+
+/**
+ * 缴械落地：卸下一件手持武器，写入战斗层移除账并生成地面物品 token。
+ * 只改战斗层（equipmentChanges + 手持 + 沙盘），角色卡源背包不动；拾取时按同 childId 抵消移除账。
+ */
+function dropHeldWeapon(record: CombatRecord, target: Combatant): { name: string; childId: string } | null {
+  const liveTarget = record.combatants.find(c => c.id === target.id) ?? target;
+  const hands = (['right', 'left'] as const)
+    .map(hand => ({ hand, slot: combatStore.getCombatantHandSlot(liveTarget, hand) }))
+    .filter(({ slot }) => !!slot.equipmentId);
+  if (hands.length === 0) return null;
+
+  const inventory = getCombatInventory(record, liveTarget);
+  for (const { hand, slot } of hands) {
+    const childId = slot.equipmentId!;
+    const equip = inventory.find(e => (e.childId || e.id) === childId);
+    if (!equip) continue;
+    const isWeapon = (equip.category ?? '').includes('武器') || !!equip.damageDice;
+    if (!isWeapon) continue;
+
+    // 同一 childId 可能同时占双手（双手武器），全部清空
+    for (const h of ['left', 'right'] as const) {
+      const s = combatStore.getCombatantHandSlot(liveTarget, h);
+      if (s.equipmentId === childId) {
+        combatStore.setCombatantHandSlot(record.id, target.id, h, { state: 'ready', equipmentId: null });
+      }
+    }
+
+    const changes = applyEquipmentChange(record.equipmentChanges?.[target.id], ch => {
+      const addedIdx = ch.added.findIndex(a => a.childId === childId);
+      if (addedIdx >= 0) {
+        const added = ch.added[addedIdx];
+        const qty = (added.equipment?.quantity as number) ?? 1;
+        if (qty > 1) ch.added[addedIdx] = { ...added, equipment: { ...added.equipment, quantity: qty - 1 } };
+        else ch.added.splice(addedIdx, 1);
+      } else if ((equip.quantity ?? 1) > 1) {
+        ch.quantityDeltas[childId] = (ch.quantityDeltas[childId] ?? 0) - 1;
+      } else if (!ch.removedChildIds.includes(childId)) {
+        ch.removedChildIds.push(childId);
+      }
+    });
+    combatStore.update(record.id, {
+      equipmentChanges: {
+        ...(record.equipmentChanges || {}),
+        [target.id]: changes,
+      },
+    });
+
+    const bg = battlegroundStore.get(record.id);
+    const token = bg?.tokens.find(t => t.combatantId === target.id);
+    if (bg && token) {
+      const preset = GRID_PRESETS[bg.size];
+      const occupied = new Set((bg.itemTokens ?? []).map(t => `${t.col},${t.row}`));
+      const offsets = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+      const spot = offsets
+        .map(([dc, dr]) => ({ col: token.col + dc, row: token.row + dr }))
+        .find(p => p.col >= 0 && p.col < preset.cols && p.row >= 0 && p.row < preset.rows && !occupied.has(`${p.col},${p.row}`));
+      if (spot) {
+        battlegroundStore.placeItemToken(record.id, {
+          id: `item-${childId}-${Date.now()}`,
+          col: spot.col,
+          row: spot.row,
+          name: equip.name,
+          equipmentData: { ...equip, childId, quantity: 1 },
+          droppedBy: target.id,
+        });
+      }
+    }
+    return { name: equip.name, childId };
+  }
+  return null;
 }
 
 /** 伤害弹窗勾选区的一个可发动 rider 选项（只读快照，落地时按此扣资源） */
@@ -282,6 +354,7 @@ export function applyAttackRiders(
     if (isImmuneToStatus(target, statusId)) return false;
     globalStatusManager.applyEffect(target.id, statusId, 'combat', record.id, {
       durationRounds,
+      metadata: { sourceId: attacker.id, sourceName: attacker.name },
       ...(record.mode === 'playback'
         ? { combatMode: 'playback' as const, startRound: currentRound0 }
         : { combatMode: 'simulation' as const }),
@@ -407,9 +480,19 @@ export function applyAttackRiders(
           line += `：目标${abilityLabel}豁免失败`;
         } else {
           const alive = opts?.targetAlive !== false;
-          const applied = alive && applyStatusWithTodo(failStatus, spec.save!.durationRounds, spec.save!.todo ?? FAIL_LABELS[failStatus]);
-          line += `：目标${abilityLabel}豁免失败，${FAIL_LABELS[failStatus]}`;
-          if (alive && !applied) line += '（目标免疫，未生效）';
+          if (failStatus === 'disarmed') {
+            const dropped = alive ? dropHeldWeapon(record, target) : null;
+            if (dropped) {
+              applyStatusWithTodo(failStatus, spec.save!.durationRounds, spec.save!.todo ?? FAIL_LABELS[failStatus]);
+              line += `：目标${abilityLabel}豁免失败，缴械「${dropped.name}」落地`;
+            } else {
+              line += `：目标${abilityLabel}豁免失败，${alive ? '但目标没有可缴械的武器' : '无附加效果'}`;
+            }
+          } else {
+            const applied = alive && applyStatusWithTodo(failStatus, spec.save!.durationRounds, spec.save!.todo ?? FAIL_LABELS[failStatus]);
+            line += `：目标${abilityLabel}豁免失败，${FAIL_LABELS[failStatus]}`;
+            if (alive && !applied) line += '（目标免疫，未生效）';
+          }
         }
       } else {
         line += `：目标${abilityLabel}豁免成功`;

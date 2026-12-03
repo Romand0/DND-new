@@ -19,6 +19,7 @@ import { isHiddenFrom } from './hiddenRules';
 import statusLibrary from './statusLibrary';
 import { deriveAttackFlags } from './conditionRules';
 import { detectPassiveFeatureRules } from './passiveCombatRules';
+import { getConditionSourceId } from './statusRuntime';
 import { getEffectiveTierAt, canSenseInDark, canSeeThroughHide, type LightTier } from './visionRules';
 
 // =======================
@@ -257,6 +258,19 @@ function collectSideConditions(
   const instances = globalStatusManager.getActiveStatuses(combatant.id, 'combat', ctx.roundCtx);
 
   for (const instance of instances) {
+    // 挑衅：来源已知时按「目标是否来源 + 来源是否 5 尺内」判定；无来源保留手动兜底
+    if (instance.definitionId === 'goaded') {
+      const sourceId = instance.metadata?.sourceId;
+      if (typeof sourceId === 'string') {
+        if (ctx.target?.id === sourceId) continue;
+        const sourcePos = ctx.combatantPositions?.[sourceId];
+        const selfPos = ctx.combatantPositions?.[combatant.id];
+        if (sourcePos && selfPos) {
+          const distance = Math.max(Math.abs(sourcePos.col - selfPos.col), Math.abs(sourcePos.row - selfPos.row));
+          if (distance > 1) continue;
+        }
+      }
+    }
     // 回避增益读取时失效：持有者失能或能力速度归零时增益不再生效
     //（速度 = 上限 speed+speedModifier；已耗移动/疾走属移动经济，不影响回避）
     if (instance.definitionId === 'dodging') {
@@ -314,9 +328,19 @@ function collectConditionRuleAttack(
 
   const closure = globalStatusManager.getActiveConditionClosure(combatant.id, 'combat', ctx.roundCtx);
   const flags = deriveAttackFlags(closure);
+  let ownDisadvantage = flags.ownDisadvantage;
+  // 恐惧：攻击劣势只对恐惧源生效；无来源（手动兜底）沿用旧的全攻击劣势
+  if (ownDisadvantage && closure.has('frightened')) {
+    const sourceId = getConditionSourceId(combatant.id, 'frightened');
+    if (sourceId && ctx.target?.id && ctx.target.id !== sourceId) {
+      const others = new Set(closure);
+      others.delete('frightened');
+      ownDisadvantage = deriveAttackFlags(others).ownDisadvantage;
+    }
+  }
   if (side === 'self') {
     if (flags.ownAdvantage) advantage.push({ kind: 'condition', label: '条件：自身攻击优势' });
-    if (flags.ownDisadvantage) disadvantage.push({ kind: 'condition', label: '条件：自身攻击劣势' });
+    if (ownDisadvantage) disadvantage.push({ kind: 'condition', label: '条件：自身攻击劣势' });
   } else {
     if (flags.incomingAdvantage) advantage.push({ kind: 'condition', label: '条件：受击优势' });
     if (flags.incomingDisadvantage) disadvantage.push({ kind: 'condition', label: '条件：受击劣势' });

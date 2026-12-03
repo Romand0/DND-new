@@ -91,6 +91,7 @@ async function main() {
     const battlegroundStore = (await import('/src/data/battlegroundStore.ts')).default;
     const { getAttackRiders, applyAttackRiders } = await import('/src/data/attackRiders.ts');
     const { globalStatusManager } = await import('/src/data/statusManager.ts');
+    const { detectAdvantage } = await import('/src/data/advantageRules.ts');
     const rec = combatStore.getAll().find(r => r.isProvingGround);
     const atk = combatStore.get(rec.id).combatants.find(c => c.id === 'p62-atk');
     const tgt = combatStore.get(rec.id).combatants.find(c => c.id === 'p62-tgt');
@@ -116,6 +117,20 @@ async function main() {
       const tok = battlegroundStore.get(rec.id)?.tokens.find(t => t.combatantId === 'p62-tgt');
       return { lines, states, todos: todos.map(t => t.name), poolDelta: after, tgtCol: tok?.col, tgtRow: tok?.row };
     }
+    const armTarget = () => {
+      const cur = combatStore.get(rec.id);
+      combatStore.update(rec.id, {
+        equipmentChanges: {
+          ...(cur.equipmentChanges || {}),
+          'p62-tgt': {
+            added: [{ childId: 'p62-sword', equipment: { id: 'p62-sword', childId: 'p62-sword', name: '训练长剑', category: '武器', damageDice: '1d8', quantity: 1 } }],
+            removedChildIds: [], quantityDeltas: {},
+          },
+        },
+      });
+      combatStore.setCombatantHandSlot(rec.id, 'p62-tgt', 'right', { state: 'ready', equipmentId: 'p62-sword' });
+    };
+    armTarget();
     const tripFail = await runOne('摔绊攻击', 'fail');
     globalStatusManager.declareAllEnd ? globalStatusManager.declareAllEnd() : null;
     const scareFail = await runOne('恐吓攻击', 'fail');
@@ -177,6 +192,54 @@ async function main() {
     characterStore.update(bmCardId, { experience: 265000 });
     const trip18 = getAttackRiders(combatStore.get(rec.id), atk).find(r => r.featureName === '摔绊攻击');
     characterStore.update(bmCardId, { experience: 6500 });
+
+    // E 组：状态来源感知（恐惧/挑衅只对来源或近身来源生效）
+    const clearTgt = () => globalStatusManager.getActiveStatuses('p62-tgt').forEach(i => globalStatusManager.declareEnd(i.instanceId));
+    const posNear = { 'p62-tgt': { col: 4, row: 2 }, 'p62-atk': { col: 4, row: 1 }, 'p62-mnk': { col: 6, row: 2 } };
+    const posFar = { 'p62-tgt': { col: 4, row: 2 }, 'p62-atk': { col: 1, row: 2 }, 'p62-mnk': { col: 6, row: 2 } };
+    const condDisadv = (targetId, positions) => {
+      const live = combatStore.get(rec.id);
+      const auto = detectAdvantage({ scene: 'attack_melee', attacker: live.combatants.find(c => c.id === 'p62-tgt'), attackerCharacter: null, target: live.combatants.find(c => c.id === targetId), recordId: rec.id, combatantPositions: positions });
+      return auto.disadvantage.some(r => r.kind === 'condition');
+    };
+    clearTgt();
+    globalStatusManager.applyEffect('p62-tgt', 'frightened', 'combat', rec.id, { metadata: { sourceId: 'p62-atk', sourceName: '战技攻击者' }, durationRounds: 2, combatMode: 'simulation' });
+    const frightVsSource = condDisadv('p62-atk', posFar);
+    const frightVsOther = condDisadv('p62-mnk', posFar);
+    clearTgt();
+    globalStatusManager.applyEffect('p62-tgt', 'goaded', 'combat', rec.id, { metadata: { sourceId: 'p62-atk', sourceName: '战技攻击者' }, durationRounds: 2, combatMode: 'simulation' });
+    const goadNearOther = condDisadv('p62-mnk', posNear);
+    const goadFarOther = condDisadv('p62-mnk', posFar);
+    const goadVsSource = condDisadv('p62-atk', posNear);
+    clearTgt();
+
+    // F 组：缴械落地（清手持 + 移除账 + 地面物品），无武器时兜底
+    for (const it of battlegroundStore.get(rec.id)?.itemTokens ?? []) battlegroundStore.removeItemToken(rec.id, it.id);
+    armTarget();
+    const disarmDrop = await runOne('缴械攻击', 'fail');
+    const afterDrop = combatStore.get(rec.id);
+    const dropHeld = afterDrop.combatants.find(c => c.id === 'p62-tgt')?.heldRight?.equipmentId ?? null;
+    const dropTokens = battlegroundStore.get(rec.id)?.itemTokens ?? [];
+    const dropAdded = (afterDrop.equipmentChanges?.['p62-tgt']?.added ?? []).map(a => a.childId);
+    const disarmEmpty = await runOne('缴械攻击', 'fail');
+    const emptyTokens = battlegroundStore.get(rec.id)?.itemTokens ?? [];
+
+    // G 组：起身入口（消耗半速移动力，移动力不足则拒绝）
+    const setMov = (mv) => {
+      const cur = combatStore.get(rec.id);
+      combatStore.update(rec.id, { combatants: cur.combatants.map(c => c.id === 'p62-tgt' ? { ...c, movementUsed: mv, speed: 30 } : c) });
+    };
+    clearTgt();
+    globalStatusManager.applyEffect('p62-tgt', 'prone', 'combat', rec.id, { durationRounds: 2, combatMode: 'simulation' });
+    setMov(0);
+    const stand1 = combatStore.standUpFromProne(rec.id, 'p62-tgt', 'simulation', false);
+    const proneAfterStand = statesOf('p62-tgt').includes('prone');
+    clearTgt();
+    globalStatusManager.applyEffect('p62-tgt', 'prone', 'combat', rec.id, { durationRounds: 2, combatMode: 'simulation' });
+    setMov(30);
+    const stand2 = combatStore.standUpFromProne(rec.id, 'p62-tgt', 'simulation', false);
+    clearTgt();
+
     return {
       names, tripDc: trip?.save?.dc, pushDc: pushOpt?.save?.dc,
       tripDamage: trip?.damage?.dice, tripFailLabel: trip?.save?.failLabel,
@@ -193,6 +256,10 @@ async function main() {
       proneLines: proneFail, proneStates, proneTodos, push15, push15Pos, push15Ok, push15OkPos, noRx, noRxStates, noRxTodos,
       divineApply, perRoundAfter, divineRidersAgain, perRoundAfterReset, divineRidersAfterReset,
       divine14Dice: divine14?.damage?.dice,
+      frightVsSource, frightVsOther, goadNearOther, goadFarOther, goadVsSource,
+      disarmDrop, dropHeld, dropTokens: dropTokens.map(t => t.name), dropAdded,
+      disarmEmpty, emptyTokenCount: emptyTokens.length, dropTokenCount: dropTokens.length,
+      stand1, stand2, proneAfterStand,
     };
   });
 
@@ -223,6 +290,14 @@ async function main() {
   check('D3 本回合二次 getAttackRiders 隐藏神圣打击', !wire.divineRidersAgain.includes('神圣打击'), wire.divineRidersAgain);
   check('D4 resetTurnTodosForRound 清空 perRound → 选项恢复', wire.perRoundAfterReset.length === 0 && wire.divineRidersAfterReset.includes('神圣打击'), { used: wire.perRoundAfterReset, riders: wire.divineRidersAfterReset });
   check('D5 L14 神圣打击 → 2d8', wire.divine14Dice === '2d8', wire.divine14Dice);
+  check('E1 恐惧只对来源劣势', wire.frightVsSource === true && wire.frightVsOther === false, { src: wire.frightVsSource, other: wire.frightVsOther });
+  check('E2 挑衅 5 尺内对非来源劣势', wire.goadNearOther === true, wire.goadNearOther);
+  check('E3 挑衅 5 尺外不劣势', wire.goadFarOther === false, wire.goadFarOther);
+  check('E4 挑衅对来源不劣势', wire.goadVsSource === false, wire.goadVsSource);
+  check('F1 缴械 → 卸手持 + 移除账 + 地面物品', wire.disarmDrop.states.includes('disarmed') && wire.dropHeld === null && wire.dropTokens.includes('训练长剑') && !wire.dropAdded.includes('p62-sword'), { states: wire.disarmDrop.states, held: wire.dropHeld, tokens: wire.dropTokens, added: wire.dropAdded });
+  check('F2 无武器 → 不挂缴械 + 无新物品 + 提示兜底', !wire.disarmEmpty.states.includes('disarmed') && wire.emptyTokenCount === wire.dropTokenCount && wire.disarmEmpty.lines.join('').includes('没有可缴械'), { states: wire.disarmEmpty.states, tokens: wire.emptyTokenCount, lines: wire.disarmEmpty.lines });
+  check('G1 起身 → 消耗半速 15 + 移除倒地', wire.stand1?.ok === true && wire.stand1?.cost === 15 && wire.proneAfterStand === false, wire.stand1);
+  check('G2 移动力不足 → 起身拒绝', wire.stand2?.ok === false, wire.stand2);
   check('C7 战士卡仍 5 条战技 + 散打卡含散打/神圣（无串卡）', ['缴械攻击', '恐吓攻击', '摔绊攻击', '推撞攻击', '挑衅攻击'].every(n => wire.names.includes(n)) && wire.monkNames.includes('散打技巧') && wire.monkNames.includes('神圣打击') && !wire.monkNames.includes('摔绊攻击'), wire.monkNames);
 
   console.log(`\n=== ${pass} pass / ${fail} fail ===`);
