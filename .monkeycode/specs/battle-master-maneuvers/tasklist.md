@@ -19,13 +19,13 @@ Updated: 2026-12-03
 
 ## 阶段 P1：状态与物品
 
-- [ ] T1.1 `applyStatusWithTodo` / status 通道写入 `metadata.sourceId/sourceName`。
-- [ ] T1.2 恐惧攻击劣势仅对恐惧源生效。
-- [ ] T1.3 挑衅攻击劣势仅对非挑衅者、且挑衅者 5 尺内生效。
-- [ ] T1.4 缴械失败卸下手持武器并生成地面物品 token。
-- [ ] T1.5 无武器可缴械时提示且不生成物品。
-- [ ] T1.6 战斗页/沙盘新增起身入口，接入 `standUpFromProne`。
-- [ ] T1.7 新增 P1 数据级探针断言。
+- [x] T1.1 `applyStatusWithTodo` / status 通道写入 `metadata.sourceId/sourceName`。
+- [x] T1.2 恐惧攻击劣势仅对恐惧源生效。
+- [x] T1.3 挑衅攻击劣势仅对非挑衅者、且挑衅者 5 尺内生效。
+- [x] T1.4 缴械失败卸下手持武器并生成地面物品 token。
+- [x] T1.5 无武器可缴械时提示且不生成物品。
+- [x] T1.6 战斗页/沙盘新增起身入口，接入 `standUpFromProne`。
+- [x] T1.7 新增 P1 数据级探针断言。
 
 验收：来源感知与缴械/起身探针通过；资源与角色卡源数据不被破坏。
 
