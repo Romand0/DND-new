@@ -124,7 +124,7 @@ export interface StoryNow {
   updatedAt: number;
 }
 
-export type LedgerSourceKind = 'check' | 'item' | 'treasure' | 'spell' | 'growth';
+export type LedgerSourceKind = 'check' | 'item' | 'treasure' | 'spell' | 'growth' | 'rest';
 
 export interface StoryLedgerLink {
   id: string;

@@ -5,6 +5,7 @@ import type { StoryArc, StoryNow, StoryTrack } from '@/types/story';
 import storyNowStore from '@/data/storyNowStore';
 import gameTimeStore, { getTimeOfDay } from '@/data/gameTimeStore';
 import calendarStore from '@/data/calendarStore';
+import { performRest, advanceGameMinutes } from '@/data/restService';
 import { findScene, sceneNodeProgress } from '@/lib/storyModel';
 
 interface Props {
@@ -49,6 +50,7 @@ export default function StoryNowBar({ arcs, onOpenScene }: Props) {
   const [now, setNow] = useState<StoryNow>(() => storyNowStore.get());
   const [world, setWorld] = useState(() => readWorld());
   const [editing, setEditing] = useState(false);
+  const [restSummary, setRestSummary] = useState('');
 
   useEffect(() => {
     setNow(storyNowStore.get());
@@ -79,19 +81,22 @@ export default function StoryNowBar({ arcs, onOpenScene }: Props) {
     return `${arcText}${now.label ? ` · ${now.label}` : ''}`;
   })();
 
-  function advanceMinutes(minutes: number) {
-    const cal = calendarStore.get();
-    const t = gameTimeStore.get();
-    if (cal.linkedToClock) {
-      // 日历已挂钩时钟：时间存储自身处理跨天
-      gameTimeStore.addMinutes(minutes);
-      return;
-    }
-    const total = t.hour * 60 + t.minute + minutes;
-    const dayDelta = Math.floor(total / 1440);
-    const rem = ((total % 1440) + 1440) % 1440;
-    gameTimeStore.set(Math.floor(rem / 60), rem % 60);
-    if (dayDelta !== 0) calendarStore.addDays(dayDelta);
+  function handleRest(kind: 'short' | 'long') {
+    const result = performRest(kind);
+    const changed = result.characters.filter(c =>
+      c.spellSlots.length > 0
+      || c.featurePools.length > 0
+      || c.exhaustionAfter < c.exhaustionBefore
+      || c.hpRestored > 0
+      || c.hitDiceRestored > 0
+      || c.statusesEnded.length > 0
+    );
+    const label = kind === 'long' ? '长休' : '短休';
+    setRestSummary(
+      changed.length > 0
+        ? `${label}完成：${changed.map(c => c.name).join('、')}（+${result.minutesAdvanced} 分钟）`
+        : `${label}完成：全团无资源变化（+${result.minutesAdvanced} 分钟）`
+    );
   }
 
   return (
@@ -132,12 +137,19 @@ export default function StoryNowBar({ arcs, onOpenScene }: Props) {
 
       <div className="flex flex-wrap items-center gap-1.5 border-t border-border-dark/70 pt-2">
         <span className="text-[11px] text-gray-500">时间推进</span>
-        <button className={btnCls} onClick={() => advanceMinutes(10)}><Plus className="w-3 h-3" /> 10 分钟</button>
-        <button className={btnCls} onClick={() => advanceMinutes(60)}><Plus className="w-3 h-3" /> 1 小时</button>
-        <button className={btnCls} onClick={() => advanceMinutes(60)}>短休 +1 时</button>
-        <button className={btnCls} onClick={() => advanceMinutes(480)}>长休 +8 时</button>
+        <button className={btnCls} onClick={() => advanceGameMinutes(10)}><Plus className="w-3 h-3" /> 10 分钟</button>
+        <button className={btnCls} onClick={() => advanceGameMinutes(60)}><Plus className="w-3 h-3" /> 1 小时</button>
+        <button className={btnCls} onClick={() => handleRest('short')} title="全团短休：恢复短休资源并推进 1 小时">短休（全团 +1 时）</button>
+        <button className={btnCls} onClick={() => handleRest('long')} title="全团长休：恢复全部资源、生命与生命骰，并推进 8 小时">长休（全团 +8 时）</button>
         <span className="ml-auto text-[11px] text-gray-500">时间以游戏时钟为准，同步到全站</span>
       </div>
+
+      {restSummary && (
+        <div className="flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 px-2 py-1 text-[11px] text-primary">
+          <span className="flex-1">{restSummary}</span>
+          <button onClick={() => setRestSummary('')} title="关闭"><X className="w-3 h-3" /></button>
+        </div>
+      )}
 
       {editing && (
         <NowEditor

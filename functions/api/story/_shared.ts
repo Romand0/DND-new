@@ -1,7 +1,7 @@
 // 剧情模块纯函数层：默认值、结构校验、玩家投影。无 IO，探针可直接 import。
 
 export const STORY_KIND = 'story';
-export const LEDGER_SOURCE_KINDS = ['check', 'item', 'treasure', 'spell', 'growth'];
+export const LEDGER_SOURCE_KINDS = ['check', 'item', 'treasure', 'spell', 'growth', 'rest'];
 export const HANDOUT_KINDS = ['letter', 'map', 'notice', 'other'];
 const SCENE_STATUSES = ['planned', 'active', 'done', 'skipped'];
 const ARC_STATUSES = ['planned', 'active', 'closed'];

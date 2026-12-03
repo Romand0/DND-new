@@ -19,6 +19,7 @@ export const SOURCE_KIND_LABEL: Record<LedgerSourceKind, string> = {
   treasure: '宝藏',
   spell: '施法',
   growth: '成长',
+  rest: '休息',
 };
 
 function fmtTimestamp(ts: number): string {

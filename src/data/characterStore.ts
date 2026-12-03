@@ -2152,12 +2152,22 @@ function getSpellSlotDisplayData(char: Character): {
   return null;
 }
 
-function resetSpellSlots(charId: string): void {
+/**
+ * 法术位恢复原语。
+ *  - long：恢复全部法术位（含契约施法者）
+ *  - short：仅恢复契约施法者的契约法术位（5e 邪术师短休恢复）
+ * 返回实际恢复的环位标签；silent 时由调用方合并写休息日志。
+ */
+function resetSpellSlots(
+  charId: string,
+  restKind: 'short' | 'long' = 'long',
+  options?: { silent?: boolean },
+): string[] {
   const char = getCharacter(charId);
-  if (!char || !hasSpellcasting(char)) return;
+  if (!char || !hasSpellcasting(char)) return [];
 
   const config = getSpellSlotsByLevel(char);
-  if (!config) return;
+  if (!config) return [];
 
   // 确保 spellSlots 对象存在
   if (!char.spells) {
@@ -2167,6 +2177,7 @@ function resetSpellSlots(charId: string): void {
     char.spells.spellSlots = {} as SpellSlots;
   }
 
+  const restored: string[] = [];
   // 长休语义 = 仅恢复（used 归零）。max 是角色属性，长休不得改写：
   // 已有 max（含手动自定义值）一律保留，仅缺失的环位 key 用标准表补齐，
   // 避免标准表与角色实际配置不符时把 max 覆盖成 0（表现为「清空」）
@@ -2177,34 +2188,40 @@ function resetSpellSlots(charId: string): void {
     } else {
       // max 为 0 的历史脏数据（从未初始化/被清坏）用标准表兜底；有值即视为角色属性保留
       if (!existing.max || existing.max <= 0) existing.max = standardMax;
+      if (existing.used > 0) {
+        restored.push(`${parseInt(levelKey.replace('level', ''), 10) || levelKey}环`);
+      }
       existing.used = 0;
     }
   };
 
-  if (config.casterType === 'full' || config.casterType === 'half') {
-    const slotArray = config.slots || [];
-    for (let i = 0; i < slotArray.length; i++) {
-      ensureSlot(('level' + (i + 1)) as SpellSlotLevel, slotArray[i] || 0);
+  if (restKind === 'long') {
+    if (config.casterType === 'full' || config.casterType === 'half') {
+      const slotArray = config.slots || [];
+      for (let i = 0; i < slotArray.length; i++) {
+        ensureSlot(('level' + (i + 1)) as SpellSlotLevel, slotArray[i] || 0);
+      }
     }
-  }
 
-  if (config.casterType === 'warlock') {
+    if (config.casterType === 'warlock') {
+      ensureSlot(('level' + (config.slotLevel || 1)) as SpellSlotLevel, config.slots[0] || 0);
+    }
+  } else if (config.casterType === 'warlock') {
+    // 短休只恢复契约施法者的契约法术位；其他施法者短休不恢复法术位
     ensureSlot(('level' + (config.slotLevel || 1)) as SpellSlotLevel, config.slots[0] || 0);
   }
 
-  const resetSummary = Object.entries(char.spells.spellSlots)
-    .filter(([, s]: any) => s.used > 0)
-    .map(([k, s]: any) => `${parseInt(k.replace('level', ''), 10) || k}环`)
-    .join('、');
+  if (restored.length === 0) return [];
   saveCharacter(char as Character);
-  if (resetSummary) {
+  if (!options?.silent) {
     logStoreChange(charId, {
       category: 'spell',
       kind: 'slot_reset',
-      title: `法术位重置（长休/重置）：${resetSummary} 恢复`,
+      title: `法术位重置（${restKind === 'long' ? '长休' : '短休'}）：${restored.join('、')} 恢复`,
       source: 'store',
     });
   }
+  return restored;
 }
 
 function shouldShowSpellSlots(char: Character): boolean {
@@ -2217,9 +2234,13 @@ function shouldShowSpellSlots(char: Character): boolean {
  *  - short：仅重置 poolFormula.restKind === 'short' 的池
  * used 归零写回 featurePools；每次实际恢复记 pool_reset 日志。
  */
-function resetFeaturePools(charId: string, restKind: 'long' | 'short'): void {
+function resetFeaturePools(
+  charId: string,
+  restKind: 'long' | 'short',
+  options?: { silent?: boolean },
+): string[] {
   const char = getCharacter(charId);
-  if (!char) return;
+  if (!char) return [];
   const features = char.features || [];
   const pools: Record<string, { used: number }> = { ...(char.featurePools ?? {}) };
   const restored: string[] = [];
@@ -2232,15 +2253,18 @@ function resetFeaturePools(charId: string, restKind: 'long' | 'short'): void {
     pools[poolKey] = { used: 0 };
     restored.push(f.name);
   }
-  if (restored.length === 0) return;
+  if (restored.length === 0) return [];
   char.featurePools = pools;
   saveCharacter(char);
-  logStoreChange(charId, {
-    category: 'growth',
-    kind: 'pool_reset',
-    title: `特性资源恢复（${restKind === 'long' ? '长休' : '短休'}）：${restored.join('、')}`,
-    source: 'store',
-  });
+  if (!options?.silent) {
+    logStoreChange(charId, {
+      category: 'growth',
+      kind: 'pool_reset',
+      title: `特性资源恢复（${restKind === 'long' ? '长休' : '短休'}）：${restored.join('、')}`,
+      source: 'store',
+    });
+  }
+  return restored;
 }
 
 // ============================================================

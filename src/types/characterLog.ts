@@ -15,6 +15,9 @@ export type CharacterLogKind =
   | 'slot_change'       // 法术位变化（消耗/恢复/并入）
   | 'slot_reset'        // 法术位重置（长休等）
   | 'spell_learn'       // 学得/移除法术（戏法与自定义法术列表变化）
+  // 休息
+  | 'rest_short'        // 短休（资源恢复汇总）
+  | 'rest_long'         // 长休（资源恢复汇总）
   // 角色成长
   | 'exp_change'        // 经验值变更
   | 'level_up'          // 等级变化
