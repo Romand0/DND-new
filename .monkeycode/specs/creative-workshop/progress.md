@@ -12,7 +12,7 @@
 - [ ] P4 法术复合条目：流程团组归属、复合事务发布、绑定幂等 + 选择器联动
 - [ ] P5 通知接入、归档/永久删除/引用检查、旧自建条目纳入
 
-当前：P1 已合并入 main（`44a7773`）；P2 完成，待合并。
+当前：P1 已合并入 main（`44a7773`）；P2 已合并入 main（`8663ab1`）。
 
 ## 已决策
 - 状态机集中在 `src/lib/workshopState.ts`；服务端 `functions/api/workshop/_shared.ts` 做同语义校验（Functions 不跨目录 import src）。
@@ -34,5 +34,5 @@
 - 探针前冷重启 dev server：`npm run dev -- --port 5174 --strictPort`
 
 ## 分支与提交
-- 分支：`feature/creative-workshop-p1`（已合并删除）、`feature/creative-workshop-p2`（待合并删除）
-- 关键提交：`c52909a` P1 骨架与提交审核 API；P2 装备编辑器/恢复种子/玩家提案页
+- 分支：`feature/creative-workshop-p1`（已合并删除）、`feature/creative-workshop-p2`（已合并删除）
+- 关键提交：`c52909a` P1 骨架与提交审核 API；`01cf623` P2 装备编辑器/恢复种子/玩家提案页（合并 `8663ab1`）
