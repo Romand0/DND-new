@@ -355,7 +355,10 @@ export function applyTurnCommit(deps: TurnCommitApplyDeps): TurnCommitApplyResul
       // 动作消耗按 activation；通道执行与 DM 端共用 executeFeatureChannel（status/advantage 落地）。
       // attack_rider（命中触发类）为声明 op：资源在命中时刻由伤害结算弹窗扣，此处不扣池。
       const capability = resolveFeatureCapability(op.featureName);
-      if (op.poolKey && capability.channel !== 'attack_rider') {
+      // attack_rider（命中触发类）为声明 op：资源在命中时刻由伤害结算弹窗扣，此处不扣池。
+      // 例外：攻击检定加值型（精准攻击）在攻击确认即消耗，随 op 一并扣池。
+      const riderPaysAtAttack = capability.channel === 'attack_rider' && !!capability.attackRider?.attackRollBonus;
+      if (op.poolKey && (capability.channel !== 'attack_rider' || riderPaysAtAttack)) {
         const ok = combatStore.consumeFeatureUse(record.id, actor.id, op.poolKey, op.cost ?? 1);
         if (!ok) {
           return { ok: false, reason: `「${op.featureName}」资源不足（需要 ${op.cost ?? 1} 点），提交被拒` };
@@ -368,7 +371,7 @@ export function applyTurnCommit(deps: TurnCommitApplyDeps): TurnCommitApplyResul
         consumeBonusAction(actor.id);
         consumedBonus = true;
       }
-      const channelResult = executeFeatureChannel(record, actor, op.featureName, request.round - 1, { targetId: op.targetId, convertTarget: op.convertTarget });
+      const channelResult = executeFeatureChannel(record, actor, op.featureName, request.round - 1, { targetId: op.targetId, healTargetId: op.healTargetId, convertTarget: op.convertTarget });
       if (channelResult.note) {
         opCtx.featureNote = channelResult.note;
       }
@@ -381,14 +384,17 @@ export function applyTurnCommit(deps: TurnCommitApplyDeps): TurnCommitApplyResul
         // 先攻表只记结果；玩家 op 缺骰值时标注「未掷骰」（引擎兜底按固定+等级落账，不虚构线下骰）
         const diceMissing = op.healAmount == null && !!spec.dice;
         const diceNote = diceMissing ? '（未掷骰）' : '';
+        const abilityMod = spec.abilityMod ? (char?.abilities?.[spec.abilityMod]?.modifier ?? 0) : 0;
         const plan = op.healAmount != null
           ? { amount: op.healAmount, detail: `线下骰合计 ${op.healAmount}` }
-          : planHealAmount(spec, char?.level ?? 1);
+          : planHealAmount(spec, char?.level ?? 1, undefined, abilityMod);
+        const healTargetId = spec.target === 'ally' ? (op.healTargetId ?? actor.id) : actor.id;
+        const healTargetName = record.combatants.find(c => c.id === healTargetId)?.name ?? actor.name;
         if (spec.type === 'temp') {
-          const tp = combatStore.addTempHp(record.id, actor.id, plan.amount);
-          opCtx.featureNote = `获得临时生命【${tp ?? plan.amount}】${diceNote}`;
+          const tp = combatStore.addTempHp(record.id, healTargetId, plan.amount);
+          opCtx.featureNote = `${healTargetName} 获得临时生命【${tp ?? plan.amount}】${diceNote}`;
         } else if (deps.applyHealing) {
-          const hr = deps.applyHealing(actor.id, plan.amount);
+          const hr = deps.applyHealing(healTargetId, plan.amount);
           opCtx.featureNote = hr
             ? `恢复【${hr.healed}】点生命${hr.healed < plan.amount ? '（已达生命上限）' : ''}${diceNote}`
             : `治疗未生效（参战者不在场）`;

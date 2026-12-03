@@ -15,17 +15,29 @@ export interface HealPlan {
 }
 
 /** 按 spec 合计恢复量；dice 格式 NdM（正则解析失败时跳过骰式项） */
-export function planHealAmount(spec: HealSpec, casterLevel: number, rolledDice?: number): HealPlan {
+const ABILITY_LABELS: Record<string, string> = {
+  strength: '力量', dexterity: '敏捷', constitution: '体质',
+  intelligence: '智力', wisdom: '感知', charisma: '魅力',
+};
+
+/** 恢复骰模板（卓越骰随等级成长 d8→d10→d12，与 battleMaster.superiorityDieSides 同阈值） */
+export function resolveHealDice(spec: HealSpec, casterLevel: number): string | undefined {
+  if (spec.superiorityDice) return `1d${casterLevel >= 18 ? 12 : casterLevel >= 10 ? 10 : 8}`;
+  return spec.dice;
+}
+
+export function planHealAmount(spec: HealSpec, casterLevel: number, rolledDice?: number, abilityMod = 0): HealPlan {
   const parts: string[] = [];
   let total = 0;
-  const m = spec.dice?.match(/^(\d+)d(\d+)$/);
+  const diceTemplate = resolveHealDice(spec, casterLevel);
+  const m = diceTemplate?.match(/^(\d+)d(\d+)$/);
   if (m) {
     if (rolledDice != null && rolledDice >= 0) {
       total += rolledDice;
       // detail 是结算文本（先攻表/事件流）与预览共用源，数值走 logRichText 标记语言
-      parts.push(`${spec.dice}(线下骰)=【${rolledDice}】`);
+      parts.push(`${diceTemplate}(线下骰)=【${rolledDice}】`);
     } else {
-      parts.push(`${spec.dice}未填(跳过)`);
+      parts.push(`${diceTemplate}未填(跳过)`);
     }
   }
   if (typeof spec.flat === 'number' && spec.flat > 0) {
@@ -36,6 +48,10 @@ export function planHealAmount(spec: HealSpec, casterLevel: number, rolledDice?:
     const lv = spec.levelFactor * Math.max(0, casterLevel);
     total += lv;
     parts.push(`${spec.levelAttr ?? '等级'}×${spec.levelFactor}=【${lv}】`);
+  }
+  if (spec.abilityMod) {
+    total += abilityMod;
+    parts.push(`${ABILITY_LABELS[spec.abilityMod] ?? spec.abilityMod}调整值=【${abilityMod}】`);
   }
   return { amount: total, detail: parts.length > 0 ? parts.join(' + ') : '0' };
 }

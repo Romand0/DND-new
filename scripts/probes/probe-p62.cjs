@@ -61,7 +61,7 @@ async function main() {
         activation: e.activation, resource: e.resource, poolFormula: e.poolFormula, pool: e.pool, cost: e.cost,
       }));
     const group = collectSystemGroups(card).find(g => g.system === '卓越战技');
-    const picked = ['摔绊攻击', '恐吓攻击', '挑衅攻击', '缴械攻击', '推撞攻击']
+    const picked = ['摔绊攻击', '恐吓攻击', '挑衅攻击', '缴械攻击', '推撞攻击', '精准攻击', '重整旗鼓', '格挡']
       .map(name => group.members.find(m => m.name === name)).filter(Boolean);
     characterStore.update(card.id, { features: [...containers, ...picked.map(createSystemMemberFeature)] });
     const rec = combatStore.getAll().find(r => r.isProvingGround);
@@ -92,6 +92,10 @@ async function main() {
     const { getAttackRiders, applyAttackRiders } = await import('/src/data/attackRiders.ts');
     const { globalStatusManager } = await import('/src/data/statusManager.ts');
     const { detectAdvantage } = await import('/src/data/advantageRules.ts');
+    const { resolveFeatureCapability } = await import('/src/data/featureCapabilities.ts');
+    const { planHealAmount } = await import('/src/data/engines/healEngine.ts');
+    const { superiorityDie, parryAbilityBonus } = await import('/src/data/battleMaster.ts');
+    const { detectReactions } = await import('/src/data/reactionRules.ts');
     const rec = combatStore.getAll().find(r => r.isProvingGround);
     const atk = combatStore.get(rec.id).combatants.find(c => c.id === 'p62-atk');
     const tgt = combatStore.get(rec.id).combatants.find(c => c.id === 'p62-tgt');
@@ -240,6 +244,21 @@ async function main() {
     const stand2 = combatStore.standUpFromProne(rec.id, 'p62-tgt', 'simulation', false);
     clearTgt();
 
+    // H 组：P2 主动通道（精准攻击加值 / 重整旗鼓临时生命+魅力 / 格挡 reaction 机会）
+    const bmChar = characterStore.get(bmCardId);
+    const precCap = resolveFeatureCapability('精准攻击');
+    const rallyCap = resolveFeatureCapability('重整旗鼓');
+    const parryCap = resolveFeatureCapability('格挡');
+    const precInRiders = getAttackRiders(combatStore.get(rec.id), atk).map(r => r.featureName).includes('精准攻击');
+    const rallyPlan = planHealAmount(rallyCap.heal, 5, 5, 3);
+    const rallyPlanNoMod = planHealAmount(rallyCap.heal, 5, 5, 0);
+    const supDie = superiorityDie(bmChar);
+    const parryBonus = parryAbilityBonus(bmChar);
+    const dmgRx = detectReactions(combatStore.get(rec.id), { kind: 'damage', targetId: 'p62-atk', attackerId: 'p62-tgt', amount: 12, damageType: '挥砍' });
+    const parryRx = dmgRx.find(m => m.ownerId === 'p62-atk' && (m.definitionName === '格挡' || m.definitionId === 'feature:格挡'));
+    combatStore.addTempHp(rec.id, 'p62-mnk', rallyPlan.amount);
+    const allyTemp = combatStore.get(rec.id).combatants.find(c => c.id === 'p62-mnk')?.tempHp ?? 0;
+
     return {
       names, tripDc: trip?.save?.dc, pushDc: pushOpt?.save?.dc,
       tripDamage: trip?.damage?.dice, tripFailLabel: trip?.save?.failLabel,
@@ -260,6 +279,12 @@ async function main() {
       disarmDrop, dropHeld, dropTokens: dropTokens.map(t => t.name), dropAdded,
       disarmEmpty, emptyTokenCount: emptyTokens.length, dropTokenCount: dropTokens.length,
       stand1, stand2, proneAfterStand,
+      precChannel: precCap.channel, precSource: precCap.attackRider?.attackRollBonus?.source, precInRiders,
+      rallyChannel: rallyCap.channel, rallyTarget: rallyCap.heal?.target, rallySup: rallyCap.heal?.superiorityDice, rallyMod: rallyCap.heal?.abilityMod,
+      rallyAmount: rallyPlan.amount, rallyAmountNoMod: rallyPlanNoMod.amount, rallyDetail: rallyPlan.detail,
+      parryChannel: parryCap.channel, parryAbility: parryCap.parry?.ability, supSides: supDie.sides, parryBonus,
+      parryRx: parryRx ? { ownerId: parryRx.ownerId, trigger: parryRx.trigger, name: parryRx.definitionName } : null,
+      allyTemp,
     };
   });
 
@@ -299,6 +324,14 @@ async function main() {
   check('G1 起身 → 消耗半速 15 + 移除倒地', wire.stand1?.ok === true && wire.stand1?.cost === 15 && wire.proneAfterStand === false, wire.stand1);
   check('G2 移动力不足 → 起身拒绝', wire.stand2?.ok === false, wire.stand2);
   check('C7 战士卡仍 5 条战技 + 散打卡含散打/神圣（无串卡）', ['缴械攻击', '恐吓攻击', '摔绊攻击', '推撞攻击', '挑衅攻击'].every(n => wire.names.includes(n)) && wire.monkNames.includes('散打技巧') && wire.monkNames.includes('神圣打击') && !wire.monkNames.includes('摔绊攻击'), wire.monkNames);
+
+  // H 组：P2 主动通道
+  check('H1 精准攻击=attack_rider 加值型且不进伤害 rider 列表', wire.precChannel === 'attack_rider' && wire.precSource === 'superiority' && wire.precInRiders === false, { ch: wire.precChannel, src: wire.precSource, inRiders: wire.precInRiders });
+  check('H2 重整旗鼓=heal temp 盟友 + 卓越骰 + 魅力', wire.rallyChannel === 'heal' && wire.rallyTarget === 'ally' && wire.rallySup === true && wire.rallyMod === 'charisma', { ch: wire.rallyChannel, tgt: wire.rallyTarget, sup: wire.rallySup, mod: wire.rallyMod });
+  check('H3 重整旗鼓恢复量 = 卓越骰5 + 魅力3 = 8（含魅力调整值）', wire.rallyAmount === 8 && wire.rallyAmountNoMod === 5 && (wire.rallyDetail ?? '').includes('魅力'), { amount: wire.rallyAmount, noMod: wire.rallyAmountNoMod, detail: wire.rallyDetail });
+  check('H4 重整旗鼓临时生命落到盟友', wire.allyTemp === 8, wire.allyTemp);
+  check('H5 格挡=parry 通道 + 敏捷调整值（L5 d8 + 敏捷2）', wire.parryChannel === 'parry' && wire.parryAbility === 'dexterity' && wire.supSides === 8 && wire.parryBonus === 2, { ch: wire.parryChannel, ab: wire.parryAbility, sides: wire.supSides, bonus: wire.parryBonus });
+  check('H6 格挡产生 damage_taken 反应机会（parry 通道→减伤）', wire.parryRx?.trigger === 'damage_taken' && wire.parryRx?.name === '格挡' && wire.parryRx?.ownerId === 'p62-atk' && wire.parryChannel === 'parry', wire.parryRx);
 
   console.log(`\n=== ${pass} pass / ${fail} fail ===`);
   if (failures.length) console.log('FAILED: ' + failures.join(' | '));

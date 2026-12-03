@@ -8,6 +8,7 @@ import battlegroundStore from '@/data/battlegroundStore';
 import { characterStore } from '@/data/characterStore';
 import { getCombatRoundCtx } from '@/data/combatAffinities';
 import { BUILTIN_OPPORTUNITY_ATTACK } from '@/data/reactionDefinitions';
+import { resolveFeatureCapability } from '@/data/featureCapabilities';
 import { spellStore } from '@/data/spellStore';
 import { globalStatusManager } from '@/data/statusManager';
 import type { CombatRecord, Combatant, ReactionPrompt, ReactionResolution, ReactionTrigger, NpcAttack } from '@/types/combat';
@@ -245,6 +246,28 @@ function getOwnerReactionSources(record: CombatRecord, owner: Combatant): Reacti
   return out;
 }
 
+/** 能力注册表驱动的反应来源：parry 通道特性即使卡面缺 reaction 声明也参与 damage_taken 机会 */
+function getCapabilityReactionSources(owner: Combatant): ReactionSource[] {
+  const character = owner.characterId ? characterStore.get(owner.characterId) : null;
+  if (!character) return [];
+  const level = characterStore.getEffectiveLevel(character);
+  const out: ReactionSource[] = [];
+  for (const f of character.features || []) {
+    if (f.level != null && f.level > level) continue;
+    const cap = resolveFeatureCapability(f.name);
+    if (cap.channel === 'parry') {
+      out.push({
+        definitionId: `feature:${f.name}`,
+        definitionName: f.name,
+        trigger: 'damage_taken',
+        resolution: 'damage_modifier',
+        scope: 'self',
+      });
+    }
+  }
+  return out;
+}
+
 /** self = 事件目标本人；ally = 同阵营（不含本人） */
 function matchesSelfOrAlly(owner: Combatant, target: Combatant, scope?: 'self' | 'ally'): boolean {
   if ((scope ?? 'self') === 'self') return owner.id === target.id;
@@ -329,7 +352,7 @@ registerReactionDetector((record, event) => {
   return results;
 });
 
-/** 受到伤害检测器（damage_taken）：伤害结算前，目标本人 / 其同阵营者按声明产出 */
+/** 受击减伤类特性（格挡）：特性注册为 parry 通道但卡面未带 reaction 声明时，按通道补齐能力来源 */
 registerReactionDetector((record, event) => {
   if (event.kind !== 'damage') return [];
   const target = record.combatants.find(c => c.id === event.targetId);
@@ -337,7 +360,7 @@ registerReactionDetector((record, event) => {
   const results: ReactionMatch[] = [];
   for (const owner of record.combatants) {
     if (!canReact(owner)) continue;
-    for (const src of getOwnerReactionSources(record, owner)) {
+    for (const src of [...getOwnerReactionSources(record, owner), ...getCapabilityReactionSources(owner)]) {
       if (src.trigger !== 'damage_taken') continue;
       if (!matchesSelfOrAlly(owner, target, src.scope)) continue;
       results.push({

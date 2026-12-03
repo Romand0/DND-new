@@ -14,6 +14,7 @@ import { globalStatusManager } from '@/data/statusManager';
 import { deriveAttackFlags } from '@/data/conditionRules';
 import { suggestCoverHint, COVER_LABELS } from '@/data/visionRules';
 import { getAmmoNames, matchesAmmoName, isTwoHandedGripOk, hasAmmoProperty } from '@/data/ammo';
+import { superiorityDie } from '@/data/battleMaster';
 import CheckModifierPanel from './combat/CheckModifierPanel';
 import AdvDisadvToggle from './AdvDisadvToggle';
 import type { Combatant, NpcAttack, CheckScene, CoverTier } from '@/types/combat';
@@ -108,6 +109,17 @@ interface Props {
   bonusActionsAvailable?: number;
   /** 攻击者当前可用主动作数（仅用于非阻断提示：0 时常规攻击需 DM 裁定，副手攻击仍可用） */
   actionsAvailable?: number;
+  /**
+   * 精准攻击（P2）：提供时启用「消耗卓越骰加攻击检定」控件。
+   * available 为当前剩余池量（宿主按战斗投影/角色卡推导）；onUse 在攻击结果确认时调用，
+   * 返回 false 表示资源不足或扣减失败（弹窗中止提交）。sides 由弹窗按角色等级派生。
+   */
+  precision?: {
+    poolKey: string;
+    cost: number;
+    available: number;
+    onUse: (dieValue: number) => boolean;
+  };
 }
 
 // 射程等级：用于判断投掷武器的标签
@@ -115,7 +127,7 @@ type RangeTier = 'melee' | 'normal' | 'max' | 'outOfRange';
 
 type Stage = 'attacks' | 'roll';
 
-export default function CombatAttackModal({ attacker, target, onClose, attackerPos, targetPos, onConfirmHit, onAttackMiss, combatInventory, targetCharacter, targetCombatInventory, loadedWeapons, onLoadedChange, loadingAttackedThisRound, combatMode, playbackTurnActive, recordId, currentRound, combatantPositions, reactionMode, reactionSpent, characterOverride, paintedCells, ambientLight, lightCells, zones, lockedAttackName, multiattackStepLabel, bonusActionsAvailable, actionsAvailable }: Props) {
+export default function CombatAttackModal({ attacker, target, onClose, attackerPos, targetPos, onConfirmHit, onAttackMiss, combatInventory, targetCharacter, targetCombatInventory, loadedWeapons, onLoadedChange, loadingAttackedThisRound, combatMode, playbackTurnActive, recordId, currentRound, combatantPositions, reactionMode, reactionSpent, characterOverride, paintedCells, ambientLight, lightCells, zones, lockedAttackName, multiattackStepLabel, bonusActionsAvailable, actionsAvailable, precision }: Props) {
   // 掩护单次覆盖：'' = 跟随参战者标注；'none' = 本弹窗覆盖为无掩护；其余为临时等级（写回在参战者面板）
   const [coverOverride, setCoverOverride] = useState<'' | 'none' | CoverTier>('');
   const effectiveCover: CoverTier | null = coverOverride === '' ? (target?.coverTier ?? null) : coverOverride === 'none' ? null : coverOverride;
@@ -137,6 +149,9 @@ export default function CombatAttackModal({ attacker, target, onClose, attackerP
   const [expandedThrownIdx, setExpandedThrownIdx] = useState<number | null>(null);
   // 自然 20 触发时被锁定的骰子索引（另一个空未填则锁定只读）
   const [lockedDice, setLockedDice] = useState<Set<number>>(new Set());
+  // 精准攻击：是否消耗卓越骰 + 线下骰值（sides 由角色等级派生）
+  const [precisionOn, setPrecisionOn] = useState(false);
+  const [precisionDie, setPrecisionDie] = useState('');
   // 多用武器：是否双手握持（影响伤害骰）
   const [isTwoHandedWield, setIsTwoHandedWield] = useState(false);
   // 检定奖惩：玩家启用的可选条目（sourceKey 集合）+ 各条目已掷骰值
@@ -525,6 +540,16 @@ export default function CombatAttackModal({ attacker, target, onClose, attackerP
     return bonus;
   };
 
+  // 精准攻击面数（按角色等级派生）；无角色卡返回 null = 控件不显示
+  const precisionSides = character ? superiorityDie(character).sides : null;
+  // 已启用的卓越骰加值（线性输入校验：1..sides）；未启用或非法返回 0
+  const precisionBonus = (() => {
+    if (!precision || !precisionOn || precisionSides == null) return 0;
+    const n = parseInt(precisionDie, 10);
+    return !isNaN(n) && n >= 1 && n <= precisionSides ? n : 0;
+  })();
+  const precisionReady = !!precision && precision.available >= precision.cost && precisionSides != null;
+
   // ========= 优势 / 劣势 检测（接入 advantageRules 引擎） =========
   // 构造优劣势上下文（供引擎检测）
   const buildAdvantageContext = (attack: Attack | NpcAttack, usageMode?: UsageMode): AdvantageContext => {
@@ -727,6 +752,24 @@ export default function CombatAttackModal({ attacker, target, onClose, attackerP
   // 确认结果
   const handleConfirmResult = () => {
     if (!rollResult || !selectedAttack) return;
+    // 精准攻击：确认时即时结算（支持掷骰后开启），把卓越骰骰值并入攻击总值
+    const precisionUsed = precisionOn ? precisionBonus : 0;
+    if (precisionOn) {
+      if (precisionBonus <= 0) {
+        alert(`请输入有效的卓越骰骰值（1-${precisionSides ?? 8}）`);
+        return;
+      }
+      if (!precision) return;
+      const ok = precision.onUse(precisionBonus);
+      if (!ok) {
+        alert('卓越骰不足，无法使用精准攻击');
+        return;
+      }
+    }
+    // 以 d20 + 攻击加值 + 奖惩 + 精准 重算最终值与命中（自然 1/20 优先）
+    const effBonus = rollResult.bonus + (rollResult.modifierTotal ?? 0) + precisionUsed;
+    const effTotal = rollResult.d20 + effBonus;
+    const effHit = rollResult.isNatural20 ? true : rollResult.isNatural1 ? false : effTotal >= effectiveTargetAc;
     const d20RolledNums = d20Values.map(v => parseInt(v, 10)).filter(n => !isNaN(n));
     // 弹药属性武器：计算弹药消耗信息（无论命中/未命中都消耗）
     const ammoInfo = isAmmoWeapon(selectedAttack)
@@ -738,8 +781,8 @@ export default function CombatAttackModal({ attacker, target, onClose, attackerP
     const infoBase = {
       d20Rolled: d20RolledNums.length > 0 ? d20RolledNums : [rollResult.d20],
       d20Final: rollResult.d20,
-      bonus: rollResult.bonus,
-      total: rollResult.total,
+      bonus: effBonus,
+      total: effTotal,
       modifierTotal: rollResult.modifierTotal,
       isNatural1: rollResult.isNatural1,
       usageMode: usageMode ?? undefined,
@@ -768,7 +811,7 @@ export default function CombatAttackModal({ attacker, target, onClose, attackerP
       }
     }
 
-    if (rollResult.hit) {
+    if (effHit) {
       if (onConfirmHit) {
         onConfirmHit(selectedAttack, {
           ...infoBase,
@@ -1181,6 +1224,11 @@ export default function CombatAttackModal({ attacker, target, onClose, attackerP
             const previewD20 = isDual && parsedDice.length === 2 && parsedDice.every(n => !isNaN(n))
               ? (rollMode === 'advantage' ? Math.max(...parsedDice) : Math.min(...parsedDice))
               : (!isDual && parsedDice.length === 1 && !isNaN(parsedDice[0]) ? parsedDice[0] : null);
+            // 精准攻击并入后重算（确认前所见即最终命中判定）
+            const effTotal = rollResult ? rollResult.d20 + rollResult.bonus + (rollResult.modifierTotal ?? 0) + precisionBonus : 0;
+            const effHit = rollResult
+              ? (rollResult.isNatural20 ? true : rollResult.isNatural1 ? false : effTotal >= effectiveTargetAc)
+              : false;
             return (
             <div className="space-y-4">
               {/* 选择的攻击方式 + 手动优劣势覆盖 */}
@@ -1330,6 +1378,47 @@ export default function CombatAttackModal({ attacker, target, onClose, attackerP
                 </div>
               </div>
 
+              {/* 精准攻击：消耗卓越骰加攻击检定（掷骰前/后均可在确认前开启） */}
+              {precisionReady && (
+                <div className={`rounded-lg border p-3 space-y-2 ${
+                  precisionOn
+                    ? 'border-amber-500/40 bg-amber-500/10'
+                    : 'dark:border-border-dark light:border-border-light'
+                }`}>
+                  <label className="flex items-center justify-between cursor-pointer">
+                    <span className="text-sm font-medium dark:text-text-dark light:text-text-light">
+                      精准攻击（卓越骰）
+                    </span>
+                    <span className="text-xs dark:text-text-dark-muted light:text-text-light-muted">
+                      剩余 {precision!.available} 粒
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={precisionOn}
+                      onChange={(e) => setPrecisionOn(e.target.checked)}
+                      className="w-4 h-4 accent-amber-500"
+                    />
+                  </label>
+                  {precisionOn && (
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs dark:text-text-dark-muted light:text-text-light-muted">
+                        卓越骰 d{precisionSides} 骰值
+                      </span>
+                      <input
+                        type="number"
+                        min={1}
+                        max={precisionSides ?? 8}
+                        value={precisionDie}
+                        onChange={(e) => setPrecisionDie(e.target.value)}
+                        placeholder={`1-${precisionSides ?? 8}`}
+                        className="flex-1 px-2 py-1 rounded border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light outline-none focus:border-amber-500 text-center text-sm"
+                      />
+                      <span className="text-sm font-bold text-amber-500">+{precisionBonus}</span>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* 计算预览 */}
               {previewD20 !== null && (
                 <div className="rounded-lg dark:bg-bg-dark light:bg-bg-light-2 p-3 text-center">
@@ -1354,8 +1443,14 @@ export default function CombatAttackModal({ attacker, target, onClose, attackerP
                         </>
                       );
                     })()}
+                    {precisionBonus > 0 && (
+                      <>
+                        <span className="text-amber-400">+{precisionBonus}</span>
+                        <span className="text-[10px] dark:text-text-dark-muted light:text-text-light-muted">精准</span>
+                      </>
+                    )}
                     <span className="dark:text-text-dark-muted light:text-text-light-muted">=</span>
-                    <span className="text-danger">{previewD20 + getAttackBonus(selectedAttack) + getModifierPreviewTotal(selectedAttack, usageMode ?? undefined)}</span>
+                    <span className="text-danger">{previewD20 + getAttackBonus(selectedAttack) + getModifierPreviewTotal(selectedAttack, usageMode ?? undefined) + precisionBonus}</span>
                   </div>
                   <div className="text-xs dark:text-text-dark-muted light:text-text-light-muted mt-1">攻击检定值</div>
                 </div>
@@ -1379,14 +1474,19 @@ export default function CombatAttackModal({ attacker, target, onClose, attackerP
                     <span className="text-lg font-bold text-danger">{effectiveTargetAc || 0}</span>
                   </div>
 
-                  {/* 检定奖惩明细（结算后回显） */}
-                  {rollResult.modifierTotal !== undefined && rollResult.modifierTotal !== 0 && (
+                  {/* 检定加值明细（结算后回显）：攻击加值 + 奖惩 + 精准 */}
+                  {((rollResult.modifierTotal !== undefined && rollResult.modifierTotal !== 0) || precisionBonus > 0) && (
                     <div className="text-center text-xs dark:text-text-dark-muted light:text-text-light-muted">
                       检定值 {rollResult.d20} + {rollResult.bonus} 攻击加值
-                      <span className={rollResult.modifierTotal > 0 ? 'text-emerald-400' : 'text-amber-400'}>
-                        {' '}{rollResult.modifierTotal > 0 ? '+' : ''}{rollResult.modifierTotal} 奖惩
-                      </span>
-                      {' '}= {rollResult.total}
+                      {rollResult.modifierTotal !== undefined && rollResult.modifierTotal !== 0 && (
+                        <span className={rollResult.modifierTotal > 0 ? 'text-emerald-400' : 'text-amber-400'}>
+                          {' '}{rollResult.modifierTotal > 0 ? '+' : ''}{rollResult.modifierTotal} 奖惩
+                        </span>
+                      )}
+                      {precisionBonus > 0 && (
+                        <span className="text-amber-400"> +{precisionBonus} 精准</span>
+                      )}
+                      {' '}= {effTotal}
                     </div>
                   )}
 
@@ -1396,7 +1496,7 @@ export default function CombatAttackModal({ attacker, target, onClose, attackerP
                       ? 'bg-red-900/30 text-red-400'
                       : rollResult.isNatural20
                       ? 'bg-yellow-500/20 text-yellow-500'
-                      : rollResult.hit
+                      : effHit
                       ? 'bg-green-500/15 text-green-500'
                       : 'bg-gray-500/15 text-gray-400'
                   }`}>
@@ -1404,7 +1504,7 @@ export default function CombatAttackModal({ attacker, target, onClose, attackerP
                       ? '自然 1，未命中敌人！'
                       : rollResult.isNatural20
                       ? '自然 20，重击敌人！'
-                      : rollResult.hit
+                      : effHit
                       ? '攻击检定值≥AC，命中'
                       : '攻击检定值＜AC，未命中'}
                   </div>
@@ -1414,7 +1514,7 @@ export default function CombatAttackModal({ attacker, target, onClose, attackerP
                     onClick={handleConfirmResult}
                     className="w-full py-2.5 rounded-lg bg-primary text-white font-medium hover:bg-primary/90 transition-colors"
                   >
-                    {rollResult.hit ? '确认命中，进入伤害结算' : '确认未命中'}
+                    {effHit ? '确认命中，进入伤害结算' : '确认未命中'}
                   </button>
                 </div>
               )}

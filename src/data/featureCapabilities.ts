@@ -11,7 +11,7 @@ import type { Combatant } from '@/types/combat';
 import { characterStore } from '@/data/characterStore';
 import { SPEC_DB } from '@/data/featureSpecs';
 import type { HealSpec, ResourceConvSpec } from '@/data/featureSpecs';
-import { MANEUVER_RULES, battleMasterDc, superiorityDamage, superiorityDie } from '@/data/battleMaster';
+import { MANEUVER_RULES, battleMasterDc, superiorityDamage, superiorityDie, parryAbilityBonus } from '@/data/battleMaster';
 
 /**
  * FeatureChannel 双来源：
@@ -19,10 +19,10 @@ import { MANEUVER_RULES, battleMasterDc, superiorityDamage, superiorityDie } fro
  *  - spec 数据渠道（heal/resource_conv）：纯数据 spec 由仓库 featureSpecs/phb2014.json 提供（决策 1）
  * manual = 未注册兜底。
  */
-export type FeatureChannel = 'checkModifier' | 'advantage' | 'status' | 'reaction' | 'attack_rider' | 'aoe_save' | 'heal' | 'resource_conv' | 'container' | 'wildShape' | 'manual';
+export type FeatureChannel = 'checkModifier' | 'advantage' | 'status' | 'reaction' | 'attack_rider' | 'aoe_save' | 'heal' | 'resource_conv' | 'container' | 'wildShape' | 'parry' | 'manual';
 
 /** 已实现引擎的渠道集：spec 数据渠道命中此集才可走功能引擎；未命中时消费方按 manual 兜底（P3 已登记 heal/resource_conv） */
-const ENGINE_READY_CHANNELS = new Set<string>(['checkModifier', 'advantage', 'status', 'reaction', 'attack_rider', 'aoe_save', 'heal', 'resource_conv', 'container', 'wildShape']);
+const ENGINE_READY_CHANNELS = new Set<string>(['checkModifier', 'advantage', 'status', 'reaction', 'attack_rider', 'aoe_save', 'heal', 'resource_conv', 'container', 'wildShape', 'parry']);
 
 /** advantage 通道单条 pending 优劣势参数（复用 PendingAdvantageSource 的场景/方向字段） */
 export interface FeatureAdvantageSpec {
@@ -125,6 +125,11 @@ export interface FeatureCapability {
    * （wildShapeBeasts.WILD_SHAPE_BEASTS）由弹窗读取；变身/还原在消费方执行。
    */
   wildShape?: {};
+  /**
+   * parry 通道参数（战斗大师格挡）：伤害减免 = 卓越骰 + 属性调整值。
+   * 反应来源由 reactionRules 的 damage_taken 检测器按通道补齐（卡面无需 reaction 声明）。
+   */
+  parry?: { ability: AbilityKey };
   /** 解析来源：registry = 代码注册表（缺省）；spec_db = 仓库 spec 文件 */
   source?: 'registry' | 'spec_db';
   /** 渠道引擎是否已实现；spec_db 条目 channel 未登记 ENGINE_READY_CHANNELS 时为 false */
@@ -144,6 +149,14 @@ export interface AttackRiderSpec {
   bonusDice?: { dice: string; damageType: string; vs: string[] };
   /** spellSlot 成本按环级升级：每高于基准环 1 级追加一组骰 */
   perSlotDice?: { dice: string; damageType: string };
+  /**
+   * 攻击检定前/后加值 rider（精准攻击）：命中由攻击弹窗判定，池在攻击确认时扣。
+   * 与 damage 互斥——加值型 rider 不进入伤害结算的命中触发区。
+   */
+  attackRollBonus?: {
+    /** 加值来源：'superiority' = 卓越骰结果（UI 采集线下骰值） */
+    source: 'superiority';
+  };
   /** 命中后豁免 rider（震慑拳）：失败挂状态 + TurnTodo 提醒解除 */
   save?: {
     ability: AbilityKey;
@@ -389,6 +402,28 @@ register('缴械攻击', {
     },
     hint: (attacker) => `命中时消耗 1 粒卓越骰：+${superiorityDie(attacker).label} 伤害，目标力量豁免 DC 8+熟练+力敏调，失败缴械一件手持武器`,
   },
+});
+
+// P2 主动通道：精准攻击（攻击检定加值）/ 重整旗鼓（附赠动作临时生命）/ 格挡（受击反应减伤）
+register('精准攻击', {
+  channel: 'attack_rider',
+  attackRider: {
+    cost: { kind: 'pool', cost: 1 },
+    attackRollBonus: { source: 'superiority' },
+    hint: (attacker) => `攻击检定前/后消耗 1 粒卓越骰：把 ${superiorityDie(attacker).label} 骰值加在本次攻击检定上（须在效果生效前决定）`,
+  },
+});
+
+register('重整旗鼓', {
+  channel: 'heal',
+  heal: { type: 'temp', superiorityDice: true, abilityMod: 'charisma', target: 'ally' },
+  hint: '附赠动作消耗 1 粒卓越骰：选择一名能看见或听见你的盟友，其获得卓越骰骰值 + 魅力调整值的临时生命',
+});
+
+register('格挡', {
+  channel: 'parry',
+  parry: { ability: 'dexterity' },
+  hint: '受到其他生物近战攻击伤害时，反应消耗 1 粒卓越骰：减伤 = 卓越骰骰值 + 敏捷调整值',
 });
 
 // P6-2 注册表：散打技巧（武僧散打宗 3 级）——疾风连击命中时三选一，无资源消耗。

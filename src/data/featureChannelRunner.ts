@@ -34,6 +34,8 @@ export interface FeatureChannelOptions {
   convertTarget?: string;
   /** heal 通道：玩家线下掷骰填入的结果（UI 骰值环节采集；缺省按固定+等级落账并标注缺骰） */
   rolledDice?: number;
+  /** heal 通道 ally 目标：被治疗的盟友参战者 ID（缺省自身） */
+  healTargetId?: string;
   /** 容器子形态能力覆盖（引导神力/暗影技艺预选后按形态能力执行；缺省按 featureName 注册表解析） */
   capability?: FeatureCapability;
 }
@@ -141,10 +143,12 @@ export function executeFeatureChannel(
   if (capability.channel === 'heal' && capability.heal) {
     const spec = capability.heal;
     const char = combatant.characterId ? characterStore.get(combatant.characterId) : null;
-    const plan = planHealAmount(spec, char?.level ?? 1, opts?.rolledDice);
+    const abilityMod = spec.abilityMod ? (char?.abilities?.[spec.abilityMod]?.modifier ?? 0) : 0;
+    const plan = planHealAmount(spec, char?.level ?? 1, opts?.rolledDice, abilityMod);
+    const targetId = spec.target === 'ally' ? (opts?.healTargetId ?? combatant.id) : combatant.id;
     return {
       note: null,
-      heal: { targetId: combatant.id, amount: plan.amount, detail: plan.detail, type: spec.type },
+      heal: { targetId, amount: plan.amount, detail: plan.detail, type: spec.type },
     };
   }
 
