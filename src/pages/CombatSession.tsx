@@ -51,7 +51,7 @@ import { collectHideObservers, contestHide } from '@/data/hiddenRules';
 import { hydrateCombatStatuses, startStatusPersistence } from '@/data/statusPersistence';
 import { optionStore } from '@/data/optionStore';
 import { mergeFeatureMechanics } from '@/data/optionFeatures';
-import { resolveFeatureCapability, type FeatureCapability } from '@/data/featureCapabilities';
+import { resolveFeatureCapability, resolveAttackRiderHint, type FeatureCapability } from '@/data/featureCapabilities';
 import { executeFeatureChannel } from '@/data/featureChannelRunner';
 import { getAttackRiders, applyAttackRiders } from '@/data/attackRiders';
 import { immunityLabelFor } from '@/data/conditionImmunity';
@@ -1474,7 +1474,11 @@ export default function CombatSession() {
           return;
         }
       }
-      alert(`「${feature.name}」为命中触发类特性：近战武器攻击命中后，在伤害结算弹窗的「命中触发」区勾选发动。${capability.attackRider?.hint ?? ''}`);
+      const riderOwner = c.characterId ? characterStore.get(c.characterId) : null;
+      const riderHint = capability.attackRider && riderOwner
+        ? resolveAttackRiderHint(capability.attackRider, riderOwner)
+        : '';
+      alert(`「${feature.name}」为命中触发类特性：近战武器攻击命中后，在伤害结算弹窗的「命中触发」区勾选发动。${riderHint}`);
       return;
     }
     if (capability.channel === 'reaction') {
