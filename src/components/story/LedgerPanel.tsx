@@ -20,6 +20,7 @@ const KIND_LABEL: Record<LedgerSourceKind, string> = {
   treasure: '宝藏',
   spell: '施法',
   growth: '成长',
+  rest: '休息',
 };
 
 const EMPTY_SUMMARY: LedgerSummary = {

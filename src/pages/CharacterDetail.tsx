@@ -45,7 +45,7 @@ import { diffCharacter, summarizeDiff } from '@/lib/characterDiff';
 import { submitChangeRequest } from '@/lib/api';
 import type { CharacterDiffRow } from '@/types/changeRequest';
 import statusLibrary from '@/data/statusLibrary';
-import { decreaseExhaustion } from '@/data/exhaustionRules';
+import { performRest } from '@/data/restService';
 import { useNumberInput, type UseNumberInputResult } from '@/hooks/useInput';
 import { buildAbilityEntries, collectCharacterAbilityBonuses } from '@/data/abilityBonus';
 import { computeFinalProficiencies, collectProficiencyBonusRules, buildFinalProficiencies } from '@/data/proficiencyBonus';
@@ -1608,11 +1608,11 @@ export default function CharacterDetail({
           <button
             onClick={() => {
               if (!id) return;
-              characterStore.resetFeaturePools(id, 'short');
+              performRest('short', { characterIds: [id], advanceTime: false });
               reloadChar();
             }}
             className="px-1.5 py-0.5 rounded-full bg-primary/10 text-primary text-xs flex-shrink-0 hover:bg-primary/20 transition-colors"
-            title={`短休恢复「${feature.name}」`}
+            title="短休恢复全部短休资源"
           >
             短休恢复
           </button>
@@ -2795,13 +2795,12 @@ if (character) {
                   </div>
                   <button
                     onClick={() => {
-                      characterStore.resetSpellSlots(id!);
-                      characterStore.resetFeaturePools(id!, 'long');
-                      decreaseExhaustion(id!);
+                      if (!id) return;
+                      performRest('long', { characterIds: [id], advanceTime: false });
                       reloadChar();
                     }}
                     className="px-2 py-1 text-xs rounded border dark:border-border-dark dark:text-text-dark-muted hover:border-primary hover:text-primary light:border-border-light light:text-text-light-muted light:hover:border-primary light:hover:text-primary"
-                    title="法术位恢复 + 全部特性资源池恢复（长休）"
+                    title="长休：法术位、特性资源、生命与生命骰恢复，力竭 -1"
                   >
                     长休重置
                   </button>

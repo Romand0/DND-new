@@ -73,7 +73,8 @@ export async function onRequestGet(context: any): Promise<Response> {
         .all();
       logs = (rows.results || []).map((r: any) => {
         let sourceKind = 'item';
-        if (r.category === 'spell') sourceKind = 'spell';
+        if (r.kind === 'rest_long' || r.kind === 'rest_short') sourceKind = 'rest';
+        else if (r.category === 'spell') sourceKind = 'spell';
         else if (r.category === 'growth') sourceKind = 'growth';
         if (r.source === 'treasure' || String(r.detail ?? '').includes('treasureId')) sourceKind = 'treasure';
         return {
