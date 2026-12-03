@@ -208,6 +208,39 @@ export default function MyTurnPanel({ actor, roster, round, baseSeq, send, resul
     [character, actor.activeFeatures, actor.spellSlots]
   );
 
+  // 精准攻击：攻击确认时消耗 1 粒卓越骰加攻击检定（池消耗随 feature-use op 交 DM 入账）
+  const precisionProp = useMemo(() => {
+    if (!character) return undefined;
+    const rf = (actor.activeFeatures ?? []).find((f) => f.name === '精准攻击' && f.poolKey);
+    if (!rf || !rf.poolKey) return undefined;
+    const cost = Math.max(1, rf.cost ?? 1);
+    const pending = ops.reduce(
+      (n, o) => (o.kind === 'feature-use' && o.featureName === '精准攻击' ? n + (o.cost ?? 1) : n),
+      0,
+    );
+    const available = (rf.poolLeft ?? 0) - pending;
+    if (available < cost) return undefined;
+    return {
+      poolKey: rf.poolKey,
+      cost,
+      available,
+      onUse: () => {
+        onOpsChange((prev) => [
+          ...prev,
+          {
+            kind: 'feature-use' as const,
+            featureName: '精准攻击',
+            poolKey: rf.poolKey,
+            cost,
+            activation: 'free' as const,
+            roundText: `精准攻击：消耗 ${cost} 粒卓越骰加攻击检定`,
+          },
+        ]);
+        return true;
+      },
+    };
+  }, [character, actor.activeFeatures, ops, onOpsChange]);
+
   /** 攻击检定确认（命中）：转交伤害弹窗 */
   const handleConfirmHit = (attack: Attack | NpcAttack, info: HitInfo) => {
     if ((attack.properties ?? []).includes('装填')) {
@@ -524,6 +557,7 @@ export default function MyTurnPanel({ actor, roster, round, baseSeq, send, resul
           playbackTurnActive
           currentRound={round}
           characterOverride={character}
+          precision={precisionProp}
           onClose={() => setDialog(null)}
           onConfirmHit={(attack, info) => handleConfirmHit(attack, info)}
           onAttackMiss={(info) => {

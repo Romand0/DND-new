@@ -52,6 +52,7 @@ import { hydrateCombatStatuses, startStatusPersistence } from '@/data/statusPers
 import { optionStore } from '@/data/optionStore';
 import { mergeFeatureMechanics } from '@/data/optionFeatures';
 import { resolveFeatureCapability, resolveAttackRiderHint, type FeatureCapability } from '@/data/featureCapabilities';
+import { superiorityDie, parryAbilityBonus } from '@/data/battleMaster';
 import { executeFeatureChannel } from '@/data/featureChannelRunner';
 import { getAttackRiders, applyAttackRiders } from '@/data/attackRiders';
 import { immunityLabelFor } from '@/data/conditionImmunity';
@@ -499,6 +500,32 @@ export default function CombatSession() {
     if (!slot) return 0;
     const delta = record?.spellSlotChanges?.[owner.id]?.[`level${level}`] ?? 0;
     return Math.max(0, slot.max - slot.used - delta);
+  };
+
+  /**
+   * 精准攻击 prop：攻击者卡上有「精准攻击」且卓越骰池有余量时返回控件数据。
+   * 池键经 resolvePoolKey 解析（成员指向「卓越战技」池主）；确认时扣池漏斗。
+   */
+  const buildPrecisionProp = (owner: Combatant) => {
+    if (!record) return undefined;
+    const char = owner.characterId ? characterStore.get(owner.characterId) : null;
+    if (!char) return undefined;
+    const feat = (char.features ?? []).find((f) => {
+      const cap = resolveFeatureCapability(f.name);
+      return cap.channel === 'attack_rider' && cap.attackRider?.attackRollBonus?.source === 'superiority';
+    });
+    if (!feat) return undefined;
+    const poolKey = resolvePoolKey(feat);
+    if (!poolKey) return undefined;
+    const view = combatStore.getFeaturePoolView(record.id, owner.id);
+    const entry = view?.find((p) => p.featureKey === poolKey);
+    if (!entry || entry.available < 1) return undefined;
+    return {
+      poolKey,
+      cost: 1,
+      available: entry.available,
+      onUse: () => combatStore.consumeFeatureUse(record.id, owner.id, poolKey, 1),
+    };
   };
 
   // 原内容：完全保留，一个字都没改（加载逻辑100%不变，保证能进入）
@@ -1381,8 +1408,8 @@ export default function CombatSession() {
       setConvTargetPick({ from: c, featureName: feature.name, capability, targets: capability.resourceConv.convert.to, activation: feature.activation, poolKey: poolInfo.poolKey, cost: poolInfo.cost });
       return;
     }
-    // 2.7 heal 骰值环节（线下骰口径）：spec 带 dice 先填线下骰结果，确认时扣资源（取消不损失）；无 dice 直接执行
-    if (capability.channel === 'heal' && capability.heal && capability.heal.dice) {
+    // 2.7 heal 骰值环节（线下骰口径）：spec 带骰或盟友目标 先填线下骰/选目标，确认时扣资源（取消不损失）；否则直接执行
+    if (capability.channel === 'heal' && capability.heal && (capability.heal.dice || capability.heal.superiorityDice || capability.heal.target === 'ally')) {
       setHealRollPick({ from: c, feature, capability, poolKey: poolInfo.poolKey, cost: poolInfo.cost });
       return;
     }
@@ -1525,7 +1552,7 @@ export default function CombatSession() {
 
   /** heal 骰值环节确认（线下骰口径）：此处才扣动作与池（取消不损失，对齐 conv/checkModifier 模式），
    *  随后带填入的骰结果经执行器结算（HP 落账走 handleApplyHealing / addTempHp）。 */
-  const confirmHealRoll = (rolledDice: number) => {
+  const confirmHealRoll = (rolledDice: number, healTargetId?: string) => {
     const pick = healRollPick;
     if (!pick) return;
     setHealRollPick(null);
@@ -1542,23 +1569,24 @@ export default function CombatSession() {
     if (activation === 'action') consumeCombatantAction(from.id);
     else if (activation === 'bonus') consumeCombatantBonusAction(from.id);
     const currentRound0 = currentTurn?.round ?? Math.max(0, record.rounds.length - 1);
-    const r = executeFeatureChannel(record, from, feature.name, currentRound0, { rolledDice });
+    const r = executeFeatureChannel(record, from, feature.name, currentRound0, { rolledDice, healTargetId });
     // 结算结果并入先攻表文本（对齐玩家回合包的两行语义：发动行 + 结算明细行）
     recordOperation(from.id, `发动《${feature.name}》`, 'record');
     if (r.heal) {
+      const healTargetName = record.combatants.find(c => c.id === r.heal!.targetId)?.name ?? from.name;
       if (r.heal.type === 'temp') {
         const tp = combatStore.addTempHp(record.id, r.heal.targetId, r.heal.amount);
         // 先攻表/事件流只记结果（detail 计算过程走 alert 供 DM 核对）
-        const healLine = `《${feature.name}》→ ${from.name} 获得临时生命【${tp ?? r.heal.amount}】`;
+        const healLine = `《${feature.name}》→ ${healTargetName} 获得临时生命【${tp ?? r.heal.amount}】`;
         recordOperation(from.id, healLine, 'record');
         combatStore.pushCombatEvent(record.id, { kind: 'skill', actorId: from.id, targetId: r.heal.targetId, text: healLine });
-        alert(`「${feature.name}」：${from.name} 获得临时生命 ${tp ?? r.heal.amount}（${r.heal.detail.replace(/[【】]/g, '')}）`);
+        alert(`「${feature.name}」：${healTargetName} 获得临时生命 ${tp ?? r.heal.amount}（${r.heal.detail.replace(/[【】]/g, '')}）`);
       } else {
         const hr = handleApplyHealing(r.heal.targetId, r.heal.amount);
-        const healLine = `《${feature.name}》→ ${from.name} 恢复【${hr?.healed ?? 0}】点生命`;
+        const healLine = `《${feature.name}》→ ${healTargetName} 恢复【${hr?.healed ?? 0}】点生命`;
         recordOperation(from.id, healLine, 'record');
         combatStore.pushCombatEvent(record.id, { kind: 'skill', actorId: from.id, targetId: r.heal.targetId, text: healLine });
-        alert(`「${feature.name}」：${from.name} 恢复 ${hr?.healed ?? 0} 点生命（${r.heal.detail.replace(/[【】]/g, '')}${hr != null && hr.healed < r.heal.amount ? '，已达生命上限' : ''}）`);
+        alert(`「${feature.name}」：${healTargetName} 恢复 ${hr?.healed ?? 0} 点生命（${r.heal.detail.replace(/[【】]/g, '')}${hr != null && hr.healed < r.heal.amount ? '，已达生命上限' : ''}）`);
       }
     } else if (r.note) {
       const noteLine = `《${feature.name}》→ ${r.note}`;
@@ -2701,6 +2729,7 @@ export default function CombatSession() {
           }}
           bonusActionsAvailable={liveAttackModalAttacker?.bonusActions ?? attackModal.attacker.bonusActions}
           actionsAvailable={liveAttackModalAttacker?.actions ?? attackModal.attacker.actions}
+          precision={buildPrecisionProp(liveAttackModalAttacker ?? attackModal.attacker)}
           onClose={() => setAttackModal(null)}
           onConfirmHit={(attack, info) => {
             // 副手攻击（双武器战斗）消耗附赠动作；常规攻击消耗动作（多重攻击序列首击扣 1，后续击共享）
@@ -2851,7 +2880,12 @@ export default function CombatSession() {
         // 持有者死亡/昏迷/已不可见 → 由自动作废 effect 回收（此处只跳过渲染）
         if (!owner || owner.isDead || owner.isUnconscious || owner.isIncapacitated) return null;
         const definition = resolveReactionDefinition(opp.definitionId);
+        // 能力注册表来源（如格挡 parry）无卡面 reaction 定义，按通道解析为减伤反应
+        const capResolution = opp.definitionName
+          ? (resolveFeatureCapability(opp.definitionName).channel === 'parry' ? 'damage_modifier' : undefined)
+          : undefined;
         const resolution = definition?.resolution
+          ?? capResolution
           ?? (opp.trigger === 'move_leave_reach' || opp.trigger === 'enter_reach' ? 'attack' : 'spell');
 
         if (resolution !== 'attack') {
@@ -2865,6 +2899,16 @@ export default function CombatSession() {
           // 前提是伤害弹窗仍开着（absorbedDamage 落 damageModal state）——effect 伤害无窗口，走通用提示弹窗
           // reactionWindowDone 只表示检测窗口已跑过（防重复入队），与直连前提无关
           if (resolution === 'damage_modifier' && opp.trigger === 'damage_taken' && damageModal) {
+            // 格挡通道：卓越骰骰值 + 属性调整值；卡面池按「卓越战技」扣，骰面随等级派生
+            const parryCap = resolveFeatureCapability(name);
+            const parryChar = owner.characterId ? characterStore.get(owner.characterId) : null;
+            const parryDie = parryCap.channel === 'parry' && parryChar
+              ? (() => {
+                  const d = superiorityDie(parryChar);
+                  const bonus = parryAbilityBonus(parryChar);
+                  return { dice: `d${d.sides}`, sides: d.sides, bonus, bonusLabel: `敏捷调整值 ${bonus >= 0 ? '+' : ''}${bonus}` };
+                })()
+              : undefined;
             return (
               <DamageAbsorbModal
                 definitionName={name}
@@ -2872,11 +2916,19 @@ export default function CombatSession() {
                 amount={opp.amount ?? 0}
                 damageType={opp.damageType}
                 eventLabel={opp.eventLabel}
+                die={parryDie}
                 onSkip={() => {
                   combatStore.consumePendingReaction(record.id, opp.ownerId, opp.id);
                   setReactionIdx(i => i + 1);
                 }}
                 onConfirm={(absorb) => {
+                  if (parryDie) {
+                    const ok = combatStore.consumeFeatureUse(record.id, owner.id, 'feature:卓越战技', 1);
+                    if (!ok) {
+                      alert('「格挡」卓越骰不足，无法行使');
+                      return;
+                    }
+                  }
                   noteReactionExercised();
                   combatStore.consumeReaction(record.id, owner.id);
                   combatStore.consumePendingReaction(record.id, opp.ownerId, opp.id);
@@ -2967,6 +3019,7 @@ export default function CombatSession() {
             playbackTurnActive={isPlaybackActive()}
             reactionMode
             reactionSpent={owner.reactionUsed === true}
+            precision={buildPrecisionProp(owner)}
             onLoadedChange={(key, loaded) => {
               if (!record) return;
               combatStore.update(record.id, {
@@ -3595,6 +3648,7 @@ export default function CombatSession() {
             featureName={healRollPick.feature.name}
             spec={healRollPick.capability.heal!}
             casterLevel={char?.level ?? 1}
+            allyTargets={record.combatants.filter((c) => c.id !== healRollPick.from.id && !c.isDead)}
             onConfirm={confirmHealRoll}
             onClose={() => setHealRollPick(null)}
           />

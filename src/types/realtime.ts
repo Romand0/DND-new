@@ -136,6 +136,8 @@ export type TurnCommitOp =
       direction?: string;
       /** heal 通道：玩家端骰值环节填入的线下骰合计（决策③ 玩家掷骰随 op 提交，DM 入账直接采用；缺省按固定+等级落账并标注缺骰） */
       healAmount?: number;
+      /** heal 通道 ally 目标：被治疗的盟友参战者 ID（重整旗鼓；缺省自身） */
+      healTargetId?: string;
       /** aoe_save 通道：玩家端骰值环节填入的线下伤害骰合计（全目标共用一次掷骰；缺省 0 伤害并标注缺骰） */
       aoeDamage?: number;
       /** aoe_save 通道：DM 入账前采集的逐目标线下豁免 d20 结果（缺省目标跳过伤害并标注，不虚构骰值） */

@@ -697,6 +697,12 @@ export default function PlayerSpectate() {
                 }
                 // 命中触发类（至圣斩/震慑拳）：仅声明，池/法术位由 DM 在命中时于伤害弹窗结算
                 if (resolveFeatureCapability(feature.name).channel === 'attack_rider') {
+                  const cap = resolveFeatureCapability(feature.name);
+                  // 攻击检定加值型（精准攻击）：在攻击弹窗内发动，此控制台不重复打包
+                  if (cap.attackRider?.attackRollBonus) {
+                    setNotice(`「${feature.name}」在攻击检定弹窗中消耗卓越骰发动`);
+                    return;
+                  }
                   addOp({
                     kind: 'feature-use',
                     featureName: feature.name,
@@ -720,7 +726,7 @@ export default function PlayerSpectate() {
                 {
                   const cap = resolveFeatureCapability(feature.name);
                   if (cap.channel === 'heal' && cap.heal) {
-                    if (cap.heal.dice) {
+                    if (cap.heal.dice || cap.heal.superiorityDice || cap.heal.target === 'ally') {
                       setHealRollPick({ combatant, feature, cap });
                       return;
                     }
@@ -875,20 +881,28 @@ export default function PlayerSpectate() {
           {healRollPick && spectate && (() => {
             const from = rosterEntryToCombatant(healRollPick.combatant, panelCharacters[healRollPick.combatant.id] ?? null);
             const cap = healRollPick.cap;
+            const char = panelCharacters[healRollPick.combatant.id] ?? null;
+            const abilityMod = cap.heal!.abilityMod ? (char?.abilities?.[cap.heal!.abilityMod]?.modifier ?? 0) : 0;
+            const allyTargets = cap.heal!.target === 'ally'
+              ? combatantsForBoard.filter((c) => c.id !== from.id && c.isPc === from.isPc && !c.isDead)
+              : undefined;
             return (
               <HealRollModal
                 featureName={healRollPick.feature.name}
                 spec={cap.heal!}
-                casterLevel={panelCharacters[healRollPick.combatant.id]?.level ?? 1}
-                onConfirm={(rolledDice) => {
-                  const plan = planHealAmount(cap.heal!, panelCharacters[healRollPick.combatant.id]?.level ?? 1, rolledDice);
+                casterLevel={char?.level ?? 1}
+                allyTargets={allyTargets}
+                onConfirm={(rolledDice, healTargetId) => {
+                  const plan = planHealAmount(cap.heal!, char?.level ?? 1, rolledDice, abilityMod);
+                  const targetName = healTargetId ? (combatantsForBoard.find((c) => c.id === healTargetId)?.name ?? '目标') : from.name;
                   addOp({
                     kind: 'feature-use',
                     featureName: healRollPick.feature.name,
                     ...(healRollPick.feature.poolKey ? { poolKey: healRollPick.feature.poolKey, cost: healRollPick.feature.cost ?? 1 } : {}),
                     healAmount: plan.amount,
+                    ...(healTargetId ? { healTargetId } : {}),
                     activation: healRollPick.feature.activation,
-                    roundText: `发动《${healRollPick.feature.name}》→ ${cap.heal!.type === 'temp' ? '获得临时生命' : '恢复'}【${plan.amount}】（${plan.detail}）${healRollPick.feature.poolKey ? `，【${healRollPick.feature.cost ?? 1}】点` : ''}`,
+                    roundText: `发动《${healRollPick.feature.name}》→ ${targetName} ${cap.heal!.type === 'temp' ? '获得临时生命' : '恢复'}【${plan.amount}】（${plan.detail}）${healRollPick.feature.poolKey ? `，【${healRollPick.feature.cost ?? 1}】点` : ''}`,
                   });
                   setHealRollPick(null);
                 }}

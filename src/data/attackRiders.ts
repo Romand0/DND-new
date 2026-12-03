@@ -169,6 +169,8 @@ export function getAttackRiders(record: CombatRecord, attacker: Combatant): Atta
     const capability = resolveFeatureCapability(f.name);
     if (capability.channel !== 'attack_rider' || !capability.attackRider) continue;
     const spec: AttackRiderSpec = capability.attackRider;
+    // 攻击检定加值 rider（精准攻击）：命中由攻击弹窗结算，不在伤害弹窗列出
+    if (spec.attackRollBonus) continue;
     // 每回合一次 rider（神圣打击）：本回合已发动则隐藏（perRoundFeatureUsed 回合推进清空）
     if (spec.perRound && (record.perRoundFeatureUsed?.[attacker.id] ?? []).includes(f.name)) continue;
     const damage = resolveDamage(spec, char);
@@ -262,6 +264,8 @@ export function getAttackRidersForPlayer(
     const capability = resolveFeatureCapability(rf.name);
     if (capability.channel !== 'attack_rider' || !capability.attackRider) continue;
     const spec: AttackRiderSpec = capability.attackRider;
+    // 攻击检定加值 rider（精准攻击）：命中由攻击弹窗结算，不在伤害弹窗列出
+    if (spec.attackRollBonus) continue;
     const damage = resolveDamage(spec, char);
     if (spec.cost.kind === 'pool') {
       const poolKey = rf.poolKey;

@@ -36,6 +36,17 @@ export function battleMasterDc(attacker: Character): number {
   return 8 + prof + Math.max(str, dex);
 }
 
+/** 格挡减伤加值：卓越骰 + 敏捷调整值（P2 反应） */
+export function parryAbilityBonus(attacker: Character): number {
+  return attacker.abilities?.dexterity?.modifier ?? 0;
+}
+
+/** 精准攻击加值：卓越骰结果直接加在攻击检定上 */
+export function precisionAttackBonus(attacker: Pick<Character, 'experience'>, dieRoll: number): number {
+  void superiorityDie(attacker);
+  return dieRoll;
+}
+
 export interface ManeuverRule {
   saveAbility?: AbilityKey;
   failStatus?: 'prone' | 'frightened' | 'goaded' | 'disarmed';

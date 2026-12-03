@@ -6,6 +6,7 @@
  * 运行时信任数据合法性，重复校验靠探针 14 段兜底。
  */
 import specData from './featureSpecs/phb2014.json';
+import type { AbilityKey } from '@/types/character';
 
 /** B3 heal 渠道 spec：恢复量 = 骰式 + 固定值 + 等级系数（回气 1d10+战士等级） */
 export interface HealSpec {
@@ -17,6 +18,12 @@ export interface HealSpec {
   levelFactor?: number;
   /** 等级来源标签（'战士等级' 等，仅用于展示与结算推导） */
   levelAttr?: string;
+  /** 属性调整值加项（重整旗鼓 = 魅力；由调用方按施用者卡计算后传入） */
+  abilityMod?: AbilityKey;
+  /** 卓越骰式（重整旗鼓）：按施用者等级取 d8/d10/d12，优先于 dice */
+  superiorityDice?: boolean;
+  /** 目标范围：self = 自身（缺省）；ally = 一名盟友（需 UI 选择目标） */
+  target?: 'self' | 'ally';
   /** hp = 恢复生命；temp = 临时生命 */
   type: 'hp' | 'temp';
 }
