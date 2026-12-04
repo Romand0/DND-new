@@ -9,11 +9,11 @@
 - [x] P0 规则正确性：豁免属性、推撞 15 尺、骰面成长、提示、探针
 - [x] P1 状态与物品：来源感知、缴械落地、起身 UI
 - [x] P2 简单主动通道：精准攻击、重整旗鼓、格挡（40 项探针全绿，已合并推送）
-- [ ] P3 反应与盟友链：反击、指挥官奇袭、灵动攻击、扰乱打击
+- [x] P3 反应与盟友链：反击、指挥官奇袭、灵动攻击、扰乱打击（代码完成 + tsc/build 通过；探针待有 Playwright 环境时补跑）
 - [ ] P4 攻击形态与移动：诡诈、突刺、横扫、灵巧步法
 - [ ] P5 全量回归与文档收尾
 
-当前：P0/P1/P2 均已合并推送，main `7776d18`；P3 尚未开工（计划见下）。
+当前：P0/P1/P2 已合并推送，main `7776d18`；P3 代码在工作树（分支 `feature/battle-master-p3-reactions`），tsc + qbuild 通过。
 
 ## 已决策
 - 单一事实源：骰面/DC/豁免属性集中到 `src/data/battleMaster.ts`，注册表只声明通道与文案。
@@ -27,12 +27,16 @@
 - P2 重整旗鼓走 `heal` 通道：`superiorityDice + abilityMod:charisma + target:ally`，DM/玩家端骰值弹窗（HealRollModal）扩展盟友目标选择与卓越骰面派生。
 - P2 格挡走新 `parry` 通道：reactionRules 按通道补齐 `damage_taken` 减伤机会（不依赖卡面 reaction 声明），DamageAbsorbModal 支持 `die` 形态（骰值 + 敏捷调整值，clamp≤伤害）。
 - 玩家端精准攻击池扣随 `feature-use` op 提交；turnCommitApply 对 `attack_rider + attackRollBonus` 例外放行扣池。
+- P3 反击：`reactionOnly + reactionTrigger=melee_miss`，`reactionRules` 加 `melee_miss` 事件与检测器（受击本人反应）；命中后伤害弹窗按来源注入「反击」rider（消耗 1 骰加伤害）。
+- P3 指挥官奇袭：攻击动作内入口（`handleFeatureUse` 特判 `feature.name==='指挥官奇袭'`），确认时扣 1 卓越骰 + 附赠动作，`addReactionPrompts(ally, 'feature:指挥官奇袭')` 生成盟友反应攻击；骰主是战斗大师，经 `ReactionPrompt.riderOwnerId` 透传到伤害弹窗 `buildReactionRiderOption`。
+- P3 灵动攻击：`attack_rider + moveGrant + requiresAllyTarget`；命中后 `setMoveGrant(ally, {exemptFromId:target})`，DM 拖拽完成半速反应移动，移动时对原目标跳过借机，移动后/回合推进清授权。
+- P3 扰乱打击：`attack_rider + pendingIncoming`；命中后给除施加者/目标外存活者 `addPendingAdvantage`（targetId=目标，expireOnCombatantId=施加者），他人攻击该目标时 `detectPending` 命中。
 
 ## 下一步
-1. 新会话开 `feature/battle-master-p3-reactions`，按「P3 接班计划」实施。
-2. 先做数据层 + 探针 I1（反击）、I4（扰乱），再做 UI 授予链。
+1. P4 开新分支 `feature/battle-master-p4-forms`，按攻击形态与移动实施。
+2. 有 Playwright + dev server 环境时补跑 P3 数据级断言（反击/指挥官奇袭/灵动/扰乱），并跑 `sh scripts/probes/run.sh` 全量基线。
 
-## P3 接班计划（2026-12-04 规划，未实现）
+## P3 接班计划（2026-12-04 规划，已实现，保留作对照）
 复用通用反应引擎 `detectReactions` → `ReactionPrompt` → `reactionQueue` → `resolution`。分类：
 - 反击：owner=被攻击者，reaction resolution='attack'（复用现有反应攻击）。
 - 指挥官奇袭：owner=盟友，战技在指挥官卡上，需「授予」而非自身来源。
@@ -83,9 +87,9 @@
 - 2026-12-03/04 实测：P0 26 pass；P1 34 pass；P2 40 pass / 0 fail（H1-H6 精准/重整/格挡）；全程 `npm run build` / `qbuild` exit 0。
 
 ## 分支与提交
-- 当前分支：`main`（最新 `7776d18`）
+- 当前分支：`feature/battle-master-p3-reactions`（基于 main `7776d18`）
 - 已合并：P0 `acdc0c8`；P1 merge `9570a3f`；P2 merge `7ebc59a`；低 token 工作流 merge `7776d18`。
-- P2 关键改动：featureSpecs/healEngine（HealSpec 扩展 + resolveHealDice）、battleMaster（parryAbilityBonus/precisionAttackBonus）、featureCapabilities（parry 通道 + 三战技注册 + attackRollBonus）、featureChannelRunner/turnCommitApply（healTargetId/abilityMod）、CombatAttackModal（精准攻击控件）、DamageAbsorbModal（die 形态）、CombatSession（格挡 die + 重整旗鼓盟友）、PlayerSpectate/MyTurnPanel（玩家端接线）、reactionRules（parry 来源）、probe-p62（H1-H6）。
+- P3 关键改动：types/combat（melee_miss / moveGrant / riderOwnerId）、types/realtime（allyTargetId）、featureCapabilities（四战技注册 + reactionOnly/moveGrant/requiresAllyTarget/pendingIncoming）、attackRiders（buildReactionRiderOption + moveGrant/pendingIncoming 落地 + ally 目标）、reactionRules（melee_miss 事件/检测器 + moveGrant 豁免）、reactionDefinitions（feature:反击/feature:指挥官奇袭）、combatStore（setMoveGrant/clearMoveGrant + riderOwnerId 兜底）、CombatSession（指挥官奇袭入口 + 反应 rider 注入 + melee_miss 发事件 + 拖拽消费 moveGrant）、CombatDamageModal（盟友选择 rider）、CommanderStrikeModal（新建）、useRoundTurn（回合推进清 moveGrant）、MyTurnPanel/turnCommitApply（玩家端 ally 目标 + melee_miss + moveGrant 消费）。
 
 ## 踩坑记录
 - Vite dev server 长时间运行后 HMR 会给模块 URL 加 `?t=`，探针里的动态 `import('/src/...')` 与源码里的 `@/...` 可能拿到两个模块实例（store 内存缓存不共享）。表现为落地写入成功但探针读不到状态/待办/池扣。跑探针前重启 dev server（`--force`）即可消除。

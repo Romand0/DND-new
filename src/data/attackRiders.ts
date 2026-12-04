@@ -128,6 +128,9 @@ export interface AttackRiderOption {
     /** directStatus 型提示（无需豁免直接挂状态） */
     directHint?: string;
   }[];
+  /** 需要选择一名盟友（灵动攻击）：弹窗展示候选，落地时随选择回传 */
+  requiresAllyTarget?: boolean;
+  allyTargets?: { id: string; name: string }[];
 }
 
 /** 玩家/DM 勾选结果（弹窗 payload 回传） */
@@ -141,6 +144,8 @@ export interface AttackRiderSelection {
   choiceKey?: string;
   /** 多选一效应的豁免结果（带 save 的选项） */
   choiceSaveResult?: 'success' | 'fail';
+  /** 灵动攻击：获得半速反应移动授权的盟友 combatantId */
+  allyTargetId?: string;
 }
 
 const ABILITY_LABELS: Record<string, string> = {
@@ -171,9 +176,14 @@ export function getAttackRiders(record: CombatRecord, attacker: Combatant): Atta
     const spec: AttackRiderSpec = capability.attackRider;
     // 攻击检定加值 rider（精准攻击）：命中由攻击弹窗结算，不在伤害弹窗列出
     if (spec.attackRollBonus) continue;
+    // 反应专用 rider（反击/指挥官奇袭）：由反应攻击的伤害弹窗按 reactionName 注入
+    if (spec.reactionOnly) continue;
     // 每回合一次 rider（神圣打击）：本回合已发动则隐藏（perRoundFeatureUsed 回合推进清空）
     if (spec.perRound && (record.perRoundFeatureUsed?.[attacker.id] ?? []).includes(f.name)) continue;
     const damage = resolveDamage(spec, char);
+    const allyTargets = spec.requiresAllyTarget
+      ? record.combatants.filter(c => c.id !== attacker.id && !c.isDead && !!c.isPc === !!attacker.isPc).map(c => ({ id: c.id, name: c.name }))
+      : undefined;
     if (spec.cost.kind === 'pool') {
       const poolKey = resolvePoolKey(f);
       const entry = poolKey ? poolView.find(p => p.featureKey === poolKey) : undefined;
@@ -190,6 +200,7 @@ export function getAttackRiders(record: CombatRecord, attacker: Combatant): Atta
         poolMax: entry?.max,
         damage,
         bonusDice: spec.bonusDice,
+        ...(allyTargets ? { requiresAllyTarget: true, allyTargets } : {}),
         save: spec.save
           ? {
               abilityLabel: ABILITY_LABELS[spec.save.ability] ?? spec.save.ability,
@@ -256,6 +267,7 @@ export function getAttackRidersForPlayer(
   char: Character,
   activeFeatures: RosterActiveFeature[] | null | undefined,
   spellSlots?: RosterSpellSlot[] | null,
+  allyTargets?: { id: string; name: string }[],
 ): AttackRiderOption[] {
   if (!activeFeatures || activeFeatures.length === 0) return [];
   const options: AttackRiderOption[] = [];
@@ -266,7 +278,10 @@ export function getAttackRidersForPlayer(
     const spec: AttackRiderSpec = capability.attackRider;
     // 攻击检定加值 rider（精准攻击）：命中由攻击弹窗结算，不在伤害弹窗列出
     if (spec.attackRollBonus) continue;
+    // 反应专用 rider：仅 DM 端反应攻击伤害弹窗注入，玩家常规攻击不列出
+    if (spec.reactionOnly) continue;
     const damage = resolveDamage(spec, char);
+    const riderAllyTargets = spec.requiresAllyTarget ? allyTargets : undefined;
     if (spec.cost.kind === 'pool') {
       const poolKey = rf.poolKey;
       const cost = rf.cost ?? spec.cost.cost;
@@ -282,6 +297,7 @@ export function getAttackRidersForPlayer(
         poolMax: rf.poolMax,
         damage,
         bonusDice: spec.bonusDice,
+        ...(riderAllyTargets ? { requiresAllyTarget: true, allyTargets: riderAllyTargets } : {}),
         save: spec.save
           ? {
               abilityLabel: ABILITY_LABELS[spec.save.ability] ?? spec.save.ability,
@@ -502,7 +518,88 @@ export function applyAttackRiders(
         line += `：目标${abilityLabel}豁免成功`;
       }
     }
+    // 灵动攻击：指定盟友获得一次性半速反应移动授权（免本次攻击目标借机）
+    if (spec.moveGrant && sel.allyTargetId) {
+      const ally = (combatStore.get(record.id) ?? record).combatants.find(c => c.id === sel.allyTargetId);
+      if (ally) {
+        combatStore.setMoveGrant(record.id, ally.id, {
+          exemptFromId: target.id,
+          grantedBy: attacker.id,
+          grantRound: currentRound0,
+        });
+        line += `：「${ally.name}」获得半速反应移动（免「${target.name}」借机）`;
+      } else {
+        line += '：指定的盟友已不在场，移动授权未生效';
+      }
+    }
+    // 扰乱打击：除施加者/目标外的存活参战者获得「下一次攻击该目标优势」一次性标记
+    if (spec.pendingIncoming) {
+      const latest = combatStore.get(record.id) ?? record;
+      const scene = spec.pendingIncoming.scene ?? 'attack';
+      const reason = spec.pendingIncoming.reason ?? sel.featureName;
+      for (const other of latest.combatants) {
+        if (other.id === attacker.id || other.id === target.id || other.isDead) continue;
+        combatStore.addPendingAdvantage(record.id, other.id, {
+          fromId: attacker.id,
+          fromName: attacker.name,
+          scene,
+          mode: 'advantage',
+          reason,
+          kind: 'trait',
+          targetId: target.id,
+          expireOnCombatantId: attacker.id,
+          createdRound: currentRound0,
+          expireRound: -1,
+        });
+      }
+      line += `：其他生物对「${target.name}」的下一次攻击具有优势（至你下回合开始）`;
+    }
     lines.push(line);
   }
   return lines;
+}
+
+/**
+ * 反应专用 rider 选项（反击 / 指挥官奇袭）：由 DM 端在反应攻击命中后的伤害弹窗里注入。
+ * `owner` 是招式拥有者（战斗大师）；`attacker` 是实际发动攻击的参战者（反击时二者相同，
+ * 指挥官奇袭时 attacker 是被指挥的盟友）。骰面/池余量一律按 owner 的角色卡推导。
+ */
+export function buildReactionRiderOption(
+  record: CombatRecord,
+  owner: Combatant,
+  featureName: string,
+): AttackRiderOption | undefined {
+  const capability = resolveFeatureCapability(featureName);
+  const spec = capability.attackRider;
+  if (capability.channel !== 'attack_rider' || !spec || !spec.reactionOnly) return undefined;
+  const char = owner.characterId ? characterStore.get(owner.characterId) : null;
+  if (!char) return undefined;
+  const damage = resolveDamage(spec, char);
+  const hint = resolveAttackRiderHint(spec, char);
+  if (spec.cost.kind === 'pool') {
+    const feat = (char.features ?? []).find(f => f.name === featureName);
+    const poolKey = feat ? resolvePoolKey(feat) : null;
+    const entry = poolKey ? combatStore.getFeaturePoolView(record.id, owner.id).find(p => p.featureKey === poolKey) : undefined;
+    const cost = spec.cost.cost;
+    const available = entry?.available;
+    if (!poolKey || available == null || available < cost) return undefined;
+    return {
+      featureName,
+      hint,
+      kind: 'pool',
+      poolKey,
+      poolCost: cost,
+      poolAvailable: available,
+      poolMax: entry?.max,
+      damage,
+      bonusDice: spec.bonusDice,
+    };
+  }
+  return {
+    featureName,
+    hint,
+    kind: spec.cost.kind === 'spellSlot' ? 'spellSlot' : 'free',
+    damage,
+    bonusDice: spec.bonusDice,
+  };
 }

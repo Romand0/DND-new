@@ -203,9 +203,14 @@ export default function MyTurnPanel({ actor, roster, round, baseSeq, send, resul
   const [attackCtx, setAttackCtx] = useState<{ attack: Attack | NpcAttack; info: HitInfo } | null>(null);
 
   // 命中触发 rider 选项（至圣斩/震慑拳）：投影池/法术位余量 + 角色卡推导 DC/骰面
+  // 灵动攻击需要盟友候选：按同侧存活参战者投影（不含自己）
+  const allyTargets = useMemo(
+    () => roster.filter((r) => r.id !== actor.id && !r.dead && !!r.isPc === !!actor.isPc).map((r) => ({ id: r.id, name: r.name })),
+    [roster, actor.id, actor.isPc],
+  );
   const riderOptions = useMemo(
-    () => (character ? getAttackRidersForPlayer(character, actor.activeFeatures, actor.spellSlots) : []),
-    [character, actor.activeFeatures, actor.spellSlots]
+    () => (character ? getAttackRidersForPlayer(character, actor.activeFeatures, actor.spellSlots, allyTargets) : []),
+    [character, actor.activeFeatures, actor.spellSlots, allyTargets]
   );
 
   // 精准攻击：攻击确认时消耗 1 粒卓越骰加攻击检定（池消耗随 feature-use op 交 DM 入账）
@@ -280,7 +285,7 @@ export default function MyTurnPanel({ actor, roster, round, baseSeq, send, resul
         ranged: isRangedAttack(attack),
         damage: hit && damage ? { amount: damage.amount, type: damage.type } : null,
         ...(roll.ammoConsumed ? { ammoChildId: roll.ammoConsumed.ammoChildId, ammoCount: 1 } : {}),
-        ...(riders && riders.length > 0 ? { riders: riders.map(r => ({ featureName: r.featureName, ...(r.slotLevel ? { slotLevel: r.slotLevel } : {}), ...(r.saveResult ? { saveResult: r.saveResult } : {}) })) } : {}),
+        ...(riders && riders.length > 0 ? { riders: riders.map(r => ({ featureName: r.featureName, ...(r.slotLevel ? { slotLevel: r.slotLevel } : {}), ...(r.saveResult ? { saveResult: r.saveResult } : {}), ...(r.allyTargetId ? { allyTargetId: r.allyTargetId } : {}) })) } : {}),
         roundText,
       },
     ]);

@@ -128,3 +128,29 @@ registerReactionDefinition({
     body: '行使将消耗反应，放弃则保留反应',
   },
 });
+
+// 战斗大师反击：卡面无 reaction 声明，按通道补齐；静态登记让反应队列解析为攻击型反应。
+registerReactionDefinition({
+  id: 'feature:反击',
+  name: '反击',
+  trigger: 'melee_miss',
+  resolution: 'attack',
+  usesPerRound: 1,
+  prompt: {
+    title: '反击（反应）',
+    body: '近战攻击未命中你：行使将以反应发动一次近战武器攻击，命中可在伤害弹窗消耗 1 粒卓越骰加伤害',
+  },
+});
+
+// 指挥官奇袭：由攻击动作内入口直接生成反应机会（盟友发动武器攻击），静态登记解析为攻击型反应。
+registerReactionDefinition({
+  id: 'feature:指挥官奇袭',
+  name: '指挥官奇袭',
+  trigger: 'attack_targeted',
+  resolution: 'attack',
+  usesPerRound: 1,
+  prompt: {
+    title: '指挥官奇袭（反应）',
+    body: '受战斗大师指挥：行使反应发动一次武器攻击，命中可在伤害弹窗追加剧中的卓越骰',
+  },
+});

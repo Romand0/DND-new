@@ -137,6 +137,8 @@ export default function CombatDamageModal({
   const [riderSaveRoll, setRiderSaveRoll] = useState<Record<string, string>>({});
   // 多选一 rider（散打技巧）：featureName → 选定的 choice key（豁免输入复用 riderSaveRoll）
   const [riderChoiceKey, setRiderChoiceKey] = useState<Record<string, string>>({});
+  // 需选盟友的 rider（灵动攻击）：featureName → 盟友 combatantId
+  const [riderAllyTarget, setRiderAllyTarget] = useState<Record<string, string>>({});
 
   /** rider 的骰子数：基础 + 环级升级 + 目标种类加骰（不死/邪眷） */
   const riderDiceCount = (option: AttackRiderOption, slotLevel?: SpellSlotLevel): number => {
@@ -304,6 +306,8 @@ export default function CombatDamageModal({
     // 带 save 的 rider（震慑拳）勾选后必须填写豁免结果
     for (const option of checkedRiders) {
       if (option.save && !(riderSaveRoll[option.featureName] ?? '').trim()) return;
+      // 需选盟友的 rider（灵动攻击）：必须选定一名盟友
+      if (option.requiresAllyTarget && !riderAllyTarget[option.featureName]) return;
       // 多选一 rider：必须选定一项；选定项带豁免时必填结果
       if (option.choice) {
         const picked = option.choice.find(o => o.key === riderChoiceKey[option.featureName]);
@@ -336,6 +340,9 @@ export default function CombatDamageModal({
                   }
                 : {}),
             }
+          : {}),
+        ...(option.requiresAllyTarget && riderAllyTarget[option.featureName]
+          ? { allyTargetId: riderAllyTarget[option.featureName] }
           : {}),
       };
     });
@@ -521,6 +528,27 @@ export default function CombatDamageModal({
                       </span>
                     </label>
                     <div className="text-[11px] dark:text-text-dark-muted light:text-text-light-muted leading-relaxed">{option.hint}</div>
+                    {checked && option.requiresAllyTarget && option.allyTargets && option.allyTargets.length > 0 && (
+                      <div className="space-y-1">
+                        <div className="text-xs dark:text-text-dark-muted light:text-text-light-muted">选择获得反应移动的盟友</div>
+                        <div className="flex flex-wrap gap-1">
+                          {option.allyTargets.map((a) => (
+                            <button
+                              key={a.id}
+                              type="button"
+                              onClick={() => setRiderAllyTarget(prev => ({ ...prev, [option.featureName]: a.id }))}
+                              className={`px-2 py-0.5 rounded text-xs border transition-all ${
+                                riderAllyTarget[option.featureName] === a.id
+                                  ? 'bg-yellow-500 text-white border-yellow-500'
+                                  : 'dark:bg-bg-dark light:bg-bg-light-2 dark:text-text-dark light:text-text-light border-transparent hover:border-yellow-500/40'
+                              }`}
+                            >
+                              {a.name}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                     {checked && option.kind === 'spellSlot' && option.slotLevels && option.slotLevels.length > 0 && (
                       <div className="flex items-center gap-1.5 text-xs">
                         <span className="dark:text-text-dark-muted light:text-text-light-muted">消耗环级</span>

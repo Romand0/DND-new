@@ -199,6 +199,7 @@ export function useRoundTurn(record: CombatRecord | null, props: UseRoundTurnPro
       combatStore.clearExpiredCheckModifiers(record.id, next.combatantId, next.round);
       // (2) 所有以该参战者回合锚点过期的 pending（如协助动作：发出者下回合前）
       combatStore.clearAdvantageByExpireCombatant(record.id, next.combatantId);
+      combatStore.clearMoveGrant(record.id, next.combatantId);
       setCurrentTurn(next);
       resetCombatantActions(next.combatantId);
       // 回合开始再生（5e：回血/失效/0 生命值死亡），写在快照前使回溯快照包含本次恢复
@@ -239,6 +240,7 @@ export function useRoundTurn(record: CombatRecord | null, props: UseRoundTurnPro
         combatStore.clearExpiredAdvantage(record.id, firstInNew.combatantId, firstInNew.round);
         combatStore.clearExpiredCheckModifiers(record.id, firstInNew.combatantId, firstInNew.round);
         combatStore.clearAdvantageByExpireCombatant(record.id, firstInNew.combatantId);
+        combatStore.clearMoveGrant(record.id, firstInNew.combatantId);
         setCurrentTurn(firstInNew);
         resetCombatantActions(firstInNew.combatantId);
         resolveStatusTurn?.(firstInNew.combatantId, firstInNew.round, 'turn_start');
@@ -255,6 +257,7 @@ export function useRoundTurn(record: CombatRecord | null, props: UseRoundTurnPro
         combatStore.clearExpiredAdvantage(record.id, firstInNext.combatantId, firstInNext.round);
         combatStore.clearExpiredCheckModifiers(record.id, firstInNext.combatantId, firstInNext.round);
         combatStore.clearAdvantageByExpireCombatant(record.id, firstInNext.combatantId);
+        combatStore.clearMoveGrant(record.id, firstInNext.combatantId);
         setCurrentTurn(firstInNext);
         resetCombatantActions(firstInNext.combatantId);
         resolveStatusTurn?.(firstInNext.combatantId, firstInNext.round, 'turn_start');

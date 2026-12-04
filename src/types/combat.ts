@@ -85,6 +85,7 @@ export type ReactionTrigger =
   | 'attack_targeted'    // 被指定为攻击目标（护盾术）
   | 'ally_attacked'      // 盟友被攻击（守护）
   | 'damage_taken'       // 受到伤害（减伤/反击）
+  | 'melee_miss'         // 近战攻击未命中（战斗大师反击）
   | 'spell_cast';        // 他人施法（法术反制）
 
 /** 反应解决方式：决定弹窗主体与落地链路 */
@@ -133,6 +134,8 @@ export interface ReactionPrompt {
   damageType?: string;
   /** 法术 ID（spell_cast） */
   spellId?: string;
+  /** 招式拥有者（指挥官奇袭：卓越骰随指挥者角色卡，非实际攻击的盟友） */
+  riderOwnerId?: string;
 }
 
 /** 借机攻击机会（v1 兼容别名）：通用 prompt 的「移动离开触及」特例 */
@@ -245,6 +248,16 @@ export interface Combatant {
   coverTier?: CoverTier | null;
   /** 反应是否已用（5e：每个回合 1 个反应，自己回合开始时恢复；undefined 视为未用） */
   reactionUsed?: boolean;
+  /** 一次性反应移动授权（战斗大师灵动攻击）：持有时该参战者可移动一次，豁免指定生物的借机攻击。
+   *  仅作为沙盘移动判定的豁免标记，移动完成后由 DM 端清除。 */
+  moveGrant?: {
+    /** 免借机攻击的目标（原攻击目标）；缺省 = 不豁免任何借机 */
+    exemptFromId?: string;
+    /** 授予者 combatantId（战斗大师） */
+    grantedBy: string;
+    /** 授予回合（放映轮次，用于回合清理兜底） */
+    grantRound: number;
+  };
   /** 未决反应机会（借机攻击窗口；处理后消费，跨回合推进过期清除） */
   pendingReactions?: ReactionOpportunity[];
   /** 魔法抗性（Magic Resistance）：对法术及魔法效应的豁免检定具有优势；NpcCreator 从模板特质「魔法抗性」识别 */

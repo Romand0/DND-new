@@ -33,6 +33,7 @@ export interface GridPos {
 export type ReactionCombatEvent =
   | { kind: 'move'; moverId: string; from: GridPos; to: GridPos; source: 'dm_drag' | 'turn_commit' }
   | { kind: 'attack'; attackerId: string; targetId: string }
+  | { kind: 'melee_miss'; attackerId: string; targetId: string }
   | { kind: 'damage'; targetId: string; attackerId?: string; amount: number; damageType: string }
   | { kind: 'spell_cast'; casterId: string; spellId: string };
 
@@ -147,8 +148,11 @@ registerReactionDetector((record, event) => {
   };
 
   const results: ReactionMatch[] = [];
+  const grant = mover.moveGrant;
   for (const owner of record.combatants) {
     if (owner.id === moverId) continue;
+    // 灵动攻击：被指定盟友的一次性反应移动不引发「本次所攻击目标」的借机攻击
+    if (grant?.exemptFromId && owner.id === grant.exemptFromId) continue;
     // 敌对阵营：isPc 不同（PC/NPC 两阵营；同侧不借机）
     if (!!owner.isPc === !!mover.isPc) continue;
     if (owner.isDead) continue;
@@ -246,7 +250,8 @@ function getOwnerReactionSources(record: CombatRecord, owner: Combatant): Reacti
   return out;
 }
 
-/** 能力注册表驱动的反应来源：parry 通道特性即使卡面缺 reaction 声明也参与 damage_taken 机会 */
+/** 能力注册表驱动的反应来源：parry 通道特性即使卡面缺 reaction 声明也参与 damage_taken 机会；
+ *  战斗大师反击（attack_rider + reactionOnly + reactionTrigger=melee_miss）参与 melee_miss 机会。 */
 function getCapabilityReactionSources(owner: Combatant): ReactionSource[] {
   const character = owner.characterId ? characterStore.get(owner.characterId) : null;
   if (!character) return [];
@@ -261,6 +266,14 @@ function getCapabilityReactionSources(owner: Combatant): ReactionSource[] {
         definitionName: f.name,
         trigger: 'damage_taken',
         resolution: 'damage_modifier',
+        scope: 'self',
+      });
+    } else if (cap.attackRider?.reactionOnly && cap.attackRider.reactionTrigger === 'melee_miss') {
+      out.push({
+        definitionId: `feature:${f.name}`,
+        definitionName: f.name,
+        trigger: 'melee_miss',
+        resolution: 'attack',
         scope: 'self',
       });
     }
@@ -348,6 +361,29 @@ registerReactionDetector((record, event) => {
         });
       }
     }
+  }
+  return results;
+});
+
+/** 近战未命中检测器（melee_miss）：被近战攻击未命中的目标本人可发动反击类反应 */
+registerReactionDetector((record, event) => {
+  if (event.kind !== 'melee_miss') return [];
+  const attacker = record.combatants.find(c => c.id === event.attackerId);
+  const target = record.combatants.find(c => c.id === event.targetId);
+  if (!attacker || !target || target.isDead || target.isUnconscious) return [];
+  if (!canReact(target)) return [];
+  const results: ReactionMatch[] = [];
+  for (const src of [...getOwnerReactionSources(record, target), ...getCapabilityReactionSources(target)]) {
+    if (src.trigger !== 'melee_miss') continue;
+    results.push({
+      ownerId: target.id,
+      definitionId: src.definitionId,
+      definitionName: src.definitionName,
+      trigger: 'melee_miss',
+      attackerId: attacker.id,
+      targetId: target.id,
+      eventLabel: `${attacker.name} 的近战攻击未命中你`,
+    });
   }
   return results;
 });
