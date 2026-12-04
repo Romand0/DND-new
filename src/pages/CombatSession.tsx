@@ -54,7 +54,7 @@ import { mergeFeatureMechanics } from '@/data/optionFeatures';
 import { resolveFeatureCapability, resolveAttackRiderHint, type FeatureCapability } from '@/data/featureCapabilities';
 import { superiorityDie, parryAbilityBonus } from '@/data/battleMaster';
 import { executeFeatureChannel } from '@/data/featureChannelRunner';
-import { getAttackRiders, applyAttackRiders } from '@/data/attackRiders';
+import { getAttackRiders, applyAttackRiders, buildReactionRiderOption } from '@/data/attackRiders';
 import { immunityLabelFor } from '@/data/conditionImmunity';
 import { resolvePoolKey } from '@/data/featurePool';
 import npcTemplateStore from '@/data/npcTemplateStore';
@@ -78,6 +78,7 @@ import FeatureAoeSaveModal from '@/components/combat/FeatureAoeSaveModal';
 import QuiveringPalmModal from '@/components/combat/QuiveringPalmModal';
 import FeatureConvTargetModal from '@/components/combat/FeatureConvTargetModal';
 import HealRollModal from '@/components/combat/HealRollModal';
+import CommanderStrikeModal from '@/components/combat/CommanderStrikeModal';
 import { CONV_TARGET_LABELS } from '@/data/engines/resourceConvEngine';
 import CombatSpellModal from '@/components/CombatSpellModal';
 import ReactionPromptModal from '@/components/ReactionPromptModal';
@@ -283,6 +284,10 @@ export default function CombatSession() {
     reactionWindowDone?: boolean;
     /** damage_taken 窗口内 damage_modifier 反应累计吸收量：结算时从伤害中扣减 */
     absorbedDamage?: number;
+    /** 反应攻击来源名（反击/指挥官奇袭）：伤害弹窗按此注入反应专用 rider */
+    reactionName?: string;
+    /** 反应招式拥有者 combatantId（指挥官奇袭时与攻击者不同） */
+    reactionOwnerId?: string;
   } | null>(null);
   // 借机攻击机会队列：move 触发 → 弹窗逐个处理（确认/放弃/过期）→ 推进
   const [reactionQueue, setReactionQueue] = useState<ReactionPrompt[] | null>(null);
@@ -363,6 +368,9 @@ export default function CombatSession() {
     poolKey: string | null;
     cost: number;
   } | null>(null);
+  // 指挥官奇袭：选定盟友与目标后生成盟友反应攻击机会（骰/附赠动作在确认时扣）
+  const [commanderStrikePick, setCommanderStrikePick] = useState<{ from: Combatant; feature: Feature; poolKey: string | null; cost: number } | null>(null);
+
   // 渗透劲引爆弹窗：目标身上带施劲者标记时，渗透劲按钮变引爆入口；确认时耗动作/落地伤害/解除标记
   const [quiveringPalmModal, setQuiveringPalmModal] = useState<{
     from: Combatant;
@@ -1413,6 +1421,11 @@ export default function CombatSession() {
       setHealRollPick({ from: c, feature, capability, poolKey: poolInfo.poolKey, cost: poolInfo.cost });
       return;
     }
+    // 2.8 指挥官奇袭：攻击动作内入口，先选盟友/目标，确认时扣 1 卓越骰 + 附赠动作并生成盟友反应攻击
+    if (feature.name === '指挥官奇袭') {
+      setCommanderStrikePick({ from: c, feature, poolKey: poolInfo.poolKey, cost: poolInfo.cost });
+      return;
+    }
     // 3. 池扣减（无池语义直接跳过，老数据优雅降级）；
     //    attack_rider（命中触发类）为声明入口：资源在命中时刻由伤害结算弹窗扣，此处不扣
     if (poolInfo.poolKey && poolInfo.available != null && capability.channel !== 'attack_rider') {
@@ -1521,6 +1534,43 @@ export default function CombatSession() {
       combatStore.pushCombatEvent(record.id, { kind: 'skill', actorId: c.id, text: noteLine });
       alert(`「${feature.name}」：${channelResult.note}`);
     }
+  };
+
+  /**
+   * 指挥官奇袭确认：扣 1 卓越骰 + 附赠动作，生成被指挥盟友对指定目标的反应攻击机会。
+   * 盟友的攻击复用通用反应队列（CombatAttackModal → 伤害弹窗），命中时伤害弹窗追加剧中的卓越骰。
+   */
+  const confirmCommanderStrike = (from: Combatant, feature: Feature, poolKey: string | null, cost: number, allyId: string, targetId: string) => {
+    setCommanderStrikePick(null);
+    if (!ensureCanEnter(from)) return;
+    const latest = combatStore.get(record.id) ?? record;
+    const ally = latest.combatants.find(c => c.id === allyId);
+    const target = latest.combatants.find(c => c.id === targetId);
+    if (!ally || !target) return;
+    if (poolKey) {
+      const ok = combatStore.consumeFeatureUse(record.id, from.id, poolKey, cost);
+      if (!ok) {
+        alert('「指挥官奇袭」卓越骰不足，无法发动');
+        return;
+      }
+    }
+    consumeCombatantBonusAction(from.id);
+    const round0 = currentTurn ? currentTurn.round : Math.max(0, record.rounds.length - 1);
+    const text = `${from.name} 发动《指挥官奇袭》→ 指挥 ${ally.name} 攻击 ${target.name}（放弃一次攻击 + 附赠动作 + 1 卓越骰）`;
+    recordOperation(from.id, text, 'record');
+    combatStore.pushCombatEvent(record.id, { kind: 'skill', actorId: from.id, targetId: target.id, text });
+    const match = {
+      ownerId: ally.id,
+      definitionId: 'feature:指挥官奇袭',
+      definitionName: '指挥官奇袭',
+      trigger: 'attack_targeted' as const,
+      attackerId: target.id,
+      targetId: target.id,
+      eventLabel: `受 ${from.name} 指挥发动武器攻击`,
+      riderOwnerId: from.id,
+    };
+    const fulls = combatStore.addReactionPrompts(record.id, ally.id, [match], round0);
+    if (fulls.length > 0) setReactionQueue(prev => [...(prev || []), ...fulls]);
   };
 
   /**
@@ -2476,6 +2526,10 @@ export default function CombatSession() {
               const fulls = matches.flatMap(m => combatStore.addReactionPrompts(record.id, m.ownerId, [m], round));
               setReactionQueue(prev => [...(prev || []), ...fulls]);
             }
+            // 灵动攻击的一次性反应移动授权随本次移动消费（移动后再走不再豁免）
+            if (record.combatants.find(c => c.id === combatantId)?.moveGrant) {
+              combatStore.clearMoveGrant(record.id, combatantId);
+            }
           }
         }}
         onRequestAttack={(attacker, target) => {
@@ -2867,6 +2921,21 @@ export default function CombatSession() {
             }
             // 当前击（未命中）结算完毕 → 推进多重攻击序列（副手攻击独立于序列，不推进）
             if (!(missInfo.attack as Attack).offhand) advanceMultiattackFor(attackModal.attacker.id);
+            // 近战未命中反应（战斗大师反击）：仅在近战攻击未命中时打开，命中/远程不触发
+            const isMeleeMiss = missInfo.usageMode === 'melee'
+              || (missInfo.usageMode !== 'thrown' && missInfo.attack.subtype?.includes('远程') !== true);
+            if (record && isMeleeMiss) {
+              const rx = detectReactions(record, {
+                kind: 'melee_miss',
+                attackerId: attackModal.attacker.id,
+                targetId: attackModal.target.id,
+              });
+              if (rx.length > 0) {
+                const rxRound = currentTurn ? currentTurn.round + 1 : 0;
+                const fulls = rx.flatMap(m => combatStore.addReactionPrompts(record.id, m.ownerId, [m], rxRound));
+                setReactionQueue(prev => [...(prev || []), ...fulls]);
+              }
+            }
           }}
         />
       )}
@@ -3062,6 +3131,8 @@ export default function CombatSession() {
                 usageMode: info.usageMode,
                 isTwoHandedWield: info.isTwoHandedWield,
                 reactionPending: true,
+                reactionName: definition?.name ?? opp.definitionName,
+                reactionOwnerId: opp.riderOwnerId ?? opp.ownerId,
               });
               // 队列推进延后到伤害弹窗关闭（reactionHold 期间不渲染下一个机会弹窗）
               setReactionHold(true);
@@ -3106,6 +3177,12 @@ export default function CombatSession() {
             if (mode !== 'melee' && mode !== 'thrown' || !record) return undefined;
             const live = record.combatants.find(c => c.id === damageModal.attacker.id) ?? damageModal.attacker;
             const options = getAttackRiders(record, live);
+            // 反应攻击专用 rider（反击/指挥官奇袭）：按反应来源注入（指挥官奇袭的骰主是战斗大师本人）
+            if (damageModal.reactionName && damageModal.reactionOwnerId) {
+              const owner = record.combatants.find(c => c.id === damageModal.reactionOwnerId) ?? live;
+              const rr = buildReactionRiderOption(record, owner, damageModal.reactionName);
+              if (rr) options.push(rr);
+            }
             return options.length > 0 ? options : undefined;
           })()}
           zIndexClass={!reactionHold && reactionQueue && reactionIdx < reactionQueue.length ? 'z-40' : 'z-50'}
@@ -3654,6 +3731,23 @@ export default function CombatSession() {
           />
         );
       })()}
+
+      {/* 指挥官奇袭：选盟友与目标，确认时扣卓越骰 + 附赠动作并生成盟友反应攻击 */}
+      {commanderStrikePick && record && (
+        <CommanderStrikeModal
+          from={commanderStrikePick.from}
+          combatants={record.combatants}
+          onConfirm={(allyId, targetId) => confirmCommanderStrike(
+            commanderStrikePick.from,
+            commanderStrikePick.feature,
+            commanderStrikePick.poolKey,
+            commanderStrikePick.cost,
+            allyId,
+            targetId,
+          )}
+          onClose={() => setCommanderStrikePick(null)}
+        />
+      )}
 
       {/* 渗透劲引爆（延迟引爆 rider）：豁免 d20 与伤害总量线下手填，确认时耗动作/落地伤害/解除标记 */}
       {quiveringPalmModal && record && (

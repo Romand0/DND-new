@@ -568,6 +568,7 @@ function load(): CombatRecord[] {
             amount: typeof o.amount === 'number' && Number.isFinite(o.amount) ? o.amount : undefined,
             damageType: typeof o.damageType === 'string' ? o.damageType : undefined,
             spellId: typeof o.spellId === 'string' ? o.spellId : undefined,
+            riderOwnerId: typeof o.riderOwnerId === 'string' ? o.riderOwnerId : undefined,
           })) : [],
           // 战斗层手持（进战从备战槽初始化；缺兜底会在刷新后丢手持且下次保存永久抹掉）
           heldLeft: normalizeHandSlot(c.heldLeft),
@@ -1235,6 +1236,35 @@ const combatStore = {
     const used = combatant.movementUsed ?? 0;
     const refund = feet * getMovementCostMultiplier(combatantId);
     record.combatants[idx] = { ...combatant, movementUsed: Math.max(0, used - refund) };
+    record.updatedAt = Date.now();
+    save(records);
+  },
+
+  /**
+   * 写入一次性反应移动授权（战斗大师灵动攻击）：挂在盟友身上，移动时可由反应引擎读取豁免。
+   * 仅写战斗层参战者，不涉及角色卡。
+   */
+  setMoveGrant(recordId: string, combatantId: string, grant: { exemptFromId?: string; grantedBy: string; grantRound: number }): void {
+    const records = load();
+    const record = records.find(r => r.id === recordId);
+    if (!record) return;
+    const idx = record.combatants.findIndex(c => c.id === combatantId);
+    if (idx === -1) return;
+    record.combatants[idx] = { ...record.combatants[idx], moveGrant: grant };
+    record.updatedAt = Date.now();
+    save(records);
+  },
+
+  /** 清除一次性反应移动授权（移动完成后 / 回合推进兜底） */
+  clearMoveGrant(recordId: string, combatantId: string): void {
+    const records = load();
+    const record = records.find(r => r.id === recordId);
+    if (!record) return;
+    const idx = record.combatants.findIndex(c => c.id === combatantId);
+    if (idx === -1) return;
+    if (!record.combatants[idx].moveGrant) return;
+    const { moveGrant: _drop, ...rest } = record.combatants[idx];
+    record.combatants[idx] = rest;
     record.updatedAt = Date.now();
     save(records);
   },

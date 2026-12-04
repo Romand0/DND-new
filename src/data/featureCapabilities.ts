@@ -181,6 +181,25 @@ export interface AttackRiderSpec {
    */
   perRound?: boolean;
   /**
+   * 仅用于反应攻击的 rider（反击/指挥官奇袭）：不在常规命中触发的 rider 列表中出现，
+   * 由 DM 端在反应攻击的伤害弹窗里按 reactionName 注入。
+   */
+  reactionOnly?: boolean;
+  /** 反应触发时机（reactionOnly 用）：melee_miss = 被近战攻击未命中时可由 reactionRules 自动检测（反击） */
+  reactionTrigger?: 'melee_miss';
+  /**
+   * 命中后指定盟友获得一次性半速反应移动授权（灵动攻击）：
+   * 伤害弹窗内需选择盟友，落地时写入该盟友的 moveGrant（免原攻击目标借机）。
+   */
+  moveGrant?: boolean;
+  /** rider 需要选择一名盟友（灵动攻击）：落地时必须带 allyTargetId */
+  requiresAllyTarget?: boolean;
+  /**
+   * 命中后为目标写入「下一次其他生物攻击该目标时优势」（扰乱打击）。
+   * 落地时给除施加者/目标外的每个存活参战者挂一次性 pending（targetId 限定该目标）。
+   */
+  pendingIncoming?: { scene?: 'attack'; reason?: string };
+  /**
    * 命中时多选一 rider（散打技巧）：勾选后弹窗内选一项落地——带豁免的项失败挂
    * failStatus / 成功无效果；带 push 的项失败位移；带 directStatus 的项无豁免直挂状态。
    */
@@ -424,6 +443,53 @@ register('格挡', {
   channel: 'parry',
   parry: { ability: 'dexterity' },
   hint: '受到其他生物近战攻击伤害时，反应消耗 1 粒卓越骰：减伤 = 卓越骰骰值 + 敏捷调整值',
+});
+
+// P3 注册表：反应与盟友链（反击 / 指挥官奇袭 / 灵动攻击 / 扰乱打击）
+register('扰乱打击', {
+  channel: 'attack_rider',
+  attackRider: {
+    cost: { kind: 'pool', cost: 1 },
+    damage: (attacker) => superiorityDamage(attacker),
+    pendingIncoming: { scene: 'attack', reason: '扰乱打击' },
+    hint: (attacker) => `命中时消耗 1 粒卓越骰：+${superiorityDie(attacker).label} 伤害；除你之外生物对目标的下一次攻击具有优势（至你下回合开始）`,
+  },
+});
+
+register('灵动攻击', {
+  channel: 'attack_rider',
+  attackRider: {
+    cost: { kind: 'pool', cost: 1 },
+    damage: (attacker) => superiorityDamage(attacker),
+    moveGrant: true,
+    requiresAllyTarget: true,
+    hint: (attacker) => `命中时消耗 1 粒卓越骰：+${superiorityDie(attacker).label} 伤害，并指定一名盟友；该盟友可立即用反应移动至多一半速度，且不引发本次所攻击目标的借机攻击`,
+  },
+});
+
+// 反击：仅在近战攻击未命中自身时由 reactionRules 检测（reactionOnly 不进常规 rider 列表）。
+// 命中后伤害弹窗注入「反击」rider（消耗 1 卓越骰加伤害，与用户决策「命中勾选消耗」一致）。
+register('反击', {
+  channel: 'attack_rider',
+  attackRider: {
+    cost: { kind: 'pool', cost: 1 },
+    damage: (attacker) => superiorityDamage(attacker),
+    reactionOnly: true,
+    reactionTrigger: 'melee_miss',
+    hint: (attacker) => `近战攻击未命中你时，用反应消耗 1 粒卓越骰发动一次近战武器攻击；命中时把 ${superiorityDie(attacker).label} 加入伤害`,
+  },
+});
+
+// 指挥官奇袭：攻击动作内入口（附赠动作 + 1 卓越骰在 DM 端授予时扣除），盟友获得反应攻击机会。
+// 盟友命中后伤害弹窗注入免费「指挥官奇袭」rider 追加已消耗骰面值。
+register('指挥官奇袭', {
+  channel: 'attack_rider',
+  attackRider: {
+    cost: { kind: 'free' },
+    damage: (attacker) => superiorityDamage(attacker),
+    reactionOnly: true,
+    hint: (attacker) => `攻击动作中放弃一次攻击并用附赠动作消耗 1 粒卓越骰，指定盟友立即用反应发动一次武器攻击；命中时把 ${superiorityDie(attacker).label} 加入伤害`,
+  },
 });
 
 // P6-2 注册表：散打技巧（武僧散打宗 3 级）——疾风连击命中时三选一，无资源消耗。

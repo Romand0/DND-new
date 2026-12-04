@@ -123,6 +123,7 @@ export function applyTurnCommit(deps: TurnCommitApplyDeps): TurnCommitApplyResul
             ...(r.saveResult ? { saveResult: r.saveResult } : {}),
             ...(r.choiceKey ? { choiceKey: r.choiceKey } : {}),
             ...(r.choiceSaveResult ? { choiceSaveResult: r.choiceSaveResult } : {}),
+            ...(r.allyTargetId ? { allyTargetId: r.allyTargetId } : {}),
           })),
           request.round - 1,
           { targetAlive: !!target && ((combatStore.get(record.id) ?? record).combatants.find(c => c.id === op.targetId)?.currentHp ?? 0) > 0 },
@@ -135,6 +136,13 @@ export function applyTurnCommit(deps: TurnCommitApplyDeps): TurnCommitApplyResul
       // 机会持久化后由 DM 端队列处理（玩家端无法交互，时间线按「先落库再提示」近似）
       if (op.hit) {
         const rxMatches = detectReactions(record, { kind: 'attack', attackerId: actor.id, targetId: op.targetId });
+        for (const m of rxMatches) {
+          const fulls = combatStore.addReactionPrompts(record.id, m.ownerId, [m], request.round);
+          collectedReactions.push(...fulls);
+        }
+      } else if (op.ranged !== true) {
+        // 近战未命中：被攻击方可发动反击类反应（战斗大师反击）
+        const rxMatches = detectReactions(record, { kind: 'melee_miss', attackerId: actor.id, targetId: op.targetId });
         for (const m of rxMatches) {
           const fulls = combatStore.addReactionPrompts(record.id, m.ownerId, [m], request.round);
           collectedReactions.push(...fulls);
@@ -180,6 +188,9 @@ export function applyTurnCommit(deps: TurnCommitApplyDeps): TurnCommitApplyResul
           const fulls = combatStore.addReactionPrompts(record.id, m.ownerId, [m], request.round);
           collectedReactions.push(...fulls);
         }
+        // 灵动攻击的一次性反应移动授权随本次移动消费
+        const grantMover = (combatStore.get(record.id) ?? record).combatants.find(c => c.id === actor.id);
+        if (grantMover?.moveGrant) combatStore.clearMoveGrant(record.id, actor.id);
       }
       combatStore.pushCombatEvent(record.id, {
         kind: 'move',
