@@ -9,8 +9,9 @@ import {
 } from '../../../../_utils';
 import {
   loadSubmission,
+  recordWorkshopEvent,
   validatePayload,
-} from '../_shared';
+} from '../../_shared';
 
 // POST /api/workshop/drafts/:id/submit —— 提交待审；驳回/撤回后提交生成新版本
 export async function onRequestPost(context: any): Promise<Response> {
@@ -43,6 +44,16 @@ export async function onRequestPost(context: any): Promise<Response> {
       .bind(timestamp, timestamp, id, ctx.campaignId)
       .run();
     const updated = await loadSubmission(env, ctx.campaignId, id);
+    await recordWorkshopEvent(env, {
+      campaignId: ctx.campaignId,
+      submissionId: id,
+      targetId: submission.targetId,
+      kind: submission.kind,
+      eventType: 'submitted',
+      actorId: auth.sub,
+      summary: submission.title,
+      timestamp,
+    });
     return jsonResponse(updated);
   }
 
@@ -73,6 +84,16 @@ export async function onRequestPost(context: any): Promise<Response> {
     )
     .run();
   const created = await loadSubmission(env, ctx.campaignId, newId);
+  await recordWorkshopEvent(env, {
+    campaignId: ctx.campaignId,
+    submissionId: newId,
+    targetId: submission.targetId,
+    kind: submission.kind,
+    eventType: 'submitted',
+    actorId: auth.sub,
+    summary: submission.title,
+    timestamp,
+  });
   return jsonResponse(created, 201);
 }
 

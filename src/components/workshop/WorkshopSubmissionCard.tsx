@@ -1,4 +1,4 @@
-import { Edit, Send, CheckCircle2, XCircle, RotateCcw, Undo2, Sparkles, GitBranch } from 'lucide-react';
+import { Edit, Send, CheckCircle2, XCircle, RotateCcw, Undo2, Sparkles, GitBranch, Archive, ArchiveRestore, Trash2 } from 'lucide-react';
 import type { WorkshopActor } from '@/lib/workshopState';
 import type { WorkshopSubmission } from '@/types/workshop';
 import WorkshopStatusBadge from './WorkshopStatusBadge';
@@ -14,6 +14,10 @@ interface Props {
   onRevise?: (submission: WorkshopSubmission) => void;
   onResetSeed?: (submission: WorkshopSubmission) => void;
   onBindFlow?: (submission: WorkshopSubmission) => void;
+  archived?: boolean;
+  onArchive?: (submission: WorkshopSubmission) => void;
+  onUnarchive?: (submission: WorkshopSubmission) => void;
+  onDelete?: (submission: WorkshopSubmission) => void;
 }
 
 function formatTime(ts?: number | null): string {
@@ -53,6 +57,10 @@ export default function WorkshopSubmissionCard({
   onRevise,
   onResetSeed,
   onBindFlow,
+  archived = false,
+  onArchive,
+  onUnarchive,
+  onDelete,
 }: Props) {
   const isAuthor = submission.authorId === actor.userId;
   const payload = submission.payload as any;
@@ -68,6 +76,15 @@ export default function WorkshopSubmissionCard({
     (isAuthor || actor.isDM);
   const canResetSeed = submission.status === 'published' && actor.isDM && !!submission.seedId;
   const canBindFlow = submission.kind === 'spell' && submission.status === 'draft' && !!onBindFlow;
+  const isPublished = submission.status === 'published';
+  const canArchive = isPublished && actor.isDM && !archived && !!onArchive;
+  const canUnarchive = isPublished && actor.isDM && archived && !!onUnarchive;
+  const canDeleteItem =
+    isPublished &&
+    actor.isDM &&
+    !!onDelete &&
+    !submission.seedId &&
+    !String(submission.targetId || '').startsWith('del-');
 
   const actionClass =
     'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors';
@@ -84,6 +101,11 @@ export default function WorkshopSubmissionCard({
             {submission.seedId && (
               <span className="text-[10px] px-1.5 py-0.5 rounded bg-primary/10 text-primary">
                 种子覆盖
+              </span>
+            )}
+            {archived && (
+              <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-400">
+                已归档
               </span>
             )}
             <span className="text-[10px] px-1.5 py-0.5 rounded bg-gray-500/10 text-gray-400">
@@ -170,6 +192,30 @@ export default function WorkshopSubmissionCard({
             className={`${actionClass} border border-amber-500/40 text-amber-400 hover:bg-amber-500/10`}
           >
             <Sparkles className="w-3.5 h-3.5" /> 恢复种子
+          </button>
+        )}
+        {canArchive && (
+          <button
+            onClick={() => onArchive!(submission)}
+            className={`${actionClass} border dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:border-amber-400 hover:text-amber-400`}
+          >
+            <Archive className="w-3.5 h-3.5" /> 归档
+          </button>
+        )}
+        {canUnarchive && (
+          <button
+            onClick={() => onUnarchive!(submission)}
+            className={`${actionClass} border dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:border-emerald-400 hover:text-emerald-400`}
+          >
+            <ArchiveRestore className="w-3.5 h-3.5" /> 恢复
+          </button>
+        )}
+        {canDeleteItem && (
+          <button
+            onClick={() => onDelete!(submission)}
+            className={`${actionClass} border border-danger/40 text-danger hover:bg-danger/10`}
+          >
+            <Trash2 className="w-3.5 h-3.5" /> 永久删除
           </button>
         )}
       </div>

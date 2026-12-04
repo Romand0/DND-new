@@ -11,6 +11,7 @@ import WorkshopSubmissionCard from '@/components/workshop/WorkshopSubmissionCard
 import ReviewPanel from '@/components/workshop/ReviewPanel';
 import workshopStore from '@/data/workshopStore';
 import { equipmentStore } from '@/data/equipmentStore';
+import { spellStore } from '@/data/spellStore';
 import type { EquipmentItem } from '@/types/equipment';
 import type { Spell } from '@/types/spell';
 import type { FlowDefinition } from '@/types/flow';
@@ -33,6 +34,7 @@ export default function Workshop() {
 
   const [submissions, setSubmissions] = useState<WorkshopSubmission[]>([]);
   const [equipments, setEquipments] = useState<EquipmentItem[]>([]);
+  const [archivedTargetIds, setArchivedTargetIds] = useState<Set<string>>(new Set());
   const [statusFilter, setStatusFilter] = useState<'all' | WorkshopStatus>('all');
   const [librarySearch, setLibrarySearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -55,12 +57,25 @@ export default function Workshop() {
     setError('');
     setLoading(true);
     try {
-      const [subs, items] = await Promise.all([
+      const [subs, items, spells, abilities] = await Promise.all([
         workshopStore.fetchAll(),
-        equipmentStore.fetchAll(),
+        equipmentStore.fetchAll(true),
+        spellStore.fetchAll(true),
+        workshopStore.fetchAbilities(true),
       ]);
       setSubmissions(subs);
       setEquipments(items);
+      const archived = new Set<string>();
+      for (const item of items) {
+        if ((item as any).workshop?.archived) archived.add(item.id);
+      }
+      for (const spell of spells) {
+        if ((spell as any).workshop?.archived) archived.add(spell.id);
+      }
+      for (const ability of abilities) {
+        if (ability.archived) archived.add(ability.id);
+      }
+      setArchivedTargetIds(archived);
     } catch (e: any) {
       setError(e.message || '加载失败');
       setSubmissions(workshopStore.getAll({ kind: 'equipment' }));
@@ -313,6 +328,28 @@ export default function Workshop() {
     );
   };
 
+  const handleArchive = (submission: WorkshopSubmission) => {
+    runAction(
+      () => workshopStore.archiveItem(submission.kind, submission.targetId),
+      '归档失败',
+    );
+  };
+
+  const handleUnarchive = (submission: WorkshopSubmission) => {
+    runAction(
+      () => workshopStore.unarchiveItem(submission.kind, submission.targetId),
+      '恢复失败',
+    );
+  };
+
+  const handleDeleteItem = (submission: WorkshopSubmission) => {
+    if (!window.confirm(`永久删除「${submission.title}」？此操作不可恢复，建议优先归档。`)) return;
+    runAction(
+      () => workshopStore.deleteItem(submission.kind, submission.targetId),
+      '删除失败',
+    );
+  };
+
   return (
     <div className="max-w-5xl mx-auto space-y-6">
       <div className="flex items-center gap-4">
@@ -410,6 +447,10 @@ export default function Workshop() {
                 onRevise={handleRevise}
                 onResetSeed={handleResetSeed}
                 onBindFlow={setFlowBindingTarget}
+                archived={archivedTargetIds.has(submission.targetId)}
+                onArchive={handleArchive}
+                onUnarchive={handleUnarchive}
+                onDelete={handleDeleteItem}
               />
             ))}
           </div>

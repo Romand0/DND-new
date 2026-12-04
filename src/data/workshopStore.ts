@@ -180,6 +180,18 @@ export const workshopStore = {
     return result.deleted ?? 0;
   },
 
+  async archiveItem(kind: 'equipment' | 'spell' | 'ability', id: string): Promise<void> {
+    await api.archiveWorkshopItem(kind, id);
+  },
+
+  async unarchiveItem(kind: 'equipment' | 'spell' | 'ability', id: string): Promise<void> {
+    await api.unarchiveWorkshopItem(kind, id);
+  },
+
+  async deleteItem(kind: 'equipment' | 'spell' | 'ability', id: string): Promise<void> {
+    await api.deleteWorkshopItem(kind, id);
+  },
+
   getAbilities(includeArchived = false): WorkshopAbility[] {
     return loadAbilities().filter((it) => (includeArchived ? true : it.archived !== true));
   },

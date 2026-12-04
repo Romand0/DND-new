@@ -12,6 +12,7 @@ import {
   isCampaignDM,
   loadSubmission,
   publishSubmission,
+  recordWorkshopEvent,
   validatePayload,
 } from '../../_shared';
 
@@ -63,6 +64,17 @@ export async function onRequestPost(context: any): Promise<Response> {
       .bind(auth.sub, note, timestamp, timestamp, id, ctx.campaignId)
       .run();
     const updated = await loadSubmission(env, ctx.campaignId, id);
+    await recordWorkshopEvent(env, {
+      campaignId: ctx.campaignId,
+      submissionId: id,
+      targetId: submission.targetId,
+      kind: submission.kind,
+      eventType: 'rejected',
+      actorId: auth.sub,
+      recipientId: submission.authorId,
+      summary: note,
+      timestamp,
+    });
     return jsonResponse(updated);
   }
 
@@ -79,6 +91,17 @@ export async function onRequestPost(context: any): Promise<Response> {
       note || null,
       timestamp,
     );
+    await recordWorkshopEvent(env, {
+      campaignId: ctx.campaignId,
+      submissionId: id,
+      targetId: submission.targetId,
+      kind: submission.kind,
+      eventType: 'approved',
+      actorId: auth.sub,
+      recipientId: submission.authorId,
+      summary: submission.title,
+      timestamp,
+    });
     return jsonResponse(published);
   } catch (e: any) {
     return errorResponse(500, e.message || '发布失败');

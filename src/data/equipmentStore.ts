@@ -92,9 +92,10 @@ function overlayId(seedId: string): string {
 }
 
 export const equipmentStore = {
-  // 合并视图（种子 ∪ 云端），按团组过滤
-  getAll(): EquipmentItem[] {
-    return filterByCampaignScope(merged());
+  // 合并视图（种子 ∪ 云端），按团组过滤；默认隐藏工坊归档条目
+  getAll(includeArchived = false): EquipmentItem[] {
+    const list = filterByCampaignScope(merged());
+    return includeArchived ? list : list.filter((it) => (it as any).workshop?.archived !== true);
   },
 
   // 全库视角（图鉴管理页）：种子 ∪ 云端全量
@@ -131,15 +132,15 @@ export const equipmentStore = {
   },
 
   // 异步：预热种子 + 从后端加载云端行（覆盖/墓碑/自建）
-  async fetchAll(): Promise<EquipmentItem[]> {
+  async fetchAll(includeArchived = false): Promise<EquipmentItem[]> {
     await loadSeed('equipments');
     try {
       const data = await api.fetchAllEquipments<EquipmentItem[]>();
       saveCloud(data);
-      return this.getAll();
+      return this.getAll(includeArchived);
     } catch (err) {
       console.error('[equipmentStore] 从后端加载失败:', err);
-      return this.getAll();
+      return this.getAll(includeArchived);
     }
   },
 

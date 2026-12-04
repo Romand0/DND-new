@@ -324,3 +324,192 @@ export async function publishSubmission(
     updatedAt: timestamp,
   };
 }
+
+// ──────────── 归档 / 恢复 / 引用检查（P5） ────────────
+
+export function workshopItemTable(kind: WorkshopKind): string {
+  if (kind === 'ability') return 'workshop_abilities';
+  if (kind === 'equipment') return 'equipments';
+  return 'spells';
+}
+
+export async function loadWorkshopItem(
+  env: Env,
+  campaignId: string,
+  kind: WorkshopKind,
+  id: string,
+): Promise<{ table: string; data: any } | null> {
+  const table = workshopItemTable(kind);
+  const row = await env.DB
+    .prepare(`SELECT id, data FROM ${table} WHERE id = ? AND campaign_id = ?`)
+    .bind(id, campaignId)
+    .first<{ id: string; data: string }>();
+  if (!row) return null;
+  let data: any = {};
+  try {
+    data = JSON.parse(row.data);
+  } catch {
+    data = {};
+  }
+  return { table, data };
+}
+
+export async function setWorkshopItemArchived(
+  env: Env,
+  campaignId: string,
+  kind: WorkshopKind,
+  id: string,
+  archived: boolean,
+  actorId: string,
+  timestamp: number,
+): Promise<{ found: boolean; data?: any }> {
+  const found = await loadWorkshopItem(env, campaignId, kind, id);
+  if (!found) return { found: false };
+  const data = found.data || {};
+
+  if (kind === 'ability') {
+    data.archived = archived;
+    if (archived) {
+      data.archivedAt = timestamp;
+      data.archivedBy = actorId;
+    } else {
+      delete data.archivedAt;
+      delete data.archivedBy;
+    }
+  } else {
+    data.workshop = { ...(data.workshop || {}), archived };
+    if (archived) {
+      data.workshop.archivedAt = timestamp;
+      data.workshop.archivedBy = actorId;
+    } else {
+      delete data.workshop.archivedAt;
+      delete data.workshop.archivedBy;
+    }
+  }
+  data.updatedAt = timestamp;
+
+  await env.DB
+    .prepare(`UPDATE ${found.table} SET data = ?, updated_at = ? WHERE id = ? AND campaign_id = ?`)
+    .bind(JSON.stringify(data), timestamp, id, campaignId)
+    .run();
+  return { found: true, data };
+}
+
+export interface WorkshopReference {
+  type: string;
+  count: number;
+}
+
+/**
+ * 永久删除前的引用检查。以字符串包含判定 id/名称，覆盖角色卡、角色日志、
+ * 团组剧情/战斗工件与法术流程绑定；宁可误报 409（建议归档），不可误删被引用数据。
+ */
+export async function findWorkshopItemReferences(
+  env: Env,
+  campaignId: string,
+  kind: WorkshopKind,
+  id: string,
+  name?: string,
+): Promise<WorkshopReference[]> {
+  const refs: WorkshopReference[] = [];
+  const like = `%${id}%`;
+
+  const chars = await env.DB
+    .prepare('SELECT id FROM characters WHERE campaign_id = ? AND data LIKE ? LIMIT 50')
+    .bind(campaignId, like)
+    .all();
+  if ((chars.results?.length || 0) > 0) {
+    refs.push({ type: 'character', count: chars.results.length });
+  }
+
+  const logs = await env.DB
+    .prepare(
+      'SELECT id FROM character_logs WHERE campaign_id = ? AND (detail LIKE ? OR title LIKE ?) LIMIT 50',
+    )
+    .bind(campaignId, like, like)
+    .all();
+  if ((logs.results?.length || 0) > 0) {
+    refs.push({ type: 'character_log', count: logs.results.length });
+  }
+
+  const artifacts = await env.DB
+    .prepare('SELECT id FROM campaign_artifacts WHERE campaign_id = ? AND data LIKE ? LIMIT 50')
+    .bind(campaignId, like)
+    .all();
+  if ((artifacts.results?.length || 0) > 0) {
+    refs.push({ type: 'campaign_artifact', count: artifacts.results.length });
+  }
+
+  if (kind === 'spell') {
+    const bindings = await env.DB
+      .prepare('SELECT id FROM spell_flow_bindings WHERE spell_id = ? LIMIT 50')
+      .bind(id)
+      .all();
+    if ((bindings.results?.length || 0) > 0) {
+      refs.push({ type: 'spell_flow_binding', count: bindings.results.length });
+    }
+  }
+
+  if (kind === 'ability' && name && name.trim() && !refs.some((r) => r.type === 'character')) {
+    const byName = `%${name.trim()}%`;
+    const abilityChars = await env.DB
+      .prepare('SELECT id FROM characters WHERE campaign_id = ? AND data LIKE ? LIMIT 50')
+      .bind(campaignId, byName)
+      .all();
+    if ((abilityChars.results?.length || 0) > 0) {
+      refs.push({ type: 'character', count: abilityChars.results.length });
+    }
+  }
+
+  return refs;
+}
+
+/** 覆盖行/墓碑行不允许永久删除，须通过恢复种子处理。 */
+export function isSeedDerivedItem(data: any): boolean {
+  return !!data && (typeof data.seedId === 'string' || String(data.id || '').startsWith('del-'));
+}
+
+// ──────────── 事件流（供 V9-4 通知系统消费） ────────────
+
+export type WorkshopEventType =
+  | 'submitted'
+  | 'approved'
+  | 'rejected'
+  | 'published'
+  | 'archived'
+  | 'unarchived'
+  | 'deleted';
+
+export interface WorkshopEventInput {
+  campaignId: string;
+  submissionId?: string | null;
+  targetId?: string | null;
+  kind?: string | null;
+  eventType: WorkshopEventType;
+  actorId: string;
+  recipientId?: string | null;
+  summary?: string | null;
+  timestamp: number;
+}
+
+export async function recordWorkshopEvent(env: Env, input: WorkshopEventInput): Promise<void> {
+  await env.DB
+    .prepare(
+      `INSERT INTO workshop_events
+       (id, campaign_id, submission_id, target_id, kind, event_type, actor_id, recipient_id, summary, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .bind(
+      crypto.randomUUID(),
+      input.campaignId,
+      input.submissionId ?? null,
+      input.targetId ?? null,
+      input.kind ?? null,
+      input.eventType,
+      input.actorId,
+      input.recipientId ?? null,
+      input.summary ?? null,
+      input.timestamp,
+    )
+    .run();
+}
