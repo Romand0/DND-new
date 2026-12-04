@@ -90,3 +90,33 @@ export async function resetWorkshopSeed(
   );
 }
 
+
+export async function archiveWorkshopItem(
+  kind: 'equipment' | 'spell' | 'ability',
+  id: string,
+): Promise<{ ok: boolean; archived: boolean }> {
+  return apiFetch<{ ok: boolean; archived: boolean }>(
+    `/workshop/items/${kind}/${encodeURIComponent(id)}/archive`,
+    { method: 'POST' },
+  );
+}
+
+export async function unarchiveWorkshopItem(
+  kind: 'equipment' | 'spell' | 'ability',
+  id: string,
+): Promise<{ ok: boolean; archived: boolean }> {
+  return apiFetch<{ ok: boolean; archived: boolean }>(
+    `/workshop/items/${kind}/${encodeURIComponent(id)}/unarchive`,
+    { method: 'POST' },
+  );
+}
+
+export async function deleteWorkshopItem(
+  kind: 'equipment' | 'spell' | 'ability',
+  id: string,
+): Promise<{ ok: boolean; deleted: boolean }> {
+  return apiFetch<{ ok: boolean; deleted: boolean }>(
+    `/workshop/items/${kind}/${encodeURIComponent(id)}`,
+    { method: 'DELETE' },
+  );
+}

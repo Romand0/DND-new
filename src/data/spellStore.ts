@@ -111,9 +111,10 @@ function overlayId(seedId: string): string {
 }
 
 export const spellStore = {
-  // 合并视图（种子 ∪ 云端），按团组过滤
-  getAll(): Spell[] {
-    return filterByCampaignScope(merged());
+  // 合并视图（种子 ∪ 云端），按团组过滤；默认隐藏工坊归档条目
+  getAll(includeArchived = false): Spell[] {
+    const list = filterByCampaignScope(merged());
+    return includeArchived ? list : list.filter((it) => (it as any).workshop?.archived !== true);
   },
 
   // 全库视角（图鉴管理页）：种子 ∪ 云端全量
@@ -150,15 +151,15 @@ export const spellStore = {
   },
 
   // 异步：预热种子 + 从后端加载云端行（覆盖/墓碑/自建）
-  async fetchAll(): Promise<Spell[]> {
+  async fetchAll(includeArchived = false): Promise<Spell[]> {
     await loadSpellSeed();
     try {
       const data = await api.fetchAllSpells<Spell[]>();
       if (Array.isArray(data)) saveCloud(data);
-      return this.getAll();
+      return this.getAll(includeArchived);
     } catch (err) {
       console.error('[spellStore] 从后端加载失败:', err);
-      return this.getAll();
+      return this.getAll(includeArchived);
     }
   },
 

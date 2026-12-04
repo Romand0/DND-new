@@ -147,6 +147,20 @@ async function main() {
     await store.saveDraft('sub-spell', { flowPayload: { id: 'flow-probe', name: '探针流程' } });
     window.fetch = origFetch;
 
+    // P5: 归档/恢复/永久删除端点（断言 URL 与方法）
+    const itemCalls = [];
+    window.fetch = async (url, opts) => {
+      itemCalls.push({ url: String(url), method: opts?.method });
+      return new Response(JSON.stringify({ ok: true, archived: true, deleted: true }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    };
+    await store.archiveItem('spell', 'ws-spell-1');
+    await store.unarchiveItem('spell', 'ws-spell-1');
+    await store.deleteItem('ability', 'ability-1');
+    window.fetch = origFetch;
+
     return {
       statuses: state.WORKSHOP_STATUSES,
       labels: Object.keys(state.WORKSHOP_STATUS_LABELS).length,
@@ -164,6 +178,7 @@ async function main() {
       reset: { fetchCalls, resetDeleted },
       ability: { abilityCalls, abilities, cachedAbilities },
       spellBinding: { draftCalls },
+      items: { itemCalls },
     };
   });
 
@@ -219,6 +234,24 @@ async function main() {
       result.spellBinding.draftCalls[0].method === 'PUT' &&
       String(result.spellBinding.draftCalls[0].body || '').includes('flow-probe'),
     result.spellBinding,
+  );
+  check(
+    '归档请求端点正确',
+    result.items.itemCalls[0]?.method === 'POST' &&
+      result.items.itemCalls[0]?.url.includes('/workshop/items/spell/ws-spell-1/archive'),
+    result.items,
+  );
+  check(
+    '恢复归档请求端点正确',
+    result.items.itemCalls[1]?.method === 'POST' &&
+      result.items.itemCalls[1]?.url.includes('/workshop/items/spell/ws-spell-1/unarchive'),
+    result.items,
+  );
+  check(
+    '永久删除请求端点正确',
+    result.items.itemCalls[2]?.method === 'DELETE' &&
+      result.items.itemCalls[2]?.url.includes('/workshop/items/ability/ability-1'),
+    result.items,
   );
 
   await browser.close();
