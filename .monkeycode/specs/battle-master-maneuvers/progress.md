@@ -8,12 +8,12 @@
 ## 阶段状态
 - [x] P0 规则正确性：豁免属性、推撞 15 尺、骰面成长、提示、探针
 - [x] P1 状态与物品：来源感知、缴械落地、起身 UI
-- [x] P2 简单主动通道：精准攻击、重整旗鼓、格挡（40 项探针全绿，待合并）
+- [x] P2 简单主动通道：精准攻击、重整旗鼓、格挡（40 项探针全绿，已合并推送）
 - [ ] P3 反应与盟友链：反击、指挥官奇袭、灵动攻击、扰乱打击
 - [ ] P4 攻击形态与移动：诡诈、突刺、横扫、灵巧步法
 - [ ] P5 全量回归与文档收尾
 
-当前：P0/P1 已合并推送（main `ca26668`）；P2 已实现并通过 40 项探针（H1-H6 新增），待提交合并。
+当前：P0/P1/P2 均已合并推送，main `7776d18`；P3 尚未开工（计划见下）。
 
 ## 已决策
 - 单一事实源：骰面/DC/豁免属性集中到 `src/data/battleMaster.ts`，注册表只声明通道与文案。
@@ -29,19 +29,62 @@
 - 玩家端精准攻击池扣随 `feature-use` op 提交；turnCommitApply 对 `attack_rider + attackRollBonus` 例外放行扣池。
 
 ## 下一步
-1. 提交 P2 改动 → rebase origin/main → `--no-ff` 合 main → main 门禁复验 → push → 删分支 `feature/battle-master-p2-active`。
-2. 进入 P3：反击、指挥官奇袭、灵动攻击、扰乱打击。
+1. 新会话开 `feature/battle-master-p3-reactions`，按「P3 接班计划」实施。
+2. 先做数据层 + 探针 I1（反击）、I4（扰乱），再做 UI 授予链。
+
+## P3 接班计划（2026-12-04 规划，未实现）
+复用通用反应引擎 `detectReactions` → `ReactionPrompt` → `reactionQueue` → `resolution`。分类：
+- 反击：owner=被攻击者，reaction resolution='attack'（复用现有反应攻击）。
+- 指挥官奇袭：owner=盟友，战技在指挥官卡上，需「授予」而非自身来源。
+- 灵动攻击：owner=盟友，命中后授予半速移动授权。
+- 扰乱打击：attack_rider + 一次性 incoming 优势标记。
+
+### T3.1 反击
+- 新增事件 `{kind:'attack_miss', attackerId(落空者), targetId(防守者)}`：DM `onAttackMiss`、玩家 `turnCommitApply` `op.hit=false` 分支补发（当前仅在命中时 `detectReactions`，见 `CombatSession.tsx:2799` / `turnCommitApply.ts:137`）。
+- `types/combat.ts:82` `ReactionTrigger` 加 `'melee_miss'`；`reactionRules.ts` 加检测器：落空为近战（`getMeleeReachCells` 非 null）且防守者有「反击」且 `canReact`，产出 `ownerId=防守者, attackerId=落空者`。
+- 反应攻击目标解析 `opp.moverId ?? opp.attackerId` 已可用，链路零改动。
+- 命中加骰：反应攻击 `DamageModal` 加反击 rider（消耗 1 卓越骰追加伤害）。
+
+### T3.2 指挥官奇袭
+- 战技在指挥官卡上、行使人（owner）是盟友，不能只靠 `getOwnerReactionSources(ally)`。
+- 入口：攻击动作内「放弃本次攻击发动指挥官奇袭」开关 → 扣 `consumeCombatantBonusAction` + 1 卓越骰 → 选盟友。
+- 用 `combatStore.addReactionPrompts(record.id, allyId, [match], round)` 投递，`trigger='commander_strike'`、`resolution='attack'`、`targetId=指挥官原攻击目标`。
+- 反应攻击目标解析增加：`trigger==='commander_strike'` 取 `opp.targetId`；行权扣**盟友**反应，指挥官的骰/附赠在发令时扣。
+
+### T3.3 灵动攻击
+- 命中后消耗 1 骰 + 选盟友，授予「本反应内半速移动、对原攻击目标免借机」一次性授权。
+- 现有 `resolution='movement'` 是强制瞬移（`useForcedMove`），此处要盟友自移动。建议新增 `moveGrant { fromId, exemptFromId, maxFeet }` 挂盟友 combatant，DM 拖拽盟友棋子完成，移动时对该 `exemptFromId` 跳过借机，用掉即清（半自动）。
+
+### T3.4 扰乱打击
+- 复用 `attack_rider`，优势作用于「他人对该目标的下一次攻击」。现有 `PendingAdvantageSource` 只从攻击者读（`advantageRules.ts:380`）。
+- 扩展 `PendingAdvantageSource.appliesTo: 'self' | 'incoming'`：命中时把 incoming 源写在**目标**上，`fromId=指挥官`、`expireOnCombatantId=指挥官`。
+- 攻击算优势时额外读 `ctx.target` 的 incoming 源，过滤 `fromId !== attackerId` 且未消费；攻击确认时标记 `consumed`。
+
+### 共用改动
+- `types/combat.ts`：`ReactionTrigger` + melee_miss/commander_strike；`PendingAdvantageSource` + appliesTo。
+- `reactionRules.ts`：miss 检测器、指挥官授予、目标侧 incoming 读取。
+- `featureCapabilities.ts` / `featureSpecs.ts` / `battleMaster.ts`：四战技注册（反击 reaction/melee_miss；指挥官 reaction 授予；灵动 reaction 移动授权；扰乱 attack_rider+pending）。
+- `CombatSession.tsx`：miss 发事件、指挥官开关+盟友选择、反应攻击目标解析、反击伤害 rider、灵动移动授权。
+- `turnCommitApply.ts`：玩家端 miss 事件、incoming 优势消费、指挥官/灵动 op。
+- `PlayerSpectate.tsx` / `MyTurnPanel.tsx`：玩家端对齐。
+- `probe-p62.cjs` 加 I1-I4 数据级断言。
+
+### 待用户确认（新会话先问）
+- 指挥官奇袭入口：攻击动作内开关（推荐）vs 独立动作按钮。
+- 灵动攻击：DM 拖拽半自动（推荐）vs 弹窗自动位移。
+- 反击命中加骰：伤害弹窗 rider（推荐）vs 反应确认时询问。
 
 ## 验证方式
-- 构建：`npx tsc -p tsconfig.app.json --noEmit && npm run build`，期望 exit 0。
+- 构建：`sh scripts/qbuild.sh`（低 token，完整日志落 `/tmp/qbuild.log`），期望 `BUILD OK`。
 - 战技探针：`scripts/probes/probe-p62.cjs`（需要本地 dev server，`BASE_URL` 默认 5174）。
 - P0 断言：摔绊/缴械力量豁免；推撞失败移动 3 格；L5/L10/L18 骰面 `1d8/1d10/1d12`；提示含当前骰面。
+- 探针静默：`QUIET=1 node scripts/probes/probe-p62.cjs` 只输出 FAIL 与汇总。
 - 全量基线：`sh scripts/probes/run.sh` 末行 `ALL PROBES OK`（P5 执行）。
-- 2026-12-03 实测：P0 26 pass / 0 fail；P1 34 pass / 0 fail（含 E 来源感知、F 缴械、G 起身）；P2 40 pass / 0 fail（新增 H1-H6 精准/重整/格挡）；`npx tsc -p tsconfig.app.json --noEmit && npm run build` exit 0。
+- 2026-12-03/04 实测：P0 26 pass；P1 34 pass；P2 40 pass / 0 fail（H1-H6 精准/重整/格挡）；全程 `npm run build` / `qbuild` exit 0。
 
 ## 分支与提交
-- 当前分支：`feature/battle-master-p2-active`（基于 main `ca26668`）
-- 已合并：P0 `acdc0c8`；P1 merge `9570a3f`（main `ca26668` 后的 workshop/rest 提交已同步）。
+- 当前分支：`main`（最新 `7776d18`）
+- 已合并：P0 `acdc0c8`；P1 merge `9570a3f`；P2 merge `7ebc59a`；低 token 工作流 merge `7776d18`。
 - P2 关键改动：featureSpecs/healEngine（HealSpec 扩展 + resolveHealDice）、battleMaster（parryAbilityBonus/precisionAttackBonus）、featureCapabilities（parry 通道 + 三战技注册 + attackRollBonus）、featureChannelRunner/turnCommitApply（healTargetId/abilityMod）、CombatAttackModal（精准攻击控件）、DamageAbsorbModal（die 形态）、CombatSession（格挡 die + 重整旗鼓盟友）、PlayerSpectate/MyTurnPanel（玩家端接线）、reactionRules（parry 来源）、probe-p62（H1-H6）。
 
 ## 踩坑记录
