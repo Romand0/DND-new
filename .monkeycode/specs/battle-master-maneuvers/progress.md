@@ -14,7 +14,7 @@
 - [x] P5 玩家端攻击形态接线（A 段完成 + tsc/build 通过；反应类调研后拆 P6；探针待补跑）
 - [ ] P6 玩家端反应链（由 P5 调研拆出，待实施）
 
-当前：P0/P1/P2/P3/P4 已合并推送，main `fc28786`；P5 A 段在分支 `feature/battle-master-p5-player`，tsc + qbuild 通过。
+当前：P0/P1/P2/P3/P4/P5 已合并推送，main `3797b3a`；P5 A 段 tsc + qbuild 通过，反应类拆 P6（T5.9/T5.10 探针待 Playwright 环境补跑）。
 
 ## 已决策
 - 单一事实源：骰面/DC/豁免属性集中到 `src/data/battleMaster.ts`，注册表只声明通道与文案。
