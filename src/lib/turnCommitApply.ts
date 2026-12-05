@@ -369,6 +369,10 @@ export function applyTurnCommit(deps: TurnCommitApplyDeps): TurnCommitApplyResul
       // attack_rider（命中触发类）为声明 op：资源在命中时刻由伤害结算弹窗扣，此处不扣池。
       // 例外：攻击检定加值型（精准攻击）在攻击确认即消耗，随 op 一并扣池。
       const riderPaysAtAttack = capability.channel === 'attack_rider' && !!capability.attackRider?.attackRollBonus;
+      // 灵巧步法：需线下卓越骰骰值，缺骰时拒绝提交（避免扣池后 AC 加值恒为 0）；由 DM 端结算或补充骰值
+      if (capability.status?.acFromDie && op.rolledDice == null) {
+        return { ok: false, reason: `「${op.featureName}」需线下掷卓越骰并填入骰值（请由 DM 结算）` };
+      }
       if (op.poolKey && (capability.channel !== 'attack_rider' || riderPaysAtAttack)) {
         const ok = combatStore.consumeFeatureUse(record.id, actor.id, op.poolKey, op.cost ?? 1);
         if (!ok) {
@@ -382,7 +386,7 @@ export function applyTurnCommit(deps: TurnCommitApplyDeps): TurnCommitApplyResul
         consumeBonusAction(actor.id);
         consumedBonus = true;
       }
-      const channelResult = executeFeatureChannel(record, actor, op.featureName, request.round - 1, { targetId: op.targetId, healTargetId: op.healTargetId, convertTarget: op.convertTarget });
+      const channelResult = executeFeatureChannel(record, actor, op.featureName, request.round - 1, { targetId: op.targetId, healTargetId: op.healTargetId, convertTarget: op.convertTarget, rolledDice: op.rolledDice });
       if (channelResult.note) {
         opCtx.featureNote = channelResult.note;
       }

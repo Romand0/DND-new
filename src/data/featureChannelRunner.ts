@@ -72,12 +72,12 @@ export function executeFeatureChannel(
   }
 
   if (capability.channel === 'status' && capability.status) {
-    const { statusKey, durationRounds, todo, effects } = capability.status;
+    const { statusKey, durationRounds, untilNextTurn, acFromDie, todo, effects } = capability.status;
     // 条件免疫：免疫的状态不附加（也不建待办）
     const immuneLabel = immunityLabelFor(combatant, statusKey);
     if (immuneLabel) return { note: `「${combatant.name}」免疫${immuneLabel}，状态未附加` };
     // AdvantageEffectConfig → 状态实例级 Effect（advantage 引擎按 config 匹配检定场景）
-    const instanceEffects: Effect[] | undefined = effects?.length
+    const instanceEffects: Effect[] = (effects?.length
       ? effects.map((cfg, i) => ({
           id: `${statusKey}.adv-${i}`,
           type: 'advantage' as const,
@@ -85,13 +85,34 @@ export function executeFeatureChannel(
           config: cfg as unknown as Record<string, unknown>,
           description: cfg.label ?? featureName,
         }))
-      : undefined;
+      : []);
+    // 灵巧步法：卓越骰骰值 → 实例级 ac_modifier（AC 结算见 combatStore.getStatusAcBonus）
+    const dieValue = opts?.rolledDice;
+    if (acFromDie) {
+      instanceEffects.push({
+        id: `${statusKey}.ac`,
+        type: 'ac_modifier' as const,
+        target: 'self' as const,
+        config: { amount: typeof dieValue === 'number' && Number.isFinite(dieValue) ? dieValue : 0 },
+        description: `${featureName}：AC +${typeof dieValue === 'number' ? dieValue : 0}`,
+      });
+    }
+    const playback = record.mode === 'playback';
+    const needDuration = (durationRounds && durationRounds > 0) || untilNextTurn;
     const instance = globalStatusManager.applyEffect(combatant.id, statusKey, 'combat', record.id, {
-      metadata: { sourceId: combatant.id, sourceName: combatant.name },
-      ...(instanceEffects ? { instanceEffects } : {}),
-      ...(durationRounds && durationRounds > 0 ? { durationRounds } : {}),
-      ...(record.mode === 'playback'
-        ? { combatMode: 'playback' as const, startRound: currentRound0 }
+      metadata: {
+        sourceId: combatant.id,
+        sourceName: combatant.name,
+        ...(acFromDie && typeof dieValue === 'number' && Number.isFinite(dieValue) ? { acBonus: dieValue } : {}),
+      },
+      ...(instanceEffects.length > 0 ? { instanceEffects } : {}),
+      ...(needDuration ? { durationRounds: durationRounds && durationRounds > 0 ? durationRounds : 1 } : {}),
+      ...(playback
+        ? {
+            combatMode: 'playback' as const,
+            startRound: currentRound0,
+            ...(untilNextTurn ? { untilNextTurn: true, anchorCombatantId: combatant.id, turnCount: 1 } : {}),
+          }
         : { combatMode: 'simulation' as const }),
     });
     if (todo) {
@@ -133,8 +154,27 @@ export function executeFeatureChannel(
     return { note: incoming ? '自身近战攻击获得优势，敌人对你的近战攻击也获得优势（至下回合开始）' : '相关检定获得优劣势标记（至下回合开始）' };
   }
 
-  // attack_rider（命中触发）：声明不扣资源，实际消耗与效果在命中时刻由伤害结算弹窗落地
+  // attack_rider（命中触发）：声明不扣资源，实际消耗与效果在命中时刻由伤害结算弹窗落地。
+  // 诡诈攻击自带前置形态：发动时对指定目标写入 pending 优势（至施用者下回合开始）。
   if (capability.channel === 'attack_rider' && capability.attackRider) {
+    const adv = capability.attackRider.selfAdvantageOnUse;
+    if (adv) {
+      const targetId = opts?.targetId;
+      if (!targetId) return { note: `发动「${featureName}」需先指定一个目标` };
+      combatStore.addPendingAdvantage(record.id, combatant.id, {
+        fromId: combatant.id,
+        fromName: combatant.name,
+        scene: adv.scene,
+        mode: 'advantage',
+        reason: adv.reason ?? featureName,
+        kind: 'trait' as AdvantageSourceKind,
+        targetId,
+        expireOnCombatantId: combatant.id,
+        createdRound: currentRound0,
+        expireRound: -1,
+      });
+      return { note: `对目标取得优势（至你的下回合开始）；命中时结算：${capability.attackRider.hint}` };
+    }
     return { note: `命中时结算：${capability.attackRider.hint}` };
   }
 

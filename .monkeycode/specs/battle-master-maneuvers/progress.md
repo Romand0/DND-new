@@ -10,10 +10,10 @@
 - [x] P1 状态与物品：来源感知、缴械落地、起身 UI
 - [x] P2 简单主动通道：精准攻击、重整旗鼓、格挡（40 项探针全绿，已合并推送）
 - [x] P3 反应与盟友链：反击、指挥官奇袭、灵动攻击、扰乱打击（代码完成 + tsc/build 通过；探针待有 Playwright 环境时补跑）
-- [ ] P4 攻击形态与移动：诡诈、突刺、横扫、灵巧步法
+- [x] P4 攻击形态与移动：诡诈、突刺、横扫、灵巧步法（DM 端代码完成 + tsc/build 通过；玩家端灵巧/横扫为半自动限制，探针待补跑）
 - [ ] P5 全量回归与文档收尾
 
-当前：P0/P1/P2 已合并推送，main `7776d18`；P3 代码在工作树（分支 `feature/battle-master-p3-reactions`），tsc + qbuild 通过。
+当前：P0/P1/P2/P3 已合并推送，main `a377c4a`；P4 DM 端代码在工作树（分支 `feature/battle-master-p4-forms`），tsc + qbuild 通过。
 
 ## 已决策
 - 单一事实源：骰面/DC/豁免属性集中到 `src/data/battleMaster.ts`，注册表只声明通道与文案。
@@ -31,10 +31,15 @@
 - P3 指挥官奇袭：攻击动作内入口（`handleFeatureUse` 特判 `feature.name==='指挥官奇袭'`），确认时扣 1 卓越骰 + 附赠动作，`addReactionPrompts(ally, 'feature:指挥官奇袭')` 生成盟友反应攻击；骰主是战斗大师，经 `ReactionPrompt.riderOwnerId` 透传到伤害弹窗 `buildReactionRiderOption`。
 - P3 灵动攻击：`attack_rider + moveGrant + requiresAllyTarget`；命中后 `setMoveGrant(ally, {exemptFromId:target})`，DM 拖拽完成半速反应移动，移动时对原目标跳过借机，移动后/回合推进清授权。
 - P3 扰乱打击：`attack_rider + pendingIncoming`；命中后给除施加者/目标外存活者 `addPendingAdvantage`（targetId=目标，expireOnCombatantId=施加者），他人攻击该目标时 `detectPending` 命中。
+- P4 灵巧步法：新增 `EffectType='ac_modifier'` + 状态 `evasive_footwork`（`effects[].config.amount` 回退到实例 `metadata.acBonus`）；`combatStore.getStatusAcBonus` 汇总进 `computeCombatantAc`（PC/NPC 均加）；通道复用 `status` 并加 `status.acFromDie/untilNextTurn`，`executeFeatureChannel` 把本次卓越骰骰值写入 `instanceEffects` 的 `ac_modifier` 与 `metadata.acBonus`。DM 端 `handleFeatureUse` 对 `acFromDie` 弹 `DiceInputModal` 线下掷骰；播放模式锚定至下一回合开始，模拟模式保持手动解除。玩家端缺 `rolledDice` 时 `turnCommitApply` 拒绝提交避免空耗（由 DM 结算）。
+- P4 诡诈攻击：`attack_rider + selfAdvantageOnUse{scene:'attack',rangeFeet:5}`；DM 端入口弹目标选择 → `executeFeatureChannel` 给自身写针对该目标的 `addPendingAdvantage`（expireOnCombatantId=自身），附赠动作在确认时扣；命中时卓越骰 rider 照常结算。
+- P4 突刺攻击：`attack_rider + reachBonus:5`；`CombatAttackModal` 加 `reachBonus` prop + 触及开关（仅近战武器显示），`getRangeTier` 近战判定 +5 尺；命中卓越骰 rider 照常。
+- P4 横扫攻击：`attack_rider + sweep{rangeFeet:5}`（不并入主目标伤害）；`getAttackRiders` 输出 `sweep.dice/damageType`；`CombatDamageModal` 加副目标选择（由 `CombatSession` 按沙盘 1 格内计算 `sweepCandidates`）+ 命中勾选 + 卓越骰骰值输入；`applyAttackRiders` 记行，`CombatSession.applyDamageNow` 用 `handleApplyDamage` 独立结算副目标 HP（DM 端）。
 
 ## 下一步
-1. P4 开新分支 `feature/battle-master-p4-forms`，按攻击形态与移动实施。
-2. 有 Playwright + dev server 环境时补跑 P3 数据级断言（反击/指挥官奇袭/灵动/扰乱），并跑 `sh scripts/probes/run.sh` 全量基线。
+1. P4 有 Playwright + dev server 环境时补跑探针断言（灵巧 AC 加值、诡诈 pending 优势、突刺 reachBonus、横扫 sweep），并跑 `sh scripts/probes/run.sh` 全量基线。
+2. 玩家端补齐：灵巧步法线下骰输入 UI、横扫副目标 HP 随 op 提交、诡诈目标选择（当前玩家端受限，DM 端为准）。
+3. P5 全量回归与文档收尾。
 
 ## P3 接班计划（2026-12-04 规划，已实现，保留作对照）
 复用通用反应引擎 `detectReactions` → `ReactionPrompt` → `reactionQueue` → `resolution`。分类：
@@ -87,9 +92,9 @@
 - 2026-12-03/04 实测：P0 26 pass；P1 34 pass；P2 40 pass / 0 fail（H1-H6 精准/重整/格挡）；全程 `npm run build` / `qbuild` exit 0。
 
 ## 分支与提交
-- 当前分支：`feature/battle-master-p3-reactions`（基于 main `7776d18`）
-- 已合并：P0 `acdc0c8`；P1 merge `9570a3f`；P2 merge `7ebc59a`；低 token 工作流 merge `7776d18`。
-- P3 关键改动：types/combat（melee_miss / moveGrant / riderOwnerId）、types/realtime（allyTargetId）、featureCapabilities（四战技注册 + reactionOnly/moveGrant/requiresAllyTarget/pendingIncoming）、attackRiders（buildReactionRiderOption + moveGrant/pendingIncoming 落地 + ally 目标）、reactionRules（melee_miss 事件/检测器 + moveGrant 豁免）、reactionDefinitions（feature:反击/feature:指挥官奇袭）、combatStore（setMoveGrant/clearMoveGrant + riderOwnerId 兜底）、CombatSession（指挥官奇袭入口 + 反应 rider 注入 + melee_miss 发事件 + 拖拽消费 moveGrant）、CombatDamageModal（盟友选择 rider）、CommanderStrikeModal（新建）、useRoundTurn（回合推进清 moveGrant）、MyTurnPanel/turnCommitApply（玩家端 ally 目标 + melee_miss + moveGrant 消费）。
+- 当前分支：`feature/battle-master-p4-forms`（基于 main `a377c4a`）
+- 已合并：P0 `acdc0c8`；P1 merge `9570a3f`；P2 merge `7ebc59a`；低 token 工作流 merge `7776d18`；P3 merge `a377c4a`。
+- P4 关键改动：types/status（EffectType + ac_modifier）、statusLibrary（evasive_footwork）、combatStore（getStatusAcBonus + computeCombatantAc 汇总）、featureCapabilities（status.acFromDie/untilNextTurn + attackRider.reachBonus/selfAdvantageOnUse/sweep + 四战技注册）、featureChannelRunner（status acFromDie/untilNextTurn + attack_rider selfAdvantageOnUse）、attackRiders（sweep 选项/选择/记行）、CombatAttackModal（reachBonus 触及开关）、CombatDamageModal（sweep 副目标/命中/骰值）、CombatSession（灵巧骰值弹窗 + 诡诈目标弹窗 + 突刺 reach prop + 横扫副目标 HP + buildReachBonus）、types/realtime 与 turnCommitApply（op.rolledDice + 灵巧缺骰拒绝）。
 
 ## 踩坑记录
 - Vite dev server 长时间运行后 HMR 会给模块 URL 加 `?t=`，探针里的动态 `import('/src/...')` 与源码里的 `@/...` 可能拿到两个模块实例（store 内存缓存不共享）。表现为落地写入成功但探针读不到状态/待办/池扣。跑探针前重启 dev server（`--force`）即可消除。

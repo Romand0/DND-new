@@ -5,6 +5,7 @@ import combatStore, { getCombatInventory, applyEquipmentChange } from '@/data/co
 import { characterStore } from '@/data/characterStore';
 import { resolveFeatureCapability, resolveAttackRiderHint, type AttackRiderSpec } from '@/data/featureCapabilities';
 import { resolvePoolKey } from '@/data/featurePool';
+import { superiorityDamage } from '@/data/battleMaster';
 import { globalStatusManager } from '@/data/statusManager';
 import { isImmuneToStatus } from '@/data/conditionImmunity';
 import battlegroundStore from '@/data/battlegroundStore';
@@ -131,6 +132,8 @@ export interface AttackRiderOption {
   /** 需要选择一名盟友（灵动攻击）：弹窗展示候选，落地时随选择回传 */
   requiresAllyTarget?: boolean;
   allyTargets?: { id: string; name: string }[];
+  /** 横扫攻击：命中后选副目标，按原攻击总值判定，命中则受到此伤害（不并入主目标） */
+  sweep?: { rangeFeet: number; dice: string; damageType: string };
 }
 
 /** 玩家/DM 勾选结果（弹窗 payload 回传） */
@@ -146,6 +149,12 @@ export interface AttackRiderSelection {
   choiceSaveResult?: 'success' | 'fail';
   /** 灵动攻击：获得半速反应移动授权的盟友 combatantId */
   allyTargetId?: string;
+  /** 横扫攻击：副目标 combatantId */
+  secondaryTargetId?: string;
+  /** 横扫攻击：副目标命中时受到的卓越骰伤害值 */
+  secondaryDamage?: number;
+  /** 横扫攻击：伤害类型（取自 spec.damage / 武器同类型口径） */
+  secondaryDamageType?: string;
 }
 
 const ABILITY_LABELS: Record<string, string> = {
@@ -181,6 +190,7 @@ export function getAttackRiders(record: CombatRecord, attacker: Combatant): Atta
     // 每回合一次 rider（神圣打击）：本回合已发动则隐藏（perRoundFeatureUsed 回合推进清空）
     if (spec.perRound && (record.perRoundFeatureUsed?.[attacker.id] ?? []).includes(f.name)) continue;
     const damage = resolveDamage(spec, char);
+    const sweep = spec.sweep ? { rangeFeet: spec.sweep.rangeFeet, ...superiorityDamage(char) } : undefined;
     const allyTargets = spec.requiresAllyTarget
       ? record.combatants.filter(c => c.id !== attacker.id && !c.isDead && !!c.isPc === !!attacker.isPc).map(c => ({ id: c.id, name: c.name }))
       : undefined;
@@ -200,6 +210,7 @@ export function getAttackRiders(record: CombatRecord, attacker: Combatant): Atta
         poolMax: entry?.max,
         damage,
         bonusDice: spec.bonusDice,
+        ...(sweep ? { sweep } : {}),
         ...(allyTargets ? { requiresAllyTarget: true, allyTargets } : {}),
         save: spec.save
           ? {
@@ -281,6 +292,7 @@ export function getAttackRidersForPlayer(
     // 反应专用 rider：仅 DM 端反应攻击伤害弹窗注入，玩家常规攻击不列出
     if (spec.reactionOnly) continue;
     const damage = resolveDamage(spec, char);
+    const sweep = spec.sweep ? { rangeFeet: spec.sweep.rangeFeet, ...superiorityDamage(char) } : undefined;
     const riderAllyTargets = spec.requiresAllyTarget ? allyTargets : undefined;
     if (spec.cost.kind === 'pool') {
       const poolKey = rf.poolKey;
@@ -297,6 +309,7 @@ export function getAttackRidersForPlayer(
         poolMax: rf.poolMax,
         damage,
         bonusDice: spec.bonusDice,
+        ...(sweep ? { sweep } : {}),
         ...(riderAllyTargets ? { requiresAllyTarget: true, allyTargets: riderAllyTargets } : {}),
         save: spec.save
           ? {
@@ -553,6 +566,18 @@ export function applyAttackRiders(
         });
       }
       line += `：其他生物对「${target.name}」的下一次攻击具有优势（至你下回合开始）`;
+    }
+    // 横扫攻击：副目标（距原目标 5 尺内）按原攻击总值判定命中，命中则受到卓越骰同类型伤害
+    if (spec.sweep && sel.secondaryTargetId) {
+      const latest = combatStore.get(record.id) ?? record;
+      const sec = latest.combatants.find(c => c.id === sel.secondaryTargetId);
+      if (sec) {
+        line += sel.secondaryDamage != null
+          ? `：副目标「${sec.name}」受到 ${sel.secondaryDamage} 点${sel.secondaryDamageType ?? ''}伤害`
+          : `：副目标「${sec.name}」未命中，无伤害`;
+      } else {
+        line += '：指定的副目标已不在场';
+      }
     }
     lines.push(line);
   }

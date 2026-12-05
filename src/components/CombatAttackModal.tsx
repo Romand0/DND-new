@@ -120,6 +120,10 @@ interface Props {
     available: number;
     onUse: (dieValue: number) => boolean;
   };
+  /**
+   * 突刺攻击（P4）：近战武器攻击时提供「触及 +N 尺」开关（声明效果，卓越骰在命中 rider 时消耗）。
+   */
+  reachBonus?: number;
 }
 
 // 射程等级：用于判断投掷武器的标签
@@ -127,7 +131,7 @@ type RangeTier = 'melee' | 'normal' | 'max' | 'outOfRange';
 
 type Stage = 'attacks' | 'roll';
 
-export default function CombatAttackModal({ attacker, target, onClose, attackerPos, targetPos, onConfirmHit, onAttackMiss, combatInventory, targetCharacter, targetCombatInventory, loadedWeapons, onLoadedChange, loadingAttackedThisRound, combatMode, playbackTurnActive, recordId, currentRound, combatantPositions, reactionMode, reactionSpent, characterOverride, paintedCells, ambientLight, lightCells, zones, lockedAttackName, multiattackStepLabel, bonusActionsAvailable, actionsAvailable, precision }: Props) {
+export default function CombatAttackModal({ attacker, target, onClose, attackerPos, targetPos, onConfirmHit, onAttackMiss, combatInventory, targetCharacter, targetCombatInventory, loadedWeapons, onLoadedChange, loadingAttackedThisRound, combatMode, playbackTurnActive, recordId, currentRound, combatantPositions, reactionMode, reactionSpent, characterOverride, paintedCells, ambientLight, lightCells, zones, lockedAttackName, multiattackStepLabel, bonusActionsAvailable, actionsAvailable, precision, reachBonus }: Props) {
   // 掩护单次覆盖：'' = 跟随参战者标注；'none' = 本弹窗覆盖为无掩护；其余为临时等级（写回在参战者面板）
   const [coverOverride, setCoverOverride] = useState<'' | 'none' | CoverTier>('');
   const effectiveCover: CoverTier | null = coverOverride === '' ? (target?.coverTier ?? null) : coverOverride === 'none' ? null : coverOverride;
@@ -152,6 +156,8 @@ export default function CombatAttackModal({ attacker, target, onClose, attackerP
   // 精准攻击：是否消耗卓越骰 + 线下骰值（sides 由角色等级派生）
   const [precisionOn, setPrecisionOn] = useState(false);
   const [precisionDie, setPrecisionDie] = useState('');
+  // 突刺攻击：本次攻击触及 +N 尺（仅近战武器攻击有意义）
+  const [reachOn, setReachOn] = useState(false);
   // 多用武器：是否双手握持（影响伤害骰）
   const [isTwoHandedWield, setIsTwoHandedWield] = useState(false);
   // 检定奖惩：玩家启用的可选条目（sourceKey 集合）+ 各条目已掷骰值
@@ -438,9 +444,10 @@ export default function CombatAttackModal({ attacker, target, onClose, attackerP
     if (ranges.length === 0) return 'outOfRange';
     const distanceFeet = distanceCells * 5;
 
-    // 检查是否在近战射程
+    // 检查是否在近战射程（突刺攻击开关可延长触及）
     const melee = ranges.find(r => r.label === '近战');
-    if (melee && distanceFeet <= melee.feet) return 'melee';
+    const reachFeet = reachOn && reachBonus ? reachBonus : 0;
+    if (melee && distanceFeet <= melee.feet + reachFeet) return 'melee';
 
     // 若在常规射程内（近战范围外）
     const normal = ranges.find(r => r.label === '常规');
@@ -1377,6 +1384,27 @@ export default function CombatAttackModal({ attacker, target, onClose, attackerP
                   </button>
                 </div>
               </div>
+
+              {/* 突刺攻击：本次近战攻击触及 +N 尺（声明效果，命中 rider 时消耗卓越骰） */}
+              {reachBonus && selectedAttack && getRangeInfo(selectedAttack, usageMode ?? undefined).some(r => r.label === '近战') && (
+                <div className={`rounded-lg border p-3 ${
+                  reachOn
+                    ? 'border-sky-500/40 bg-sky-500/10'
+                    : 'dark:border-border-dark light:border-border-light'
+                }`}>
+                  <label className="flex items-center justify-between cursor-pointer">
+                    <span className="text-sm font-medium dark:text-text-dark light:text-text-light">
+                      突刺攻击（触及 +{reachBonus} 尺）
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={reachOn}
+                      onChange={(e) => setReachOn(e.target.checked)}
+                      className="w-4 h-4 accent-sky-500"
+                    />
+                  </label>
+                </div>
+              )}
 
               {/* 精准攻击：消耗卓越骰加攻击检定（掷骰前/后均可在确认前开启） */}
               {precisionReady && (

@@ -682,7 +682,39 @@ class StatusLibraryImpl implements StatusLibrary {
       },
     });
 
-    // 躲藏：可见性状态（无自动优劣势 effect——unseen 检测器按目标状态 + 攻方感官裁定）
+    // 灵巧步法（战斗大师）：移动期间把卓越骰骰值加入 AC，至本次移动结束/下回合开始。
+    // 加值读实例 metadata.acBonus（动态骰值）或效果 config.amount；AC 结算见 combatStore.getStatusAcBonus。
+    this.register({
+      id: 'evasive_footwork',
+      kind: 'effect',
+      name: '灵巧步法',
+      description: '你以灵巧步法移动：消耗 1 粒卓越骰，把骰值加入 AC，直至本次移动结束（本项目按至你的下一回合开始锚定）。',
+      shortDescription: '灵巧步法：AC +卓越骰（至下回合开始）',
+      startTrigger: {
+        type: 'manual',
+        description: '手动声明：战斗大师消耗 1 粒卓越骰发动灵巧步法。',
+      },
+      endTrigger: {
+        type: 'manual',
+        description: '本次移动结束；或你的下一回合开始解除。',
+      },
+      duration: { type: 'permanent' },
+      effects: [
+        {
+          id: 'evasive_footwork.ac',
+          type: 'ac_modifier',
+          target: 'self',
+          config: { amount: 0 },
+          description: 'AC 加值 = 卓越骰骰值（实例 metadata.acBonus 覆盖）',
+        },
+      ],
+      ui: {
+        badgeColor: 'sky',
+        icon: 'wind',
+      },
+    });
+
+
     this.register({
       id: 'hidden',
       kind: 'effect',
