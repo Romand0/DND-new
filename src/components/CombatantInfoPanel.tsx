@@ -3,7 +3,7 @@ import { X, Plus, ChevronDown, ChevronUp, Trash2, Hand, ScrollText, Minus } from
 
 import { characterStore } from '@/data/characterStore';
 import { deriveFeatureRole } from '@/data/featureRole';
-import { resolvePoolKey } from '@/data/featurePool';
+import { resolvePoolKey, findPoolOwner } from '@/data/featurePool';
 import { resolveFeatureCapability } from '@/data/featureCapabilities';
 import { parseAoeSpec } from '@/data/aoeShapes';
 import { computeNetChanges, computeCombatantAc, type NetChangeEntry } from '@/data/combatStore';
@@ -13,6 +13,7 @@ import type { Combatant, NpcAttack, EquipmentChanges, CreatureSize, CreatureType
 import { ACTION_LABELS, ALL_ACTIONS, CREATURE_SIZE_LABELS, CREATURE_TYPE_LABELS } from '@/types/combat';
 import type { Character, Attack, Equipment, SpellSlotLevel, Feature } from '@/types/character';
 import ProvingDashboard from './combat/ProvingDashboard';
+import CombatantSkillCard from './combat/CombatantSkillCard';
 import StatusAttachPanel from './combat/StatusAttachPanel';
 
 interface Props {
@@ -92,6 +93,8 @@ export default function CombatantInfoPanel({ combatant, onClose, combatants = []
   const [refreshKey, setRefreshKey] = useState(0);
   const [selectedAttackId, setSelectedAttackId] = useState<string | null>(null);
   const [expandedRangeAttackId, setExpandedRangeAttackId] = useState<string | null>(null);
+  // 主动技能卡片手风琴：同一时刻最多一张展开
+  const [expandedSkillId, setExpandedSkillId] = useState<string | null>(null);
   // 战斗背包筛选：分类药丸
   const [invFilter, setInvFilter] = useState<string>('全部');
 
@@ -1528,8 +1531,8 @@ export default function CombatantInfoPanel({ combatant, onClose, combatants = []
                     强制位移（推离/推近）
                   </button>
                 )}
-                {/* 主动技能区：按角色卡特性与特质过滤，只有真的携带对应主动技能的角色才显示对应按钮。
-                    池驱动：resource='pool' 的成员/池主显示池量徽标，可用量为 0 禁用；通道路由由注册表决定 */}
+                {/* 主动技能区：卡片化展示，点击就地展开描述/资源池/规格；使用仍复用 onFeatureClick 结算链路。
+                    池驱动：resource='pool' 的成员/池主显示池量摘要，可用量不足时禁用「使用」；通道路由由注册表决定 */}
                 {activeFeatures.length > 0 && (
                   <div className="mt-3">
                     <div className="text-xs font-medium dark:text-text-dark light:text-text-light mb-2">
@@ -1539,10 +1542,10 @@ export default function CombatantInfoPanel({ combatant, onClose, combatants = []
                       {activeFeatures.map((f) => {
                         const capability = resolveFeatureCapability(f.name);
                         const poolKey = resolvePoolKey(f);
-                        // 容器特性：按钮显示已选形态徽标（点击直走子形态渠道；未预选时 onFeatureClick 内拦截）
+                        // 容器特性：卡片显示已选形态徽标（点击直走子形态渠道；未预选时 onFeatureClick 内拦截）
                         const containerForms = capability.channel === 'container' ? capability.container?.forms ?? [] : [];
                         const chosenFormLabel = containerForms.find(x => x.key === f.chosenForm)?.label;
-                        // 池量信息：战斗池视图优先；无战斗记录（玩家端投影等）时 poolInfo 置空
+                        // 池量信息：战斗池视图优先；无战斗记录（玩家端投影等）时 pool 置空
                         const poolEntry = poolKey && poolView ? poolView.find((p) => p.featureKey === poolKey) : undefined;
                         const cost = Math.max(1, Math.floor(f.cost ?? 1));
                         const poolInfo = {
@@ -1553,49 +1556,50 @@ export default function CombatantInfoPanel({ combatant, onClose, combatants = []
                         };
                         const exhausted = poolEntry != null && poolEntry.available < cost;
                         const activationLabel =
-                          f.activation === 'bonus' ? '附赠'
+                          f.activation === 'bonus' ? '附赠动作'
                           : f.activation === 'reaction' ? '反应'
                           : f.activation === 'action' ? '动作'
                           : f.activation === 'free' ? '自由'
                           : null;
+                        const restKind = f.poolFormula?.restKind
+                          ?? (poolKey && character ? findPoolOwner(character, poolKey)?.poolFormula?.restKind : undefined);
+                        const pool = poolEntry
+                          ? { available: poolEntry.available, max: poolEntry.max, cost, restKind }
+                          : null;
+                        const disabledReason =
+                          sealed && !playerMode ? '战斗记录已封存'
+                          : actionsLocked ? '动作经济已锁定'
+                          : combatant.isDead ? '已死亡'
+                          : combatant.isUnconscious ? '已昏迷'
+                          : combatant.isIncapacitated ? '已失能'
+                          : exhausted ? '资源不足'
+                          : null;
+                        const containerUnchosenHint =
+                          capability.channel === 'container' && !chosenFormLabel
+                            ? capability.container?.unchosenHint ?? `「${f.name}」未预选形态，请回角色卡预选后使用`
+                            : undefined;
+                        const skillKey = f.id ?? f.name;
                         return (
-                          <button
-                            key={f.id}
-                            type="button"
-                            disabled={actionsLocked || (sealed && !playerMode) || !!(combatant.isDead || combatant.isUnconscious || combatant.isIncapacitated) || exhausted}
-                            onClick={() => {
+                          <CombatantSkillCard
+                            key={skillKey}
+                            feature={f}
+                            activationLabel={activationLabel}
+                            capabilityHint={capability.hint}
+                            containerFormLabel={chosenFormLabel}
+                            containerUnchosenHint={containerUnchosenHint}
+                            pool={pool}
+                            hasPoolSemantics={!!poolKey}
+                            expanded={expandedSkillId === skillKey}
+                            disabledReason={disabledReason}
+                            onToggle={() => setExpandedSkillId(prev => (prev === skillKey ? null : skillKey))}
+                            onUse={() => {
                               if (onFeatureClick) {
                                 onFeatureClick(f, poolInfo);
                               } else {
                                 alert(`「${f.name}」暂未接入自动化流程，请按特性描述手动处理`);
                               }
                             }}
-                            className={`px-2 py-1.5 rounded text-xs text-left transition-colors dark:bg-bg-dark-2 light:bg-gray-100 dark:text-text-dark light:text-text-light active:scale-[0.98] ${actionsLocked || (sealed && !playerMode) ? 'opacity-50 cursor-not-allowed' : exhausted ? 'opacity-40 cursor-not-allowed' : 'hover:bg-primary/15'}`}
-                            title={[
-                              capability.hint || (f.description || '').slice(0, 60),
-                              poolEntry != null ? `资源 ${poolEntry.available}/${poolEntry.max}` : null,
-                              activationLabel ? `${activationLabel}消耗` : null,
-                            ].filter(Boolean).join(' · ')}
-                          >
-                            <span className="flex items-center gap-1">
-                              <span className="truncate flex-1">{f.name}</span>
-                              {chosenFormLabel && (
-                                <span className="flex-shrink-0 text-[10px] text-accent" data-container-form={chosenFormLabel}>
-                                  {chosenFormLabel}
-                                </span>
-                              )}
-                              {poolEntry != null && (
-                                <span className={`flex-shrink-0 tabular-nums text-[10px] ${exhausted ? 'text-danger' : 'text-accent'}`}>
-                                  {poolEntry.available}/{poolEntry.max}
-                                </span>
-                              )}
-                              {activationLabel && (
-                                <span className="flex-shrink-0 text-[10px] dark:text-text-dark-muted light:text-text-light-muted">
-                                  {activationLabel}
-                                </span>
-                              )}
-                            </span>
-                          </button>
+                          />
                         );
                       })}
                     </div>
