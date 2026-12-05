@@ -11,10 +11,10 @@
 - [x] P2 简单主动通道：精准攻击、重整旗鼓、格挡（40 项探针全绿，已合并推送）
 - [x] P3 反应与盟友链：反击、指挥官奇袭、灵动攻击、扰乱打击（代码完成 + tsc/build 通过；探针待有 Playwright 环境时补跑）
 - [x] P4 攻击形态与移动：诡诈、突刺、横扫、灵巧步法（DM 端代码完成 + tsc/build 通过；玩家端灵巧/横扫为半自动限制，探针待补跑）
-- [x] P5 玩家端攻击形态接线（A 段完成 + tsc/build 通过；反应类调研后拆 P6；探针待补跑）
-- [x] P6 玩家端反应链：广播 pendingReactions + 只读提示 + 请求 DM（DM 端结算；探针待补跑）
+- [x] P5 玩家端攻击形态接线（A 段完成 + tsc/build 通过；探针 14/14）
+- [x] P6 玩家端反应链：广播 pendingReactions + 只读提示 + 请求 DM（DM 端结算；探针并入 14/14）
 
-当前：P0/P1/P2/P3/P4/P5 已合并推送，main `3797b3a`；P5 A 段 tsc + qbuild 通过，反应类拆 P6（T5.9/T5.10 探针待 Playwright 环境补跑）。
+当前：P0-P6 全部完成并合并推送，main `9caf5cb`；tsc + qbuild 通过；领域探针 `probe-battle-master-forms` 14/14 + p61/p62/active-skills 全绿。
 
 ## 已决策
 - 单一事实源：骰面/DC/豁免属性集中到 `src/data/battleMaster.ts`，注册表只声明通道与文案。
@@ -40,8 +40,15 @@
 - P5 反应类调研结论：`buildCombatDelta` 不广播 `reactionPrompts`，玩家端无反应数据源/提交入口；故反应类（格挡/反击）与指挥官奇袭玩家端入口拆为 P6，见 tasklist。
 - P6 玩家端反应链（只读口径）：`CombatRosterEntry` 增 `pendingReactions`（仅未消费），`buildCombatDelta` 按参战者投影；`PlayerSpectate` 汇总绑定角色的未决机会常驻横幅 + 「请求 DM 处理」本地提示；不新增 reaction op，结算继续由 DM 端反应队列驱动。
 
+## 经验沉淀（2026-12-05）
+- 探针环境可自助搭建：`npm install -g playwright` + `playwright install chromium`；缺系统库先 `apt-get update -y` 再 `playwright install-deps chromium`。probes 用 `NODE_PATH=$(npm root -g)` 解析全局包。
+- 新增数据级探针 `probe-battle-master-forms.cjs`：沿用 p62 的 sandbox 播种 + `evaluate` 直调 store/引擎范式，覆盖四战技语义与 P6 广播，14/14 一次通过。
+- 回归定性：`probe-reaction` 9 项 UI 链失败（7a/7b/8a/8d/8e/17h-k）在 P4 前基线 `cee9583` worktree 上复现同款，判定为环境/UI 链问题，与 P4-P6 无关；不做盲目修复。
+- 经济模式：用户指示不做全量 `run.sh`，仅跑改动领域探针（forms/p61/p62/active-skills）。
+
 ## 下一步
-1. 有 Playwright + dev server 环境时补跑 P3/P4/P5/P6 数据级断言，并跑 `sh scripts/probes/run.sh` 全量基线。
+1. 如后续需要全量基线：`BASE_URL=http://localhost:5174 sh scripts/probes/run.sh`（先冷重启 dev server；已知 probe-reaction 9 项 UI 链在无头环境失败）。
+2. 玩家端反应若要升级为「玩家自助结算」，再评估新增 reaction op 与上下文同步（P6 当前为只读半自动口径）。
 
 ## P3 接班计划（2026-12-04 规划，已实现，保留作对照）
 复用通用反应引擎 `detectReactions` → `ReactionPrompt` → `reactionQueue` → `resolution`。分类：
