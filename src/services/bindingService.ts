@@ -1,6 +1,13 @@
 import { bindingStore } from '@/data/bindingStore';
 import { spellStore } from '@/data/spellStore';
 import flowStore from '@/data/flowStore';
+import {
+  resolveSpellBindings,
+  resolveFlowBindings,
+  countSpellBindings,
+  countFlowBindings,
+  isSeedOnlyFlow,
+} from '@/data/spellFlowBindingResolver';
 import { validateForPublish } from '@/utils/flow-editor/validation';
 import type { Spell } from '@/types/spell';
 import type { FlowDefinition, FlowNodeDef, FlowEdgeDef } from '@/types/flow';
@@ -54,6 +61,12 @@ export class BindingService {
    * 法术/流程详情管理器、FlowConsole）都经过这里。
    */
   static async bindSpellToFlow(spellId: string, flowId: string): Promise<SpellFlowBinding> {
+    // 种子流程只存在于静态源，D1 无 flows 行；后端绑定校验会 404。
+    // 绑定语义由 spellId 自绑定承担，此处给出明确提示而非让用户撞后端错误。
+    if (isSeedOnlyFlow(flowId)) {
+      throw new Error('种子流程随仓库分发，已按 spellId 自动绑定，无需手动绑定');
+    }
+
     // 校验流程合法性：本地镜像找不到流程（未发布或镜像缺失）同样无法投入应用
     const flow = flowStore.getById(flowId);
     if (!flow) {
@@ -99,23 +112,17 @@ export class BindingService {
   }
 
   /**
-   * 获取法术的所有绑定流程
+   * 获取法术的所有绑定流程（云端绑定 + 种子自绑定）
    */
   static async getSpellBoundFlows(spellId: string): Promise<FlowDefinition[]> {
-    const bindings = bindingStore.getBySpellId(spellId);
-    return flowStore.getAll().filter(flow => 
-      bindings.some(binding => binding.flow_id === flow.id)
-    );
+    return resolveSpellBindings(spellId).map(binding => binding.flow);
   }
 
   /**
-   * 获取流程的所有绑定法术
+   * 获取流程的所有绑定法术（云端绑定 + 种子自绑定）
    */
   static async getFlowBoundSpells(flowId: string): Promise<Spell[]> {
-    const bindings = bindingStore.getByFlowId(flowId);
-    return spellStore.getAll().filter(spell => 
-      bindings.some(binding => binding.spell_id === spell.id)
-    );
+    return resolveFlowBindings(flowId).map(binding => binding.spell);
   }
 
   /**
@@ -126,7 +133,7 @@ export class BindingService {
     return {
       ...spell,
       boundFlows,
-      bindingsCount: boundFlows.length
+      bindingsCount: countSpellBindings(spell.id)
     };
   }
 
@@ -138,7 +145,7 @@ export class BindingService {
     return {
       ...flow,
       boundSpells,
-      bindingsCount: boundSpells.length
+      bindingsCount: countFlowBindings(flow.id)
     };
   }
 

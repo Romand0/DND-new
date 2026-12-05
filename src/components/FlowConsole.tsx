@@ -1,6 +1,8 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Terminal, Play, Trash2, Plus, CheckCircle, AlertCircle, Loader2, X, BookOpen, Link, Unlink, Search } from 'lucide-react';
 import flowStore from '@/data/flowStore';
+import { getSeedFlow } from '@/data/flowSeed';
+import { spellStore } from '@/data/spellStore';
 import { buildFlowId, parseFlowId, nameToSlug } from '@/types/flow';
 import { BindingService } from '@/services/bindingService';
 import { fetchAllSpells, fetchBindingsByFlow } from '@/lib/api';
@@ -203,6 +205,8 @@ export default function FlowConsole({ onClose }: Props) {
   const [boundSpells, setBoundSpells] = useState<Spell[]>([]);
   const [availableSpells, setAvailableSpells] = useState<Spell[]>([]);
   const [flowBindings, setFlowBindings] = useState<SpellFlowBinding[]>([]);
+  // 种子自绑定的法术 ID：只读，不提供解绑
+  const [seedBoundIds, setSeedBoundIds] = useState<Set<string>>(new Set());
   const [loadingSpells, setLoadingSpells] = useState(false);
 
   // 可选法术筛选条件（胶囊标签）
@@ -257,6 +261,7 @@ export default function FlowConsole({ onClose }: Props) {
       setBoundSpells([]);
       setAvailableSpells([]);
       setFlowBindings([]);
+      setSeedBoundIds(new Set());
       return;
     }
 
@@ -267,8 +272,25 @@ export default function FlowConsole({ onClose }: Props) {
         fetchBindingsByFlow<SpellFlowBinding[]>(flow.id),
       ]);
       const boundIds = new Set(bindings.map(b => b.spell_id));
+      const bound = allSpells.filter(s => boundIds.has(s.id));
+      const seedIds = new Set<string>();
+
+      // 种子流程通过 spellId 自绑定，D1 无绑定行；补一条只读绑定
+      const seed = getSeedFlow(flow.id);
+      if (seed?.spellId && !boundIds.has(seed.spellId)) {
+        const seedSpell =
+          allSpells.find(spell => spell.id === seed.spellId) ??
+          spellStore.getById(seed.spellId);
+        if (seedSpell) {
+          bound.push(seedSpell);
+          boundIds.add(seedSpell.id);
+          seedIds.add(seedSpell.id);
+        }
+      }
+
       setFlowBindings(bindings);
-      setBoundSpells(allSpells.filter(s => boundIds.has(s.id)));
+      setSeedBoundIds(seedIds);
+      setBoundSpells(bound);
       setAvailableSpells(allSpells.filter(s => !boundIds.has(s.id)));
     } catch (error) {
       setBindingResult({
@@ -288,6 +310,7 @@ export default function FlowConsole({ onClose }: Props) {
       setBoundSpells([]);
       setAvailableSpells([]);
       setFlowBindings([]);
+      setSeedBoundIds(new Set());
     }
   }, [selectedFlowName]);
 
@@ -558,14 +581,21 @@ export default function FlowConsole({ onClose }: Props) {
                           <span className="text-sm text-gray-500 ml-2">
                             {spell.level}环 {spell.school}
                           </span>
+                          {seedBoundIds.has(spell.id) && (
+                            <span className="ml-2 px-1.5 py-0.5 rounded text-[10px] align-middle bg-primary/15 text-primary">
+                              种子自绑定
+                            </span>
+                          )}
                         </div>
-                        <button
-                          onClick={() => handleBindingAction('unbind', selectedFlowName, spell.id)}
-                          className="px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600 text-sm"
-                        >
-                          <Unlink className="w-4 h-4 inline mr-1" />
-                          解绑
-                        </button>
+                        {!seedBoundIds.has(spell.id) && (
+                          <button
+                            onClick={() => handleBindingAction('unbind', selectedFlowName, spell.id)}
+                            className="px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600 text-sm"
+                          >
+                            <Unlink className="w-4 h-4 inline mr-1" />
+                            解绑
+                          </button>
+                        )}
                       </div>
                     ))
                   )}

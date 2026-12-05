@@ -267,6 +267,11 @@ const flowStore = {
     return mergedFlows().find(f => f.id === id);
   },
 
+  /** 是否存在于本地镜像（含 D1 拉取结果）；种子流程不计入，用于区分「种子独有」 */
+  hasLocalMirror(id: string): boolean {
+    return flows.some(f => f.id === id);
+  },
+
   /** 获取单个已发布版（只读，战斗引擎用此路径） */
   getPublished(id: string): FlowDefinition | undefined {
     const flow = mergedFlows().find(f => f.id === id);
