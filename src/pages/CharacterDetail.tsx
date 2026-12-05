@@ -49,7 +49,7 @@ import { performRest } from '@/data/restService';
 import { useNumberInput, type UseNumberInputResult } from '@/hooks/useInput';
 import { buildAbilityEntries, collectCharacterAbilityBonuses } from '@/data/abilityBonus';
 import { computeFinalProficiencies, collectProficiencyBonusRules, buildFinalProficiencies } from '@/data/proficiencyBonus';
-import { collectClassProficiencyEntries, collectOptionFeatureEntries, mergeFeatureMechanics } from '@/data/optionFeatures';
+import { collectClassProficiencyEntries, collectOptionFeatureEntries, mergeFeatureMechanics, shouldOmitOptionFeature, effectiveFeatureRole } from '@/data/optionFeatures';
 import { warmSeed, loadSeed } from '@/data/seedLoader';
 import FeatureSystemView from '@/components/FeatureSystemView';
 import type { SystemMember } from '@/data/systemView';
@@ -143,7 +143,7 @@ function isFeatureLevelUnlocked(f: Feature, charLevel: number, seedLevelByKey: M
 
 // ===== 特性作用方式分类（FeatureRole）=====
 // 分类引擎共享于 src/data/featureRole.ts（战斗参战者弹窗的主动技能区也依赖同一套派生）
-import { FEATURE_RENDER_ORDER, FEATURE_ROLE_META, deriveFeatureRole } from '@/data/featureRole';
+import { FEATURE_RENDER_ORDER, FEATURE_ROLE_META } from '@/data/featureRole';
 import { resolvePassiveTraitMeta } from '@/data/passiveRules';
 
 function renderSpellDice(text: string): React.ReactNode[] {
@@ -1432,7 +1432,8 @@ export default function CharacterDetail({
 
   const handleBackgroundSelect = (opt: CharacterOption) => {
     const traits: { name: string; text: string; role?: FeatureRole }[] = [];
-    if (opt.feature) traits.push(opt.feature);
+    // 背景 feature 是叙事收益，统一归人物设定；mechanics 派生条目按各自语义标注
+    if (opt.feature) traits.push({ ...opt.feature, role: 'profile' });
     if (opt.mechanics?.skills) traits.push({ name: '技能熟练项', text: opt.mechanics.skills, role: 'stat' });
     if (opt.mechanics?.tools) traits.push({ name: '工具熟练项', text: opt.mechanics.tools, role: 'stat' });
     if (opt.mechanics?.languages) traits.push({ name: '语言', text: opt.mechanics.languages, role: 'profile' });
@@ -1458,7 +1459,11 @@ export default function CharacterDetail({
       const expected = collectOptionFeatureEntries(character);
       const expectedKeys = new Set(expected.map((e) => `${e.category}:${e.name}`));
       const oldFeatures = character.features || [];
-      const kept = oldFeatures.filter((f) => !expectedKeys.has(`${f.category || ''}:${f.name}`));
+      const subraceNames = new Set(optionStore.getByCategory('subrace').map((o) => o.name));
+      // 叙事/引导类种子条目（旧卡残留）随刷新一并清除，避免「保留自建」把它们带回来
+      const kept = oldFeatures.filter(
+        (f) => !expectedKeys.has(`${f.category || ''}:${f.name}`) && !shouldOmitOptionFeature(f, subraceNames)
+      );
       const oldKeys = new Set(oldFeatures.map((f) => `${f.category || ''}:${f.name}`));
       const addedCount = expected.filter((e) => !oldKeys.has(`${e.category}:${e.name}`)).length;
       const fresh = expected.map((e) => ({
@@ -1533,7 +1538,7 @@ export default function CharacterDetail({
   };
 
   const pickFeatureRole = (feature: Feature, role: FeatureRole) => {
-    if (!id || role === deriveFeatureRole(feature)) return;
+    if (!id || role === effectiveFeatureRole(feature)) return;
     characterStore.update(id, {
       features: (character.features || []).map((f) => (f.id === feature.id ? { ...f, role } : f)),
     });
@@ -1566,7 +1571,7 @@ export default function CharacterDetail({
 
   // 特性/特质卡片（主列表与底部隐藏折叠块共用）；inHiddenBlock 时眼睛按钮变为恢复
   const renderFeatureCard = (feature: Feature, inHiddenBlock: boolean) => {
-    const role = deriveFeatureRole(feature);
+    const role = effectiveFeatureRole(feature);
     // 池主徽标：resource='pool' 且自带公式 → 显示 已用 x/max + 短休恢复按钮（长休由长休按钮统一重置）
     const isPoolOwner = feature.resource === 'pool' && feature.poolFormula != null && !!id;
     const poolKey = isPoolOwner ? featurePoolKey(feature.name) : '';
@@ -1800,6 +1805,9 @@ const totalValue = character
       </div>
     );
   }
+
+   // 叙事/引导类种子条目的亚种同名识别：预取选项库亚种名，避免逐条查库
+const subraceNameSet = new Set(optionStore.getByCategory('subrace').map((o) => o.name));
 
    // 深度补齐：防止因 D1 同步回来的角色缺嵌套字段导致渲染崩溃
 if (character) {
@@ -3288,21 +3296,24 @@ if (character) {
                 // 与图鉴选项页的熟练项卡片呈现同步；其余条目按作用方式分组渲染
                 const charLevel = charDisplayLevel(character);
                 const seedLevelByKey = seedFeatureLevelMap(character);
+                // 亚种同名介绍段按选项库亚种名识别（条目名恒等于亚种名）
                 const visible = character.features.filter(
                   // 未达等级的条目只在「体系」分页以置灰展示；其它分页隐藏（数据仍保留在卡上）
+                  // 叙事/建卡引导类种子条目直接省略（不是收起）
                   (f) =>
                     isFeatureLevelUnlocked(f, charLevel, seedLevelByKey) &&
-                    !hiddenFeatures.has(`${f.category || ''}:${f.name}`)
+                    !hiddenFeatures.has(`${f.category || ''}:${f.name}`) &&
+                    !shouldOmitOptionFeature(f, subraceNameSet)
                 );
                 const profGroup = visible.filter((f) => proficiencyEntryLabels[f.name]);
                 // 体系成员（systemKind='member'，如指挥官奇袭）归属体系分页/容器卡片内滚动窗口，
                 // 主动/被动等分页不再作为独立卡片出现；搜索模式例外（明确意图定位仍可命中）
                 const normalGroup = visible.filter((f) => !proficiencyEntryLabels[f.name] && f.systemKind !== 'member');
                 const groups: Record<FeatureRole, Feature[]> = {
-                  active: normalGroup.filter((f) => deriveFeatureRole(f) === 'active'),
-                  passive: normalGroup.filter((f) => deriveFeatureRole(f) === 'passive'),
-                  profile: normalGroup.filter((f) => deriveFeatureRole(f) === 'profile'),
-                  stat: normalGroup.filter((f) => deriveFeatureRole(f) === 'stat'),
+                  active: normalGroup.filter((f) => effectiveFeatureRole(f) === 'active'),
+                  passive: normalGroup.filter((f) => effectiveFeatureRole(f) === 'passive'),
+                  profile: normalGroup.filter((f) => effectiveFeatureRole(f) === 'profile'),
+                  stat: normalGroup.filter((f) => effectiveFeatureRole(f) === 'stat'),
                 };
                 // 熟练项集中卡片：熟练条目语义上属于属性调整层（融入数值），单选/全部视角都挂在属性组位置
                 const profCard = profGroup.length > 0 ? (
@@ -3431,13 +3442,14 @@ if (character) {
                 const charLevel = charDisplayLevel(character);
                 const seedLevelByKey = seedFeatureLevelMap(character);
                 const hiddenList = character.features
+                  .filter((f) => !shouldOmitOptionFeature(f, subraceNameSet))
                   .filter((f) => hiddenFeatures.has(`${f.category || ''}:${f.name}`))
                   .filter((f) => isFeatureLevelUnlocked(f, charLevel, seedLevelByKey))
-                  .filter((f) => featureRoleFilter !== 'system' && deriveFeatureRole(f) === featureRoleFilter)
+                  .filter((f) => featureRoleFilter !== 'system' && effectiveFeatureRole(f) === featureRoleFilter)
                   .sort(
                     (a, b) =>
-                      FEATURE_RENDER_ORDER.indexOf(deriveFeatureRole(a)) -
-                      FEATURE_RENDER_ORDER.indexOf(deriveFeatureRole(b))
+                      FEATURE_RENDER_ORDER.indexOf(effectiveFeatureRole(a)) -
+                      FEATURE_RENDER_ORDER.indexOf(effectiveFeatureRole(b))
                   );
                 if (hiddenList.length === 0) return null;
                 return (
@@ -3456,7 +3468,9 @@ if (character) {
                   </>
                 );
               })()}
-              {character.features.length === 0 && (
+              {!character.features.some(
+                (f) => !shouldOmitOptionFeature(f, subraceNameSet)
+              ) && (
                 <div className="py-6 text-center text-sm dark:text-text-dark-muted light:text-text-light-muted">
                   暂无特性，可点击「刷新」从选项库同步，或通过上方种族/职业/背景选择器更换选项
                 </div>
@@ -3656,7 +3670,7 @@ if (character) {
       {(() => {
         const infoFeature = character?.features.find((f) => f.id === infoFeatureId);
         if (!infoFeature) return null;
-        const infoRole = deriveFeatureRole(infoFeature);
+        const infoRole = effectiveFeatureRole(infoFeature);
         const pm = resolvePassiveTraitMeta(infoFeature.name);
         const infoCapability = resolveFeatureCapability(infoFeature.name);
         const containerForms = infoCapability.channel === 'container' ? infoCapability.container?.forms ?? [] : [];

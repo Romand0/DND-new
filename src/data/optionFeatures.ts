@@ -47,6 +47,72 @@ export function collectClassProficiencyEntries(className: string): OptionFeature
   return out;
 }
 
+/**
+ * 「特性与特质」列表需要直接省略的种子条目（不是收起）。这些条目属于书页叙事/建卡引导，
+ * 写进角色卡只会挤占列表、混淆战斗与成长工具：
+ *   ① 种族「亚种」介绍段（列出可选亚种，本身无机制）
+ *   ② 亚种同名介绍段（如「木精灵」整段背景描述）
+ *   ③ 「创建XXX」快速建卡指引
+ *   ④ 职业开头风味散文（PHB 2014 每职业两段）
+ * 新种子已由 build-seed.mjs 剪除 ③④；此处兜底旧卡/旧缓存，并拦截种子再引入 ①②。
+ * ② 的条目名恒等于亚种名，调用方需传入选项库亚种名集合以避免逐条查库。
+ */
+const SEED_FEATURE_CATEGORIES = new Set(['种族特质', '亚种特质', '职业特性', '背景特性']);
+// 建卡指引条目均为「创建XXX」（与 scripts/annotate-option-roles.mjs 的判定一致）；
+// 不要放宽到「创造」，否则会误伤真特性（如魔契师「创造奴仆」）
+const CREATE_GUIDANCE_RE = /^创建/;
+// ④ 职业开头风味散文（取自 scripts/annotate-option-roles.mjs 显式映射，均不在职业特性表内）
+const LEGACY_CLASS_FLAVOR_NAMES = new Set([
+  '原始直觉', '危险的生活',
+  '音乐与魔法', '从经验中学习',
+  '医者和战士', '神能代理',
+  '自然之力', '维持平衡',
+  '全能武斗家', '为冒险而生',
+  '气之魔法', '修练和苦行',
+  '公义的事业', '超凡脱俗',
+  '致命的猎人', '孤独的冒险家',
+  '技能和精准', '阴暗生活',
+  '原生魔法', '未知力量',
+  '宣誓与义务', '奥秘探寻者',
+  '奥术学者', '知识的诱惑',
+]);
+
+function isOmittedSeedTrait(name: string, category: string, subraceSelfName?: string): boolean {
+  // ③ 建卡指引（如「创建野蛮人」）
+  if (CREATE_GUIDANCE_RE.test(name)) return true;
+  // ① 种族「亚种」介绍段
+  if (category === '种族特质' && name === '亚种') return true;
+  // ② 亚种同名介绍段（名字恒等于亚种名）
+  if (category === '亚种特质' && subraceSelfName != null && name === subraceSelfName) return true;
+  // ④ 职业开头风味散文
+  if (category === '职业特性' && LEGACY_CLASS_FLAVOR_NAMES.has(name)) return true;
+  return false;
+}
+
+export function shouldOmitOptionFeature(f: Feature, subraceNames?: Set<string>): boolean {
+  if (!f.category || !SEED_FEATURE_CATEGORIES.has(f.category)) return false;
+  const name = f.name || '';
+  if (CREATE_GUIDANCE_RE.test(name)) return true;
+  if (f.category === '种族特质' && name === '亚种') return true;
+  if (f.category === '亚种特质' && !!subraceNames?.has(name)) return true;
+  if (f.category === '职业特性' && LEGACY_CLASS_FLAVOR_NAMES.has(name)) return true;
+  return false;
+}
+
+// 背景特性里的原被动技能（社交/探索向叙事收益）统一归人物设定：它们不参与战斗流程，
+// 归 passive 会让被动技能分页塞满叙事条目。mechanics 派生条目（熟练/装备/语言）保留自身 role。
+const BG_MECHANICS_NAMES = new Set(['技能熟练项', '工具熟练项', '装备', '语言']);
+
+export function effectiveFeatureRole(f: Feature): FeatureRole {
+  if (f.category === '背景特性' && !BG_MECHANICS_NAMES.has(f.name)) {
+    // 历史标注把背景叙事收益统一写成 passive；读端改归人物设定。
+    // 用户后来在详情页显式改选 active/profile/stat 时尊重覆盖，避免设置按钮变成无效点击。
+    if (!f.role || f.role === 'passive') return 'profile';
+    return f.role;
+  }
+  return deriveFeatureRole(f);
+}
+
 /** 收集角色已选选项链上的全部特性/特质条目（顺序：种族 → 亚种 → 背景 → 职业 → 子职业） */
 export function collectOptionFeatureEntries(character: {
   race?: string;
@@ -80,7 +146,10 @@ export function collectOptionFeatureEntries(character: {
         const category = o.category === 'subrace' ? '亚种特质' : '种族特质';
         const source = o.category === 'subrace' ? o.parentName || o.name : o.name;
         for (const t of o.traits || []) {
-          if (t.name && t.text) push({ name: t.name, description: t.text, category, source, level: t.level, role: t.role, system: t.system, systemKind: t.systemKind, reaction: t.reaction, activation: t.activation, resource: t.resource, poolFormula: t.poolFormula, pool: t.pool, cost: t.cost });
+          if (!t.name || !t.text) continue;
+          // 叙事/建卡引导类种子条目不写入角色卡（① 种族「亚种」、② 亚种同名介绍段、③ 创建指引）
+          if (isOmittedSeedTrait(t.name, category, o.category === 'subrace' ? o.name : undefined)) continue;
+          push({ name: t.name, description: t.text, category, source, level: t.level, role: t.role, system: t.system, systemKind: t.systemKind, reaction: t.reaction, activation: t.activation, resource: t.resource, poolFormula: t.poolFormula, pool: t.pool, cost: t.cost });
         }
       }
     }
@@ -91,7 +160,8 @@ export function collectOptionFeatureEntries(character: {
     const bg = optionStore.getByName(character.background, 'background');
     if (bg) {
       if (bg.feature?.name && bg.feature?.text) {
-        push({ name: bg.feature.name, description: bg.feature.text, category: '背景特性', source: bg.name, role: bg.feature.role, reaction: bg.feature.reaction });
+        // 背景 feature 是社交/探索向叙事收益，不参与战斗流程，统一归人物设定（DM 裁定）
+        push({ name: bg.feature.name, description: bg.feature.text, category: '背景特性', source: bg.name, role: 'profile', reaction: bg.feature.reaction });
       }
       const m = bg.mechanics || {};
       // mechanics 派生条目是纯数值/装备块，语义上属于属性调整层，统一显式标 stat
@@ -111,7 +181,10 @@ export function collectOptionFeatureEntries(character: {
     const cls = optionStore.getByName(className, 'class');
     if (cls) {
       for (const t of cls.traits || []) {
-        if (t.name && t.text) push({ name: t.name, description: t.text, category: '职业特性', source: cls.name, level: t.level, role: t.role, system: t.system, systemKind: t.systemKind, reaction: t.reaction, activation: t.activation, resource: t.resource, poolFormula: t.poolFormula, pool: t.pool, cost: t.cost });
+        if (!t.name || !t.text) continue;
+        // ④ 职业开头风味散文、③ 创建指引不写入角色卡
+        if (isOmittedSeedTrait(t.name, '职业特性')) continue;
+        push({ name: t.name, description: t.text, category: '职业特性', source: cls.name, level: t.level, role: t.role, system: t.system, systemKind: t.systemKind, reaction: t.reaction, activation: t.activation, resource: t.resource, poolFormula: t.poolFormula, pool: t.pool, cost: t.cost });
       }
     }
   }
@@ -125,7 +198,9 @@ export function collectOptionFeatureEntries(character: {
     const sub = optionStore.getByName(displayName || subclassName, 'subclass') ?? optionStore.getByName(subclassName, 'subclass');
     if (sub) {
       for (const t of sub.traits || []) {
-        if (t.name && t.text) push({ name: t.name, description: t.text, category: '职业特性', source: sub.name, level: t.level, role: t.role, system: t.system, systemKind: t.systemKind, reaction: t.reaction, activation: t.activation, resource: t.resource, poolFormula: t.poolFormula, pool: t.pool, cost: t.cost });
+        if (!t.name || !t.text) continue;
+        if (isOmittedSeedTrait(t.name, '职业特性')) continue;
+        push({ name: t.name, description: t.text, category: '职业特性', source: sub.name, level: t.level, role: t.role, system: t.system, systemKind: t.systemKind, reaction: t.reaction, activation: t.activation, resource: t.resource, poolFormula: t.poolFormula, pool: t.pool, cost: t.cost });
       }
     }
   }
