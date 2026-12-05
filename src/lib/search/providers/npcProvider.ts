@@ -1,5 +1,4 @@
-import { fetchAllNpcTemplates } from '@/lib/api';
-import type { NpcTemplate } from '@/types/combat';
+import npcTemplateStore from '@/data/npcTemplateStore';
 import type { SearchDoc, SearchProvider } from '../types';
 
 const DESCRIPTION_LIMIT = 4000;
@@ -13,7 +12,9 @@ const npcProvider: SearchProvider = {
   label: '怪物图鉴',
   roles: ['dm'],
   async load() {
-    const items = await fetchAllNpcTemplates<NpcTemplate[]>();
+    // 走 store 的合并视图而非云端原始行：种子怪物的稳定 id 是 templateId（slug），
+    // 云端旧快照行的 id 是随机 uuid，直接用原始行会导致详情页按 slug 查不到（怪物模板不存在）。
+    const items = await npcTemplateStore.fetchAll();
     return (items ?? [])
       .filter((item) => item && item.id && item.name)
       .map<SearchDoc>((item) => ({
