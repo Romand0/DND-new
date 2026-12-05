@@ -12,7 +12,7 @@
 - [x] P3 反应与盟友链：反击、指挥官奇袭、灵动攻击、扰乱打击（代码完成 + tsc/build 通过；探针待有 Playwright 环境时补跑）
 - [x] P4 攻击形态与移动：诡诈、突刺、横扫、灵巧步法（DM 端代码完成 + tsc/build 通过；玩家端灵巧/横扫为半自动限制，探针待补跑）
 - [x] P5 玩家端攻击形态接线（A 段完成 + tsc/build 通过；反应类调研后拆 P6；探针待补跑）
-- [ ] P6 玩家端反应链（由 P5 调研拆出，待实施）
+- [x] P6 玩家端反应链：广播 pendingReactions + 只读提示 + 请求 DM（DM 端结算；探针待补跑）
 
 当前：P0/P1/P2/P3/P4/P5 已合并推送，main `3797b3a`；P5 A 段 tsc + qbuild 通过，反应类拆 P6（T5.9/T5.10 探针待 Playwright 环境补跑）。
 
@@ -38,10 +38,10 @@
 - P4 横扫攻击：`attack_rider + sweep{rangeFeet:5}`（不并入主目标伤害）；`getAttackRiders` 输出 `sweep.dice/damageType`；`CombatDamageModal` 加副目标选择（由 `CombatSession` 按沙盘 1 格内计算 `sweepCandidates`）+ 命中勾选 + 卓越骰骰值输入；`applyAttackRiders` 记行，`CombatSession.applyDamageNow` 用 `handleApplyDamage` 独立结算副目标 HP（DM 端）。
 - P5 玩家端 A 段：`types/realtime` 的 `attack.riders` 增 `secondaryTargetId/secondaryDamage/secondaryDamageType`；`MyTurnPanel` 派生 `reachBonus`（传 `CombatAttackModal`）与 `sweepCandidates`（传 `CombatDamageModal`），`recordAttackOp` 序列化补齐 choice/secondary 字段；`turnCommitApply` attack 分支对副目标 rider 逐条 `applyDamage`（独立于主目标）；`PlayerSpectate` 对 `selfAdvantageOnUse` 弹新建 `FeatureEnemyTargetModal`（诡诈）、对 `status.acFromDie` 弹 `DiceInputModal`（灵巧，op 带 `rolledDice`）。
 - P5 反应类调研结论：`buildCombatDelta` 不广播 `reactionPrompts`，玩家端无反应数据源/提交入口；故反应类（格挡/反击）与指挥官奇袭玩家端入口拆为 P6，见 tasklist。
+- P6 玩家端反应链（只读口径）：`CombatRosterEntry` 增 `pendingReactions`（仅未消费），`buildCombatDelta` 按参战者投影；`PlayerSpectate` 汇总绑定角色的未决机会常驻横幅 + 「请求 DM 处理」本地提示；不新增 reaction op，结算继续由 DM 端反应队列驱动。
 
 ## 下一步
-1. P6 玩家端反应链：广播 `reactionPrompts` → 玩家反应弹窗 → reaction 提交 op → 接入格挡/反击/指挥官奇袭（见 tasklist P6）。
-2. 有 Playwright + dev server 环境时补跑 P3/P4/P5 数据级断言，并跑 `sh scripts/probes/run.sh` 全量基线。
+1. 有 Playwright + dev server 环境时补跑 P3/P4/P5/P6 数据级断言，并跑 `sh scripts/probes/run.sh` 全量基线。
 
 ## P3 接班计划（2026-12-04 规划，已实现，保留作对照）
 复用通用反应引擎 `detectReactions` → `ReactionPrompt` → `reactionQueue` → `resolution`。分类：

@@ -30,7 +30,7 @@ import HealRollModal from '@/components/combat/HealRollModal';
 import DiceInputModal from '@/components/combat/DiceInputModal';
 import { deriveSkillCheckBonus, deriveDarkvision } from '@/data/passiveCombatRules';
 import type { Battleground as BattlegroundData } from '@/types/battleground';
-import type { CombatantSenses } from '@/types/combat';
+import type { CombatantSenses, ReactionPrompt } from '@/types/combat';
 import { useAnimationPlayer } from '@/hooks/spectate/useAnimationPlayer';
 import type { BoardProjection, CombatDeltaPayload, CombatRosterEntry, PlayerActionRequest, PlayerActionResult, RosterActiveFeature, TurnCommitOp } from '@/types/realtime';
 import type { Character } from '@/types/character';
@@ -339,6 +339,16 @@ export default function PlayerSpectate() {
   const myTurnActor = spectate?.turn?.combatantId
     ? roster.find((r) => r.id === spectate.turn?.combatantId && r.characterId && myCharacterIds.has(r.characterId)) ?? null
     : null;
+  // 我的未决反应机会：绑定角色对应参战者身上的未消费机会（非本人回合也可能出现）。
+  // 玩家端只做只读提示，实际结算仍由 DM 端驱动。
+  const myPendingReactions = useMemo(() => {
+    const out: { prompt: ReactionPrompt; actorName: string }[] = [];
+    for (const r of roster) {
+      if (!r.characterId || !myCharacterIds.has(r.characterId)) continue;
+      for (const p of r.pendingReactions ?? []) out.push({ prompt: p, actorName: r.name });
+    }
+    return out;
+  }, [roster, myCharacters]);
   // 沙盘投影换算（delta 是完整快照，整块重建即可）
   const bgData = useMemo(
     () => (spectate?.board ? projectionToBg(spectate.board, spectate.recordId) : null),
@@ -518,6 +528,32 @@ export default function PlayerSpectate() {
                   未开始放映
                 </span>
               )}
+            </div>
+          )}
+
+          {myPendingReactions.length > 0 && (
+            <div className="flex flex-col gap-1.5 p-3 rounded-xl border border-amber-500/40 bg-amber-500/10">
+              <div className="flex items-center gap-1.5 text-sm font-bold text-amber-600 dark:text-amber-400">
+                <Sparkles className="w-4 h-4" />
+                你有可用的反应机会
+              </div>
+              {myPendingReactions.map(({ prompt, actorName }) => {
+                const name = prompt.definitionName ?? prompt.definitionId;
+                return (
+                  <div key={prompt.id} className="flex items-center justify-between gap-2 text-sm">
+                    <span className="dark:text-text-dark light:text-text-light truncate">
+                      {actorName}：{name}
+                      {prompt.eventLabel ? <span className="dark:text-text-dark-muted light:text-text-light-muted">（{prompt.eventLabel}）</span> : null}
+                    </span>
+                    <button
+                      onClick={() => setNotice(`已记录你的反应机会「${name}」，请等待 DM 处理。`)}
+                      className="shrink-0 px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-500 text-white hover:bg-amber-600"
+                    >
+                      请求 DM 处理
+                    </button>
+                  </div>
+                );
+              })}
             </div>
           )}
 
