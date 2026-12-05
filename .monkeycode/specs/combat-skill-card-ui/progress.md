@@ -12,7 +12,7 @@
 - [x] P3 验证：`tsc -p tsconfig.app.json --noEmit` 通过；`sh scripts/qbuild.sh` BUILD OK
 - [ ] P4 收尾：双端人工验收、按需补探针数据级断言
 
-当前：P3 完成，已提交待合并；剩余双端人工验收。
+当前：已合并 main 并推送（提交 `a0a8f68` + merge `c6b5755`）；剩余 DM 侧栏 / Battleground / 玩家投影人工验收。
 
 ## 已决策（用户已确认 2026-12-05）
 - 手风琴单开：同一时刻最多一张卡片展开。
