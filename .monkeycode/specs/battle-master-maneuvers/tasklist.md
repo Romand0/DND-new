@@ -79,15 +79,15 @@ Updated: 2026-12-03
 - [ ] T5.11 更新 `requirements.md` / `design.md` 与 `docs/changelog.md`（新增玩家端行为与限制说明）。
 - [ ] T5.12 `tsc` + `qbuild` 通过，合并 main 并推送，回写 `progress.md`。
 
-## 阶段 P6：玩家端反应链（由 P5 调研拆出，规划）
+## 阶段 P6：玩家端反应链（只读提示 + 请求 DM，DM 端结算）
 
-> 现状：`buildCombatDelta` 不下发 `reactionPrompts`，玩家无法感知/响应反应机会（格挡、反击、指挥官奇袭均靠 DM 端驱动）。
+> 现状：`buildCombatDelta` 不下发 `reactionPrompts`，玩家无法感知反应机会。P6 补齐「广播 + 只读提示」，实际结算沿用 DM 端反应队列（格挡/反击/指挥官奇袭均已由 DM 驱动）。
 
-- [ ] T6.1 广播：`CombatDeltaPayload` 增 `reactionPrompts`（按 owner 过滤或全量下发，玩家端按本人 combatant 过滤）。
-- [ ] T6.2 玩家反应弹窗：玩家端复用 `ReactionPromptModal`，按本人可选机会弹窗。
-- [ ] T6.3 提交入口：新增 `reaction` 类 op（或复用 feature-use + reaction 语义），`turnCommitApply` 入账时校验并发反应。
-- [ ] T6.4 接入检测：格挡 `damage_taken`、反击 `melee_miss`、指挥官奇袭 `attack_targeted` 授权。
-- [ ] T6.5 数据级探针断言 + 全量回归。
+- [x] T6.1 广播：`CombatRosterEntry` 增 `pendingReactions`（仅未消费），`buildCombatDelta` 按参战者投影下发。
+- [x] T6.2 玩家提示：`PlayerSpectate` 汇总绑定角色的未决反应机会，常驻横幅展示 + 「请求 DM 处理」按钮（本地提示）。
+- [x] T6.3 提交入口：按既定口径不新增 reaction op，结算继续由 DM 端反应队列驱动（无重复入账风险）。
+- [x] T6.4 接入检测：格挡 `damage_taken`、反击 `melee_miss`、指挥官奇袭 `attack_targeted` 授予均已在 DM 端生效。
+- [ ] T6.5 数据级探针断言 + 全量回归（待 Playwright 环境）。
 
 验收：
 - 玩家端可主动发动：精准攻击、突刺攻击、横扫攻击（含副目标 HP）、诡诈攻击、灵巧步法、重整旗鼓、灵动攻击、扰乱打击。
