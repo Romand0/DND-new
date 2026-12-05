@@ -196,6 +196,7 @@ export function buildCombatDelta(record: CombatRecord): CombatDeltaPayload {
       activeFeatures: projectActiveFeatures(record, c),
       spells: projectSpells(c),
       statuses: projectStatuses(c.id),
+      pendingReactions: (c.pendingReactions ?? []).filter((r) => !r.consumed),
     };
   });
   const turn = record.playbackState?.started

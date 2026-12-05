@@ -2,7 +2,7 @@
 // 与 realtime/src/index.ts 的 ClientMessage / ServerMessage 保持同步——改协议时两处一起改。
 // 前端不 import realtime 源码，避免 Workers 类型（DurableObjectState 等）进入浏览器构建。
 // DO 端对 delta 载荷只透传（Record<string, unknown>），events 等扩展字段无需在 Worker 侧镜像。
-import type { CombatEvent } from './combat';
+import type { CombatEvent, ReactionPrompt } from './combat';
 
 export interface SessionMeta {
   clientId: string;
@@ -277,6 +277,8 @@ export interface CombatRosterEntry {
   spells?: RosterSpellEntry[] | null;
   /** 活跃状态全量投影（含 hidden；玩家端表格默认不渲染 hidden，自己的 PC 可见隐匿总值） */
   statuses?: RosterStatusEntry[];
+  /** 未决反应机会（仅未消费）：玩家端按本人参战者过滤后渲染反应弹窗 */
+  pendingReactions?: ReactionPrompt[];
 }
 
 /** 主动技能投影条目（玩家端主动技能按钮所需最小集，含池量与动作成本） */
