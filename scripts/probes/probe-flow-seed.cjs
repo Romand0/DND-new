@@ -95,9 +95,16 @@ async function main() {
     const mod = await import('/src/data/flowStore.ts');
     const flowStore = mod.default;
 
+    // 绑定解析依赖法术种子（流程侧按 spellId 反查法术）
+    const spellSeed = await import('/src/data/spellSeed.ts');
+    await spellSeed.loadSpellSeed();
+    const resolver = await import('/src/data/spellFlowBindingResolver.ts');
+
     for (const id of ids) {
       const flow = flowSeed.getSeedFlow(id);
       const spellId = id.slice('spell:'.length);
+      const spellBindings = resolver.resolveSpellBindings(spellId);
+      const flowBindings = resolver.resolveFlowBindings(id);
       res.flows[id] = {
         exists: !!flow,
         published: flow?.publishedVersion === manifest.version,
@@ -108,6 +115,13 @@ async function main() {
         positioned: (flow?.nodes ?? []).every(
           (n) => typeof n.position?.x === 'number' && typeof n.position?.y === 'number'
         ),
+        resolver: {
+          spellSeed: spellBindings.some((b) => b.flowId === id && b.source === 'seed'),
+          spellCount: spellBindings.length,
+          flowSeed: flowBindings.some((b) => b.flowId === id && b.source === 'seed'),
+          flowCount: flowBindings.length,
+          seedOnly: resolver.isSeedOnlyFlow(id),
+        },
       };
     }
 
@@ -130,6 +144,11 @@ async function main() {
     check(`${id} published`, f?.published === true, f?.published);
     check(`${id} resolves by spellId`, f?.resolved === true);
     check(`${id} positioned`, f?.positioned === true);
+    check(`${id} resolver spell->seed`, f?.resolver?.spellSeed === true, f?.resolver);
+    check(`${id} resolver spell count`, f?.resolver?.spellCount === 1, f?.resolver);
+    check(`${id} resolver flow->seed`, f?.resolver?.flowSeed === true, f?.resolver);
+    check(`${id} resolver flow count`, f?.resolver?.flowCount === 1, f?.resolver);
+    check(`${id} seed-only flow`, f?.resolver?.seedOnly === true, f?.resolver);
     const required = ATTACK_FLOWS.has(id)
       ? ['cast_start', 'select_target', 'attack_roll', 'scaled_effect', 'cast_end']
       : HEAL_FLOWS.has(id)
