@@ -13,7 +13,7 @@
 - `npx wrangler pages dev dist --port 8788`（先 build；.dev.vars 提供 JWT_SECRET/DM_TOKEN），改 functions/ 需重启
 - 本地 D1：.wrangler/state/v3/d1/miniflare-D1DatabaseObject/<hash>.sqlite（无 sqlite3 CLI，用 python3 sqlite3）
 - 探针账号 probe-test/probe12345（首个注册用户自动 is_admin）
-- Playwright 全局装：`NODE_PATH=$(npm root -g) node xxx.js`；chromium 需 `npx playwright install chromium --with-deps`；launch 加 --no-sandbox；每个 context 的 localStorage 独立，需重新注入登录态
+- Playwright 全局装：`npm install -g playwright`（probes 通过 `NODE_PATH=$(npm root -g)` 解析）+ `playwright install chromium`；缺系统库时先 `apt-get update -y` 再 `playwright install-deps chromium`（会自动装 xvfb/libglib 等，新版浏览器还需 CFT headless shell）；launch 加 --no-sandbox；每个 context 的 localStorage 独立，需重新注入登录态
 - 绕过登录测页面：mock `**/api/auth/me` 返回 {user:{isAdmin:true}}、其余 `**/api/**` 返回 {items:[]}，addInitScript 注入 auth_token/auth_user/dnd-default:DND
 - 纯引擎单测免浏览器：jiti（node_modules/jiti）直接 import .ts + '@' alias，补 globalThis.localStorage 桩；flow 边必须带 trigger:'on_complete'
 

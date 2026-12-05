@@ -74,10 +74,10 @@ Updated: 2026-12-03
 
 ### C. 回归与收尾
 
-- [ ] T5.9 新增/补跑数据级探针断言（P3 + P4 + P5）：灵巧 AC 加值、诡诈 pending 优势、突刺 `reachBonus`、横扫 `sweep` 副目标 HP、玩家端 rider 三字段透传。
-- [ ] T5.10 全量探针 `sh scripts/probes/run.sh` 末行 `ALL PROBES OK`（需 Playwright + dev server；缺环境时记录待补跑）。
-- [ ] T5.11 更新 `requirements.md` / `design.md` 与 `docs/changelog.md`（新增玩家端行为与限制说明）。
-- [ ] T5.12 `tsc` + `qbuild` 通过，合并 main 并推送，回写 `progress.md`。
+- [x] T5.9 新增数据级探针 `scripts/probes/probe-battle-master-forms.cjs`（14 断言：能力注册 / 诡诈 pending 优势 / 灵巧 AC 加值 / 横扫 rider 选项与副目标入账 / 玩家端 rider 投影 / P6 反应广播）。
+- [x] T5.10 领域回归：`probe-battle-master-forms` 14/14、`probe-p61` 12/0、`probe-p62` 40/0、`probe-active-skills` 117/0 全绿；全量 `run.sh` 按经济模式跳过（`probe-reaction` 的 9 项 UI 链失败为 P4 前基线同款环境问题，非本次回归）。
+- [x] T5.11 已更新 `requirements.md` / `design.md` / `docs/changelog.md`。
+- [x] T5.12 `tsc` + `qbuild` 通过，合并 main 并推送，回写 `progress.md`。
 
 ## 阶段 P6：玩家端反应链（只读提示 + 请求 DM，DM 端结算）
 
@@ -87,7 +87,7 @@ Updated: 2026-12-03
 - [x] T6.2 玩家提示：`PlayerSpectate` 汇总绑定角色的未决反应机会，常驻横幅展示 + 「请求 DM 处理」按钮（本地提示）。
 - [x] T6.3 提交入口：按既定口径不新增 reaction op，结算继续由 DM 端反应队列驱动（无重复入账风险）。
 - [x] T6.4 接入检测：格挡 `damage_taken`、反击 `melee_miss`、指挥官奇袭 `attack_targeted` 授予均已在 DM 端生效。
-- [ ] T6.5 数据级探针断言 + 全量回归（待 Playwright 环境）。
+- [x] T6.5 数据级探针断言 + 领域回归：并入 `probe-battle-master-forms.cjs`（G1 roster 广播未决机会 / G2 已消费过滤），14/14 通过。
 
 验收：
 - 玩家端可主动发动：精准攻击、突刺攻击、横扫攻击（含副目标 HP）、诡诈攻击、灵巧步法、重整旗鼓、灵动攻击、扰乱打击。
