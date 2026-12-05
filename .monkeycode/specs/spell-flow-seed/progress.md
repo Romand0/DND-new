@@ -21,12 +21,14 @@
 - [x] B4 治疗批 7 条：疗伤术、治愈真言、治疗祷言、群体治愈真言、群体疗伤术、再生术、医疗术（v5，hash `26d9016f72c29997`，探针 358/358）；新增 `scaled_effect.addSpellcastingModifier`，医疗术附带解除目盲/耳聋
 - [x] B4b 固定值/临时生命 3 条：虚假生命（`temp_hp`，1d4+4、升环 +5）、群体医疗术（`healing_pool` 700 点逐目标分配 + 解除目盲/耳聋）、律令医疗（`full_heal` 回满 + 解除魅惑/恐慌/麻痹/震慑）（v6，36 条，hash `8ceb17f4be63b84c`，探针 386/386）；`build-flow-seed` 放开 `perLevelDice` 纯固定值（如 `5`）
 - [x] B1/B4a 增补 3 条：繁彩球（`damageTypeOptions` 施法时六选一，3d8 升环 +1d8）、巫术箭（命中建立 `spell_witch_bolt` 联结，`StatusFlowSpec.repeat` 动作续伤 1d12 闪电，未命中不挂载）、活力灵光（`spell_aura_of_vitality` 光环，附赠动作 2d6 治疗、30 尺选目标、升环 +1d6/级）（v7，39 条，hash `3214ba73384fd1f3`，探针 420/420）；新增 `CombatRepeatActions` 面板消费 `repeat.ownerId` + 当前回合动作门控
+- [x] 种子自绑定提升为只读一等绑定：新增 `spellFlowBindingResolver` 合成云端绑定与种子 `spellId` 自绑定，`BindingService` 与法术/流程详情、`FlowConsole` 统一走解析器；种子项展示「种子自绑定」且隐藏解绑，种子独有流程手动绑定给出明确提示；探针 615/615
 
 ## 已决策
 
 - **源码布局**：`src/data/flows/spell/<环阶>/<spellId>.flow.json`（戏法/1环…9环），只写 `script`，不写 `nodes/edges`；构建期编译并补布局，并校验目录环阶与法术等级一致。
 - **运行期不写缓存镜像**：种子单独存放，`flowStore` 读取期合并（本地镜像/D1 同 id 优先），写入路径不触碰种子。
 - **自绑定**：种子流程以 `spellId` 字段绑定，`publishedVersion = manifest.version`，无需 `spell_flow_bindings`。
+- **绑定统一解析**：所有绑定读取走 `spellFlowBindingResolver`（D1 `spell_flow_bindings` 优先，种子 `spellId` 兜底），返回 `source: 'cloud' | 'seed'`；种子项只读，种子独有流程禁止手动绑定（后端无 `flows` 行会 404）。
 - **构建执行方式**：仓库无 TS 运行时，新增 `esbuild` devDependency，`flow-seed-run.mjs` 用 esbuild API 打包 `build-flow-seed.ts` 后动态 import。
 - **产物门禁**：build 时 `--check` 只校验不写；源码改动后必须 `npm run flow-seed` 重新生成并提交产物。
 - **原型范围**：只铺 `fireball`；铺量在端到端验证后另行推进。
