@@ -195,6 +195,14 @@ P1 流程：
 - 横扫攻击：伤害弹窗命中后选择副目标，按原攻击总值判定，独立结算卓越骰伤害。
 - 灵巧步法：移动开始时写入 AC 加值，移动结束时解除；当前状态效果无 AC 类型，优先评估新增 `ac_modifier` 效果或保持 manual。
 
+### 6.6 P5 玩家端攻击形态接线
+
+- 突刺：`MyTurnPanel` 按角色特性 + `resolveFeatureCapability.attackRider.reachBonus` 派生 `reachBonus`，与 DM 端 `buildReachBonus` 同口径传 `CombatAttackModal`。
+- 横扫：`MyTurnPanel` 用 `board.tokens` 位置算主目标 1 格内存活者作 `sweepCandidates` 传 `CombatDamageModal`；`attack.riders` 在 `types/realtime` 增 `secondaryTargetId/secondaryDamage/secondaryDamageType`，`recordAttackOp` 序列化补齐；`turnCommitApply` attack 分支逐条 `applyDamage` 结算副目标（独立于主目标）。
+- 诡诈：`PlayerSpectate` 对 `selfAdvantageOnUse` 弹通用 `FeatureEnemyTargetModal`（按 `rangeFeet` 过滤存活敌人），`feature-use` op 带 `targetId`，入账写自身 pending 优势。
+- 灵巧：`PlayerSpectate` 对 `status.acFromDie` 弹 `DiceInputModal` 收线下卓越骰值，op 带 `rolledDice`；`turnCommitApply` 缺骰守卫保留为兜底。
+- 反应类（格挡/反击/指挥官奇袭）：`buildCombatDelta` 不下发 `reactionPrompts`，玩家端无数据源/提交入口，拆 P6（见 tasklist）。
+
 ## 7. 持久化与放映
 
 - 资源：继续走 `combatStore.consumeFeatureUse` / `featureUses`，结算并入与休息重置沿用现有漏斗。

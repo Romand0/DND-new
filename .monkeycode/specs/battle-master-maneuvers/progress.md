@@ -11,9 +11,10 @@
 - [x] P2 简单主动通道：精准攻击、重整旗鼓、格挡（40 项探针全绿，已合并推送）
 - [x] P3 反应与盟友链：反击、指挥官奇袭、灵动攻击、扰乱打击（代码完成 + tsc/build 通过；探针待有 Playwright 环境时补跑）
 - [x] P4 攻击形态与移动：诡诈、突刺、横扫、灵巧步法（DM 端代码完成 + tsc/build 通过；玩家端灵巧/横扫为半自动限制，探针待补跑）
-- [ ] P5 全量回归与文档收尾
+- [x] P5 玩家端攻击形态接线（A 段完成 + tsc/build 通过；反应类调研后拆 P6；探针待补跑）
+- [ ] P6 玩家端反应链（由 P5 调研拆出，待实施）
 
-当前：P0/P1/P2/P3 已合并推送，main `a377c4a`；P4 DM 端代码在工作树（分支 `feature/battle-master-p4-forms`），tsc + qbuild 通过。
+当前：P0/P1/P2/P3/P4 已合并推送，main `fc28786`；P5 A 段在分支 `feature/battle-master-p5-player`，tsc + qbuild 通过。
 
 ## 已决策
 - 单一事实源：骰面/DC/豁免属性集中到 `src/data/battleMaster.ts`，注册表只声明通道与文案。
@@ -35,11 +36,12 @@
 - P4 诡诈攻击：`attack_rider + selfAdvantageOnUse{scene:'attack',rangeFeet:5}`；DM 端入口弹目标选择 → `executeFeatureChannel` 给自身写针对该目标的 `addPendingAdvantage`（expireOnCombatantId=自身），附赠动作在确认时扣；命中时卓越骰 rider 照常结算。
 - P4 突刺攻击：`attack_rider + reachBonus:5`；`CombatAttackModal` 加 `reachBonus` prop + 触及开关（仅近战武器显示），`getRangeTier` 近战判定 +5 尺；命中卓越骰 rider 照常。
 - P4 横扫攻击：`attack_rider + sweep{rangeFeet:5}`（不并入主目标伤害）；`getAttackRiders` 输出 `sweep.dice/damageType`；`CombatDamageModal` 加副目标选择（由 `CombatSession` 按沙盘 1 格内计算 `sweepCandidates`）+ 命中勾选 + 卓越骰骰值输入；`applyAttackRiders` 记行，`CombatSession.applyDamageNow` 用 `handleApplyDamage` 独立结算副目标 HP（DM 端）。
+- P5 玩家端 A 段：`types/realtime` 的 `attack.riders` 增 `secondaryTargetId/secondaryDamage/secondaryDamageType`；`MyTurnPanel` 派生 `reachBonus`（传 `CombatAttackModal`）与 `sweepCandidates`（传 `CombatDamageModal`），`recordAttackOp` 序列化补齐 choice/secondary 字段；`turnCommitApply` attack 分支对副目标 rider 逐条 `applyDamage`（独立于主目标）；`PlayerSpectate` 对 `selfAdvantageOnUse` 弹新建 `FeatureEnemyTargetModal`（诡诈）、对 `status.acFromDie` 弹 `DiceInputModal`（灵巧，op 带 `rolledDice`）。
+- P5 反应类调研结论：`buildCombatDelta` 不广播 `reactionPrompts`，玩家端无反应数据源/提交入口；故反应类（格挡/反击）与指挥官奇袭玩家端入口拆为 P6，见 tasklist。
 
 ## 下一步
-1. P4 有 Playwright + dev server 环境时补跑探针断言（灵巧 AC 加值、诡诈 pending 优势、突刺 reachBonus、横扫 sweep），并跑 `sh scripts/probes/run.sh` 全量基线。
-2. 玩家端补齐：灵巧步法线下骰输入 UI、横扫副目标 HP 随 op 提交、诡诈目标选择（当前玩家端受限，DM 端为准）。
-3. P5 全量回归与文档收尾。
+1. P6 玩家端反应链：广播 `reactionPrompts` → 玩家反应弹窗 → reaction 提交 op → 接入格挡/反击/指挥官奇袭（见 tasklist P6）。
+2. 有 Playwright + dev server 环境时补跑 P3/P4/P5 数据级断言，并跑 `sh scripts/probes/run.sh` 全量基线。
 
 ## P3 接班计划（2026-12-04 规划，已实现，保留作对照）
 复用通用反应引擎 `detectReactions` → `ReactionPrompt` → `reactionQueue` → `resolution`。分类：

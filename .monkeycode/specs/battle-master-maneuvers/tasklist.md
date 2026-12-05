@@ -38,25 +38,58 @@ Updated: 2026-12-03
 
 验收：精准攻击加值/池扣、重整旗鼓盟友临时生命+魅力、格挡减伤反应探针通过（H1-H6）。
 
-## 阶段 P3：反应与盟友链
+## 阶段 P3：反应与盟友链（代码已合并，探针待补）
 
-- [ ] T3.1 反击：`melee_miss` 反应攻击。
-- [ ] T3.2 指挥官奇袭：放弃一次攻击 + 附赠动作 + 盟友反应攻击。
-- [ ] T3.3 灵动攻击：命中后盟友半速反应移动，免目标借机。
-- [ ] T3.4 扰乱打击：下次非自身对目标攻击优势，一次性消费。
-- [ ] T3.5 新增 P3 数据级探针断言。
+- [x] T3.1 反击：`melee_miss` 反应攻击。
+- [x] T3.2 指挥官奇袭：放弃一次攻击 + 附赠动作 + 盟友反应攻击。
+- [x] T3.3 灵动攻击：命中后盟友半速反应移动，免目标借机。
+- [x] T3.4 扰乱打击：下次非自身对目标攻击优势，一次性消费。
+- [ ] T3.5 新增 P3 数据级探针断言（并入 P5 T5.9）。
 
-## 阶段 P4：攻击形态与移动
+## 阶段 P4：攻击形态与移动（DM 端已合并，玩家端缺口转 P5）
 
-- [ ] T4.1 诡诈攻击：附赠动作指定目标，下次攻击优势 + 命中加骰。
-- [ ] T4.2 突刺攻击：本次触及 +5 尺，命中加骰。
-- [ ] T4.3 横扫攻击：命中后选择副目标并独立结算卓越骰伤害。
-- [ ] T4.4 灵巧步法：移动期间 AC 加值（评估新增 AC 效果或保持 manual）。
-- [ ] T4.5 新增 P4 数据级探针断言。
+- [x] T4.1 诡诈攻击：附赠动作指定目标，下次攻击优势 + 命中加骰（DM 端）。
+- [x] T4.2 突刺攻击：本次触及 +5 尺，命中加骰（DM 端）。
+- [x] T4.3 横扫攻击：命中后选择副目标并独立结算卓越骰伤害（DM 端）。
+- [x] T4.4 灵巧步法：移动期间 AC 加值（`ac_modifier` 半自动，DM 端）。
+- [ ] T4.5 新增 P4 数据级探针断言（并入 P5 T5.9）。
 
-## 阶段 P5：回归与收尾
+## 阶段 P5：玩家端补齐、回归与收尾
 
-- [ ] T5.1 全量探针 `sh scripts/probes/run.sh` 通过。
-- [ ] T5.2 玩家端投影与 DM 端语义一致。
-- [ ] T5.3 更新 `requirements.md` / `design.md` 与 `docs/changelog.md`。
-- [ ] T5.4 合并 main 并推送。
+> 背景：P4 四条战技及反应类在玩家端存在链路缺口（现状见 `progress.md`「玩家端补齐」）。P5 先补玩家端可主动发起的战技，再做全量回归与文档收尾。反应类（格挡/反击）与指挥官奇袭涉及玩家端反应提示投影，单列为调研项，视调研结果决定是否拆独立阶段。
+
+### A. 玩家端攻击形态接线（MyTurnPanel / turnCommitApply / realtime）
+
+- [x] T5.1 突刺攻击：`MyTurnPanel` 派生 `reachBonus`，传给 `CombatAttackModal`。
+- [x] T5.2 横扫攻击-选目标：`MyTurnPanel` 给 `CombatDamageModal` 传 `sweepCandidates`（按 `positions` 算主目标 1 格内存活者）。
+- [x] T5.3 横扫攻击-回传：`types/realtime` 的 `attack.riders` 增副目标三字段；`MyTurnPanel.recordAttackOp` 序列化补齐（含 choice 字段补全）。
+- [x] T5.4 横扫攻击-入账：`turnCommitApply` attack 分支对副目标 rider 逐条 `applyDamage`（独立于主目标）。
+- [x] T5.5 诡诈攻击：`PlayerSpectate` 对 `selfAdvantageOnUse` 弹 `FeatureEnemyTargetModal`（新增通用组件），op 带 `targetId`。
+- [x] T5.6 灵巧步法：`PlayerSpectate` 对 `acFromDie` 弹 `DiceInputModal` 收线下骰值，op 带 `rolledDice`。
+
+### B. 玩家端反应类（已调研，拆 P6）
+
+- [x] T5.7 调研玩家端反应链：结论——`buildCombatDelta` 不广播 `reactionPrompts`，玩家端无反应数据源与提交入口。故不并入 P5，拆为 P6「玩家端反应链」独立阶段（广播 reactionPrompts + 玩家反应弹窗 + reaction-commit op）。
+- [ ] T5.8 指挥官奇袭玩家端入口：依赖 P6 授予/反应链，随 P6 一并实施。
+
+### C. 回归与收尾
+
+- [ ] T5.9 新增/补跑数据级探针断言（P3 + P4 + P5）：灵巧 AC 加值、诡诈 pending 优势、突刺 `reachBonus`、横扫 `sweep` 副目标 HP、玩家端 rider 三字段透传。
+- [ ] T5.10 全量探针 `sh scripts/probes/run.sh` 末行 `ALL PROBES OK`（需 Playwright + dev server；缺环境时记录待补跑）。
+- [ ] T5.11 更新 `requirements.md` / `design.md` 与 `docs/changelog.md`（新增玩家端行为与限制说明）。
+- [ ] T5.12 `tsc` + `qbuild` 通过，合并 main 并推送，回写 `progress.md`。
+
+## 阶段 P6：玩家端反应链（由 P5 调研拆出，规划）
+
+> 现状：`buildCombatDelta` 不下发 `reactionPrompts`，玩家无法感知/响应反应机会（格挡、反击、指挥官奇袭均靠 DM 端驱动）。
+
+- [ ] T6.1 广播：`CombatDeltaPayload` 增 `reactionPrompts`（按 owner 过滤或全量下发，玩家端按本人 combatant 过滤）。
+- [ ] T6.2 玩家反应弹窗：玩家端复用 `ReactionPromptModal`，按本人可选机会弹窗。
+- [ ] T6.3 提交入口：新增 `reaction` 类 op（或复用 feature-use + reaction 语义），`turnCommitApply` 入账时校验并发反应。
+- [ ] T6.4 接入检测：格挡 `damage_taken`、反击 `melee_miss`、指挥官奇袭 `attack_targeted` 授权。
+- [ ] T6.5 数据级探针断言 + 全量回归。
+
+验收：
+- 玩家端可主动发动：精准攻击、突刺攻击、横扫攻击（含副目标 HP）、诡诈攻击、灵巧步法、重整旗鼓、灵动攻击、扰乱打击。
+- 反应类（格挡/反击）与指挥官奇袭：给出明确玩家端方案（实现或拆阶段），不留模糊。
+- 全量探针与构建通过。
