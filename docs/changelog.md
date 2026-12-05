@@ -86,6 +86,7 @@
 - 主动技能池引擎（active-skills-engine P1-P3）：特性池公式（fixed/classLevel/abilityMod/levelTiers）+ featureUses 资源漏斗 + 结算并入 + 放映快照 + 长休短休重置；P2 状态/反应/玩家端自助；P3 damage/attack-rider 通道
 - 技能全周期引擎（skill-fullcycle-engine P1-P6）：spec 硬编码入库（`src/data/featureSpecs/phb2014.json` + 构建期校验门禁）；提取器；REGISTRY → SPEC_DB → manual 三级解析；被动扩容；chip 收编；heal/aoe 线下掷骰（全渠道零暗骰）；技能特殊文本；专用硬编码批次（混元体 heal 直结 / 容器预选 / 渗透劲延迟引爆）；荒野变形（图鉴野兽复用 / 形状替换 / 快照还原 / HP0 破碎）；战技接线 P6-2（5 条 save 战技 + 散打技巧 choice 三选一 + 神圣打击 perRound + no_reactions 反应封锁）
 - 通用反应引擎（reaction-engine P1-P3）：借机攻击迁入数据声明式反应机制；攻击目标反应窗口 + 法术反应声明；damage_taken / spell_cast 插桩与玩家提交窗口化
+- 战斗大师战技（battle-master-maneuvers P0-P5）：骰面/DC/豁免属性收敛到 `battleMaster.ts` 单一事实源；状态来源感知（恐惧/挑衅）、缴械落地、起身 UI；精准攻击/重整旗鼓/格挡/反击/指挥官奇袭/灵动攻击/扰乱打击/诡诈/突刺/横扫/灵巧步法按通道接入（attack_rider / status / heal / parry / reaction / moveGrant / pending）；玩家端补齐突刺触及、横扫副目标、诡诈目标选择、灵巧步法线下骰（反应类玩家端入口拆 P6）
 
 ### 战斗规则覆盖
 

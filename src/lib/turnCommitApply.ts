@@ -124,12 +124,34 @@ export function applyTurnCommit(deps: TurnCommitApplyDeps): TurnCommitApplyResul
             ...(r.choiceKey ? { choiceKey: r.choiceKey } : {}),
             ...(r.choiceSaveResult ? { choiceSaveResult: r.choiceSaveResult } : {}),
             ...(r.allyTargetId ? { allyTargetId: r.allyTargetId } : {}),
+            ...(r.secondaryTargetId ? { secondaryTargetId: r.secondaryTargetId } : {}),
+            ...(r.secondaryDamage != null ? { secondaryDamage: r.secondaryDamage } : {}),
+            ...(r.secondaryDamageType ? { secondaryDamageType: r.secondaryDamageType } : {}),
           })),
           request.round - 1,
           { targetAlive: !!target && ((combatStore.get(record.id) ?? record).combatants.find(c => c.id === op.targetId)?.currentHp ?? 0) > 0 },
         );
         if (riderLines.length > 0) {
           opCtx.featureNote = riderLines.join('；');
+        }
+        // 横扫副目标：按弹窗卓越骰值独立结算 HP（不并入主目标伤害）
+        for (const r of op.riders) {
+          if (!r.secondaryTargetId || r.secondaryDamage == null) continue;
+          const live = combatStore.get(record.id) ?? record;
+          const sec = live.combatants.find(c => c.id === r.secondaryTargetId);
+          if (!sec) continue;
+          const secRes = applyDamage({
+            targetId: r.secondaryTargetId,
+            amount: r.secondaryDamage,
+            sourceId: actor.id,
+            sourceName: actor.name,
+            damageType: r.secondaryDamageType || op.damage?.type || '未分类',
+          });
+          if (secRes) {
+            appliedDamages.push(`${sec.name} -${secRes.damage}`);
+            const note = `横扫「${sec.name}」受到 ${secRes.damage} 点伤害`;
+            opCtx.featureNote = opCtx.featureNote ? `${opCtx.featureNote}；${note}` : note;
+          }
         }
       }
       // 玩家提交的攻击包先落库；防御方反应窗口（attack_targeted）在目标仍存活时检测，

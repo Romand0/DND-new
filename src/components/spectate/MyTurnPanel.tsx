@@ -13,6 +13,7 @@ import CombatAttackModal from '@/components/CombatAttackModal';
 import CombatDamageModal from '@/components/CombatDamageModal';
 import CombatSpellModal from '@/components/CombatSpellModal';
 import { getAttackRidersForPlayer } from '@/data/attackRiders';
+import { resolveFeatureCapability } from '@/data/featureCapabilities';
 import { rosterEntryToCombatant, rosterInventoryToEquipmentList, applyPendingHandOps } from './combatantAdapter';
 import type { Character, Attack } from '@/types/character';
 import type { NpcAttack } from '@/types/combat';
@@ -213,6 +214,31 @@ export default function MyTurnPanel({ actor, roster, round, baseSeq, send, resul
     [character, actor.activeFeatures, actor.spellSlots, allyTargets]
   );
 
+  // 突刺攻击：角色卡带 reachBonus 时给攻击弹窗提供触及开关（声明效果，骰在命中 rider 消耗）
+  const reachBonus = useMemo(() => {
+    if (!character) return undefined;
+    const feat = (character.features ?? []).find((f) => {
+      const cap = resolveFeatureCapability(f.name);
+      return cap.channel === 'attack_rider' && !!cap.attackRider?.reachBonus;
+    });
+    return feat ? resolveFeatureCapability(feat.name).attackRider?.reachBonus : undefined;
+  }, [character]);
+
+  // 横扫攻击副目标：距主目标 1 格（切比雪夫）内存活的其他参战者（排除攻击者与主目标）
+  const sweepCandidates = useMemo(() => {
+    if (!target) return [];
+    const tPos = positions[target.id];
+    if (!tPos) return [];
+    return roster
+      .filter((r) => r.id !== actor.id && r.id !== target.id && !r.dead)
+      .filter((r) => {
+        const p = positions[r.id];
+        if (!p) return false;
+        return Math.max(Math.abs(p.col - tPos.col), Math.abs(p.row - tPos.row)) <= 1;
+      })
+      .map((r) => ({ id: r.id, name: r.name }));
+  }, [roster, actor.id, target, positions]);
+
   // 精准攻击：攻击确认时消耗 1 粒卓越骰加攻击检定（池消耗随 feature-use op 交 DM 入账）
   const precisionProp = useMemo(() => {
     if (!character) return undefined;
@@ -285,7 +311,7 @@ export default function MyTurnPanel({ actor, roster, round, baseSeq, send, resul
         ranged: isRangedAttack(attack),
         damage: hit && damage ? { amount: damage.amount, type: damage.type } : null,
         ...(roll.ammoConsumed ? { ammoChildId: roll.ammoConsumed.ammoChildId, ammoCount: 1 } : {}),
-        ...(riders && riders.length > 0 ? { riders: riders.map(r => ({ featureName: r.featureName, ...(r.slotLevel ? { slotLevel: r.slotLevel } : {}), ...(r.saveResult ? { saveResult: r.saveResult } : {}), ...(r.allyTargetId ? { allyTargetId: r.allyTargetId } : {}) })) } : {}),
+        ...(riders && riders.length > 0 ? { riders: riders.map(r => ({ featureName: r.featureName, ...(r.slotLevel ? { slotLevel: r.slotLevel } : {}), ...(r.saveResult ? { saveResult: r.saveResult } : {}), ...(r.choiceKey ? { choiceKey: r.choiceKey } : {}), ...(r.choiceSaveResult ? { choiceSaveResult: r.choiceSaveResult } : {}), ...(r.allyTargetId ? { allyTargetId: r.allyTargetId } : {}), ...(r.secondaryTargetId ? { secondaryTargetId: r.secondaryTargetId } : {}), ...(r.secondaryDamage != null ? { secondaryDamage: r.secondaryDamage } : {}), ...(r.secondaryDamageType ? { secondaryDamageType: r.secondaryDamageType } : {}) })) } : {}),
         roundText,
       },
     ]);
@@ -563,6 +589,7 @@ export default function MyTurnPanel({ actor, roster, round, baseSeq, send, resul
           currentRound={round}
           characterOverride={character}
           precision={precisionProp}
+          reachBonus={reachBonus}
           onClose={() => setDialog(null)}
           onConfirmHit={(attack, info) => handleConfirmHit(attack, info)}
           onAttackMiss={(info) => {
@@ -585,6 +612,7 @@ export default function MyTurnPanel({ actor, roster, round, baseSeq, send, resul
             if ((mode !== 'melee' && mode !== 'thrown') || riderOptions.length === 0) return undefined;
             return riderOptions;
           })()}
+          sweepCandidates={sweepCandidates}
           onClose={() => {
             setAttackCtx(null);
             setDialog(null);

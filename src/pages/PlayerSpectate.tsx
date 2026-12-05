@@ -35,6 +35,8 @@ import { useAnimationPlayer } from '@/hooks/spectate/useAnimationPlayer';
 import type { BoardProjection, CombatDeltaPayload, CombatRosterEntry, PlayerActionRequest, PlayerActionResult, RosterActiveFeature, TurnCommitOp } from '@/types/realtime';
 import type { Character } from '@/types/character';
 import FeatureCheckModifierModal from '@/components/combat/FeatureCheckModifierModal';
+import FeatureEnemyTargetModal from '@/components/combat/FeatureEnemyTargetModal';
+import { superiorityDie } from '@/data/battleMaster';
 
 // 观战投影 → DM 侧沙盘数据结构（Battleground 投影模式入参）：棋子/掉落物/边界墙/地形区域一一映射
 function projectionToBg(board: BoardProjection, sessionId: string): BattlegroundData {
@@ -114,6 +116,10 @@ export default function PlayerSpectate() {
   const [convTargetPick, setConvTargetPick] = useState<{ combatant: CombatRosterEntry; feature: RosterActiveFeature; targets: string[] } | null>(null);
   // heal 骰值环节（线下骰口径）：填入线下掷骰结果后打包 feature-use op（携带 healAmount 合计）
   const [healRollPick, setHealRollPick] = useState<{ combatant: CombatRosterEntry; feature: RosterActiveFeature; cap: FeatureCapability } | null>(null);
+  // 诡诈攻击目标选择：选定敌方目标后打包 feature-use op（携带 targetId）
+  const [trickAttackPick, setTrickAttackPick] = useState<{ combatant: CombatRosterEntry; feature: RosterActiveFeature } | null>(null);
+  // 灵巧步法骰值环节：填入线下卓越骰值后打包 feature-use op（携带 rolledDice）
+  const [evasiveFootworkPick, setEvasiveFootworkPick] = useState<{ combatant: CombatRosterEntry; feature: RosterActiveFeature } | null>(null);
   // ops 提升到页面层：沙盘拖拽与回合面板共享同一操作列表
   const [pendingOps, setPendingOps] = useState<TurnCommitOp[]>([]);
   // 决策点（R5）：回合中途躲藏裁定请求——待审批期间展示等待标记，DM 裁定后自动记入操作序列
@@ -703,6 +709,11 @@ export default function PlayerSpectate() {
                     setNotice(`「${feature.name}」在攻击检定弹窗中消耗卓越骰发动`);
                     return;
                   }
+                  // 诡诈攻击（selfAdvantageOnUse）：先选敌方目标，再打包携带 targetId 的 op
+                  if (cap.attackRider?.selfAdvantageOnUse) {
+                    setTrickAttackPick({ combatant, feature });
+                    return;
+                  }
                   addOp({
                     kind: 'feature-use',
                     featureName: feature.name,
@@ -747,6 +758,11 @@ export default function PlayerSpectate() {
                     setConvTargetPick({ combatant, feature, targets: cap.resourceConv.convert.to });
                     return;
                   }
+                  // status 通道带 acFromDie（灵巧步法）：先填线下卓越骰值，再打包携带 rolledDice 的 op
+                  if (cap.channel === 'status' && cap.status?.acFromDie) {
+                    setEvasiveFootworkPick({ combatant, feature });
+                    return;
+                  }
                 }
                 addOp({
                   kind: 'feature-use',
@@ -780,6 +796,69 @@ export default function PlayerSpectate() {
                   setCheckModifierPick(null);
                 }}
                 onClose={() => setCheckModifierPick(null)}
+              />
+            );
+          })()}
+
+          {trickAttackPick && spectate && (() => {
+            const from = rosterEntryToCombatant(trickAttackPick.combatant, panelCharacters[trickAttackPick.combatant.id] ?? null);
+            const rangeFeet = resolveFeatureCapability(trickAttackPick.feature.name).attackRider?.selfAdvantageOnUse?.rangeFeet ?? 5;
+            const cells = Math.max(1, Math.round(rangeFeet / 5));
+            const positions: Record<string, { col: number; row: number }> = {};
+            (spectate.board?.tokens ?? []).forEach((t) => { positions[t.combatantId] = { col: t.col, row: t.row }; });
+            const fromPos = positions[from.id];
+            const enemies = combatantsForBoard
+              .filter(c => c.id !== from.id && !c.isDead && c.isPc !== from.isPc)
+              .filter(c => {
+                const p = positions[c.id];
+                if (!fromPos || !p) return true;
+                return Math.max(Math.abs(p.col - fromPos.col), Math.abs(p.row - fromPos.row)) <= cells;
+              })
+              .map(c => ({ id: c.id, name: c.name, initiative: c.initiative }));
+            return (
+              <FeatureEnemyTargetModal
+                from={from}
+                featureName={trickAttackPick.feature.name}
+                enemies={enemies}
+                onConfirm={(targetId) => {
+                  const targetName = combatantsForBoard.find(c => c.id === targetId)?.name ?? '目标';
+                  addOp({
+                    kind: 'feature-use',
+                    featureName: trickAttackPick.feature.name,
+                    targetId,
+                    activation: trickAttackPick.feature.activation,
+                    roundText: `发动《${trickAttackPick.feature.name}》→ ${targetName}（对其下次攻击获得优势）`,
+                  });
+                  setTrickAttackPick(null);
+                }}
+                onClose={() => setTrickAttackPick(null)}
+              />
+            );
+          })()}
+
+          {evasiveFootworkPick && spectate && (() => {
+            const char = panelCharacters[evasiveFootworkPick.combatant.id] ?? null;
+            const die = char ? superiorityDie(char) : null;
+            return (
+              <DiceInputModal
+                title="灵巧步法（卓越骰）"
+                diceText={die?.label ?? '1d8'}
+                hint="移动时把卓越骰骰值加入 AC，至你的下一回合开始。请线下掷卓越骰并填入点数。"
+                min={1}
+                max={die?.sides ?? 20}
+                confirmLabel="发动"
+                onConfirm={(dieValue) => {
+                  addOp({
+                    kind: 'feature-use',
+                    featureName: evasiveFootworkPick.feature.name,
+                    ...(evasiveFootworkPick.feature.poolKey ? { poolKey: evasiveFootworkPick.feature.poolKey, cost: evasiveFootworkPick.feature.cost ?? 1 } : {}),
+                    activation: evasiveFootworkPick.feature.activation,
+                    rolledDice: dieValue,
+                    roundText: `发动《${evasiveFootworkPick.feature.name}》→ AC +${dieValue}（至下回合开始）`,
+                  });
+                  setEvasiveFootworkPick(null);
+                }}
+                onClose={() => setEvasiveFootworkPick(null)}
               />
             );
           })()}
