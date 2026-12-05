@@ -103,6 +103,10 @@ export interface FeatureCapability {
     statusKey: string;
     /** 持续回合数（状态实例按绝对回合过期）；缺省 = 手动解除 */
     durationRounds?: number;
+    /** 锚定至施用者下一回合开始（放映模式；模拟模式保留手动解除） */
+    untilNextTurn?: boolean;
+    /** 把本次消费的卓越骰骰值作为实例级 ac_modifier 加值（灵巧步法） */
+    acFromDie?: boolean;
     /** TurnTodo 提醒文案；缺省不建待办 */
     todo?: string;
     /** 实例级优劣势效果（随状态实例生效/过期，经 advantageRules condition 检测器生效） */
@@ -199,6 +203,26 @@ export interface AttackRiderSpec {
    * 落地时给除施加者/目标外的每个存活参战者挂一次性 pending（targetId 限定该目标）。
    */
   pendingIncoming?: { scene?: 'attack'; reason?: string };
+  /**
+   * 本次攻击触及 +N 尺（突刺攻击）：攻击弹窗提供开关，命中后由常规 rider 结算加骰。
+   * 仅影响本次攻击的射程判定，不额外扣资源（骰在命中时随 rider 消耗）。
+   */
+  reachBonus?: number;
+  /**
+   * 发动时给自身写入针对所选目标的 pending 优势（诡诈攻击）：
+   * 附赠动作 + 指定目标，targetId 限定本次优势，命中后由常规 rider 结算加骰。
+   */
+  selfAdvantageOnUse?: {
+    scene: CheckScene | CheckSceneGroup | 'any';
+    reason?: string;
+    /** 可选目标的最大距离（尺），弹窗据此过滤敌人 */
+    rangeFeet: number;
+  };
+  /**
+   * 横扫攻击：命中后选副目标，按原攻击总值判定是否命中，命中则受到卓越骰同类型伤害
+   * （不并入主目标伤害）。rangeFeet = 副目标距主目标的最大距离。
+   */
+  sweep?: { rangeFeet: number };
   /**
    * 命中时多选一 rider（散打技巧）：勾选后弹窗内选一项落地——带豁免的项失败挂
    * failStatus / 成功无效果；带 push 的项失败位移；带 directStatus 的项无豁免直挂状态。
@@ -491,6 +515,50 @@ register('指挥官奇袭', {
     hint: (attacker) => `攻击动作中放弃一次攻击并用附赠动作消耗 1 粒卓越骰，指定盟友立即用反应发动一次武器攻击；命中时把 ${superiorityDie(attacker).label} 加入伤害`,
   },
 });
+
+// P4 注册表：攻击形态与移动（诡诈 / 突刺 / 横扫 / 灵巧步法）
+// 诡诈/突刺/横扫：命中触发 rider 结算卓越骰；前置形态（优势/触及）为声明效果不额外扣骰，
+// 骰在命中勾选 rider 时消耗一次（工具半自动口径）。
+register('诡诈攻击', {
+  channel: 'attack_rider',
+  attackRider: {
+    cost: { kind: 'pool', cost: 1 },
+    damage: (attacker) => superiorityDamage(attacker),
+    selfAdvantageOnUse: { scene: 'attack', reason: '诡诈攻击', rangeFeet: 5 },
+    hint: (attacker) => `附赠动作指定 5 尺内目标：对其下一次攻击获得优势；命中时消耗 1 粒卓越骰 +${superiorityDie(attacker).label} 伤害`,
+  },
+});
+
+register('突刺攻击', {
+  channel: 'attack_rider',
+  attackRider: {
+    cost: { kind: 'pool', cost: 1 },
+    damage: (attacker) => superiorityDamage(attacker),
+    reachBonus: 5,
+    hint: (attacker) => `近战武器攻击时触及 +5 尺（攻击弹窗开关）；命中时消耗 1 粒卓越骰 +${superiorityDie(attacker).label} 伤害`,
+  },
+});
+
+register('横扫攻击', {
+  channel: 'attack_rider',
+  attackRider: {
+    cost: { kind: 'pool', cost: 1 },
+    sweep: { rangeFeet: 5 },
+    hint: (attacker) => `近战武器命中后消耗 1 粒卓越骰，选距原目标 5 尺内的另一生物：原攻击检定若命中它，其受到 ${superiorityDie(attacker).label} 同类型伤害`,
+  },
+});
+
+register('灵巧步法', {
+  channel: 'status',
+  status: {
+    statusKey: 'evasive_footwork',
+    untilNextTurn: true,
+    acFromDie: true,
+    todo: '灵巧步法：AC 加卓越骰至下回合开始（移动结束后可手动解除）',
+  },
+  hint: '移动时消耗 1 粒卓越骰：把骰值加入 AC 直至本次移动结束（本项目按至你的下一回合开始锚定）',
+});
+
 
 // P6-2 注册表：散打技巧（武僧散打宗 3 级）——疾风连击命中时三选一，无资源消耗。
 // 弹窗内勾选后单选效应；倒地/推动带豁免（DC 8+熟练+感调），封锁反应直挂状态。

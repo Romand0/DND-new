@@ -288,6 +288,32 @@ export function getCombatInventory(
 }
 
 /**
+ * 状态来源的 AC 加值：汇总该参战者所有带 `ac_modifier` 效果的活跃战斗状态。
+ * 动态骰值走实例 metadata.acBonus（如灵巧步法卓越骰），否则回退定义里的 config.amount。
+ */
+export function getStatusAcBonus(combatantId: string): number {
+  let bonus = 0;
+  for (const inst of globalStatusManager.getActiveStatuses(combatantId, 'combat')) {
+    const def = statusLibrary.get(inst.definitionId);
+    const instEffects = Array.isArray(inst.metadata?.effects) ? inst.metadata.effects as Array<{ type?: string; config?: { amount?: unknown } }> : [];
+    const defEffects = def?.effects ?? [];
+    const hasAcModifier = instEffects.some(e => e.type === 'ac_modifier') || defEffects.some(e => e.type === 'ac_modifier');
+    if (!hasAcModifier) continue;
+    const metaBonus = inst.metadata?.acBonus;
+    if (typeof metaBonus === 'number' && Number.isFinite(metaBonus)) {
+      bonus += metaBonus;
+    } else {
+      for (const e of defEffects) {
+        if (e.type !== 'ac_modifier') continue;
+        const amount = Number((e.config as { amount?: unknown } | undefined)?.amount);
+        if (Number.isFinite(amount)) bonus += amount;
+      }
+    }
+  }
+  return bonus;
+}
+
+/**
  * 基于战斗背包实际存在的装备，重算 PC 的 AC。
  *   - 不在战斗背包中的护甲/服装/盾牌**不参与加值**（贯彻用户要求）
  *   - NPC 或无 characterId 时返回 combatant.ac 原值
@@ -307,9 +333,9 @@ export function computeCombatantAc(
   /** 单次覆盖掩护等级（攻击弹窗临时改判时传；undefined = 读参战者标注） */
   coverOverride?: CoverTier | null,
 ): number {
-  // NPC：直接返回 combatant.ac + 掩护加值（掩护等级读参战者标注，弹窗可单次覆盖）
+  // NPC：直接返回 combatant.ac + 掩护加值 + 状态 AC 加值（掩护等级读参战者标注，弹窗可单次覆盖）
   if (!character || !combatant.isPc) {
-    return (combatant.ac ?? 0) + getCoverBonus(coverOverride !== undefined ? coverOverride : combatant.coverTier);
+    return (combatant.ac ?? 0) + getCoverBonus(coverOverride !== undefined ? coverOverride : combatant.coverTier) + getStatusAcBonus(combatant.id);
   }
   const inventory = combatInventory ?? character.equipment as Equipment[] | undefined ?? [];
   const dex = character.abilities?.dexterity?.modifier ?? 0;
@@ -383,6 +409,8 @@ export function computeCombatantAc(
   }
   // 掩护加值（DM 在参战者面板标注；total 全身掩护直接瞄准被阻断，AC 加值仍按 half/3q 语义给 0）
   ac += getCoverBonus(coverOverride !== undefined ? coverOverride : combatant.coverTier);
+  // 状态来源 AC 加值（灵巧步法等 ac_modifier 效果）
+  ac += getStatusAcBonus(combatant.id);
   return ac;
 }
 

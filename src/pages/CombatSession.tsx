@@ -370,6 +370,10 @@ export default function CombatSession() {
   } | null>(null);
   // 指挥官奇袭：选定盟友与目标后生成盟友反应攻击机会（骰/附赠动作在确认时扣）
   const [commanderStrikePick, setCommanderStrikePick] = useState<{ from: Combatant; feature: Feature; poolKey: string | null; cost: number } | null>(null);
+  // 灵巧步法：发动时线下掷卓越骰（骰值→AC 加值，半自动）
+  const [evasiveFootworkPick, setEvasiveFootworkPick] = useState<{ from: Combatant; feature: Feature; poolKey: string | null; cost: number } | null>(null);
+  // 诡诈攻击：附赠动作指定目标后写入针对该目标的 pending 优势
+  const [trickAttackPick, setTrickAttackPick] = useState<{ from: Combatant; feature: Feature; rangeFeet: number } | null>(null);
 
   // 渗透劲引爆弹窗：目标身上带施劲者标记时，渗透劲按钮变引爆入口；确认时耗动作/落地伤害/解除标记
   const [quiveringPalmModal, setQuiveringPalmModal] = useState<{
@@ -534,6 +538,19 @@ export default function CombatSession() {
       available: entry.available,
       onUse: () => combatStore.consumeFeatureUse(record.id, owner.id, poolKey, 1),
     };
+  };
+
+  /**
+   * 突刺攻击 prop：攻击者卡上有「突刺攻击」时返回触及加值（声明效果，命中 rider 时消耗卓越骰）。
+   */
+  const buildReachBonus = (owner: Combatant): number | undefined => {
+    const char = owner.characterId ? characterStore.get(owner.characterId) : null;
+    if (!char) return undefined;
+    const feat = (char.features ?? []).find((f) => {
+      const cap = resolveFeatureCapability(f.name);
+      return cap.channel === 'attack_rider' && !!cap.attackRider?.reachBonus;
+    });
+    return feat ? resolveFeatureCapability(feat.name).attackRider?.reachBonus : undefined;
   };
 
   // 原内容：完全保留，一个字都没改（加载逻辑100%不变，保证能进入）
@@ -1382,6 +1399,16 @@ export default function CombatSession() {
     }
     // 1. 状态校验（动作成本在结算点消费；入口不按主动作/附赠动作经济加锁）
     if (!ensureCanEnter(c)) return;
+    // 1.5 灵巧步法：线下掷卓越骰 → AC 加值状态（半自动）；先弹骰值输入，确认时扣资源
+    if (capability.status?.acFromDie) {
+      setEvasiveFootworkPick({ from: c, feature, poolKey: poolInfo.poolKey, cost: poolInfo.cost });
+      return;
+    }
+    // 1.6 诡诈攻击：附赠动作指定目标后写入针对该目标的 pending 优势（卓越骰在命中 rider 时消耗）
+    if (capability.attackRider?.selfAdvantageOnUse) {
+      setTrickAttackPick({ from: c, feature, rangeFeet: capability.attackRider.selfAdvantageOnUse.rangeFeet });
+      return;
+    }
     // 2. checkModifier 通道：先选受益人，动作与池在弹窗确认时扣（取消不损失资源）
     if (capability.channel === 'checkModifier' && capability.checkModifier) {
       openCheckModifierFor(c, feature.name, feature.activation, poolInfo, capability);
@@ -1571,6 +1598,54 @@ export default function CombatSession() {
     };
     const fulls = combatStore.addReactionPrompts(record.id, ally.id, [match], round0);
     if (fulls.length > 0) setReactionQueue(prev => [...(prev || []), ...fulls]);
+  };
+
+  /**
+   * 灵巧步法确认：线下卓越骰骰值 → 半自动 ac_modifier 状态；扣 1 卓越骰 + 激活动作。
+   */
+  const confirmEvasiveFootwork = (die: number) => {
+    const pick = evasiveFootworkPick;
+    setEvasiveFootworkPick(null);
+    if (!pick) return;
+    const { from, feature, poolKey, cost } = pick;
+    if (!ensureCanEnter(from)) return;
+    if (poolKey) {
+      const ok = combatStore.consumeFeatureUse(record.id, from.id, poolKey, cost);
+      if (!ok) { alert('「灵巧步法」卓越骰不足，无法发动'); return; }
+    }
+    if (feature.activation === 'action') consumeCombatantAction(from.id);
+    else if (feature.activation === 'bonus') consumeCombatantBonusAction(from.id);
+    const currentRound0 = currentTurn?.round ?? Math.max(0, record.rounds.length - 1);
+    recordOperation(from.id, `发动《${feature.name}》`, 'record');
+    const r = executeFeatureChannel(record, from, feature.name, currentRound0, { rolledDice: die });
+    if (r.note) {
+      const noteLine = `《${feature.name}》→ ${r.note}（AC +${die}）`;
+      recordOperation(from.id, noteLine, 'record');
+      combatStore.pushCombatEvent(record.id, { kind: 'skill', actorId: from.id, text: noteLine });
+      alert(`「${feature.name}」：AC +${die}，至你的下一回合开始`);
+    }
+  };
+
+  /**
+   * 诡诈攻击确认：附赠动作指定目标 → 写入针对该目标的 pending 优势（卓越骰在命中 rider 时消耗）。
+   */
+  const confirmTrickAttack = (targetId: string) => {
+    const pick = trickAttackPick;
+    setTrickAttackPick(null);
+    if (!pick) return;
+    const { from, feature } = pick;
+    if (!ensureCanEnter(from)) return;
+    if (feature.activation === 'action') consumeCombatantAction(from.id);
+    else if (feature.activation === 'bonus') consumeCombatantBonusAction(from.id);
+    const currentRound0 = currentTurn?.round ?? Math.max(0, record.rounds.length - 1);
+    recordOperation(from.id, `发动《${feature.name}》`, 'record');
+    const r = executeFeatureChannel(record, from, feature.name, currentRound0, { targetId });
+    if (r.note) {
+      const noteLine = `《${feature.name}》→ ${r.note}`;
+      recordOperation(from.id, noteLine, 'record');
+      combatStore.pushCombatEvent(record.id, { kind: 'skill', actorId: from.id, targetId, text: noteLine });
+      alert(`「${feature.name}」：${r.note}`);
+    }
   };
 
   /**
@@ -2784,6 +2859,7 @@ export default function CombatSession() {
           bonusActionsAvailable={liveAttackModalAttacker?.bonusActions ?? attackModal.attacker.bonusActions}
           actionsAvailable={liveAttackModalAttacker?.actions ?? attackModal.attacker.actions}
           precision={buildPrecisionProp(liveAttackModalAttacker ?? attackModal.attacker)}
+          reachBonus={buildReachBonus(liveAttackModalAttacker ?? attackModal.attacker)}
           onClose={() => setAttackModal(null)}
           onConfirmHit={(attack, info) => {
             // 副手攻击（双武器战斗）消耗附赠动作；常规攻击消耗动作（多重攻击序列首击扣 1，后续击共享）
@@ -3089,6 +3165,7 @@ export default function CombatSession() {
             reactionMode
             reactionSpent={owner.reactionUsed === true}
             precision={buildPrecisionProp(owner)}
+            reachBonus={buildReachBonus(owner)}
             onLoadedChange={(key, loaded) => {
               if (!record) return;
               combatStore.update(record.id, {
@@ -3186,6 +3263,21 @@ export default function CombatSession() {
             return options.length > 0 ? options : undefined;
           })()}
           zIndexClass={!reactionHold && reactionQueue && reactionIdx < reactionQueue.length ? 'z-40' : 'z-50'}
+          sweepCandidates={(() => {
+            // 横扫副目标：距原目标 ≤5 尺（1 格切比雪夫）的存活参战者，排除攻击者与主目标
+            if (!record) return undefined;
+            const bg = battlegroundStore.get(record.id);
+            const tTok = bg?.tokens.find(t => t.combatantId === damageModal.target.id);
+            if (!tTok) return [];
+            return record.combatants
+              .filter(c => c.id !== damageModal.attacker.id && c.id !== damageModal.target.id && !c.isDead)
+              .filter(c => {
+                const tok = bg?.tokens.find(t => t.combatantId === c.id);
+                if (!tok) return false;
+                return Math.max(Math.abs(tok.col - tTok.col), Math.abs(tok.row - tTok.row)) <= 1;
+              })
+              .map(c => ({ id: c.id, name: c.name }));
+          })()}
           onApplyDamage={({ damage, newHp, status, resolution, riders: riderSelections }) => {
             const applyDamageNow = () => {              // damage_taken 窗口内 damage_modifier 反应的累计吸收量：从结算伤害中扣减
               const finalDamage = Math.max(0, damage - (damageModal.absorbedDamage ?? 0));
@@ -3221,6 +3313,28 @@ export default function CombatSession() {
                 const alive = result?.status !== 'dead';
                 const riderLines = applyAttackRiders(record, damageModal.attacker, damageModal.target, riderSelections, currentRound0, { targetAlive: alive });
                 for (const line of riderLines) recordOperation(damageModal.attacker.id, line, 'record');
+              }
+              // 2.6 横扫副目标：按弹窗回传的卓越骰值独立结算 HP（不并入主目标伤害）
+              if (riderSelections && riderSelections.length > 0) {
+                for (const sel of riderSelections) {
+                  if (!sel.secondaryTargetId || sel.secondaryDamage == null) continue;
+                  const live = combatStore.get(record?.id ?? '');
+                  const sec = live?.combatants.find(c => c.id === sel.secondaryTargetId);
+                  if (!sec) continue;
+                  const secResult = handleApplyDamage({
+                    targetId: sel.secondaryTargetId,
+                    amount: sel.secondaryDamage,
+                    sourceId: damageModal.attacker.id,
+                    sourceName: damageModal.attacker.name,
+                    sourceKind: 'weapon',
+                    damageType: sel.secondaryDamageType || damageModal.attack.damageType,
+                  });
+                  let secText = `《${damageModal.attack.name}》横扫 → ${sec.name}：【${sel.secondaryDamage}】伤害`;
+                  if (secResult?.oldHp != null) secText += `，HP【${secResult.oldHp}→${secResult.newHp}】`;
+                  if (secResult?.status === 'unconscious') secText += '，击昏';
+                  else if (secResult?.status === 'dead') secText += '，杀死';
+                  recordOperation(damageModal.attacker.id, secText, 'damage');
+                }
               }
               // 3. 投掷武器掉落：命中也掉落
               const bg = record ? battlegroundStore.get(record.id) : null;
@@ -3748,6 +3862,59 @@ export default function CombatSession() {
           onClose={() => setCommanderStrikePick(null)}
         />
       )}
+
+      {evasiveFootworkPick && record && (() => {
+        const char = evasiveFootworkPick.from.characterId ? characterStore.get(evasiveFootworkPick.from.characterId) : null;
+        const die = char ? superiorityDie(char) : null;
+        return (
+          <DiceInputModal
+            title="灵巧步法（卓越骰）"
+            diceText={die?.label ?? '1d8'}
+            hint="移动时把卓越骰骰值加入 AC，至你的下一回合开始。请线下掷卓越骰并填入点数。"
+            min={1}
+            max={die?.sides ?? 20}
+            confirmLabel="发动"
+            onConfirm={confirmEvasiveFootwork}
+            onClose={() => setEvasiveFootworkPick(null)}
+          />
+        );
+      })()}
+
+      {trickAttackPick && record && (() => {
+        const bg = battlegroundStore.get(record.id);
+        const fromTok = bg?.tokens.find(t => t.combatantId === trickAttackPick.from.id);
+        const cells = Math.max(1, Math.round(trickAttackPick.rangeFeet / 5));
+        const targets = record.combatants.filter(c => {
+          if (c.id === trickAttackPick.from.id || c.isDead) return false;
+          if (!!c.isPc === !!trickAttackPick.from.isPc) return false;
+          const tok = bg?.tokens.find(t => t.combatantId === c.id);
+          if (!fromTok || !tok) return true;
+          return Math.max(Math.abs(tok.col - fromTok.col), Math.abs(tok.row - fromTok.row)) <= cells;
+        });
+        return (
+          <div className="fixed inset-0 z-[60] bg-black/50 flex items-center justify-center p-4" onClick={() => setTrickAttackPick(null)}>
+            <div className="rounded-xl w-full max-w-sm p-4 space-y-3 dark:bg-bg-dark-2 light:bg-bg-light" onClick={(e) => e.stopPropagation()}>
+              <div className="text-sm font-medium dark:text-text-dark light:text-text-light">诡诈攻击：选择目标</div>
+              <div className="text-xs dark:text-text-dark-muted light:text-text-light-muted">
+                附赠动作指定 {trickAttackPick.rangeFeet} 尺内一个生物，你对其下一次攻击获得优势。
+              </div>
+              <div className="flex flex-wrap gap-1">
+                {targets.length === 0 && <div className="text-xs text-amber-500">附近没有可选敌人</div>}
+                {targets.map(t => (
+                  <button
+                    key={t.id}
+                    onClick={() => confirmTrickAttack(t.id)}
+                    className="px-2 py-1 rounded text-xs dark:bg-bg-dark light:bg-bg-light-2 dark:text-text-dark light:text-text-light border border-transparent hover:border-sky-500/50"
+                  >
+                    {t.name}
+                  </button>
+                ))}
+              </div>
+              <button onClick={() => setTrickAttackPick(null)} className="w-full py-1.5 text-xs rounded dark:bg-bg-dark light:bg-bg-light-2 dark:text-text-dark light:text-text-light">取消</button>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* 渗透劲引爆（延迟引爆 rider）：豁免 d20 与伤害总量线下手填，确认时耗动作/落地伤害/解除标记 */}
       {quiveringPalmModal && record && (

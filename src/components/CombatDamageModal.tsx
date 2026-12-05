@@ -23,6 +23,8 @@ interface Props {
    * 同时返回完整信息用于 main 写入先攻表格 */
   /** 命中触发类 rider（至圣斩/震慑拳）：勾选后追加骰 / 豁免判定，资源由 main 落地扣减 */
   riders?: AttackRiderOption[];
+  /** 横扫攻击：距原目标 5 尺内的可选副目标（由 main 按沙盘位置计算） */
+  sweepCandidates?: { id: string; name: string }[];
   onApplyDamage: (payload: {
     damage: number;
     /** 抗性前原始伤害（重击加骰后） */
@@ -102,6 +104,7 @@ export default function CombatDamageModal({
   rollMode,
   reasons,
   riders,
+  sweepCandidates,
   onApplyDamage,
   onClose,
   isCritical = false,
@@ -139,6 +142,10 @@ export default function CombatDamageModal({
   const [riderChoiceKey, setRiderChoiceKey] = useState<Record<string, string>>({});
   // 需选盟友的 rider（灵动攻击）：featureName → 盟友 combatantId
   const [riderAllyTarget, setRiderAllyTarget] = useState<Record<string, string>>({});
+  // 横扫攻击：featureName → 副目标 combatantId / 是否命中 / 卓越骰骰值
+  const [riderSweepTarget, setRiderSweepTarget] = useState<Record<string, string>>({});
+  const [riderSweepHit, setRiderSweepHit] = useState<Record<string, boolean>>({});
+  const [riderSweepDie, setRiderSweepDie] = useState<Record<string, string>>({});
 
   /** rider 的骰子数：基础 + 环级升级 + 目标种类加骰（不死/邪眷） */
   const riderDiceCount = (option: AttackRiderOption, slotLevel?: SpellSlotLevel): number => {
@@ -344,6 +351,17 @@ export default function CombatDamageModal({
         ...(option.requiresAllyTarget && riderAllyTarget[option.featureName]
           ? { allyTargetId: riderAllyTarget[option.featureName] }
           : {}),
+        ...(option.sweep && riderSweepTarget[option.featureName]
+          ? {
+              secondaryTargetId: riderSweepTarget[option.featureName],
+              ...(riderSweepHit[option.featureName]
+                ? {
+                    secondaryDamage: parseInt(riderSweepDie[option.featureName] ?? '', 10) || 0,
+                    secondaryDamageType: option.sweep.damageType,
+                  }
+                : {}),
+            }
+          : {}),
       };
     });
     // 返回 true = main 挂起了本次结算（damage_taken 反应窗口），弹窗保持打开等待队列清空后二次确认
@@ -547,6 +565,56 @@ export default function CombatDamageModal({
                             </button>
                           ))}
                         </div>
+                      </div>
+                    )}
+                    {checked && option.sweep && (
+                      <div className="space-y-2 rounded-lg border dark:border-border-dark light:border-border-light p-2">
+                        <div className="text-xs dark:text-text-dark-muted light:text-text-light-muted">
+                          横扫副目标（距原目标 {option.sweep.rangeFeet} 尺内，按原攻击总值判定命中）
+                        </div>
+                        {(sweepCandidates ?? []).length > 0 ? (
+                          <div className="flex flex-wrap gap-1">
+                            {(sweepCandidates ?? []).map((c) => (
+                              <button
+                                key={c.id}
+                                type="button"
+                                onClick={() => { setRiderSweepTarget(prev => ({ ...prev, [option.featureName]: c.id })); setCalculated(null); }}
+                                className={`px-2 py-0.5 rounded text-xs border transition-all ${
+                                  riderSweepTarget[option.featureName] === c.id
+                                    ? 'bg-sky-500 text-white border-sky-500'
+                                    : 'dark:bg-bg-dark light:bg-bg-light-2 dark:text-text-dark light:text-text-light border-transparent hover:border-sky-500/40'
+                                }`}
+                              >
+                                {c.name}
+                              </button>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="text-[11px] text-amber-500">附近没有可选副目标</div>
+                        )}
+                        {riderSweepTarget[option.featureName] && (
+                          <div className="flex items-center gap-2 text-xs">
+                            <label className="flex items-center gap-1 cursor-pointer dark:text-text-dark light:text-text-light">
+                              <input
+                                type="checkbox"
+                                checked={riderSweepHit[option.featureName] === true}
+                                onChange={(e) => setRiderSweepHit(prev => ({ ...prev, [option.featureName]: e.target.checked }))}
+                                className="accent-sky-500"
+                              />
+                              命中副目标
+                            </label>
+                            {riderSweepHit[option.featureName] && (
+                              <input
+                                type="number"
+                                min={1}
+                                value={riderSweepDie[option.featureName] ?? ''}
+                                onChange={(e) => setRiderSweepDie(prev => ({ ...prev, [option.featureName]: e.target.value }))}
+                                placeholder={option.sweep.dice}
+                                className="w-16 px-2 py-1 text-center rounded-lg border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light text-sm outline-none focus:border-sky-500"
+                              />
+                            )}
+                          </div>
+                        )}
                       </div>
                     )}
                     {checked && option.kind === 'spellSlot' && option.slotLevels && option.slotLevels.length > 0 && (

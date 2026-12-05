@@ -38,6 +38,8 @@ export type EffectType =
   | 'damage_immunity'        // 免疫（预留）
   // 检定奖惩（引擎见 data/checkModifierRules.ts）
   | 'check_modifier'         // 检定数值平移（如祝福术 1d4，config 见 CheckModifierEffectConfig）
+  // 护甲等级加值（引擎见 combatStore.getStatusAcBonus；config.amount 或实例 metadata.acBonus）
+  | 'ac_modifier'            // 临时 AC 加值（如战斗大师灵巧步法）
   // 感知（预留）
   | 'sight_block'            // 目盲（预留）
   | 'hearing_block'          // 耳聋（预留）
