@@ -68,7 +68,7 @@ export default function DmHome() {
         </p>
         <div className="mt-10 flex items-center justify-center gap-4">
           <Link
-            to="/characters"
+            to="/table"
             className="inline-flex items-center gap-2 px-8 py-3 bg-primary hover:bg-primary-dark text-white font-semibold rounded-lg transition-colors"
           >
             开始使用
