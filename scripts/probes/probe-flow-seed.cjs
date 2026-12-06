@@ -161,6 +161,42 @@ async function main() {
     }
   }
 
+  // ── 批次分组断言：按 subBatch 固化已入库清单（新增批次只追加断言组，不改旧断言）──
+  const SEED_BATCH = {
+    B1: [
+      'ray-of-frost', 'fire-bolt', 'produce-flame', 'shocking-grasp', 'thorn-whip',
+      'chill-touch', 'guiding-bolt', 'witch-bolt', 'chromatic-orb', 'inflict-wounds',
+    ],
+    B2a: [
+      'sacred-flame', 'vicious-mockery', 'poison-spray', 'dissonant-whispers', 'arms-of-hadar',
+      'hellish-rebuke', 'burning-hands', 'thunderwave', 'shatter', 'fireball',
+      'lightning-bolt', 'wind-wall', 'blight', 'cone-of-cold', "otiluke's-freezing-sphere",
+      'circle-of-death', 'chain-lightning', 'fire-storm',
+    ],
+    B4a: [
+      'cure-wounds', 'healing-word', 'prayer-of-healing', 'aura-of-vitality',
+      'mass-healing-word', 'mass-cure-wounds', 'regenerate',
+    ],
+    B4b: ['false-life', 'heal', 'mass-heal', 'power-word-heal'],
+  };
+  const batchEntries = Object.entries(SEED_BATCH).flatMap(([batch, ids]) =>
+    ids.map((sid) => [`spell:${sid}`, batch]),
+  );
+  check('batch map unique', new Set(batchEntries.map(([id]) => id)).size === EXPECTED.length, batchEntries.length);
+  check('batch map covers EXPECTED', batchEntries.every(([id]) => EXPECTED.includes(id)));
+  for (const [batch, ids] of Object.entries(SEED_BATCH)) {
+    const present = ids.filter((sid) => out.flows[`spell:${sid}`]?.exists === true).length;
+    check(`batch ${batch} seed count`, present === ids.length, { batch, present, expected: ids.length });
+    for (const sid of ids) {
+      const types = out.flows[`spell:${sid}`]?.nodeTypes ?? [];
+      check(
+        `batch ${batch} ${sid} skeleton`,
+        types.includes('cast_start') && types.includes('cast_end'),
+        types,
+      );
+    }
+  }
+
   // 戏法：豁免成功直接结束，失败才结算伤害
   for (const id of ['spell:sacred-flame', 'spell:vicious-mockery', 'spell:poison-spray']) {
     const edges = out.flows[id]?.edges ?? [];

@@ -1,6 +1,7 @@
 [
   {
     "batch": "B1_attack_damage",
+    "subBatch": "B1",
     "spellId": "ray-of-frost",
     "name": "冷冻射线",
     "level": 0,
@@ -11,6 +12,7 @@
   },
   {
     "batch": "B1_attack_damage",
+    "subBatch": "B1",
     "spellId": "fire-bolt",
     "name": "火焰箭",
     "level": 0,
@@ -21,6 +23,7 @@
   },
   {
     "batch": "B1_attack_damage",
+    "subBatch": "B1",
     "spellId": "produce-flame",
     "name": "燃火术",
     "level": 0,
@@ -31,6 +34,7 @@
   },
   {
     "batch": "B1_attack_damage",
+    "subBatch": "B1",
     "spellId": "shocking-grasp",
     "name": "电爪",
     "level": 0,
@@ -41,6 +45,7 @@
   },
   {
     "batch": "B1_attack_damage",
+    "subBatch": "B1",
     "spellId": "thorn-whip",
     "name": "荆棘之鞭",
     "level": 0,
@@ -51,6 +56,7 @@
   },
   {
     "batch": "B1_attack_damage",
+    "subBatch": "B1",
     "spellId": "chill-touch",
     "name": "颤栗之触",
     "level": 0,
@@ -61,6 +67,7 @@
   },
   {
     "batch": "B1_attack_damage",
+    "subBatch": "B1",
     "spellId": "guiding-bolt",
     "name": "光导箭",
     "level": 1,
@@ -71,6 +78,7 @@
   },
   {
     "batch": "B1_attack_damage",
+    "subBatch": "B1",
     "spellId": "witch-bolt",
     "name": "巫术箭",
     "level": 1,
@@ -81,6 +89,7 @@
   },
   {
     "batch": "B1_attack_damage",
+    "subBatch": "B1",
     "spellId": "chromatic-orb",
     "name": "繁彩球",
     "level": 1,
@@ -91,6 +100,7 @@
   },
   {
     "batch": "B1_attack_damage",
+    "subBatch": "B1",
     "spellId": "inflict-wounds",
     "name": "致伤术",
     "level": 1,
@@ -101,6 +111,7 @@
   },
   {
     "batch": "B1_attack_damage",
+    "subBatch": "B1",
     "spellId": "spiritual-weapon",
     "name": "灵体武器",
     "level": 2,
@@ -111,6 +122,7 @@
   },
   {
     "batch": "B1_attack_damage",
+    "subBatch": "B1",
     "spellId": "melf's-acid-arrow",
     "name": "马友夫强酸箭",
     "level": 2,
@@ -121,6 +133,7 @@
   },
   {
     "batch": "B1_attack_damage",
+    "subBatch": "B1",
     "spellId": "vampiric-touch",
     "name": "汲血之触",
     "level": 3,
@@ -131,6 +144,7 @@
   },
   {
     "batch": "B1_attack_damage",
+    "subBatch": "B1",
     "spellId": "mordenkainen's-faithful-hound",
     "name": "魔邓肯忠犬",
     "level": 4,
@@ -141,6 +155,7 @@
   },
   {
     "batch": "B1_attack_damage",
+    "subBatch": "B1",
     "spellId": "mordenkainen's-sword",
     "name": "魔邓肯之剑",
     "level": 7,
@@ -151,6 +166,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2a",
     "spellId": "sacred-flame",
     "name": "圣火术",
     "level": 0,
@@ -161,6 +177,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2a",
     "spellId": "vicious-mockery",
     "name": "恶言相加",
     "level": 0,
@@ -171,6 +188,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2a",
     "spellId": "poison-spray",
     "name": "毒气喷涌",
     "level": 0,
@@ -181,6 +199,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2a",
     "spellId": "acid-splash",
     "name": "酸液飞溅",
     "level": 0,
@@ -191,6 +210,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2a",
     "spellId": "dissonant-whispers",
     "name": "不谐低语",
     "level": 1,
@@ -201,6 +221,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2a",
     "spellId": "arms-of-hadar",
     "name": "哈达之臂",
     "level": 1,
@@ -211,6 +232,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2a",
     "spellId": "hellish-rebuke",
     "name": "炼狱叱喝",
     "level": 1,
@@ -221,6 +243,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2a",
     "spellId": "burning-hands",
     "name": "燃烧之手",
     "level": 1,
@@ -231,6 +254,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2a",
     "spellId": "thunderwave",
     "name": "雷鸣波",
     "level": 1,
@@ -241,6 +265,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2b",
     "spellId": "moonbeam",
     "name": "月华之光",
     "level": 2,
@@ -251,6 +276,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2b",
     "spellId": "flaming-sphere",
     "name": "炽焰法球",
     "level": 2,
@@ -261,6 +287,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2a",
     "spellId": "shatter",
     "name": "粉碎音波",
     "level": 2,
@@ -271,6 +298,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2a",
     "spellId": "cordon-of-arrows",
     "name": "警戒箭阵",
     "level": 2,
@@ -281,6 +309,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2b",
     "spellId": "call-lightning",
     "name": "召雷术",
     "level": 3,
@@ -291,6 +320,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2a",
     "spellId": "fireball",
     "name": "火球术",
     "level": 3,
@@ -301,6 +331,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2b",
     "spellId": "spirit-guardians",
     "name": "灵体卫士",
     "level": 3,
@@ -311,6 +342,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2a",
     "spellId": "conjure-barrage",
     "name": "箭如雨下",
     "level": 3,
@@ -321,6 +353,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2a",
     "spellId": "lightning-bolt",
     "name": "闪电束",
     "level": 3,
@@ -331,6 +364,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2a",
     "spellId": "wind-wall",
     "name": "风墙术",
     "level": 3,
@@ -341,6 +375,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2b",
     "spellId": "guardian-of-faith",
     "name": "信仰守卫",
     "level": 4,
@@ -351,6 +386,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2b",
     "spellId": "ice-storm",
     "name": "冰风暴",
     "level": 4,
@@ -361,6 +397,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2b",
     "spellId": "control-water",
     "name": "操控水体",
     "level": 4,
@@ -371,6 +408,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2a",
     "spellId": "blight",
     "name": "枯萎术",
     "level": 4,
@@ -381,6 +419,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2b",
     "spellId": "wall-of-fire",
     "name": "火墙术",
     "level": 4,
@@ -391,6 +430,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2b",
     "spellId": "evard's-black-tentacles",
     "name": "艾伐黑触手",
     "level": 4,
@@ -401,6 +441,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2b",
     "spellId": "phantasmal-killer",
     "name": "魅影杀手",
     "level": 4,
@@ -411,6 +452,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2a",
     "spellId": "conjure-volley",
     "name": "万箭齐发",
     "level": 5,
@@ -421,6 +463,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2a",
     "spellId": "cone-of-cold",
     "name": "寒冰锥",
     "level": 5,
@@ -431,6 +474,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2b",
     "spellId": "cloudkill",
     "name": "死云术",
     "level": 5,
@@ -441,6 +485,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2b",
     "spellId": "destructive-wave",
     "name": "湮灭波",
     "level": 5,
@@ -451,6 +496,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2b",
     "spellId": "flame-strike",
     "name": "焰击术",
     "level": 5,
@@ -461,6 +507,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2b",
     "spellId": "insect-plague",
     "name": "疫病虫群",
     "level": 5,
@@ -471,6 +518,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2b",
     "spellId": "wall-of-ice",
     "name": "冰墙术",
     "level": 6,
@@ -481,6 +529,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2b",
     "spellId": "blade-barrier",
     "name": "剑刃护壁",
     "level": 6,
@@ -491,6 +540,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2b",
     "spellId": "wall-of-thorns",
     "name": "棘墙术",
     "level": 6,
@@ -501,6 +551,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2a",
     "spellId": "otiluke's-freezing-sphere",
     "name": "欧提路克冰封法球",
     "level": 6,
@@ -511,6 +562,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2a",
     "spellId": "circle-of-death",
     "name": "死亡法阵",
     "level": 6,
@@ -521,6 +573,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2b",
     "spellId": "disintegrate",
     "name": "解离术",
     "level": 6,
@@ -531,6 +584,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2a",
     "spellId": "chain-lightning",
     "name": "连锁闪电",
     "level": 6,
@@ -541,6 +595,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2b",
     "spellId": "harm",
     "name": "重伤术",
     "level": 6,
@@ -551,6 +606,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2b",
     "spellId": "sunbeam",
     "name": "阳炎射线",
     "level": 6,
@@ -561,6 +617,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2b",
     "spellId": "finger-of-death",
     "name": "死亡一指",
     "level": 7,
@@ -571,6 +628,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2a",
     "spellId": "fire-storm",
     "name": "火焰风暴",
     "level": 7,
@@ -581,6 +639,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2b",
     "spellId": "feeblemind",
     "name": "弱智术",
     "level": 8,
@@ -591,6 +650,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2a",
     "spellId": "tsunami",
     "name": "海啸术",
     "level": 8,
@@ -601,6 +661,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2b",
     "spellId": "incendiary-cloud",
     "name": "焚云术",
     "level": 8,
@@ -611,6 +672,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2b",
     "spellId": "sunburst",
     "name": "阳炎爆",
     "level": 8,
@@ -621,6 +683,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2b",
     "spellId": "storm-of-vengeance",
     "name": "复仇风暴",
     "level": 9,
@@ -631,6 +694,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2b",
     "spellId": "weird",
     "name": "怪影杀手",
     "level": 9,
@@ -641,6 +705,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2b",
     "spellId": "meteor-swarm",
     "name": "流星爆",
     "level": 9,
@@ -651,6 +716,7 @@
   },
   {
     "batch": "B2_save_damage",
+    "subBatch": "B2b",
     "spellId": "hail-of-thorns",
     "name": "棘雹术",
     "level": 1,
@@ -661,6 +727,7 @@
   },
   {
     "batch": "B3_auto_or_zone",
+    "subBatch": "B3",
     "spellId": "magic-missile",
     "name": "魔法飞弹",
     "level": 1,
@@ -671,6 +738,7 @@
   },
   {
     "batch": "B3_auto_or_zone",
+    "subBatch": "B3",
     "spellId": "cloud-of-daggers",
     "name": "匕首之云",
     "level": 2,
@@ -681,6 +749,7 @@
   },
   {
     "batch": "B3_auto_or_zone",
+    "subBatch": "B3",
     "spellId": "heat-metal",
     "name": "灼热金属",
     "level": 2,
@@ -691,6 +760,7 @@
   },
   {
     "batch": "B3_auto_or_zone",
+    "subBatch": "B3",
     "spellId": "spike-growth",
     "name": "荆棘丛生",
     "level": 2,
@@ -701,6 +771,7 @@
   },
   {
     "batch": "B3_auto_or_zone",
+    "subBatch": "B3",
     "spellId": "hunger-of-hadar",
     "name": "哈达之欲",
     "level": 3,
@@ -711,6 +782,7 @@
   },
   {
     "batch": "B3_auto_or_zone",
+    "subBatch": "B3",
     "spellId": "delayed-blast-fireball",
     "name": "延迟爆裂火球",
     "level": 7,
@@ -721,6 +793,7 @@
   },
   {
     "batch": "B3_auto_or_zone",
+    "subBatch": "B3",
     "spellId": "forbiddance",
     "name": "禁制术",
     "level": 6,
@@ -731,6 +804,7 @@
   },
   {
     "batch": "B4_heal_or_temp_hp",
+    "subBatch": "B4a",
     "spellId": "cure-wounds",
     "name": "疗伤术",
     "level": 1,
@@ -741,6 +815,7 @@
   },
   {
     "batch": "B4_heal_or_temp_hp",
+    "subBatch": "B4a",
     "spellId": "healing-word",
     "name": "治愈真言",
     "level": 1,
@@ -751,6 +826,7 @@
   },
   {
     "batch": "B4_heal_or_temp_hp",
+    "subBatch": "B4b",
     "spellId": "false-life",
     "name": "虚假生命",
     "level": 1,
@@ -761,6 +837,7 @@
   },
   {
     "batch": "B4_heal_or_temp_hp",
+    "subBatch": "B4a",
     "spellId": "prayer-of-healing",
     "name": "治疗祷言",
     "level": 2,
@@ -771,6 +848,7 @@
   },
   {
     "batch": "B4_heal_or_temp_hp",
+    "subBatch": "B4a",
     "spellId": "aura-of-vitality",
     "name": "活力灵光",
     "level": 3,
@@ -781,6 +859,7 @@
   },
   {
     "batch": "B4_heal_or_temp_hp",
+    "subBatch": "B4a",
     "spellId": "mass-healing-word",
     "name": "群体治愈真言",
     "level": 3,
@@ -791,6 +870,7 @@
   },
   {
     "batch": "B4_heal_or_temp_hp",
+    "subBatch": "B4a",
     "spellId": "mass-cure-wounds",
     "name": "群体疗伤术",
     "level": 5,
@@ -801,6 +881,7 @@
   },
   {
     "batch": "B4_heal_or_temp_hp",
+    "subBatch": "B4a",
     "spellId": "regenerate",
     "name": "再生术",
     "level": 7,
@@ -811,6 +892,7 @@
   },
   {
     "batch": "B4_heal_or_temp_hp",
+    "subBatch": "B4b",
     "spellId": "heal",
     "name": "医疗术",
     "level": 6,
@@ -821,6 +903,7 @@
   },
   {
     "batch": "B4_heal_or_temp_hp",
+    "subBatch": "B4b",
     "spellId": "mass-heal",
     "name": "群体医疗术",
     "level": 9,
@@ -831,6 +914,7 @@
   },
   {
     "batch": "B4_heal_or_temp_hp",
+    "subBatch": "B4b",
     "spellId": "power-word-heal",
     "name": "律令医疗",
     "level": 9,
@@ -841,6 +925,7 @@
   },
   {
     "batch": "B4_heal_or_temp_hp",
+    "subBatch": "B4b",
     "spellId": "heroes'-feast",
     "name": "英雄宴",
     "level": 6,
@@ -851,6 +936,7 @@
   },
   {
     "batch": "B4_heal_or_temp_hp",
+    "subBatch": "B4b",
     "spellId": "goodberry",
     "name": "神莓术",
     "level": 1,
@@ -861,6 +947,7 @@
   },
   {
     "batch": "B5_weapon_buff",
+    "subBatch": "B5",
     "spellId": "ensnaring-strike",
     "name": "捕获打击",
     "level": 1,
@@ -871,6 +958,7 @@
   },
   {
     "batch": "B5_weapon_buff",
+    "subBatch": "B5",
     "spellId": "wrathful-smite",
     "name": "激愤斩",
     "level": 1,
@@ -881,6 +969,7 @@
   },
   {
     "batch": "B5_weapon_buff",
+    "subBatch": "B5",
     "spellId": "hunter's-mark",
     "name": "猎人印记",
     "level": 1,
@@ -891,6 +980,7 @@
   },
   {
     "batch": "B5_weapon_buff",
+    "subBatch": "B5",
     "spellId": "divine-favor",
     "name": "神恩",
     "level": 1,
@@ -901,6 +991,7 @@
   },
   {
     "batch": "B5_weapon_buff",
+    "subBatch": "B5",
     "spellId": "hex",
     "name": "脆弱诅咒",
     "level": 1,
@@ -911,6 +1002,7 @@
   },
   {
     "batch": "B5_weapon_buff",
+    "subBatch": "B5",
     "spellId": "thunderous-smite",
     "name": "雷鸣斩",
     "level": 1,
@@ -921,6 +1013,7 @@
   },
   {
     "batch": "B5_weapon_buff",
+    "subBatch": "B5",
     "spellId": "branding-smite",
     "name": "印记斩",
     "level": 2,
@@ -931,6 +1024,7 @@
   },
   {
     "batch": "B5_weapon_buff",
+    "subBatch": "B5",
     "spellId": "alter-self",
     "name": "变身术",
     "level": 2,
@@ -941,6 +1035,7 @@
   },
   {
     "batch": "B5_weapon_buff",
+    "subBatch": "B5",
     "spellId": "flame-blade",
     "name": "火焰刀",
     "level": 2,
@@ -951,6 +1046,7 @@
   },
   {
     "batch": "B5_weapon_buff",
+    "subBatch": "B5",
     "spellId": "elemental-weapon",
     "name": "元素武器",
     "level": 3,
@@ -961,6 +1057,7 @@
   },
   {
     "batch": "B5_weapon_buff",
+    "subBatch": "B5",
     "spellId": "crusader's-mantle",
     "name": "十字军披风",
     "level": 3,
@@ -971,6 +1068,7 @@
   },
   {
     "batch": "B5_weapon_buff",
+    "subBatch": "B5",
     "spellId": "blinding-smite",
     "name": "致盲斩",
     "level": 3,
@@ -981,6 +1079,7 @@
   },
   {
     "batch": "B5_weapon_buff",
+    "subBatch": "B5",
     "spellId": "lightning-arrows",
     "name": "闪电箭矢",
     "level": 3,
@@ -991,6 +1090,7 @@
   },
   {
     "batch": "B5_weapon_buff",
+    "subBatch": "B5",
     "spellId": "bestow-curse",
     "name": "降咒",
     "level": 3,
@@ -1001,6 +1101,7 @@
   },
   {
     "batch": "B5_weapon_buff",
+    "subBatch": "B5",
     "spellId": "staggering-smite",
     "name": "惊惧斩",
     "level": 4,
@@ -1011,6 +1112,7 @@
   },
   {
     "batch": "B5_weapon_buff",
+    "subBatch": "B5",
     "spellId": "banishing-smite",
     "name": "放逐斩",
     "level": 5,
@@ -1021,6 +1123,7 @@
   },
   {
     "batch": "B5_weapon_buff",
+    "subBatch": "B5",
     "spellId": "magic-weapon",
     "name": "魔化武器",
     "level": 2,
@@ -1031,6 +1134,7 @@
   },
   {
     "batch": "B5_weapon_buff",
+    "subBatch": "B5",
     "spellId": "shillelagh",
     "name": "橡棍术",
     "level": 0,
@@ -1041,6 +1145,7 @@
   },
   {
     "batch": "B7_multiray_deferred",
+    "subBatch": "B7",
     "spellId": "eldritch-blast",
     "name": "魔能爆",
     "level": 0,
@@ -1051,6 +1156,7 @@
   },
   {
     "batch": "B7_multiray_deferred",
+    "subBatch": "B7",
     "spellId": "scorching-ray",
     "name": "灼热射线",
     "level": 2,
@@ -1061,6 +1167,7 @@
   },
   {
     "batch": "B7_multiray_deferred",
+    "subBatch": "B7",
     "spellId": "ray-of-sickness",
     "name": "致病射线",
     "level": 1,

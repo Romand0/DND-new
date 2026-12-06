@@ -22,6 +22,7 @@
 - [x] B4b 固定值/临时生命 3 条：虚假生命（`temp_hp`，1d4+4、升环 +5）、群体医疗术（`healing_pool` 700 点逐目标分配 + 解除目盲/耳聋）、律令医疗（`full_heal` 回满 + 解除魅惑/恐慌/麻痹/震慑）（v6，36 条，hash `8ceb17f4be63b84c`，探针 386/386）；`build-flow-seed` 放开 `perLevelDice` 纯固定值（如 `5`）
 - [x] B1/B4a 增补 3 条：繁彩球（`damageTypeOptions` 施法时六选一，3d8 升环 +1d8）、巫术箭（命中建立 `spell_witch_bolt` 联结，`StatusFlowSpec.repeat` 动作续伤 1d12 闪电，未命中不挂载）、活力灵光（`spell_aura_of_vitality` 光环，附赠动作 2d6 治疗、30 尺选目标、升环 +1d6/级）（v7，39 条，hash `3214ba73384fd1f3`，探针 420/420）；新增 `CombatRepeatActions` 面板消费 `repeat.ownerId` + 当前回合动作门控
 - [x] 种子自绑定提升为只读一等绑定：新增 `spellFlowBindingResolver` 合成云端绑定与种子 `spellId` 自绑定，`BindingService` 与法术/流程详情、`FlowConsole` 统一走解析器；种子项展示「种子自绑定」且隐藏解绑，种子独有流程手动绑定给出明确提示；探针 615/615
+- [x] M0 基线与能力审计：`catalog.json` 补 `subBatch`（B1/B2a/B2b/B3/B4a/B4b/B5/B7）；新增 `scripts/flow-seed-progress.mjs`（`npm run flow-seed-progress`）输出批次进度；新增 `capability-matrix.md` 能力矩阵；`probe-flow-seed.cjs` 增加批次分组断言
 
 ## 已决策
 

@@ -4,11 +4,15 @@
 > 剩余 68 条：B2a 5、B2b 28、B3 7、B1 5、B4 2、B5 18、B7 3。
 > 排序原则：先补数据可表达的批次，再补引擎能力；同一阶段内先做 3–5 条模板再铺量。
 
-- [ ] 1. 基线与能力审计
+- [x] 1. 基线与能力审计
   - 为 `catalog.json` 增加 `subBatch` 字段（`B2a` / `B2b` / `B3` / `B5` / `B7`），并新增脚本按子批次输出「已做 / 剩余」清单，作为批次进度唯一口径。
+    - 已落地：`catalog.json` 补 `B1/B2a/B2b/B3/B4a/B4b/B5/B7`；新增 `scripts/flow-seed-progress.mjs`（`npm run flow-seed-progress`，支持 `--json`）。
   - 新增 `capability-matrix.md`：逐项标注 11 种 `FlowNodeType`、`effectType`（damage/healing/status/zone/forced_move/remove_status/temp_hp/full_heal/healing_pool/check_modifier/advantage）、区域触发时机（enter/end_turn）、专注、TurnTodo 的「已支持 / 缺口 / 验证探针」。
+    - 已落地：`capability-matrix.md`（节点 10 种 + 效果 11 种 + 区域/专注/回合 + 里程碑缺口索引）。
   - 扩展 `probe-flow-seed.cjs` 为批次分组断言：种子可见、`findPublishedBySpellId`、编译图骨架、效果落地；新增批次只追加断言组，不改旧断言。
+    - 已落地：新增 `SEED_BATCH` 分组断言（B1/B2a/B4a/B4b 计数 + 每条 `cast_start`/`cast_end` 骨架）。
   - 固化批次验收命令：`npm run flow-seed && npm run validate-flow-seed && npx tsc -p tsconfig.app.json --noEmit && npm run build`，并跑 `probe-flow-seed` 与两条冒烟。
+    - 已落地：`capability-matrix.md` §6 与 `progress.md` 验证命令。
   - [ ]* 为 `spellFlowBindingResolver` 与子批次清单补单元/属性测试（云绑定优先、种子兜底、计数幂等）。
 
 - [ ] 2. B2a 收尾（5 条）

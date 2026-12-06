@@ -9,6 +9,7 @@
     "seed": "node scripts/seed.cjs",
     "validate-seed": "node scripts/validate-seed.cjs",
     "flow-seed": "node scripts/flow-seed-run.mjs",
+    "flow-seed-progress": "node scripts/flow-seed-progress.mjs",
     "validate-flow-seed": "node scripts/flow-seed-run.mjs --check",
     "spell-seed": "node scripts/build-spell-seed.mjs",
     "validate-spell-seed": "node scripts/build-spell-seed.mjs --check"

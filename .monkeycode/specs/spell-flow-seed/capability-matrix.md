@@ -1,0 +1,83 @@
+# 法术流程引擎能力矩阵
+
+> 以源码为准。用于判断剩余法术「可直接建流程 / 需补引擎 / 需 DM 裁定」。
+> 验证命令统一见文末；新增能力时在本表登记实现位置与探针。
+
+## 1. 节点类型（FlowNodeType）
+
+| 节点 | 状态 | 说明 | 实现 | 探针 |
+|------|------|------|------|------|
+| `cast_start` | 已支持 | 流程唯一入口，含施法前置 | `flowCompiler.ts` | `probe-flow-seed` |
+| `select_target` | 已支持 | self/single/multi/area；area 支持 group/zone/both | `flowCompiler.ts` | `probe-flow-seed` |
+| `saving_throw` | 已支持 | 逐目标豁免；`halfDamageOnSave` 半伤 | `flowCompiler.ts` | `probe-flow-seed` |
+| `attack_roll` | 部分 | 单次攻击；多目标命中混合为 `partial` 时分支不触发 | `flowCompiler.ts` | `probe-flow-seed` |
+| `condition_branch` | 已支持 | 表达式分流 | `flowCompiler.ts` | `probe-flow-seed` |
+| `apply_effect` | 已支持 | 见下方 effectType 矩阵 | `flowCompiler.ts` | `probe-flow-seed` |
+| `scaled_effect` | 已支持 | tiers 固定值 / 公式三件套 / 升环 / `damageTypeOptions` / `addSpellcastingModifier` / `repeat` | `flowCompiler.ts` | `probe-flow-seed` |
+| `concentration_check` | 已支持 | 专注检定；断专注联动状态 | `flowCompiler.ts` / `CombatSession.tsx` | `probe-reaction` |
+| `cast_end` | 已支持 | 结算结束 | `flowCompiler.ts` | `probe-flow-seed` |
+| `custom` | 部分 | 占位；语义由 DM 裁定 | `flowCompiler.ts` | — |
+
+## 2. 效果类型（apply_effect.effectType）
+
+| effectType | 状态 | 说明 | 探针 |
+|------------|------|------|------|
+| `damage` | 已支持 | 单类型 + `damageComponents` 多类型 | `probe-flow-seed` |
+| `healing` | 已支持 | 含 `addSpellcastingModifier` | `probe-flow-seed` |
+| `temp_hp` | 已支持 | 临时生命取高不叠加 | `probe-flow-seed` |
+| `healing_pool` | 已支持 | 总量固定，逐目标分配 | `probe-flow-seed` |
+| `full_heal` | 已支持 | 按缺失量回满，受 `no_heal` 拦截 | `probe-flow-seed` |
+| `status` | 已支持 | `statusId` 挂载状态库；每回合伤害/重复豁免 | `probe-flow-seed` / `probe-status-persistence` |
+| `remove_status` | 已支持 | 按 `statusId(s)` 批量结束 | `probe-flow-seed` |
+| `check_modifier` | 已支持 | 检定数值平移（如祝福术） | `probe-flow-seed` |
+| `advantage` | 已支持 | 任意场景优劣势 | `probe-flow-seed` |
+| `zone` | 已支持 | 区域伤害骰式/豁免/持续时间/可移动 | `probe-flow-seed` |
+| `forced_move` | 已支持 | 强制位移 | `probe-flow-seed` |
+
+## 3. 区域（BattlegroundZone）
+
+| 能力 | 状态 | 说明 |
+|------|------|------|
+| 触发时机 `enter` / `end_turn` | 已支持 | `zoneRules.ts`；进入或回合结束结算 |
+| 伤害骰式 / 固定伤害 | 已支持 | 每次触发重掷 |
+| 区域豁免（半伤/免伤） | 已支持 | 无回合上下文时按目标豁免加值 |
+| 持续时间 / 可移动 | 已支持 | 四向平移 |
+| 形状 | 部分 | 仅正方形半径；墙体/直线区域未建模 |
+| 移动触发（每 5 尺） | 缺口 | 荆棘丛生类需要移动扣血钩子 |
+| 延迟引爆 | 缺口 | 延迟爆裂火球需要计时器 |
+
+## 4. 专注与回合
+
+| 能力 | 状态 | 说明 |
+|------|------|------|
+| 专注维持 / 断专注 | 已支持 | `CombatSession.concentration` + `concentration_maintain` 待办 |
+| 专注联动状态结束 | 已支持 | `concentration.statusIds` |
+| 回合待办 TurnTodo | 已支持 | `combatStore.addTurnTodo` / `TurnTodoBoard` |
+| 状态回合 tick / 重复豁免 | 已支持 | `statusFlowRules.ts` / `useStatusTurnEffects.ts` |
+
+## 5. 剩余批次缺口索引
+
+| 里程碑 | 法术 | 主要缺口 |
+|--------|------|----------|
+| M1 B2a | 酸液飞溅、警戒箭阵、箭如雨下、万箭齐发、海啸术 | 逐目标无半伤、触发式区域、重复豁免 + 倒地 |
+| M2 B2b 多类型/固定值 | 冰风暴、焰击术、湮灭波、流星爆、信仰守卫、解离术、死亡一指、重伤术、阳炎射线、阳炎爆、棘雹术 | 多类型（已支持）、固定值（已支持）、最大生命降低、攻击+豁免混合 |
+| M3 B2b 持续区域 | 月华之光、炽焰法球、召雷术、灵体卫士、火墙术、艾伐黑触手、魅影杀手、死云术、疫病虫群、冰墙术、剑刃护壁、棘墙术、焚云术、复仇风暴、怪影杀手、操控水体 | 墙体/直线区域、伤害类型选择（已支持）、专注联动 |
+| M4 B3 | 魔法飞弹、匕首之云、灼热金属、荆棘丛生、哈达之欲、延迟爆裂火球、禁制术 | 自动多镖、移动触发、困难地形、延迟引爆、仪式声明 |
+| M5 B1 剩余 | 灵体武器、马友夫强酸箭、汲血之触、魔邓肯忠犬、魔邓肯之剑 | 重复攻击、未命中半伤+延迟、召唤物 |
+| M6 B4 剩余 | 英雄宴、神莓术 | 最大生命修饰、造物/消耗、中毒免疫 |
+| M7 B5 | 18 条武器增益 | 武器增益效果（命中/伤害加值、附加骰、类型覆盖、武器骰变更） |
+| M8 B7 | 魔能爆、灼热射线、致病射线 | 逐段攻击结算（段数/逐段命中/逐段伤害/`on_partial`） |
+
+## 6. 验证命令
+
+```bash
+node scripts/flow-seed-progress.mjs
+npm run flow-seed
+npm run validate-flow-seed
+npx tsc -p tsconfig.app.json --noEmit
+npm run build
+
+NODE_PATH=$(npm root -g) QUIET=1 node scripts/probes/probe-flow-seed.cjs
+NODE_PATH=$(npm root -g) QUIET=1 node scripts/probes/probe-out-of-combat-cast.cjs
+NODE_PATH=$(npm root -g) QUIET=1 node scripts/probes/probe-passive2.cjs
+```
