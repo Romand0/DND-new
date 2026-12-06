@@ -132,7 +132,7 @@ export default function PlayerHome() {
             </div>
             <div>
               <h2 className="text-lg font-semibold dark:text-text-dark light:text-text-light group-hover:text-primary transition-colors">
-                圆桌 · 通用检定
+                圆桌
               </h2>
               <p className="text-sm dark:text-text-dark-muted light:text-text-light-muted">
                 {pendingChecks > 0
