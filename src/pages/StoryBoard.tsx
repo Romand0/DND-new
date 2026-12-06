@@ -39,6 +39,7 @@ import {
 } from '@/lib/storyModel';
 import SceneEditor from '@/components/story/SceneEditor';
 import StoryNowBar from '@/components/story/StoryNowBar';
+import StoryGuide from '@/components/story/StoryGuide';
 import LedgerPanel from '@/components/story/LedgerPanel';
 import HandoutPanel from '@/components/story/HandoutPanel';
 import StoryReviewPanel from '@/components/story/StoryReviewPanel';
@@ -255,7 +256,10 @@ export default function StoryBoard() {
         </div>
       )}
 
+      <StoryGuide />
+
       <StoryNowBar arcs={arcs} onOpenScene={handleOpenNowScene} />
+
 
       <div className="grid grid-cols-12 gap-4">
         <aside className={`${panelCls} col-span-12 lg:col-span-3 space-y-3`}>

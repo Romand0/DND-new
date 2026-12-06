@@ -10,6 +10,7 @@ import {
   Inbox,
   MapPin,
   ScrollText,
+  Settings,
   Skull,
   Sparkles,
   Swords,
@@ -122,6 +123,35 @@ export default function NotesPage() {
         </p>
       </header>
 
+      {/* 核心入口：圆桌 */}
+      <Link
+        to="/table"
+        className="group flex items-center gap-4 rounded-xl border border-primary/50 bg-gradient-to-r from-primary/20 via-accent/10 to-transparent p-4 sm:p-5 transition-all hover:scale-[1.01] hover:border-primary/70"
+      >
+        <div className="relative rounded-lg bg-primary/20 p-3">
+          <Inbox className="h-6 w-6 text-primary" />
+          {pendingChecks > 0 && (
+            <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1.5 text-xs font-bold text-white">
+              {pendingChecks}
+            </span>
+          )}
+        </div>
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <h2 className="text-lg font-semibold transition-colors group-hover:text-primary dark:text-text-dark light:text-text-light">
+              圆桌 · 通用检定
+            </h2>
+            <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[11px] text-primary">核心场景</span>
+          </div>
+          <p className="truncate text-sm dark:text-text-dark-muted light:text-text-light-muted">
+            {pendingChecks > 0
+              ? `${pendingChecks} 条检定待玩家答复`
+              : '抛送检定与战斗投送，处理成长任务和战斗外施法审批'}
+          </p>
+        </div>
+        <ChevronRight className="ml-auto h-5 w-5 shrink-0 text-primary/70 transition-transform group-hover:translate-x-1" />
+      </Link>
+
       {/* 顶部：当前剧情状态 */}
       <section className="rounded-xl border p-4 dark:border-border-dark light:border-border-light dark:bg-card-dark light:bg-card-light">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -224,18 +254,11 @@ export default function NotesPage() {
 
       {/* 团队协作 */}
       <section className="space-y-3">
-        <SectionTitle icon={Inbox} title="团队协作" hint="检定、物资与创作" />
+        <SectionTitle icon={Users} title="团队协作" hint="物资、创作与账号" />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <JumpCard
-            icon={Inbox}
-            title="圆桌 · 通用检定"
-            subtitle={pendingChecks > 0 ? `${pendingChecks} 条待玩家答复` : '向玩家抛送检定，查看答复进度'}
-            badge={pendingChecks || undefined}
-            tone="emerald"
-            to="/table"
-          />
           <JumpCard icon={Coins} title="物资与钱币" subtitle="队伍经济与经验记录" to="/inventory" tone="amber" />
           <JumpCard icon={Sparkles} title="创作工坊" subtitle="规则与内容创作" to="/workshop" />
+          <JumpCard icon={Settings} title="账号绑定" subtitle="为玩家绑定角色卡" to="/settings/accounts" />
         </div>
       </section>
     </div>
