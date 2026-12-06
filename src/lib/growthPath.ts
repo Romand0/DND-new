@@ -401,9 +401,9 @@ export function buildGrowthPath(character: Character, options: CharacterOption[]
       hitDie,
       hpGain: hitDie
         ? {
-            fixed: Math.floor(hitDie / 2) + 1 + conMod,
+            hitDie,
             conMod,
-            formula: `${Math.floor(hitDie / 2) + 1} + ${conMod}`,
+            formula: `d${hitDie}${conMod === 0 ? '' : conMod > 0 ? ` + ${conMod}` : ` - ${Math.abs(conMod)}`}`,
           }
         : undefined,
       gaps,

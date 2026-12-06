@@ -212,7 +212,20 @@ export default function GrowthTaskReview(props: Props) {
                 <div className="space-y-1 px-3 py-2 text-xs dark:text-text-dark light:text-text-light">
                   <div>等级 → {task.targetLevel}</div>
                   <div>熟练加值 → +{task.pathSnapshot?.proficiencyBonus ?? '?'}</div>
-                  {task.pathSnapshot?.hpGain && <div>生命值上限 +{task.pathSnapshot.hpGain.fixed}</div>}
+                  {task.pathSnapshot?.hpGain && (() => {
+                    const die = Number(task.pathSnapshot?.hitDie) || Number(task.pathSnapshot.hpGain?.hitDie) || 0;
+                    const conMod = task.pathSnapshot.hpGain?.conMod ?? 0;
+                    const roll = task.choices?.hpRoll;
+                    const conSuffix = conMod === 0 ? '' : conMod > 0 ? ` + ${conMod} 体质` : ` - ${Math.abs(conMod)} 体质`;
+                    const total = typeof roll === 'number' && Number.isInteger(roll) ? Math.max(1, roll + conMod) : null;
+                    return (
+                      <div>
+                        生命值上限 {total != null
+                          ? `+${total}（d${die || '?'} 掷出 ${roll}${conSuffix}）`
+                          : `待掷 d${die || '?'}${conSuffix}`}
+                      </div>
+                    );
+                  })()}
                   {task.pathSnapshot?.spellSlots && <div>法术位上限同步</div>}
                   {[...(task.pathSnapshot?.classFeatures ?? []), ...(task.pathSnapshot?.subclassFeatures ?? [])].map((feature) => (
                     <div key={`${feature.source}-${feature.name}`}>获得特性：{feature.name}</div>

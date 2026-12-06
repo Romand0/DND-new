@@ -40,7 +40,7 @@ function milestoneSummary(milestone: GrowthMilestone): string[] {
   if (slots) parts.push(`法术位 ${slots}`);
   if (milestone.cantripsKnown != null) parts.push(`戏法 ${milestone.cantripsKnown}`);
   if (milestone.spellsKnown != null) parts.push(`已知法术 ${milestone.spellsKnown}`);
-  if (milestone.hpGain) parts.push(`生命值 +${milestone.hpGain.fixed}`);
+  if (milestone.hpGain) parts.push(`生命值 +掷 ${milestone.hpGain.formula}`);
   return parts;
 }
 

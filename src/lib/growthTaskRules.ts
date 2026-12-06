@@ -114,8 +114,8 @@ export function buildGrowthTaskItems(milestone: GrowthMilestone): GrowthTaskItem
     items.push({
       id: 'hp',
       kind: 'hp',
-      label: `生命值上限 +${milestone.hpGain.fixed}（${milestone.hpGain.formula}）`,
-      required: false,
+      label: `生命值上限提升（掷 ${milestone.hpGain.formula}）`,
+      required: true,
       source: 'class-table',
     });
   }
@@ -240,6 +240,18 @@ export function validateGrowthTaskChoices(
       }
       if (item.options && item.options.length > 0 && picked.some((value) => !item.options!.some((option) => option.id === value))) {
         errors.push(`「${item.label}」包含非法候选`);
+      }
+    }
+
+    if (item.kind === 'hp') {
+      const die = Number(milestone.hitDie) || Number(milestone.hpGain?.hitDie) || 0;
+      const roll = choices.hpRoll;
+      if (roll == null) {
+        if (item.required) missing.push(item.label);
+        continue;
+      }
+      if (!Number.isInteger(roll) || roll < 1 || (die > 0 && roll > die)) {
+        errors.push(`${item.label}：生命骰掷骰结果需为 1-${die || '?'} 的整数`);
       }
     }
   }

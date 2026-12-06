@@ -51,9 +51,13 @@ export interface GrowthAbilityScoreImprovement {
 }
 
 export interface GrowthHpGain {
-  fixed: number;
+  /** 生命骰面数（如 8 表示 d8）；旧任务快照可能缺失，回退到 milestone.hitDie */
+  hitDie?: number;
   conMod: number;
+  /** 展示用公式，如 "d8 + 2" / "d8 - 1" / "d8" */
   formula: string;
+  /** 旧版固定值（历史任务快照兼容，新任务不再写入，仅作无掷骰时的落卡兜底） */
+  fixed?: number;
 }
 
 export interface GrowthMilestone {
@@ -144,6 +148,8 @@ export interface GrowthTaskChoices {
   featureChoices?: Record<string, string[]>;
   cantrips?: string[];
   spells?: string[];
+  /** 升级生命值掷骰：生命骰掷出的原始点数（1..生命骰面数），落卡时叠加体质调整值 */
+  hpRoll?: number;
   /** 数据缺失时 DM/玩家的手工补充文本：itemId → 文本 */
   manual?: Record<string, string>;
   notes?: string;
