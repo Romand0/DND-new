@@ -73,6 +73,7 @@ function describeDamage(c: Record<string, any>, fields: ConfigFieldSchema[]): st
     parts.push(`造成 ${c.value} ${optLabel(fields, 'damageType', c.damageType)}伤害`);
   }
   if (c.halfDamageOnSave) parts.push('豁免成功则伤害减半');
+  if (c.noDamageOnSave) parts.push('豁免成功则免伤');
   return parts.length > 0 ? parts.join('，') : null;
 }
 
@@ -143,6 +144,7 @@ function describeScaledEffect(c: Record<string, any>, fields: ConfigFieldSchema[
   if (c.effectType === 'damage') {
     text += `，造成${optLabel(fields, 'damageType', c.damageType)}伤害`;
     if (c.halfDamageOnSave) text += '，豁免成功减半';
+    if (c.noDamageOnSave) text += '，豁免成功免伤';
   } else if (c.effectType === 'healing') {
     text += '，恢复生命值';
   }

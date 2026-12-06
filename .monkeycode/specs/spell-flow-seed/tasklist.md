@@ -1,7 +1,7 @@
 # 需求实施计划 — 法术流程种子后续开发
 
-> 基线：39 条种子流程已入库（B1 10/15、B2 18/51、B4 11/13），`probe-flow-seed` 615/615。
-> 剩余 68 条：B2a 5、B2b 28、B3 7、B1 5、B4 2、B5 18、B7 3。
+> 基线：44 条种子流程已入库（B1 10/15、B2a 23/23、B2b 0/28、B3 0/7、B4 11/13、B5 0/18、B7 0/3），`probe-flow-seed` 738/738。
+> 剩余 63 条：B2b 28、B3 7、B1 5、B4 2、B5 18、B7 3。
 > 排序原则：先补数据可表达的批次，再补引擎能力；同一阶段内先做 3–5 条模板再铺量。
 
 - [x] 1. 基线与能力审计
@@ -15,10 +15,17 @@
     - 已落地：`capability-matrix.md` §6 与 `progress.md` 验证命令。
   - [ ]* 为 `spellFlowBindingResolver` 与子批次清单补单元/属性测试（云绑定优先、种子兜底、计数幂等）。
 
-- [ ] 2. B2a 收尾（5 条）
+- [x] 2. B2a 收尾（5 条）
   - 酸液飞溅（2 目标、无半伤、逐目标豁免）、警戒箭阵（进入/回合结束触发区域）、箭如雨下（区域豁免）、万箭齐发（区域豁免）、海啸术（区域 + 重复豁免 + 倒地）。
   - 引擎核对：`select_target` 多体/区域、`saving_throw` 逐目标结果、`scaled_effect.halfDamageOnSave`、区域 enter/end_turn 触发；缺失项以合成流程探针先验证。
   - 门禁：5 条流程 + 混合豁免断言 + 全量探针。
+  - 已落地：
+    - `acid-splash`：多体 + `saving_throw` 步骤 + `scaled_effect`（caster_level 1/2/3/4d6，`noDamageOnSave` 逐目标免伤）。
+    - `cordon-of-arrows` / `tsunami`：自身 + `apply_effect zone`（`zoneRadius` 6/5 格，`zoneSaveDC` 留空回落施法者 DC）。
+    - `conjure-barrage` / `conjure-volley`：区域 group + 豁免 + `apply_effect`（3d8/8d8，`halfDamageOnSave`，`damageTypeOptions` 穿刺/挥砍/钝击默认穿刺）。
+    - 引擎新增：`applyValueToTargets` 的 `noDamageOnSave`（多目标逐目标免伤，混合豁免不漏结算）；`scaled_effect`/`apply_effect` schema 与 `flowDescribe` 同步；`resolveCasterSaveDC` 助手（saving_throw 与 zone 共用）。
+    - 简化说明：`tsunami` 以 50 尺半径水域表现水墙，长/高 300 尺、逐轮伤害衰减、50 尺推移由 DM 裁定；墙体/直线几何与逐轮衰减归入第 4 项（B2b 持续区域）。
+  - 门禁：`probe-flow-seed` 738/738、`probe-out-of-combat-cast` 24/24、`probe-passive2` 45/45、`sh scripts/qbuild.sh` BUILD OK。
 
 - [ ] 3. B2b 多类型 / 固定值（12 条）
   - 冰风暴、焰击术、湮灭波、流星爆（多伤害类型）；信仰守卫（固定 20）；解离术、死亡一指、重伤术、摄魂术（固定加值/降上限）；阳炎射线、阳炎爆、棘雹术（攻击+豁免混合）。

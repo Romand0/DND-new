@@ -23,6 +23,7 @@
 - [x] B1/B4a 增补 3 条：繁彩球（`damageTypeOptions` 施法时六选一，3d8 升环 +1d8）、巫术箭（命中建立 `spell_witch_bolt` 联结，`StatusFlowSpec.repeat` 动作续伤 1d12 闪电，未命中不挂载）、活力灵光（`spell_aura_of_vitality` 光环，附赠动作 2d6 治疗、30 尺选目标、升环 +1d6/级）（v7，39 条，hash `3214ba73384fd1f3`，探针 420/420）；新增 `CombatRepeatActions` 面板消费 `repeat.ownerId` + 当前回合动作门控
 - [x] 种子自绑定提升为只读一等绑定：新增 `spellFlowBindingResolver` 合成云端绑定与种子 `spellId` 自绑定，`BindingService` 与法术/流程详情、`FlowConsole` 统一走解析器；种子项展示「种子自绑定」且隐藏解绑，种子独有流程手动绑定给出明确提示；探针 615/615
 - [x] M0 基线与能力审计：`catalog.json` 补 `subBatch`（B1/B2a/B2b/B3/B4a/B4b/B5/B7）；新增 `scripts/flow-seed-progress.mjs`（`npm run flow-seed-progress`）输出批次进度；新增 `capability-matrix.md` 能力矩阵；`probe-flow-seed.cjs` 增加批次分组断言
+- [x] M1 B2a 收尾 5 条：酸液飞溅（多体 + 逐目标免伤）、警戒箭阵（自身 + 30 尺区域）、箭如雨下（60 尺锥状 3d8 半伤）、万箭齐发（40 尺柱状 8d8 半伤）、海啸术（50 尺水域 6d10 半伤，专注 6 轮）；引擎新增 `applyValueToTargets.noDamageOnSave`（多目标逐目标免伤）与 `resolveCasterSaveDC`（zone 豁免 DC 留空回落施法者 DC）；`damageTypeOptions` 补挥砍/钝击；v8（44 条，hash `3459c0b07805af6e`），`probe-flow-seed` 738/738、`probe-out-of-combat-cast` 24/24、`probe-passive2` 45/45
 
 ## 已决策
 
@@ -40,6 +41,8 @@
 - **可重复动作状态**：`StatusFlowSpec.repeat` 记录 ownerId/动作类型/骰式/可选范围；`CombatRepeatActions` 只对当前回合 owner 展示，动作消耗复用 `useActions` 门控，治疗走 `handleApplyHealing`、伤害经 `resolveDamage` 抗性后再落 HP。
 - **施法时可选伤害类型**：`scaled_effect.damageTypeOptions` 存候选数组，`FlowRunStep` 在施法前选择并克隆节点覆写 `damageType`，编译器与种子格式零改动。
 - **主数值效果识别**：多节点法术（治疗/回满 + 解除状态）摘要取最后一个 `damage/healing/temp_hp/healing_pool` 输出，避免被后续 `remove_status` 覆盖。
+- **逐目标免伤 vs 半伤**：`scaled_effect`/`apply_effect` 的 `halfDamageOnSave` 逐目标减半；新增 `noDamageOnSave` 逐目标免伤（成功目标 0 伤、失败目标全伤），解决「多目标无半伤豁免」在混合结果下被 `on_failure` 分支漏结算的问题（酸液飞溅）。
+- **区域豁免 DC 回落**：`apply_effect zone` 的 `zoneSaveDC` 留空（或非法）时回落施法者法术豁免 DC（`resolveCasterSaveDC`，与 `saving_throw` 同源），避免区域类法术被迫写死 DC。
 
 ## 已知限制（本期接受）
 
@@ -71,9 +74,9 @@ NODE_PATH=$(npm root -g) QUIET=1 node scripts/probes/probe-out-of-combat-cast.cj
 
 后续开发按依赖顺序拆为里程碑，详细任务与验收见 `tasklist.md`（本目录）：
 
-1. M0 基线与能力审计：`catalog.json` 补 `subBatch`、能力矩阵、探针分组断言。
-2. M1 B2a 收尾 5 条（酸液飞溅、警戒箭阵、箭如雨下、万箭齐发、海啸术）。
-3. M2 B2b 多类型/固定值 12 条。
+1. [x] M0 基线与能力审计：`catalog.json` 补 `subBatch`、能力矩阵、探针分组断言。
+2. [x] M1 B2a 收尾 5 条（酸液飞溅、警戒箭阵、箭如雨下、万箭齐发、海啸术）。
+3. [ ] M2 B2b 多类型/固定值 12 条（下一步）。
 4. M3 B2b 持续区域/重复豁免 16 条。
 5. M4 B3 自动/区域持续 7 条（含延迟结算、移动触发）。
 6. M5 B1 剩余 5 条（重复攻击/延迟伤害/召唤物）。

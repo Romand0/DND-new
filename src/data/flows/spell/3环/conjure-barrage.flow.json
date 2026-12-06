@@ -1,0 +1,77 @@
+{
+  "id": "spell:conjure-barrage",
+  "name": "箭如雨下",
+  "category": "spell",
+  "spellId": "conjure-barrage",
+  "description": "自身 60 尺锥状区域内每个生物敏捷豁免，失败 3d8、成功减半；伤害类型与作为材料成分的弹药或投掷武器相同（穿刺/挥砍/钝击，默认穿刺）。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择锥状范围",
+        "config": {
+          "mode": "area",
+          "maxCount": 1,
+          "areaMode": "group"
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "saving_throw",
+        "id": "save",
+        "label": "敏捷豁免",
+        "config": {
+          "ability": "dexterity",
+          "dc": ""
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "apply_effect",
+        "id": "dmg",
+        "label": "武器伤害",
+        "config": {
+          "effectType": "damage",
+          "value": "3d8",
+          "damageType": "piercing",
+          "damageTypeOptions": [
+            {
+              "value": "piercing",
+              "label": "穿刺"
+            },
+            {
+              "value": "slashing",
+              "label": "挥砍"
+            },
+            {
+              "value": "bludgeoning",
+              "label": "钝击"
+            }
+          ],
+          "halfDamageOnSave": true
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}

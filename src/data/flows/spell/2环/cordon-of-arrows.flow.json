@@ -1,0 +1,58 @@
+{
+  "id": "spell:cordon-of-arrows",
+  "name": "警戒箭阵",
+  "category": "spell",
+  "spellId": "cordon-of-arrows",
+  "description": "以箭矢警戒周围 30 尺区域，持续 8 小时；生物进入区域或在其内结束回合时敏捷豁免，失败 1d6 穿刺。简化：区域内每次触发结算，箭矢数量与排除名单由 DM 裁定。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择自身",
+        "config": {
+          "mode": "self",
+          "maxCount": 1
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "apply_effect",
+        "id": "zone",
+        "label": "布下警戒箭阵",
+        "config": {
+          "effectType": "zone",
+          "zoneType": "custom",
+          "zoneRadius": 6,
+          "zoneDamageDice": "1d6",
+          "zoneDamageType": "piercing",
+          "zoneDurationRounds": 0,
+          "zoneSaveAbility": "dexterity",
+          "zoneSaveDC": "",
+          "zoneSaveOnSuccess": "none",
+          "zoneMovable": false
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}

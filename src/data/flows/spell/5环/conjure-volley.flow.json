@@ -1,0 +1,77 @@
+{
+  "id": "spell:conjure-volley",
+  "name": "万箭齐发",
+  "category": "spell",
+  "spellId": "conjure-volley",
+  "description": "以目标点为中心半径 40 尺、高 20 尺的柱状区域（高度在 2D 沙盘省略）内每个生物敏捷豁免，失败 8d8、成功减半；伤害类型与作为材料成分的弹药或投掷武器相同（默认穿刺）。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择柱状范围",
+        "config": {
+          "mode": "area",
+          "maxCount": 1,
+          "areaMode": "group"
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "saving_throw",
+        "id": "save",
+        "label": "敏捷豁免",
+        "config": {
+          "ability": "dexterity",
+          "dc": ""
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "apply_effect",
+        "id": "dmg",
+        "label": "箭雨伤害",
+        "config": {
+          "effectType": "damage",
+          "value": "8d8",
+          "damageType": "piercing",
+          "damageTypeOptions": [
+            {
+              "value": "piercing",
+              "label": "穿刺"
+            },
+            {
+              "value": "slashing",
+              "label": "挥砍"
+            },
+            {
+              "value": "bludgeoning",
+              "label": "钝击"
+            }
+          ],
+          "halfDamageOnSave": true
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}

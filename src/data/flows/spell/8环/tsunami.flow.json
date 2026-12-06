@@ -1,0 +1,58 @@
+{
+  "id": "spell:tsunami",
+  "name": "海啸术",
+  "category": "spell",
+  "spellId": "tsunami",
+  "description": "升起水墙（简化：以 50 尺半径水域表现，长/高 300 尺与逐轮伤害衰减由 DM 裁定）。生物进入或在区域内结束回合时力量豁免，失败 6d10 钝击、成功减半；持续专注至多 6 轮，水墙可随回合推移。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择施法点（自身）",
+        "config": {
+          "mode": "self",
+          "maxCount": 1
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "apply_effect",
+        "id": "zone",
+        "label": "升起水墙",
+        "config": {
+          "effectType": "zone",
+          "zoneType": "custom",
+          "zoneRadius": 5,
+          "zoneDamageDice": "6d10",
+          "zoneDamageType": "bludgeoning",
+          "zoneDurationRounds": 6,
+          "zoneSaveAbility": "strength",
+          "zoneSaveDC": "",
+          "zoneSaveOnSuccess": "half",
+          "zoneMovable": true
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}

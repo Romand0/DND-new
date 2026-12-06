@@ -1,0 +1,80 @@
+{
+  "id": "spell:acid-splash",
+  "name": "酸液飞溅",
+  "category": "spell",
+  "spellId": "acid-splash",
+  "description": "60 尺内 1 或 2 个目标敏捷豁免，失败 1d6 强酸；5/11/17 级升档（2/3/4d6）。豁免成功免伤，逐目标结算。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择目标",
+        "config": {
+          "mode": "multi",
+          "maxCount": 2
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "saving_throw",
+        "id": "save",
+        "label": "敏捷豁免",
+        "config": {
+          "ability": "dexterity",
+          "dc": ""
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "scaled_effect",
+        "id": "dmg",
+        "label": "强酸伤害",
+        "config": {
+          "scaleBy": "caster_level",
+          "tiers": [
+            {
+              "level": 17,
+              "value": "4d6"
+            },
+            {
+              "level": 11,
+              "value": "3d6"
+            },
+            {
+              "level": 5,
+              "value": "2d6"
+            },
+            {
+              "level": 1,
+              "value": "1d6"
+            }
+          ],
+          "effectType": "damage",
+          "damageType": "acid",
+          "noDamageOnSave": true
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}

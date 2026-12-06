@@ -9,11 +9,11 @@
 |------|------|------|------|------|
 | `cast_start` | 已支持 | 流程唯一入口，含施法前置 | `flowCompiler.ts` | `probe-flow-seed` |
 | `select_target` | 已支持 | self/single/multi/area；area 支持 group/zone/both | `flowCompiler.ts` | `probe-flow-seed` |
-| `saving_throw` | 已支持 | 逐目标豁免；`halfDamageOnSave` 半伤 | `flowCompiler.ts` | `probe-flow-seed` |
+| `saving_throw` | 已支持 | 逐目标豁免；DC 留空回落施法者法术豁免 DC | `flowCompiler.ts` | `probe-flow-seed` |
 | `attack_roll` | 部分 | 单次攻击；多目标命中混合为 `partial` 时分支不触发 | `flowCompiler.ts` | `probe-flow-seed` |
 | `condition_branch` | 已支持 | 表达式分流 | `flowCompiler.ts` | `probe-flow-seed` |
 | `apply_effect` | 已支持 | 见下方 effectType 矩阵 | `flowCompiler.ts` | `probe-flow-seed` |
-| `scaled_effect` | 已支持 | tiers 固定值 / 公式三件套 / 升环 / `damageTypeOptions` / `addSpellcastingModifier` / `repeat` | `flowCompiler.ts` | `probe-flow-seed` |
+| `scaled_effect` | 已支持 | tiers 固定值 / 公式三件套 / 升环 / `damageTypeOptions` / `addSpellcastingModifier` / `repeat` / `halfDamageOnSave` / `noDamageOnSave` | `flowCompiler.ts` | `probe-flow-seed` |
 | `concentration_check` | 已支持 | 专注检定；断专注联动状态 | `flowCompiler.ts` / `CombatSession.tsx` | `probe-reaction` |
 | `cast_end` | 已支持 | 结算结束 | `flowCompiler.ts` | `probe-flow-seed` |
 | `custom` | 部分 | 占位；语义由 DM 裁定 | `flowCompiler.ts` | — |
@@ -22,7 +22,7 @@
 
 | effectType | 状态 | 说明 | 探针 |
 |------------|------|------|------|
-| `damage` | 已支持 | 单类型 + `damageComponents` 多类型 | `probe-flow-seed` |
+| `damage` | 已支持 | 单类型 + `damageComponents` 多类型；`halfDamageOnSave` 逐目标半伤 / `noDamageOnSave` 逐目标免伤 | `probe-flow-seed` |
 | `healing` | 已支持 | 含 `addSpellcastingModifier` | `probe-flow-seed` |
 | `temp_hp` | 已支持 | 临时生命取高不叠加 | `probe-flow-seed` |
 | `healing_pool` | 已支持 | 总量固定，逐目标分配 | `probe-flow-seed` |
@@ -31,7 +31,7 @@
 | `remove_status` | 已支持 | 按 `statusId(s)` 批量结束 | `probe-flow-seed` |
 | `check_modifier` | 已支持 | 检定数值平移（如祝福术） | `probe-flow-seed` |
 | `advantage` | 已支持 | 任意场景优劣势 | `probe-flow-seed` |
-| `zone` | 已支持 | 区域伤害骰式/豁免/持续时间/可移动 | `probe-flow-seed` |
+| `zone` | 已支持 | 区域伤害骰式/豁免/持续时间/可移动；DC 留空回落施法者 DC | `probe-flow-seed` |
 | `forced_move` | 已支持 | 强制位移 | `probe-flow-seed` |
 
 ## 3. 区域（BattlegroundZone）
@@ -59,7 +59,7 @@
 
 | 里程碑 | 法术 | 主要缺口 |
 |--------|------|----------|
-| M1 B2a | 酸液飞溅、警戒箭阵、箭如雨下、万箭齐发、海啸术 | 逐目标无半伤、触发式区域、重复豁免 + 倒地 |
+| M1 B2a（已完成） | 酸液飞溅、警戒箭阵、箭如雨下、万箭齐发、海啸术 | 逐目标免伤（`noDamageOnSave`）、触发式区域、区域 DC 回落已支持；海啸术以 50 尺水域简化，墙体/直线几何归 M3 |
 | M2 B2b 多类型/固定值 | 冰风暴、焰击术、湮灭波、流星爆、信仰守卫、解离术、死亡一指、重伤术、阳炎射线、阳炎爆、棘雹术 | 多类型（已支持）、固定值（已支持）、最大生命降低、攻击+豁免混合 |
 | M3 B2b 持续区域 | 月华之光、炽焰法球、召雷术、灵体卫士、火墙术、艾伐黑触手、魅影杀手、死云术、疫病虫群、冰墙术、剑刃护壁、棘墙术、焚云术、复仇风暴、怪影杀手、操控水体 | 墙体/直线区域、伤害类型选择（已支持）、专注联动 |
 | M4 B3 | 魔法飞弹、匕首之云、灼热金属、荆棘丛生、哈达之欲、延迟爆裂火球、禁制术 | 自动多镖、移动触发、困难地形、延迟引爆、仪式声明 |
