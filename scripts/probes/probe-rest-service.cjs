@@ -149,6 +149,60 @@ async function main() {
   const wizard2After = characterStore.get(wizard2.id);
   check('短休不恢复普通法术位', wizard2After.spells.spellSlots.level1.used === 2, wizard2After.spells.spellSlots);
 
+  // ---- 短休：花费生命骰恢复生命（每颗掷骰 + 体质调整值，统一结算）----
+  const rester = characterStore.add({
+    name: '探针战士',
+    level: 5,
+    profession: { class: '战士' },
+    maxHp: 50,
+    currentHp: 20,
+    hitDice: { type: 'd8', total: 5, used: 1 },
+    abilities: {
+      strength: { score: 16, modifier: 3 },
+      dexterity: { score: 12, modifier: 1 },
+      constitution: { score: 14, modifier: 2 },
+      intelligence: { score: 10, modifier: 0 },
+      wisdom: { score: 10, modifier: 0 },
+      charisma: { score: 10, modifier: 0 },
+    },
+  });
+  const originalRandom = Math.random;
+  Math.random = () => 0.5; // d8 每颗掷出 5：两颗 10 + 体质 2×2 = 14
+  const shortHitResult = restService.performRest('short', {
+    characterIds: [rester.id],
+    advanceTime: false,
+    hitDiceToSpend: { [rester.id]: 2 },
+  });
+  Math.random = originalRandom;
+  const resterAfter = characterStore.get(rester.id);
+  const resterResult = shortHitResult.characters[0];
+  check('短休花费 2 颗生命骰', resterResult.hitDiceSpent === 2, resterResult.hitDiceSpent);
+  check('短休恢复 14 生命', resterResult.hpRestored === 14, resterResult.hpRestored);
+  check('短休后生命 = 34', resterAfter.currentHp === 34, resterAfter.currentHp);
+  check('生命骰 used 1 → 3', resterAfter.hitDice.used === 3, resterAfter.hitDice);
+
+  // 花费数量超过可用生命骰时按可用数量封顶
+  const capped = characterStore.add({
+    name: '探针封顶',
+    level: 1,
+    profession: { class: '战士' },
+    maxHp: 20,
+    currentHp: 5,
+    hitDice: { type: 'd10', total: 1, used: 0 },
+  });
+  const capResult = restService.performRest('short', {
+    characterIds: [capped.id],
+    advanceTime: false,
+    hitDiceToSpend: { [capped.id]: 5 },
+  });
+  check('花费数量按可用生命骰封顶', capResult.characters[0].hitDiceSpent === 1, capResult.characters[0]);
+  const noDiceResult = restService.performRest('short', {
+    characterIds: [capped.id],
+    advanceTime: false,
+    hitDiceToSpend: { [capped.id]: 1 },
+  });
+  check('无可用生命骰时不扣骰', noDiceResult.characters[0].hitDiceSpent === 0, noDiceResult.characters[0]);
+
   // ---- 时间推进：22:00 长休 8 小时跨天到 06:00 ----
   gameTimeStore.set(22, 0);
   calendarStore.setDate(2026, 10, true);

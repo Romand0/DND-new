@@ -7,6 +7,7 @@ import gameTimeStore, { getTimeOfDay } from '@/data/gameTimeStore';
 import calendarStore from '@/data/calendarStore';
 import { performRest, advanceGameMinutes } from '@/data/restService';
 import { findScene, sceneNodeProgress } from '@/lib/storyModel';
+import ShortRestDialog from './ShortRestDialog';
 
 interface Props {
   arcs: StoryArc[];
@@ -50,6 +51,7 @@ export default function StoryNowBar({ arcs, onOpenScene }: Props) {
   const [now, setNow] = useState<StoryNow>(() => storyNowStore.get());
   const [world, setWorld] = useState(() => readWorld());
   const [editing, setEditing] = useState(false);
+  const [shortRestOpen, setShortRestOpen] = useState(false);
   const [restSummary, setRestSummary] = useState('');
 
   useEffect(() => {
@@ -81,22 +83,26 @@ export default function StoryNowBar({ arcs, onOpenScene }: Props) {
     return `${arcText}${now.label ? ` · ${now.label}` : ''}`;
   })();
 
-  function handleRest(kind: 'short' | 'long') {
-    const result = performRest(kind);
+  function handleRest(kind: 'short' | 'long', hitDiceToSpend?: Record<string, number>) {
+    const result = performRest(kind, hitDiceToSpend ? { hitDiceToSpend } : undefined);
     const changed = result.characters.filter(c =>
       c.spellSlots.length > 0
       || c.featurePools.length > 0
       || c.exhaustionAfter < c.exhaustionBefore
       || c.hpRestored > 0
       || c.hitDiceRestored > 0
+      || c.hitDiceSpent > 0
       || c.statusesEnded.length > 0
     );
     const label = kind === 'long' ? '长休' : '短休';
-    setRestSummary(
-      changed.length > 0
-        ? `${label}完成：${changed.map(c => c.name).join('、')}（+${result.minutesAdvanced} 分钟）`
-        : `${label}完成：全团无资源变化（+${result.minutesAdvanced} 分钟）`
-    );
+    const base = changed.length > 0
+      ? `${label}完成：${changed.map(c => c.name).join('、')}（+${result.minutesAdvanced} 分钟）`
+      : `${label}完成：全团无资源变化（+${result.minutesAdvanced} 分钟）`;
+    const hpDetail = result.characters
+      .filter(c => c.hitDiceSpent > 0)
+      .map(c => `${c.name} 花 ${c.hitDiceSpent} 颗生命骰，生命 +${c.hpRestored}`)
+      .join('；');
+    setRestSummary(hpDetail ? `${base}\n${hpDetail}` : base);
   }
 
   return (
@@ -139,16 +145,26 @@ export default function StoryNowBar({ arcs, onOpenScene }: Props) {
         <span className="text-[11px] text-gray-500">时间推进</span>
         <button className={btnCls} onClick={() => advanceGameMinutes(10)}><Plus className="w-3 h-3" /> 10 分钟</button>
         <button className={btnCls} onClick={() => advanceGameMinutes(60)}><Plus className="w-3 h-3" /> 1 小时</button>
-        <button className={btnCls} onClick={() => handleRest('short')} title="全团短休：恢复短休资源并推进 1 小时">短休（全团 +1 时）</button>
+        <button className={btnCls} onClick={() => setShortRestOpen(true)} title="全团短休：花费生命骰恢复生命，恢复短休资源并推进 1 小时">短休（全团 +1 时）</button>
         <button className={btnCls} onClick={() => handleRest('long')} title="全团长休：恢复全部资源、生命与生命骰，并推进 8 小时">长休（全团 +8 时）</button>
         <span className="ml-auto text-[11px] text-gray-500">时间以游戏时钟为准，同步到全站</span>
       </div>
 
       {restSummary && (
         <div className="flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 px-2 py-1 text-[11px] text-primary">
-          <span className="flex-1">{restSummary}</span>
+          <span className="flex-1 whitespace-pre-line">{restSummary}</span>
           <button onClick={() => setRestSummary('')} title="关闭"><X className="w-3 h-3" /></button>
         </div>
+      )}
+
+      {shortRestOpen && (
+        <ShortRestDialog
+          onClose={() => setShortRestOpen(false)}
+          onConfirm={spend => {
+            setShortRestOpen(false);
+            handleRest('short', spend);
+          }}
+        />
       )}
 
       {editing && (
