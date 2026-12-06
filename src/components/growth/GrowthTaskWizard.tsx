@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AlertCircle, CheckCircle2, Loader2, Plus, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Dices, Loader2, Plus, X } from 'lucide-react';
 import type { AbilityKey, Character } from '@/types/character';
 import type { GrowthTask, GrowthTaskChoices } from '@/types/growthTask';
 import type { Spell } from '@/types/spell';
 import { characterStore } from '@/data/characterStore';
 import growthTaskStore from '@/data/growthTaskStore';
+import { rollDice, type DiceType } from '@/data/diceService';
 import SpellPicker from '@/components/SpellPicker';
 import { validateGrowthTaskChoices } from '@/lib/growthTaskRules';
 import * as api from '@/lib/api';
@@ -263,6 +264,58 @@ export default function GrowthTaskWizard(props: Props) {
                       点数 {modifiers.points}，模式 {modifiers.modes.join(' 或 ')}
                     </div>
                   )}
+                </div>
+              );
+            }
+
+            if (item.kind === 'hp') {
+              const die = Number(task.pathSnapshot?.hitDie) || Number(task.pathSnapshot?.hpGain?.hitDie) || 0;
+              const conMod = task.pathSnapshot?.hpGain?.conMod ?? 0;
+              const roll = choices.hpRoll;
+              const total = roll != null && Number.isInteger(roll) && roll >= 1 && (die === 0 || roll <= die)
+                ? Math.max(1, roll + conMod)
+                : null;
+              const conSuffix = conMod === 0 ? '' : conMod > 0 ? ` + ${conMod} 体质` : ` - ${Math.abs(conMod)} 体质`;
+              return (
+                <div key={item.id} className="space-y-2 rounded-lg border p-3 dark:border-border-dark light:border-border-light">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium dark:text-text-dark light:text-text-light">
+                      {item.label}{item.required ? '（必填）' : ''}
+                    </span>
+                    <span className="text-[11px] dark:text-text-dark-muted light:text-text-light-muted">
+                      生命骰 {die ? `d${die}` : '—'}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="number"
+                      min={1}
+                      max={die || undefined}
+                      disabled={readOnly}
+                      value={roll ?? ''}
+                      onChange={(event) => {
+                        const raw = event.target.value;
+                        updateChoice({ hpRoll: raw === '' ? undefined : Number(raw) });
+                      }}
+                      placeholder={`1 - ${die || '掷骰'}`}
+                      className="w-24 rounded-lg border px-3 py-2 text-sm dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light"
+                    />
+                    {!readOnly && die > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => updateChoice({ hpRoll: rollDice({ sides: die as DiceType, count: 1, mode: 'sum' }).total })}
+                        className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-2 text-xs transition-colors dark:border-border-dark light:border-border-light"
+                      >
+                        <Dices className="h-3.5 w-3.5" />
+                        掷骰
+                      </button>
+                    )}
+                    <span className="text-xs dark:text-text-dark light:text-text-light">
+                      {total != null
+                        ? `= 生命值上限 +${total}（d${die || '?'} 掷出 ${roll}${conSuffix}）`
+                        : `待掷 d${die || '?'}${conSuffix}`}
+                    </span>
+                  </div>
                 </div>
               );
             }

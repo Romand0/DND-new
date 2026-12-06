@@ -104,7 +104,7 @@ async function main() {
       cantripsKnown: 3,
       spellsKnown: 2,
       hitDie: 10,
-      hpGain: { fixed: 8, conMod: 2, formula: '6 + 2' },
+      hpGain: { hitDie: 10, conMod: 2, formula: 'd10 + 2' },
       gaps: [],
     };
     const choices = {
@@ -113,6 +113,7 @@ async function main() {
       featureChoices: {},
       cantrips: ['火焰箭', '冷冻射线', '舞光术'],
       spells: ['护盾术'],
+      hpRoll: 6,
       notes: '探针',
     };
     const task = {
@@ -135,6 +136,13 @@ async function main() {
     const badSubclass = shared.validateChoices(base, validateTask, { subclass: 'wizard', abilityScores: { strength: 2 } });
     const tooMany = shared.validateChoices(base, validateTask, { subclass: 'champion', abilityScores: { strength: 2 }, cantrips: ['a', 'b', 'c', 'd'] });
     const good = shared.validateChoices(base, validateTask, { subclass: 'champion', abilityScores: { strength: 2 }, cantrips: ['a'] });
+
+    const hpTask = { target_level: 4, pathSnapshot: milestone, items: [
+      { id: 'hp', kind: 'hp', label: '生命值上限提升（掷 d10 + 2）', required: true },
+    ] };
+    const hpMissing = shared.validateChoices(base, hpTask, {});
+    const hpTooHigh = shared.validateChoices(base, hpTask, { hpRoll: 11 });
+    const hpGood = shared.validateChoices(base, hpTask, { hpRoll: 6 });
 
     const brokenOptions = options.map((option) => (
       option.category === 'class' && option.name === '战士'
@@ -209,6 +217,9 @@ async function main() {
         badSubclass: { ok: badSubclass.ok, errors: badSubclass.errors },
         tooMany: { ok: tooMany.ok, errors: tooMany.errors },
         good: { ok: good.ok, errors: good.errors },
+        hpMissing: { ok: hpMissing.ok, missing: hpMissing.missing },
+        hpTooHigh: { ok: hpTooHigh.ok, errors: hpTooHigh.errors },
+        hpGood: { ok: hpGood.ok, errors: hpGood.errors },
       },
       manual: {
         brokenManualItems: brokenDraft?.items.filter((item) => item.kind === 'manual').map((item) => item.label) ?? [],
@@ -261,6 +272,7 @@ async function main() {
     check('18 服务端校验非法子职业', result.validate.badSubclass.ok === false && result.validate.badSubclass.errors.some((e) => e.includes('候选')), result.validate.badSubclass);
     check('19 服务端校验戏法上限', result.validate.tooMany.ok === false && result.validate.tooMany.errors.some((e) => e.includes('戏法')), result.validate.tooMany);
     check('20 合法选择通过服务端校验', result.validate.good.ok === true, result.validate.good);
+    check('20b 生命值掷骰必填/越界/合法', result.validate.hpMissing.ok === false && result.validate.hpMissing.missing.length === 1 && result.validate.hpTooHigh.ok === false && result.validate.hpTooHigh.errors.some((e) => e.includes('1-10')) && result.validate.hpGood.ok === true, result.validate);
     check('21 手工任务把数据缺失转成手工项', result.manual.brokenGaps > 0 && result.manual.brokenManualItems.length === result.manual.brokenGaps, result.manual);
     check('22 正常路径手工任务无缺失项且保留子职业', result.manual.normalManualCount === 0 && result.manual.normalSubclass === true, result.manual);
     check('23 手工任务路径版本可追踪', result.manual.version.startsWith('growth-path-v1'), result.manual.version);

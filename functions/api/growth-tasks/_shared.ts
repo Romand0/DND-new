@@ -155,6 +155,20 @@ export function validateChoices(character: any, task: any, choices: any): { ok: 
       if (Array.isArray(item.options) && item.options.length > 0 && picked.some((value) => !item.options.some((option: any) => option.id === value))) {
         errors.push(`「${item.label}」包含非法候选`);
       }
+      continue;
+    }
+
+    if (item.kind === 'hp') {
+      const die = Number(milestone.hitDie) || Number(milestone.hpGain?.hitDie) || 0;
+      const roll = choices?.hpRoll;
+      if (roll == null) {
+        if (item.required) missing.push(item.label);
+        continue;
+      }
+      if (!Number.isInteger(roll) || roll < 1 || (die > 0 && roll > die)) {
+        errors.push(`${item.label}：生命骰掷骰结果需为 1-${die || '?'} 的整数`);
+      }
+      continue;
     }
   }
 
@@ -344,11 +358,26 @@ export function applyGrowthTaskToCharacter(character: any, task: any): { charact
     changes.push('法术位上限同步');
   }
 
-  if (milestone.hpGain && typeof milestone.hpGain.fixed === 'number') {
-    const gain = milestone.hpGain.fixed;
-    next.maxHp = (typeof next.maxHp === 'number' ? next.maxHp : 0) + gain;
-    next.currentHp = Math.min((typeof next.currentHp === 'number' ? next.currentHp : 0) + gain, next.maxHp);
-    changes.push(`生命值上限 +${gain}`);
+  if (milestone.hpGain && typeof milestone.hpGain.conMod === 'number') {
+    const die = Number(milestone.hitDie) || Number(milestone.hpGain.hitDie) || 0;
+    const conMod = Number(milestone.hpGain.conMod) || 0;
+    const roll = typeof choices.hpRoll === 'number' && Number.isFinite(choices.hpRoll)
+      ? Math.trunc(choices.hpRoll)
+      : null;
+    if (roll != null && roll >= 1 && (die === 0 || roll <= die)) {
+      // 5e 规则：每级生命值至少 +1（即使体质为负也不减血）
+      const gain = Math.max(1, roll + conMod);
+      next.maxHp = (typeof next.maxHp === 'number' ? next.maxHp : 0) + gain;
+      next.currentHp = Math.min((typeof next.currentHp === 'number' ? next.currentHp : 0) + gain, next.maxHp);
+      const conText = conMod === 0 ? '' : conMod > 0 ? ` + ${conMod}` : ` - ${Math.abs(conMod)}`;
+      changes.push(`生命值上限 +${gain}（d${die || '?'} 掷出 ${roll}${conText} 体质）`);
+    } else if (typeof milestone.hpGain.fixed === 'number') {
+      // 兼容历史任务快照：没有掷骰时回退到旧版固定值
+      const gain = milestone.hpGain.fixed;
+      next.maxHp = (typeof next.maxHp === 'number' ? next.maxHp : 0) + gain;
+      next.currentHp = Math.min((typeof next.currentHp === 'number' ? next.currentHp : 0) + gain, next.maxHp);
+      changes.push(`生命值上限 +${gain}（旧任务固定值）`);
+    }
   }
 
   if (typeof milestone.hitDie === 'number' && milestone.hitDie > 0) {

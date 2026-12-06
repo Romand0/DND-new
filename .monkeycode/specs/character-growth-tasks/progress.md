@@ -24,6 +24,7 @@
 - 落卡方式：专用成长任务表 + 白名单落卡接口；通用变更请求继续服务非结构化整卡修改。
 - 自动触发点：本地角色保存与 `characterStore.update`（变更请求批准走此路径）已触发；外部直接 `PUT /api/characters/[id]` 暂未在服务端补生成，前端保存路径已覆盖。
 - 放弃方案：用整卡快照提交成长任务 —— 玩家可构造任意字段，权限与校验成本高。
+- 生命值提升改为掷骰：升级时按生命骰掷骰（`1..hitDie`）叠加体质调整值，5e 每级至少 +1；不再使用固定平均值。掷骰原始点数存 `GrowthTaskChoices.hpRoll`，落卡时计算 `max(1, hpRoll + conMod)`。旧任务快照保留 `hpGain.fixed` 作为无掷骰时的兼容兜底。
 
 ## 已实现
 
@@ -36,6 +37,7 @@
 - 版本漂移：默认 409，DM 可确认 `force` 强制落卡
 - 战技选择收敛：`src/lib/systemSelectionRules.ts` 声明卓越战技 L3=3、L7/10/15 各 +2；成长路径按等级生成必填多选项（`selectCount`），3/7 级探针断言；不再按 `options` 全量展开入卡（移除 `MEMBER_EXPAND_CONTAINERS` 与合并补全），只落玩家实选成员；`src/lib/systemSelection.ts` 审计已选/上限（超发或漏发），角色详情成长路径提供「校正选择」对话框按名单收敛并保留池容器
 - 发布校正任务：`src/lib/growthCorrection.ts` 把异常体系初始化为 `feature-choice` 校正项（预填合法选择）；成长路径「发布校正任务」按钮把校正项与最早一条未完成任务合并（旧任务取消），无未完成任务时发布当前等级独立校正任务；服务端 `manual.ts` 支持 `correction`（允许目标等级等于当前、初始 choices、批量取消来源任务），`_shared.applyGrowthTaskToCharacter` 按选择移除超发成员并补齐漏选成员；批准日志标记为「完成校正任务」，等级不变时不写升级文案
+- 生命值掷骰：`GrowthHpGain` 改为 `{ hitDie?, conMod, formula, fixed? }`（formula 如 `d10 + 2`）；`buildGrowthTaskItems` 的 hp 项改为必填掷骰输入，`GrowthTaskWizard` 提供数字输入 + 「掷骰」按钮（复用 `diceService.rollDice`）与结果预览；前后端 `validateGrowthTaskChoices` / `validateChoices` 校验掷骰范围 `1..hitDie`；`_shared.applyGrowthTaskToCharacter` 按 `max(1, hpRoll + conMod)` 增加 `maxHp`/`currentHp`，无掷骰时回退旧快照 `fixed`；审核弹窗与路径时间线展示掷骰公式
 
 ## 下一步
 

@@ -218,7 +218,7 @@ async function main() {
     check('5 战士 5 级额外攻击', result.fighter.lv5.includes('额外攻击'), result.fighter.lv5);
     check('6 属性值提升 4/6 级', result.fighter.asi4?.points === 2 && result.fighter.asi6?.points === 2, [result.fighter.asi4, result.fighter.asi6]);
     check('7 战士 3 级子职业必填', result.fighter.choice?.required === true && result.fighter.choice.candidates.some((c) => c.name === '勇士'), result.fighter.choice);
-    check('8 生命值固定值含体质调整', result.fighter.hp2?.fixed === 8 && result.fighter.hp2?.formula === '6 + 2' && result.fighter.hitDie === 10, result.fighter.hp2);
+    check('8 生命值掷骰公式含体质调整', result.fighter.hp2?.hitDie === 10 && result.fighter.hp2?.conMod === 2 && result.fighter.hp2?.formula === 'd10 + 2' && result.fighter.hitDie === 10, result.fighter.hp2);
     check('9 法师 1/3 级法术位', JSON.stringify(result.wizard.slots1) === JSON.stringify({ 1: 2 }) && JSON.stringify(result.wizard.slots3) === JSON.stringify({ 1: 4, 2: 2 }), [result.wizard.slots1, result.wizard.slots3]);
     check('10 法师戏法数量成长', result.wizard.cantrips1 === 3 && result.wizard.cantrips4 === 4, [result.wizard.cantrips1, result.wizard.cantrips4]);
     check('11 法师 2 级子职业门槛', result.wizard.choiceLevel === 2 && result.wizard.choiceRequired === true, result.wizard);
