@@ -805,6 +805,22 @@ export class FlowCompiler {
    * Phase 2 修复：属性调整值从 AbilityScore.score 重算（旧代码对象直接减法得 NaN，判定恒失败）；
    * 熟练加值走 characterStore.getSaveBonus（PC 标准豁免）；节点状态反映多目标结果（全成/全败/混合）。
    */
+  /**
+   * 施法者法术豁免 DC：角色卡优先，纯 NPC 参战者用模板天生施法 DC，启发式兜底。
+   * 返回 null 表示无法确定（缺角色卡且缺参战者）。
+   */
+  private resolveCasterSaveDC(context: FlowExecutionContext): number | null {
+    const casterCharacter = this.resolveCharacter(context.casterId, context);
+    const casterDc = casterCharacter ? characterStore.getSpellSaveDC(casterCharacter) : null;
+    if (casterDc !== null) return casterDc;
+    const casterCombatant = this.resolveCombatant(context.casterId, context);
+    if (!casterCombatant) return null;
+    const sc = casterCombatant.spellcasting;
+    if (sc && typeof sc.dc === 'number') return sc.dc;
+    const pb = typeof casterCombatant.proficiencyBonus === 'number' ? casterCombatant.proficiencyBonus : 2;
+    return 8 + pb + combatantCastingModifier(casterCombatant);
+  }
+
   private async executeSavingThrowNode(
     node: FlowNodeDef,
     context: FlowExecutionContext,
@@ -818,27 +834,14 @@ export class FlowCompiler {
     let dc: number;
     const rawDc = config?.dc?.toString().trim() ?? '';
     if (rawDc === '') {
-      const casterCharacter = this.resolveCharacter(context.casterId, context);
-      const casterDc = casterCharacter ? characterStore.getSpellSaveDC(casterCharacter) : null;
-      if (casterDc !== null) {
-        dc = casterDc;
-      } else {
-        const casterCombatant = this.resolveCombatant(context.casterId, context);
-        if (!casterCombatant) {
-          return {
-            status: 'failure',
-            output: { error: 'DC 未配置且施法者无法术豁免 DC' },
-          };
-        }
-        // 显式天生施法 DC（模板描述解析出的 spellcasting.dc）优先，启发式兜底
-        const sc = casterCombatant.spellcasting;
-        if (sc && typeof sc.dc === 'number') {
-          dc = sc.dc;
-        } else {
-          const pb = typeof casterCombatant.proficiencyBonus === 'number' ? casterCombatant.proficiencyBonus : 2;
-          dc = 8 + pb + combatantCastingModifier(casterCombatant);
-        }
+      const resolved = this.resolveCasterSaveDC(context);
+      if (resolved === null) {
+        return {
+          status: 'failure',
+          output: { error: 'DC 未配置且施法者无法术豁免 DC' },
+        };
       }
+      dc = resolved;
     } else {
       dc = parseInt(rawDc, 10);
       if (isNaN(dc)) dc = 10;
@@ -1394,10 +1397,14 @@ export class FlowCompiler {
       const diceRaw = String(config?.zoneDamageDice ?? '').trim();
       const saveAbilityRaw = String(config?.zoneSaveAbility ?? '').trim();
       const saveDcRaw = Number(config?.zoneSaveDC);
-      const save = saveAbilityRaw && Number.isFinite(saveDcRaw) && saveDcRaw > 0
+      const explicitZoneDc = Number.isFinite(saveDcRaw) && saveDcRaw > 0
+        ? Math.max(1, Math.floor(saveDcRaw))
+        : null;
+      const zoneDc = explicitZoneDc ?? (saveAbilityRaw ? this.resolveCasterSaveDC(context) : null);
+      const save = saveAbilityRaw && zoneDc !== null
         ? {
             ability: saveAbilityRaw,
-            dc: Math.max(1, Math.floor(saveDcRaw)),
+            dc: zoneDc,
             onSuccess: config?.zoneSaveOnSuccess === 'none' ? 'none' as const : 'half' as const,
           }
         : undefined;
@@ -2022,6 +2029,7 @@ export class FlowCompiler {
       context,
       this.resolveNodeDamageSource(config, context),
       halfDamageOnSave,
+      config?.noDamageOnSave === true,
     );
     const damageTypes = Array.from(new Set(
       rolled.components.map(c => c.type).filter((t): t is DamageType => !!t)
@@ -2041,6 +2049,7 @@ export class FlowCompiler {
           ? rolled.components.map(c => ({ type: c.type ?? null, expression: c.expr, base: c.amount }))
           : undefined,
         halfDamageOnSave,
+        noDamageOnSave: config?.noDamageOnSave === true,
         results,
         totalFinal: results.reduce((sum, r) => sum + (typeof r.finalValue === 'number' ? r.finalValue : 0), 0),
         anyResisted: results.some(r => r.resisted),
@@ -2156,6 +2165,7 @@ export class FlowCompiler {
       context,
       this.resolveNodeDamageSource(config, context),
       config?.halfDamageOnSave === true,
+      config?.noDamageOnSave === true,
     );
 
     return {
@@ -2164,6 +2174,7 @@ export class FlowCompiler {
         effectType,
         damageType: normalizeDamageType(damageType) ?? damageType,
         halfDamageOnSave: config?.halfDamageOnSave === true,
+        noDamageOnSave: config?.noDamageOnSave === true,
         scaleBy,
         scaleValue,
         scaleSource,
@@ -2285,6 +2296,7 @@ export class FlowCompiler {
     context: FlowExecutionContext,
     damageSourceOverride?: DamageSource,
     halfDamageOnSave = false,
+    noDamageOnSave = false,
   ) {
     const results: any[] = [];
     const damageSource: DamageSource = damageSourceOverride ?? context.damageSource ?? { kind: 'spell', magical: true };
@@ -2308,9 +2320,40 @@ export class FlowCompiler {
       const maxHp = targetCombatant ? (targetCombatant.maxHp ?? 0) : (targetCharacter?.maxHp ?? 0);
       const tempHpBefore = targetCombatant ? Math.max(0, targetCombatant.tempHp ?? 0) : 0;
 
-      // 半伤豁免：先减半分量，再进入抗性/易伤结算（顺序与设计文档一致）
-      const saveSuccess = halfDamageOnSave ? this.getLatestSaveSuccess(context, targetId) : undefined;
-      const halved = saveSuccess === true;
+      // 豁免结算：halfDamageOnSave 半伤；noDamageOnSave 成功免伤（多目标无半伤豁免，
+      // 如酸液飞溅——逐目标读取最近豁免结果，避免混合结果下漏结算失败目标）。
+      const saveSuccess = (halfDamageOnSave || noDamageOnSave)
+        ? this.getLatestSaveSuccess(context, targetId)
+        : undefined;
+      const negatedOnSave = noDamageOnSave && saveSuccess === true;
+      const halved = halfDamageOnSave && saveSuccess === true;
+      if (negatedOnSave) {
+        results.push({
+          targetId,
+          targetName: targetCombatant?.name ?? targetCharacter?.name ?? targetId,
+          effectType,
+          effectValue: 0,
+          finalValue: 0,
+          damageType: null,
+          damageComponents: [],
+          halved: false,
+          negatedOnSave: true,
+          oldHp,
+          newHp: oldHp,
+          tempHpBefore,
+          tempAbsorbed: 0,
+          tempHpAfter: tempHpBefore,
+          effectApplied: false,
+          isCombatant: !!targetCombatant,
+          resisted: false,
+          immune: false,
+          vulnerable: false,
+          notes: ['豁免成功，未受伤害'],
+          affinitySummary: 'none',
+          affinityBreakdown: [],
+        });
+        continue;
+      }
       const targetParts = components.map(c => ({
         type: c.type,
         amount: halved ? Math.floor(c.amount / 2) : c.amount,

@@ -1,5 +1,5 @@
 // E2E probe: 流程种子（public/flows-seed.json）载入、spellId 自绑定与本地镜像优先。
-// 覆盖 B2a 18 条 + B1 首批 8 条：种子可见/已发布/按 spellId 解析/编译图节点与分支正确。
+// 覆盖 B2a 23 条 + B1 首批 8 条：种子可见/已发布/按 spellId 解析/编译图节点与分支正确。
 const { chromium } = require('playwright');
 const BASE = process.env.BASE_URL || 'http://localhost:5174';
 const QUIET = process.env.QUIET === '1' || process.argv.includes('--quiet');
@@ -44,6 +44,11 @@ const EXPECTED = [
   'spell:chromatic-orb',
   'spell:witch-bolt',
   'spell:aura-of-vitality',
+  'spell:acid-splash',
+  'spell:cordon-of-arrows',
+  'spell:conjure-barrage',
+  'spell:conjure-volley',
+  'spell:tsunami',
 ];
 
 const HEAL_FLOWS = new Set([
@@ -62,6 +67,10 @@ const ATTACK_FLOWS = new Set([
   'spell:guiding-bolt', 'spell:inflict-wounds',
   'spell:chromatic-orb', 'spell:witch-bolt',
 ]);
+
+// 区域落点类（自身 + apply_effect zone）；锥状/柱状豁免伤害类（saving_throw + apply_effect）
+const ZONE_FLOWS = new Set(['spell:cordon-of-arrows', 'spell:tsunami']);
+const APPLY_DAMAGE_FLOWS = new Set(['spell:conjure-barrage', 'spell:conjure-volley']);
 
 let pass = 0, fail = 0;
 function check(name, cond, extra) {
@@ -153,9 +162,13 @@ async function main() {
       ? ['cast_start', 'select_target', 'attack_roll', 'scaled_effect', 'cast_end']
       : HEAL_FLOWS.has(id)
         ? ['cast_start', 'select_target', 'scaled_effect', 'cast_end']
-        : APPLY_HEAL_FLOWS.has(id) || APPLY_STATUS_FLOWS.has(id)
+        : ZONE_FLOWS.has(id)
           ? ['cast_start', 'select_target', 'apply_effect', 'cast_end']
-          : ['cast_start', 'select_target', 'saving_throw', 'scaled_effect', 'cast_end'];
+          : APPLY_DAMAGE_FLOWS.has(id)
+            ? ['cast_start', 'select_target', 'saving_throw', 'apply_effect', 'cast_end']
+            : APPLY_HEAL_FLOWS.has(id) || APPLY_STATUS_FLOWS.has(id)
+              ? ['cast_start', 'select_target', 'apply_effect', 'cast_end']
+              : ['cast_start', 'select_target', 'saving_throw', 'scaled_effect', 'cast_end'];
     for (const t of required) {
       check(`${id} node ${t}`, f?.nodeTypes?.includes(t), f?.nodeTypes);
     }
@@ -172,6 +185,7 @@ async function main() {
       'hellish-rebuke', 'burning-hands', 'thunderwave', 'shatter', 'fireball',
       'lightning-bolt', 'wind-wall', 'blight', 'cone-of-cold', "otiluke's-freezing-sphere",
       'circle-of-death', 'chain-lightning', 'fire-storm',
+      'acid-splash', 'cordon-of-arrows', 'conjure-barrage', 'conjure-volley', 'tsunami',
     ],
     B4a: [
       'cure-wounds', 'healing-word', 'prayer-of-healing', 'aura-of-vitality',
@@ -250,6 +264,7 @@ async function main() {
         log: [],
         combatants: { c: caster, t: target, t2: target2 },
         castSlotLevel: opts.slot,
+        positions: opts.positions,
       };
       let saveIdx = 0;
       let attackIdx = 0;
@@ -277,6 +292,7 @@ async function main() {
         cleanse: ctx.results.get('cleanse'),
         link: ctx.results.get('link'),
         aura: ctx.results.get('aura'),
+        zone: ctx.results.get('zone'),
       };
     }
 
@@ -416,6 +432,49 @@ async function main() {
       && pwh.full?.results?.[0]?.newHp === 100;
     res.powerWordCleanse = JSON.stringify(pwh.cleanse?.results?.[0]?.removedStatusIds)
       === JSON.stringify(['charmed', 'frightened', 'paralyzed', 'stunned']);
+
+    // B2a 收尾：酸液飞溅双目标逐目标免伤 / 箭如雨下、万箭齐发半伤 / 警戒箭阵、海啸术区域
+    const asMixed = await exec('spell:acid-splash', { targets: ['t', 't2'], saveRolls: [20, 1] });
+    res.acidSplash = asMixed.dmg?.dice?.sides === 6
+      && asMixed.dmg?.results?.[0]?.negatedOnSave === true
+      && asMixed.dmg?.results?.[0]?.newHp === 100
+      && asMixed.dmg?.results?.[1]?.halved === false
+      && asMixed.dmg?.results?.[1]?.newHp === 99;
+    const cbHalf = await exec('spell:conjure-barrage', { targets: ['t', 't2'], saveRolls: [20, 1] });
+    res.conjureBarrage = cbHalf.dmg?.dice?.count === 3 && cbHalf.dmg?.dice?.sides === 8
+      && cbHalf.dmg?.results?.[0]?.halved === true
+      && cbHalf.dmg?.results?.[0]?.newHp === 99
+      && cbHalf.dmg?.results?.[1]?.halved === false
+      && cbHalf.dmg?.results?.[1]?.newHp === 97;
+    const cvHalf = await exec('spell:conjure-volley', { targets: ['t'], saveRolls: [20] });
+    res.conjureVolley = cvHalf.dmg?.dice?.count === 8 && cvHalf.dmg?.dice?.sides === 8
+      && cvHalf.dmg?.results?.[0]?.halved === true
+      && cvHalf.dmg?.results?.[0]?.newHp === 96;
+    const cordon = await exec('spell:cordon-of-arrows', {
+      targets: ['c'], positions: { c: { col: 2, row: 2 } },
+    });
+    const cz = cordon.zone?.results?.[0]?.zone;
+    res.cordonZone = cz?.type === 'custom'
+      && cz?.cells?.length === 169
+      && cz?.damage?.dice === '1d6'
+      && cz?.damage?.damageType === '穿刺'
+      && cz?.damage?.save?.ability === 'dexterity'
+      && cz?.damage?.save?.dc === 13
+      && cz?.damage?.save?.onSuccess === 'none'
+      && cz?.durationRounds === 0;
+    const tsunami = await exec('spell:tsunami', {
+      targets: ['c'], positions: { c: { col: 1, row: 1 } },
+    });
+    const tz = tsunami.zone?.results?.[0]?.zone;
+    res.tsunamiZone = tz?.type === 'custom'
+      && tz?.cells?.length === 121
+      && tz?.damage?.dice === '6d10'
+      && tz?.damage?.damageType === '钝击'
+      && tz?.damage?.save?.ability === 'strength'
+      && tz?.damage?.save?.dc === 13
+      && tz?.damage?.save?.onSuccess === 'half'
+      && tz?.durationRounds === 6
+      && tz?.movable === true;
 
     return res;
   });
@@ -599,6 +658,11 @@ async function main() {
   check('B4b: mass heal produces 700 pool', run.massHealPool === true, run.massHealPool);
   check('B4b: power word heal restores all HP', run.powerWordHeal === true, run.powerWordHeal);
   check('B4b: power word heal clears control statuses', run.powerWordCleanse === true, run.powerWordCleanse);
+  check('B2a: acid splash per-target no-damage on save', run.acidSplash === true, run.acidSplash);
+  check('B2a: conjure barrage 3d8 per-target half', run.conjureBarrage === true, run.conjureBarrage);
+  check('B2a: conjure volley 8d8 half', run.conjureVolley === true, run.conjureVolley);
+  check('B2a: cordon of arrows zone spec', run.cordonZone === true, run.cordonZone);
+  check('B2a: tsunami zone spec', run.tsunamiZone === true, run.tsunamiZone);
 
   check('local mirror overrides seed', out.localWins === true, out);
   check('override keeps single entry', out.noDuplicate === true, out);
