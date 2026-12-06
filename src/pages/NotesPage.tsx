@@ -1,14 +1,69 @@
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Calendar, ChevronRight, Dices, Inbox } from 'lucide-react';
-import gameTimeStore from '@/data/gameTimeStore';
+import type { LucideIcon } from 'lucide-react';
+import {
+  Calendar,
+  ChevronRight,
+  Clock,
+  Coins,
+  Dices,
+  Inbox,
+  MapPin,
+  ScrollText,
+  Skull,
+  Sparkles,
+  Swords,
+  Target,
+  TrendingUp,
+  Users,
+  Wrench,
+} from 'lucide-react';
+import gameTimeStore, { getTimeOfDay } from '@/data/gameTimeStore';
 import calendarStore from '@/data/calendarStore';
-import { useState, useEffect } from 'react';
-import { getTimeOfDay } from '@/data/gameTimeStore';
+import storyNowStore from '@/data/storyNowStore';
+import storyStore from '@/data/storyStore';
+import type { StoryArc, StoryNow, StoryTrack } from '@/types/story';
+import { findScene, sceneNodeProgress } from '@/lib/storyModel';
+import JumpCard from '@/components/roundtable/JumpCard';
 import { useRoundTableInbox } from '@/hooks/useRoundTableInbox';
+
+type Tone = 'default' | 'emerald' | 'amber' | 'accent' | 'danger';
+
+interface JumpItem {
+  icon: LucideIcon;
+  title: string;
+  subtitle: string;
+  to: string;
+  tone?: Tone;
+}
+
+const TRACK_LABEL: Record<StoryTrack, string> = {
+  main: '主线',
+  side: '支线',
+  personal: '个人线',
+  free: '自由推进',
+};
+const TRACK_CLS: Record<StoryTrack, string> = {
+  main: 'border-primary/50 bg-primary/10 text-primary',
+  side: 'border-sky-500/40 bg-sky-500/10 text-sky-300',
+  personal: 'border-purple-500/40 bg-purple-500/10 text-purple-300',
+  free: 'border-gray-500/40 bg-gray-500/10 text-gray-300',
+};
+
+const STORY_LINKS: JumpItem[] = [
+  { icon: ScrollText, title: '剧情工作台', subtitle: '剧情线、场景、账本与道具投送', to: '/story' },
+  { icon: Users, title: '角色卡库', subtitle: '玩家与 NPC 完整 5e 属性', to: '/characters', tone: 'emerald' },
+  { icon: Swords, title: '战斗记录', subtitle: '回合、伤害与状态追踪', to: '/combat', tone: 'danger' },
+  { icon: Skull, title: 'NPC 图鉴', subtitle: '怪物模板，一键投放参战', to: '/monsters', tone: 'danger' },
+  { icon: Coins, title: '宝藏库', subtitle: '战利品分配与记录', to: '/inventory/treasures', tone: 'amber' },
+  { icon: TrendingUp, title: '成长任务', subtitle: '审核玩家升级选择', to: '/growth-tasks', tone: 'amber' },
+];
 
 export default function NotesPage() {
   const [gameTime, setGameTime] = useState({ hour: 8, minute: 0 });
   const [calendarDate, setCalendarDate] = useState('');
+  const [now, setNow] = useState<StoryNow>(() => storyNowStore.get());
+  const [arcs, setArcs] = useState<StoryArc[]>(() => storyStore.getAll());
   const { messages: outboxMessages } = useRoundTableInbox({ outbox: true });
   const pendingChecks = outboxMessages.filter(
     (m) => m.type === 'check_request' && m.status === 'pending',
@@ -21,162 +76,178 @@ export default function NotesPage() {
     };
     const updateCalendar = () => {
       const info = calendarStore.getDateInfo();
-      const m = ['一','二','三','四','五','六','七','八','九','十','十一','十二'][info.month - 1];
+      const m = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二'][info.month - 1];
       setCalendarDate(info.isFestival ? `${m}月·${info.festivalName}` : `${m}月${info.day}日`);
     };
     updateTime();
     updateCalendar();
+    setNow(storyNowStore.get());
+    setArcs(storyStore.getAll());
     const unsubTime = gameTimeStore.subscribe(updateTime);
     const unsubCal = calendarStore.subscribe(updateCalendar);
+    const unsubNow = storyNowStore.subscribe(() => setNow(storyNowStore.get()));
+    const unsubStory = storyStore.subscribe(() => setArcs(storyStore.getAll()));
     return () => {
       unsubTime();
       unsubCal();
+      unsubNow();
+      unsubStory();
     };
   }, []);
 
   const timeStr = `${String(gameTime.hour).padStart(2, '0')}:${String(gameTime.minute).padStart(2, '0')}`;
   const timeOfDay = getTimeOfDay(gameTime.hour, gameTime.minute);
-  const isAM = gameTime.hour < 12;
 
-  // 时针角度（12小时制）
-  const hourAngle = ((gameTime.hour % 12) * 30 + gameTime.minute * 0.5);
+  const linkedArc = useMemo(() => arcs.find((a) => a.id === now.arcId) ?? null, [arcs, now.arcId]);
+  const progress = useMemo(
+    () => (linkedArc && now.sceneId ? sceneNodeProgress(linkedArc, now.sceneId) : null),
+    [linkedArc, now.sceneId],
+  );
+
+  const nodeTitle = (() => {
+    if (now.track === 'free') return now.label || '自由推进';
+    const arcText = linkedArc?.title ?? (now.track === 'main' ? '主线未定位' : '未关联剧情线');
+    if (progress) return `${arcText} · ${progress.chapterTitle} · ${progress.sceneTitle}`;
+    return `${arcText}${now.label ? ` · ${now.label}` : ''}`;
+  })();
+
+  const hasScene = Boolean(linkedArc && now.sceneId && findScene(linkedArc, now.sceneId));
 
   return (
     <div className="space-y-8">
-      <h1 className="text-3xl font-bold dark:text-text-dark light:text-text-light">
-        剧情笔记
-      </h1>
+      <header>
+        <h1 className="text-3xl font-bold dark:text-text-dark light:text-text-light">剧情笔记</h1>
+        <p className="mt-1 text-sm dark:text-text-dark-muted light:text-text-light-muted">
+          剧情推进、世界设定与团队协作的统一入口
+        </p>
+      </header>
 
-      {/* 上方：时钟 / 日历 / 骰子 三卡并排（窄屏也保持同行，视觉元素随屏收缩） */}
-      <div className="grid grid-cols-3 gap-3 sm:gap-4">
-        <Link
-          to="/clock"
-          className="group relative rounded-xl border p-3 sm:p-6 flex flex-col items-center justify-center gap-3 sm:gap-4 transition-all hover:scale-[1.02] hover:border-primary/50 dark:border-border-dark dark:bg-card-dark light:border-border-light light:bg-card-light"
-        >
-          {/* 迷你表盘 */}
-          <div className="relative w-14 h-14 sm:w-20 sm:h-20 rounded-full border-2 dark:border-border-dark light:border-border-light dark:bg-bg-dark-2 light:bg-bg-light-2 flex items-center justify-center">
-            <svg viewBox="0 0 80 80" className="absolute inset-0 w-full h-full">
-              {/* 刻度 */}
-              {[0, 90, 180, 270].map((angle, i) => (
-                <line
-                  key={i}
-                  x1="40" y1="8" x2="40" y2="14"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  opacity="0.3"
-                  transform={`rotate(${angle} 40 40)`}
-                />
-              ))}
-              {/* 时针 */}
-              <line
-                x1="40" y1="40" x2="40" y2="20"
-                stroke="currentColor"
-                strokeWidth="3"
-                strokeLinecap="round"
-                transform={`rotate(${hourAngle} 40 40)`}
-                className="dark:text-text-dark light:text-text-light"
-              />
-              {/* 中心点 */}
-              <circle cx="40" cy="40" r="3" fill="currentColor" className="dark:text-text-dark light:text-text-light" />
-            </svg>
-          </div>
-
-          <div className="text-center">
-            <div className="text-xl sm:text-2xl font-mono font-bold dark:text-text-dark light:text-text-light">
-              {timeStr}
-            </div>
-            <div className="text-xs sm:text-sm dark:text-text-dark-muted light:text-text-light-muted">
-              {isAM ? 'AM' : 'PM'} · {timeOfDay}
-            </div>
-          </div>
-
-          {/* 悬浮提示 */}
-          <div className="absolute inset-0 rounded-xl flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-primary/10">
-            <span className="flex items-center gap-1 text-primary font-medium">
-              打开时钟 <ChevronRight className="w-4 h-4" />
-            </span>
-          </div>
-        </Link>
-
-        <Link
-          to="/calendar"
-          className="group relative rounded-xl border p-3 sm:p-6 flex flex-col items-center justify-center gap-3 sm:gap-4 transition-all hover:scale-[1.02] hover:border-primary/50 dark:border-border-dark dark:bg-card-dark light:border-border-light light:bg-card-light"
-        >
-          <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-lg border-2 dark:border-border-dark light:border-border-light dark:bg-bg-dark-2 light:bg-bg-light-2 flex items-center justify-center">
-            <Calendar className="w-7 h-7 sm:w-10 sm:h-10 dark:text-text-dark-muted light:text-text-light-muted" />
-          </div>
-
-          <div className="text-center">
-            <div className="text-base sm:text-xl font-bold dark:text-text-dark light:text-text-light">
-              {calendarDate}
-            </div>
-            <div className="text-xs sm:text-sm dark:text-text-dark-muted light:text-text-light-muted">
-              哈普托斯历
-            </div>
-          </div>
-
-          {/* 悬浮提示 */}
-          <div className="absolute inset-0 rounded-xl flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-primary/10">
-            <span className="flex items-center gap-1 text-primary font-medium">
-              打开日历 <ChevronRight className="w-4 h-4" />
-            </span>
-          </div>
-        </Link>
-
-        <Link
-          to="/dice"
-          className="group relative rounded-xl border p-3 sm:p-6 flex flex-col items-center justify-center gap-3 sm:gap-4 transition-all hover:scale-[1.02] hover:border-primary/50 dark:border-border-dark dark:bg-card-dark light:border-border-light light:bg-card-light"
-        >
-          <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-lg border-2 dark:border-border-dark light:border-border-light dark:bg-bg-dark-2 light:bg-bg-light-2 flex items-center justify-center">
-            <Dices className="w-7 h-7 sm:w-10 sm:h-10 dark:text-text-dark-muted light:text-text-light-muted" />
-          </div>
-
-          <div className="text-center">
-            <div className="text-base sm:text-xl font-bold dark:text-text-dark light:text-text-light">
-              线上骰子
-            </div>
-            <div className="text-xs sm:text-sm dark:text-text-dark-muted light:text-text-light-muted">
-              d4 ~ d20
-            </div>
-          </div>
-
-          {/* 悬浮提示 */}
-          <div className="absolute inset-0 rounded-xl flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-primary/10">
-            <span className="flex items-center gap-1 text-primary font-medium">
-              打开骰子 <ChevronRight className="w-4 h-4" />
-            </span>
-          </div>
-        </Link>
-      </div>
-
-      {/* 下方：圆桌入口 */}
-      <Link
-        to="/table"
-        className="group flex items-center justify-between p-5 rounded-xl border transition-all hover:scale-[1.01] bg-gradient-to-r from-primary/15 via-accent/10 to-transparent dark:border-primary/40 dark:hover:border-primary/70 light:border-primary/40 light:hover:border-primary/70"
-      >
-        <div className="flex items-center gap-4">
-          <div className="relative p-3 rounded-lg bg-primary/20">
-            <Inbox className="w-6 h-6 text-primary" />
-            {pendingChecks > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1.5 rounded-full bg-danger text-white text-xs font-bold flex items-center justify-center">
-                {pendingChecks}
+      {/* 顶部：当前剧情状态 */}
+      <section className="rounded-xl border p-4 dark:border-border-dark light:border-border-light dark:bg-card-dark light:bg-card-light">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] ${TRACK_CLS[now.track]}`}>
+                {TRACK_LABEL[now.track]}
               </span>
+              <span className="text-[11px] uppercase tracking-wide text-gray-500">现在</span>
+            </div>
+            <h2 className="mt-1.5 truncate text-lg font-semibold dark:text-text-dark light:text-text-light">
+              {nodeTitle}
+            </h2>
+            {progress && (
+              <p className="mt-0.5 text-xs dark:text-text-dark-muted light:text-text-light-muted">
+                场景进度 {progress.index}/{progress.total}
+              </p>
             )}
           </div>
-          <div>
-            <h2 className="text-lg font-semibold dark:text-text-dark light:text-text-light group-hover:text-primary transition-colors">
-              圆桌 · 通用检定
-            </h2>
-            <p className="text-sm dark:text-text-dark-muted light:text-text-light-muted">
-              {pendingChecks > 0
-                ? `${pendingChecks} 条检定待玩家答复`
-                : '向玩家抛送检定，查看答复进度'}
-            </p>
-          </div>
+          <Link
+            to="/story"
+            className="inline-flex items-center gap-1 rounded-lg border border-primary/40 bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary/20"
+          >
+            打开剧情工作台 <ChevronRight className="h-3.5 w-3.5" />
+          </Link>
         </div>
-        <ChevronRight className="w-5 h-5 dark:text-text-dark-muted light:text-text-light-muted group-hover:text-primary transition-colors" />
-      </Link>
+
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="rounded-lg border px-3 py-2 dark:border-border-dark/70 light:border-border-light/70">
+            <div className="flex items-center gap-1 text-[11px] text-gray-500">
+              <MapPin className="h-3.5 w-3.5" /> 地点
+            </div>
+            <div className="mt-0.5 truncate text-sm dark:text-text-dark light:text-text-light">
+              {now.location.name || '地点未定'}
+            </div>
+            {now.location.region && (
+              <div className="truncate text-[11px] text-gray-500">{now.location.region}</div>
+            )}
+          </div>
+          <div className="rounded-lg border px-3 py-2 dark:border-border-dark/70 light:border-border-light/70">
+            <div className="flex items-center gap-1 text-[11px] text-gray-500">
+              <Target className="h-3.5 w-3.5" /> 场次
+            </div>
+            <div className="mt-0.5 truncate text-sm dark:text-text-dark light:text-text-light">
+              {now.sessionNo !== undefined ? `第 ${now.sessionNo} 场` : '未设置'}
+            </div>
+          </div>
+          <Link
+            to="/clock"
+            className="rounded-lg border px-3 py-2 transition-colors hover:border-primary/50 dark:border-border-dark/70 light:border-border-light/70"
+          >
+            <div className="flex items-center gap-1 text-[11px] text-gray-500">
+              <Clock className="h-3.5 w-3.5" /> 时间
+            </div>
+            <div className="mt-0.5 font-mono text-sm font-semibold dark:text-text-dark light:text-text-light">
+              {timeStr}
+            </div>
+            <div className="truncate text-[11px] text-gray-500">{timeOfDay}</div>
+          </Link>
+          <Link
+            to="/calendar"
+            className="rounded-lg border px-3 py-2 transition-colors hover:border-primary/50 dark:border-border-dark/70 light:border-border-light/70"
+          >
+            <div className="flex items-center gap-1 text-[11px] text-gray-500">
+              <Calendar className="h-3.5 w-3.5" /> 日期
+            </div>
+            <div className="mt-0.5 truncate text-sm dark:text-text-dark light:text-text-light">
+              {calendarDate || '—'}
+            </div>
+            <div className="truncate text-[11px] text-gray-500">哈普托斯历</div>
+          </Link>
+        </div>
+
+        {!hasScene && (
+          <p className="mt-3 text-[11px] text-gray-500">
+            当前未定位到具体场景，可在剧情工作台编辑「现在」以带入场景、地点与场次。
+          </p>
+        )}
+      </section>
+
+      {/* 快捷工具 */}
+      <section className="space-y-3">
+        <SectionTitle icon={Wrench} title="快捷工具" hint="时间、日历与骰子" />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <JumpCard icon={Clock} title="游戏时钟" subtitle={`${timeStr} · ${timeOfDay}`} to="/clock" />
+          <JumpCard icon={Calendar} title="哈普托斯历" subtitle={calendarDate || '查看日历'} to="/calendar" />
+          <JumpCard icon={Dices} title="线上骰子" subtitle="d4 ~ d20" to="/dice" tone="accent" />
+        </div>
+      </section>
+
+      {/* 剧情与战役 */}
+      <section className="space-y-3">
+        <SectionTitle icon={ScrollText} title="剧情与战役" hint="叙事、角色与战斗" />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {STORY_LINKS.map((item) => (
+            <JumpCard key={item.to} {...item} />
+          ))}
+        </div>
+      </section>
+
+      {/* 团队协作 */}
+      <section className="space-y-3">
+        <SectionTitle icon={Inbox} title="团队协作" hint="检定、物资与创作" />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <JumpCard
+            icon={Inbox}
+            title="圆桌 · 通用检定"
+            subtitle={pendingChecks > 0 ? `${pendingChecks} 条待玩家答复` : '向玩家抛送检定，查看答复进度'}
+            badge={pendingChecks || undefined}
+            tone="emerald"
+            to="/table"
+          />
+          <JumpCard icon={Coins} title="物资与钱币" subtitle="队伍经济与经验记录" to="/inventory" tone="amber" />
+          <JumpCard icon={Sparkles} title="创作工坊" subtitle="规则与内容创作" to="/workshop" />
+        </div>
+      </section>
     </div>
+  );
+}
+
+function SectionTitle({ icon: Icon, title, hint }: { icon: LucideIcon; title: string; hint?: string }) {
+  return (
+    <h2 className="flex items-center gap-2 text-sm font-semibold dark:text-text-dark light:text-text-light">
+      <Icon className="h-4 w-4 text-primary" />
+      {title}
+      {hint && <span className="text-[11px] font-normal text-gray-500">{hint}</span>}
+    </h2>
   );
 }
