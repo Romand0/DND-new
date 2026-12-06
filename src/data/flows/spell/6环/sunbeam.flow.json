@@ -1,0 +1,75 @@
+{
+  "id": "spell:sunbeam",
+  "name": "阳炎射线",
+  "category": "spell",
+  "spellId": "sunbeam",
+  "description": "5 尺宽、60 尺长线状区域内生物体质豁免，失败受 6d8 光耀伤害并在你下一回合前目盲，成功减半且不目盲；亡灵与泥怪豁免劣势。可用动作每回合重新射出一道。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择线状范围",
+        "config": {
+          "mode": "area",
+          "maxCount": 1,
+          "areaMode": "group"
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "saving_throw",
+        "id": "save",
+        "label": "体质豁免",
+        "config": {
+          "ability": "constitution",
+          "dc": ""
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "apply_effect",
+        "id": "dmg",
+        "label": "光耀伤害",
+        "config": {
+          "effectType": "damage",
+          "value": "6d8",
+          "damageType": "radiant",
+          "halfDamageOnSave": true
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "apply_effect",
+        "id": "blind",
+        "label": "目盲（豁免失败）",
+        "config": {
+          "effectType": "status",
+          "statusId": "blinded",
+          "durationType": "untilCasterTurn",
+          "durationTurns": 1
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}

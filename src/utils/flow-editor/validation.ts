@@ -56,6 +56,7 @@ export function validateFlowWithDetails(flow: FlowDefinition): ValidationError[]
       if (schema) {
         for (const field of schema) {
           if (!isConfigFieldVisible(field, node.config)) continue;
+          if (fieldCoveredByMultiDamage(node.type as FlowNodeType, field.key, node.config)) continue;
           if (field.required && !field.allowEmpty && (node.config[field.key] === undefined || node.config[field.key] === null || node.config[field.key] === '')) {
             errors.push({
               type: 'node',
@@ -142,12 +143,30 @@ export function validateFlowWithDetails(flow: FlowDefinition): ValidationError[]
 
 // ===== 脚本树校验（Scratch 式积木模型） =====
 
+/** 多类型伤害分量是否已填写（非空骰式分量至少一个） */
+function hasMultiDamageComponents(config?: Record<string, any>): boolean {
+  return Array.isArray(config?.damageComponents)
+    && config!.damageComponents.some((c: any) => c && String(c?.value ?? '').trim() !== '');
+}
+
+/**
+ * 伤害节点配置了多类型分量时，单骰式 value 与 damageType 由分量取代，
+ * 不再要求必填（引擎 rollEffectComponents 优先走 damageComponents 分支）。
+ */
+function fieldCoveredByMultiDamage(nodeType: FlowNodeType, fieldKey: string, config?: Record<string, any>): boolean {
+  return nodeType === 'apply_effect'
+    && (fieldKey === 'value' || fieldKey === 'damageType')
+    && config?.effectType === 'damage'
+    && hasMultiDamageComponents(config);
+}
+
 /** 单块配置必填检查（与图校验的节点配置检查同规则：schema required + 可见性） */
 function validateBlockConfig(nodeType: FlowNodeType, label: string, config: Record<string, any> | undefined, prefix: string, errors: ValidationError[]): void {
   const schema = NODE_CONFIG_SCHEMA[nodeType];
   if (!schema || !config || typeof config !== 'object') return;
   for (const field of schema) {
     if (!isConfigFieldVisible(field, config)) continue;
+    if (fieldCoveredByMultiDamage(nodeType, field.key, config)) continue;
     if (field.required && !field.allowEmpty && (config[field.key] === undefined || config[field.key] === null || config[field.key] === '')) {
       errors.push({ type: 'node', id: label, message: `${prefix}「${label}」缺少必需配置: ${field.label}`, field: field.key });
     }

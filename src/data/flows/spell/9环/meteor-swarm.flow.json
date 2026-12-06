@@ -1,0 +1,71 @@
+{
+  "id": "spell:meteor-swarm",
+  "name": "流星爆",
+  "category": "spell",
+  "spellId": "meteor-swarm",
+  "description": "四个 40 尺半径球状区域（简化：以单区域结算）内敏捷豁免，失败 20d6 火焰 + 20d6 钝击，成功减半；同时处于多个爆炸范围的生物只受一次效应。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择球状范围",
+        "config": {
+          "mode": "area",
+          "maxCount": 1,
+          "areaMode": "group"
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "saving_throw",
+        "id": "save",
+        "label": "敏捷豁免",
+        "config": {
+          "ability": "dexterity",
+          "dc": ""
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "apply_effect",
+        "id": "dmg",
+        "label": "流星伤害",
+        "config": {
+          "effectType": "damage",
+          "damageComponents": [
+            {
+              "type": "fire",
+              "value": "20d6"
+            },
+            {
+              "type": "bludgeoning",
+              "value": "20d6"
+            }
+          ],
+          "halfDamageOnSave": true
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}

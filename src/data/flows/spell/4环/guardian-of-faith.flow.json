@@ -1,0 +1,62 @@
+{
+  "id": "spell:guardian-of-faith",
+  "name": "信仰守卫",
+  "category": "spell",
+  "spellId": "guardian-of-faith",
+  "description": "灵体守护者出现于 30 尺内未占据空间，持续 8 小时。敌对生物一回合内首次进入其 10 尺范围时敏捷豁免，失败受 20 点光耀伤害，成功减半；累计造成 60 点伤害后消失（简化：单次触发结算）。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择触发目标",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "saving_throw",
+        "id": "save",
+        "label": "敏捷豁免",
+        "config": {
+          "ability": "dexterity",
+          "dc": ""
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "apply_effect",
+        "id": "dmg",
+        "label": "光耀伤害",
+        "config": {
+          "effectType": "damage",
+          "value": "20",
+          "damageType": "radiant",
+          "halfDamageOnSave": true
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}

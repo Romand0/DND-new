@@ -1,0 +1,71 @@
+{
+  "id": "spell:flame-strike",
+  "name": "焰击术",
+  "category": "spell",
+  "spellId": "flame-strike",
+  "description": "半径 10 尺、高 40 尺柱状区域内敏捷豁免，失败 4d6 火焰 + 4d6 光耀，成功减半。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择柱状范围",
+        "config": {
+          "mode": "area",
+          "maxCount": 1,
+          "areaMode": "group"
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "saving_throw",
+        "id": "save",
+        "label": "敏捷豁免",
+        "config": {
+          "ability": "dexterity",
+          "dc": ""
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "apply_effect",
+        "id": "dmg",
+        "label": "圣火伤害",
+        "config": {
+          "effectType": "damage",
+          "damageComponents": [
+            {
+              "type": "fire",
+              "value": "4d6"
+            },
+            {
+              "type": "radiant",
+              "value": "4d6"
+            }
+          ],
+          "halfDamageOnSave": true
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}

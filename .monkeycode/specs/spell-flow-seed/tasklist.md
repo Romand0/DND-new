@@ -31,6 +31,18 @@
   - 冰风暴、焰击术、湮灭波、流星爆（多伤害类型）；信仰守卫（固定 20）；解离术、死亡一指、重伤术、摄魂术（固定加值/降上限）；阳炎射线、阳炎爆、棘雹术（攻击+豁免混合）。
   - 引擎核对：`apply_effect.damageComponents` 多类型、`scaled_effect.tiers` 固定值、`harm` 最大生命降低、`hail-of-thorns` 攻击与豁免混合、`damageTypeOptions` 施法时选型。
   - 门禁：12 条流程 + 多类型/固定值/降上限断言 + 全量探针。
+  - 已落地（10/12）：
+    - 多类型：`ice-storm`(2d8 钝击+4d6 寒冷，困难地形区域)、`flame-strike`(4d6 火焰+4d6 光耀)、`destructive-wave`(5d6 雷鸣+5d6 光耀，倒地状态)、`meteor-swarm`(20d6 火焰+20d6 钝击)。
+    - 固定值：`guardian-of-faith`(固定 20 光耀，成功减半)。
+    - 固定加值：`disintegrate`(10d6+40，升环 +3d6)、`finger-of-death`(7d8+30)。
+    - 区域+目盲：`sunbeam`(6d8 光耀，失败目盲 untilNextTurn)、`sunburst`(12d6 光耀，失败目盲 10 回合 + 每回合体质豁免)。
+    - 攻击+豁免：`hail-of-thorns`(攻击命中后敏捷豁免 1d10 穿刺，成功减半)。
+    - 引擎/校验：`flow-editor/validation.ts` 增加「多类型分量已填则 value/damageType 免必填」；目盲/倒地等状态仅对豁免失败目标生效复用既有消费端 `isNegated` 过滤（status 节点无 `halfDamageOnSave` 即被成功者过滤）。
+    - 多类型分量 schema 既有（`types/flow.ts` `damageComponents` + `rollEffectComponents`），本批首次实装种子。
+  - 待办（2 条）：
+    - `harm`：缺「伤害不降至 1 以下」下限与「豁免失败按暗蚀伤害减损生命上限（1 小时/移除疾病还原）」；需新增引擎效果与落地/还原机制。
+    - `摄魂术`：种子库中无此法术（`grep 摄魂` 无命中），疑为笔误或非 PHB 2014，暂缓。
+  - 门禁：`probe-flow-seed` 899/899、`sh scripts/qbuild.sh` BUILD OK。
 
 - [ ] 4. B2b 持续区域 / 重复豁免（16 条）
   - 月华之光、炽焰法球、召雷术、灵体卫士、火墙术、艾伐黑触手、魅影杀手、死云术、疫病虫群、冰墙术、剑刃护壁、棘墙术、焚云术、复仇风暴、怪影杀手、操控水体。

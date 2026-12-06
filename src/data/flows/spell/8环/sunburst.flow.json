@@ -1,0 +1,77 @@
+{
+  "id": "spell:sunburst",
+  "name": "阳炎爆",
+  "category": "spell",
+  "spellId": "sunburst",
+  "description": "60 尺半径球状区域内生物体质豁免，失败受 12d6 光耀伤害并目盲 1 分钟，成功减半且不目盲；目盲者每回合结束可再作体质豁免结束该状态。亡灵与泥怪豁免劣势。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择球状范围",
+        "config": {
+          "mode": "area",
+          "maxCount": 1,
+          "areaMode": "group"
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "saving_throw",
+        "id": "save",
+        "label": "体质豁免",
+        "config": {
+          "ability": "constitution",
+          "dc": ""
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "apply_effect",
+        "id": "dmg",
+        "label": "光耀伤害",
+        "config": {
+          "effectType": "damage",
+          "value": "12d6",
+          "damageType": "radiant",
+          "halfDamageOnSave": true
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "apply_effect",
+        "id": "blind",
+        "label": "目盲（豁免失败）",
+        "config": {
+          "effectType": "status",
+          "statusId": "blinded",
+          "durationType": "rounds",
+          "durationRounds": 10,
+          "statusSaveAbility": "constitution",
+          "statusSaveEnds": true
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}
