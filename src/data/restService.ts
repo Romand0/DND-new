@@ -7,6 +7,7 @@ import { globalStatusManager } from './statusManager';
 import statusLibrary from './statusLibrary';
 import gameTimeStore from './gameTimeStore';
 import calendarStore from './calendarStore';
+import { rollDice, type DiceType } from './diceService';
 import { pushCharacterLog } from '@/lib/characterLog';
 
 export type RestKind = 'short' | 'long';
@@ -16,6 +17,8 @@ export interface RestOptions {
   characterIds?: string[];
   /** 是否推进游戏时钟（剧情层默认 true，角色卡快捷入口传 false） */
   advanceTime?: boolean;
+  /** 短休期间各角色花费的生命骰数量：characterId → 数量（仅 short 生效） */
+  hitDiceToSpend?: Record<string, number>;
 }
 
 export interface RestCharacterResult {
@@ -27,6 +30,8 @@ export interface RestCharacterResult {
   exhaustionAfter: number;
   hpRestored: number;
   hitDiceRestored: number;
+  /** 短休花费的生命骰数量 */
+  hitDiceSpent: number;
   statusesEnded: string[];
 }
 
@@ -112,6 +117,46 @@ function restoreLongRestVitals(charId: string): { hpRestored: number; hitDiceRes
   return { hpRestored, hitDiceRestored };
 }
 
+/** 从生命骰类型（如 "d8"）解析面数；非标准骰返回 0。 */
+function hitDieSides(type: string | undefined): number {
+  const matched = String(type ?? '').match(/d(\d+)/i);
+  const sides = matched ? parseInt(matched[1], 10) : 0;
+  return [4, 6, 8, 10, 12, 20].includes(sides) ? sides : 0;
+}
+
+/**
+ * 短休花费生命骰恢复生命值：每颗掷生命骰 + 体质调整值，总恢复量叠加后
+ * clamp 到最大生命值。返回实际恢复量与花费数量（受可用生命骰限制）。
+ */
+function spendShortRestHitDice(
+  charId: string,
+  count: number,
+): { hpRestored: number; hitDiceSpent: number; rolls: number[] } {
+  const char = characterStore.get(charId);
+  if (!char || !Number.isFinite(count) || count <= 0) return { hpRestored: 0, hitDiceSpent: 0, rolls: [] };
+
+  const sides = hitDieSides(char.hitDice?.type);
+  const total = Math.max(0, char.hitDice?.total ?? 0);
+  const used = Math.max(0, char.hitDice?.used ?? 0);
+  const available = Math.max(0, total - used);
+  const spend = Math.min(Math.floor(count), available);
+  if (spend <= 0 || sides === 0) return { hpRestored: 0, hitDiceSpent: 0, rolls: [] };
+
+  const rolls = rollDice({ sides: sides as DiceType, count: spend, mode: 'independent' }).values;
+  const conMod = char.abilities?.constitution?.modifier ?? 0;
+  const rawHeal = rolls.reduce((sum, value) => sum + value, 0) + conMod * spend;
+  const maxHp = Math.max(0, char.maxHp ?? 0);
+  const currentHp = Math.max(0, char.currentHp ?? 0);
+  const nextHp = Math.min(maxHp, Math.max(currentHp, currentHp + rawHeal));
+  const hpRestored = nextHp - currentHp;
+
+  characterStore.update(charId, {
+    currentHp: nextHp,
+    ...(char.hitDice ? { hitDice: { ...char.hitDice, used: used + spend } } : {}),
+  });
+  return { hpRestored, hitDiceSpent: spend, rolls };
+}
+
 /** 每个角色写一条合并休息日志；无任何恢复时跳过，避免噪声 */
 function writeRestLog(result: RestCharacterResult, kind: RestKind): void {
   const parts: string[] = [];
@@ -122,6 +167,7 @@ function writeRestLog(result: RestCharacterResult, kind: RestKind): void {
   }
   if (result.hpRestored > 0) parts.push(`生命 +${result.hpRestored}`);
   if (result.hitDiceRestored > 0) parts.push(`生命骰 +${result.hitDiceRestored}`);
+  if (result.hitDiceSpent > 0) parts.push(`花费生命骰 ${result.hitDiceSpent}`);
   if (result.statusesEnded.length) parts.push(`结束状态：${result.statusesEnded.join('、')}`);
   if (parts.length === 0) return;
 
@@ -154,9 +200,14 @@ export function performRest(kind: RestKind, options: RestOptions = {}): RestResu
     const spellSlots = characterStore.resetSpellSlots(characterId, kind, { silent: true });
     const featurePools = characterStore.resetFeaturePools(characterId, kind, { silent: true });
     const exhaustionAfter = kind === 'long' ? decreaseExhaustion(characterId) : exhaustionBefore;
-    const { hpRestored, hitDiceRestored } = kind === 'long'
+    const longVitals = kind === 'long'
       ? restoreLongRestVitals(characterId)
       : { hpRestored: 0, hitDiceRestored: 0 };
+    const shortHitDice = kind === 'short'
+      ? spendShortRestHitDice(characterId, options.hitDiceToSpend?.[characterId] ?? 0)
+      : { hpRestored: 0, hitDiceSpent: 0 };
+    const hpRestored = longVitals.hpRestored + shortHitDice.hpRestored;
+    const hitDiceRestored = longVitals.hitDiceRestored;
 
     const result: RestCharacterResult = {
       characterId,
@@ -167,6 +218,7 @@ export function performRest(kind: RestKind, options: RestOptions = {}): RestResu
       exhaustionAfter,
       hpRestored,
       hitDiceRestored,
+      hitDiceSpent: shortHitDice.hitDiceSpent,
       statusesEnded,
     };
     writeRestLog(result, kind);
