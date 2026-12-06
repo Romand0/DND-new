@@ -1,0 +1,62 @@
+{
+  "id": "spell:finger-of-death",
+  "name": "死亡一指",
+  "category": "spell",
+  "spellId": "finger-of-death",
+  "description": "负能量贯穿 60 尺内一个生物，体质豁免，失败受 7d8+30 暗蚀伤害，成功减半；被其杀死的类人生物下回合初被唤起为受你操控的丧尸。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择目标",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "saving_throw",
+        "id": "save",
+        "label": "体质豁免",
+        "config": {
+          "ability": "constitution",
+          "dc": ""
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "apply_effect",
+        "id": "dmg",
+        "label": "暗蚀伤害",
+        "config": {
+          "effectType": "damage",
+          "value": "7d8+30",
+          "damageType": "necrotic",
+          "halfDamageOnSave": true
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}

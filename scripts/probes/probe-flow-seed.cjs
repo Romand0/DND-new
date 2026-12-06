@@ -49,6 +49,16 @@ const EXPECTED = [
   'spell:conjure-barrage',
   'spell:conjure-volley',
   'spell:tsunami',
+  'spell:ice-storm',
+  'spell:flame-strike',
+  'spell:meteor-swarm',
+  'spell:guardian-of-faith',
+  'spell:disintegrate',
+  'spell:finger-of-death',
+  'spell:sunbeam',
+  'spell:sunburst',
+  'spell:destructive-wave',
+  'spell:hail-of-thorns',
 ];
 
 const HEAL_FLOWS = new Set([
@@ -70,7 +80,13 @@ const ATTACK_FLOWS = new Set([
 
 // 区域落点类（自身 + apply_effect zone）；锥状/柱状豁免伤害类（saving_throw + apply_effect）
 const ZONE_FLOWS = new Set(['spell:cordon-of-arrows', 'spell:tsunami']);
-const APPLY_DAMAGE_FLOWS = new Set(['spell:conjure-barrage', 'spell:conjure-volley']);
+const APPLY_DAMAGE_FLOWS = new Set([
+  'spell:conjure-barrage', 'spell:conjure-volley',
+  'spell:ice-storm', 'spell:flame-strike', 'spell:meteor-swarm',
+  'spell:guardian-of-faith', 'spell:finger-of-death',
+  'spell:sunbeam', 'spell:sunburst',
+  'spell:destructive-wave', 'spell:hail-of-thorns',
+]);
 
 let pass = 0, fail = 0;
 function check(name, cond, extra) {
@@ -187,6 +203,12 @@ async function main() {
       'circle-of-death', 'chain-lightning', 'fire-storm',
       'acid-splash', 'cordon-of-arrows', 'conjure-barrage', 'conjure-volley', 'tsunami',
     ],
+    B2b: [
+      'ice-storm', 'flame-strike', 'meteor-swarm',
+      'guardian-of-faith', 'disintegrate', 'finger-of-death',
+      'sunbeam', 'sunburst',
+      'destructive-wave', 'hail-of-thorns',
+    ],
     B4a: [
       'cure-wounds', 'healing-word', 'prayer-of-healing', 'aura-of-vitality',
       'mass-healing-word', 'mass-cure-wounds', 'regenerate',
@@ -293,6 +315,8 @@ async function main() {
         link: ctx.results.get('link'),
         aura: ctx.results.get('aura'),
         zone: ctx.results.get('zone'),
+        blind: ctx.results.get('blind'),
+        prone: ctx.results.get('prone'),
       };
     }
 
@@ -329,6 +353,90 @@ async function main() {
     res.fbHalf = fbHalf.dmg?.results?.[0]?.halved === true
       && fbHalf.dmg?.results?.[0]?.effectValue === 4
       && fbHalf.dmg?.results?.[0]?.newHp === 96;
+
+    // 多类型：冰风暴 2d8 钝击 + 4d6 寒冷，成功减半 → 1+2=3，HP→97
+    const ice = await exec('spell:ice-storm', { targets: ['t'], saveRolls: [20] });
+    res.iceStorm = ice.dmg?.results?.[0]?.damageComponents?.length === 2
+      && ice.dmg?.results?.[0]?.effectValue === 3
+      && ice.dmg?.results?.[0]?.newHp === 97
+      && ice.dmg?.results?.[0]?.halved === true;
+    // 多类型：焰击术 4d6 火焰 + 4d6 光耀，成功减半 4 / 失败全 8
+    const fs = await exec('spell:flame-strike', { targets: ['t', 't2'], saveRolls: [20, 1] });
+    res.flameStrike = fs.dmg?.results?.[0]?.damageComponents?.length === 2
+      && fs.dmg?.results?.[0]?.effectValue === 4
+      && fs.dmg?.results?.[0]?.newHp === 96
+      && fs.dmg?.results?.[1]?.effectValue === 8
+      && fs.dmg?.results?.[1]?.newHp === 92
+      && fs.dmg?.results?.[1]?.halved === false;
+    // 多类型：流星爆 20d6 火焰 + 20d6 钝击，失败全伤 40 → HP 60
+    const ms = await exec('spell:meteor-swarm', { targets: ['t'], saveRolls: [1] });
+    res.meteorSwarm = ms.dmg?.results?.[0]?.damageComponents?.length === 2
+      && ms.dmg?.results?.[0]?.effectValue === 40
+      && ms.dmg?.results?.[0]?.newHp === 60;
+
+    // 固定值：信仰守卫 20 光耀，敏捷豁免成功减半 → 10（HP 90），失败全 20（HP 80）
+    const gofHalf = await exec('spell:guardian-of-faith', { targets: ['t'], saveRolls: [20] });
+    const gofFull = await exec('spell:guardian-of-faith', { targets: ['t'], saveRolls: [1] });
+    res.guardianOfFaith = gofHalf.dmg?.results?.[0]?.damageComponents?.[0]?.type === '光耀'
+      && gofHalf.dmg?.results?.[0]?.effectValue === 10
+      && gofHalf.dmg?.results?.[0]?.newHp === 90
+      && gofFull.dmg?.results?.[0]?.effectValue === 20
+      && gofFull.dmg?.results?.[0]?.newHp === 80;
+    // 固定加值：解离术 10d6+40 力场，失败 50（HP 50）；升 7 环 13d6+40 = 53（HP 47）
+    const dis6 = await exec('spell:disintegrate', { slot: 6, targets: ['t'], saveRolls: [1] });
+    const dis7 = await exec('spell:disintegrate', { slot: 7, targets: ['t'], saveRolls: [1] });
+    res.disintegrate = dis6.dmg?.dice?.count === 10
+      && dis6.dmg?.results?.[0]?.effectValue === 50
+      && dis6.dmg?.results?.[0]?.newHp === 50
+      && dis7.dmg?.dice?.count === 13
+      && dis7.dmg?.results?.[0]?.effectValue === 53
+      && dis7.dmg?.results?.[0]?.newHp === 47;
+    // 固定加值：死亡一指 7d8+30 暗蚀，失败 37（HP 63），成功减半 18（HP 82）
+    const fodFail = await exec('spell:finger-of-death', { targets: ['t'], saveRolls: [1] });
+    const fodHalf = await exec('spell:finger-of-death', { targets: ['t'], saveRolls: [20] });
+    res.fingerOfDeath = fodFail.dmg?.results?.[0]?.effectValue === 37
+      && fodFail.dmg?.results?.[0]?.newHp === 63
+      && fodHalf.dmg?.results?.[0]?.effectValue === 18
+      && fodHalf.dmg?.results?.[0]?.newHp === 82;
+
+    // 区域+目盲：阳炎射线 6d8 光耀，失败 6（HP 94）/成功减半 3（HP 97），目盲状态 untilNextTurn
+    const sbeamFail = await exec('spell:sunbeam', { targets: ['t'], saveRolls: [1] });
+    const sbeamHalf = await exec('spell:sunbeam', { targets: ['t'], saveRolls: [20] });
+    res.sunbeam = sbeamFail.dmg?.results?.[0]?.effectValue === 6
+      && sbeamFail.dmg?.results?.[0]?.newHp === 94
+      && sbeamHalf.dmg?.results?.[0]?.effectValue === 3
+      && sbeamHalf.dmg?.results?.[0]?.newHp === 97
+      && sbeamFail.blind?.results?.[0]?.statusId === 'blinded'
+      && sbeamFail.blind?.results?.[0]?.untilNextTurn === true;
+    // 区域+目盲：阳炎爆 12d6 光耀，失败 12（HP 88）/成功减半 6（HP 94），目盲 10 回合 + 每回合体质豁免
+    const sburstFail = await exec('spell:sunburst', { targets: ['t'], saveRolls: [1] });
+    const sburstHalf = await exec('spell:sunburst', { targets: ['t'], saveRolls: [20] });
+    res.sunburst = sburstFail.dmg?.results?.[0]?.effectValue === 12
+      && sburstFail.dmg?.results?.[0]?.newHp === 88
+      && sburstHalf.dmg?.results?.[0]?.effectValue === 6
+      && sburstHalf.dmg?.results?.[0]?.newHp === 94
+      && sburstFail.blind?.results?.[0]?.statusId === 'blinded'
+      && sburstFail.blind?.results?.[0]?.durationRounds === 10
+      && sburstFail.blind?.results?.[0]?.flowStatus?.save?.ability === 'constitution';
+
+    // 多类型+倒地：湮灭波 5d6 雷鸣 + 5d6 光耀，失败 10（HP 90）/成功减半 4（HP 96），倒地状态
+    const dwFail = await exec('spell:destructive-wave', { targets: ['t'], saveRolls: [1] });
+    const dwHalf = await exec('spell:destructive-wave', { targets: ['t'], saveRolls: [20] });
+    res.destructiveWave = dwFail.dmg?.results?.[0]?.damageComponents?.length === 2
+      && dwFail.dmg?.results?.[0]?.effectValue === 10
+      && dwFail.dmg?.results?.[0]?.newHp === 90
+      && dwHalf.dmg?.results?.[0]?.effectValue === 4
+      && dwHalf.dmg?.results?.[0]?.newHp === 96
+      && dwFail.prone?.results?.[0]?.statusId === 'prone';
+    // 攻击+豁免：棘雹术命中后 1d10 穿刺，失败 1（HP 99）/成功减半 0（HP 100），未命中无伤害
+    const hotHitFail = await exec('spell:hail-of-thorns', { targets: ['t'], attackRolls: [20], saveRolls: [1] });
+    const hotHitHalf = await exec('spell:hail-of-thorns', { targets: ['t'], attackRolls: [20], saveRolls: [20] });
+    const hotMiss = await exec('spell:hail-of-thorns', { targets: ['t'], attackRolls: [1] });
+    res.hailOfThorns = hotHitFail.dmg?.results?.[0]?.effectValue === 1
+      && hotHitFail.dmg?.results?.[0]?.newHp === 99
+      && hotHitHalf.dmg?.results?.[0]?.effectValue === 0
+      && hotHitHalf.dmg?.results?.[0]?.halved === true
+      && hotMiss.dmg === undefined;
     // 升环：火球 5 环 → 10d6，未豁免全伤 10 → HP 90
     const fbUp = await exec('spell:fireball', { slot: 5, saveRolls: [1] });
     res.fbUpcast = fbUp.dmg?.dice?.count === 10
@@ -483,6 +591,16 @@ async function main() {
   check('cantrip: save fail deals 1d8', run.sfFailDmg === true, run.sfFailDmg);
   check('fireball: half on save (4 dmg)', run.fbHalf === true, run.fbHalf);
   check('fireball: upcast 5th = 10d6', run.fbUpcast === true, run.fbUpcast);
+  check('ice-storm: multi-type half (3 dmg)', run.iceStorm === true, run.iceStorm);
+  check('flame-strike: multi-type half/full', run.flameStrike === true, run.flameStrike);
+  check('meteor-swarm: multi-type full (40 dmg)', run.meteorSwarm === true, run.meteorSwarm);
+  check('guardian-of-faith: fixed 20 half/full', run.guardianOfFaith === true, run.guardianOfFaith);
+  check('disintegrate: 10d6+40 / upcast 13d6+40', run.disintegrate === true, run.disintegrate);
+  check('finger-of-death: 7d8+30 half/full', run.fingerOfDeath === true, run.fingerOfDeath);
+  check('sunbeam: 6d8 radiant + blinded untilNextTurn', run.sunbeam === true, run.sunbeam);
+  check('sunburst: 12d6 radiant + blinded 10r save', run.sunburst === true, run.sunburst);
+  check('destructive-wave: multi-type + prone', run.destructiveWave === true, run.destructiveWave);
+  check('hail-of-thorns: attack then save burst', run.hailOfThorns === true, run.hailOfThorns);
   check('circle of death: +2d6 per slot', run.codScale === true, run.codScale);
   check('wind wall: 3d8 tier', run.wwTier === true, run.wwTier);
   check('chain lightning: per-target half', run.clMixed === true, run.clMixed);

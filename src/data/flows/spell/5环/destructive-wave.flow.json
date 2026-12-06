@@ -1,0 +1,83 @@
+{
+  "id": "spell:destructive-wave",
+  "name": "湮灭波",
+  "category": "spell",
+  "spellId": "destructive-wave",
+  "description": "30 尺范围内每个指定生物体质豁免，失败受 5d6 雷鸣 + 5d6 光耀伤害并倒地，成功减半且不倒地（光耀可改选暗蚀，简化按光耀结算）。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择范围",
+        "config": {
+          "mode": "area",
+          "maxCount": 1,
+          "areaMode": "group"
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "saving_throw",
+        "id": "save",
+        "label": "体质豁免",
+        "config": {
+          "ability": "constitution",
+          "dc": ""
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "apply_effect",
+        "id": "dmg",
+        "label": "雷鸣+光耀伤害",
+        "config": {
+          "effectType": "damage",
+          "damageComponents": [
+            {
+              "type": "thunder",
+              "value": "5d6"
+            },
+            {
+              "type": "radiant",
+              "value": "5d6"
+            }
+          ],
+          "halfDamageOnSave": true
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "apply_effect",
+        "id": "prone",
+        "label": "倒地（豁免失败）",
+        "config": {
+          "effectType": "status",
+          "statusId": "prone",
+          "durationType": "rounds",
+          "durationRounds": 1
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}

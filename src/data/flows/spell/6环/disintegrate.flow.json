@@ -1,0 +1,65 @@
+{
+  "id": "spell:disintegrate",
+  "name": "解离术",
+  "category": "spell",
+  "spellId": "disintegrate",
+  "description": "一束绿射线射向 60 尺内目标，敏捷豁免，失败受 10d6+40 力场伤害，成功减半；生命值因此降至 0 则被解离。升环每比六环高一环，伤害 +3d6。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择目标",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "saving_throw",
+        "id": "save",
+        "label": "敏捷豁免",
+        "config": {
+          "ability": "dexterity",
+          "dc": ""
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "scaled_effect",
+        "id": "dmg",
+        "label": "力场伤害",
+        "config": {
+          "scaleBy": "spell_level",
+          "baseLevel": 6,
+          "baseDice": "10d6+40",
+          "perLevelDice": "3d6",
+          "effectType": "damage",
+          "damageType": "force",
+          "halfDamageOnSave": true
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}

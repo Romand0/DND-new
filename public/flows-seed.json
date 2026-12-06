@@ -2463,6 +2463,389 @@
     ]
   },
   {
+    "id": "spell:destructive-wave",
+    "name": "湮灭波",
+    "description": "30 尺范围内每个指定生物体质豁免，失败受 5d6 雷鸣 + 5d6 光耀伤害并倒地，成功减半且不倒地（光耀可改选暗蚀，简化按光耀结算）。",
+    "category": "spell",
+    "spellId": "destructive-wave",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择范围",
+          "config": {
+            "mode": "area",
+            "maxCount": 1,
+            "areaMode": "group"
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "saving_throw",
+          "id": "save",
+          "label": "体质豁免",
+          "config": {
+            "ability": "constitution",
+            "dc": ""
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "dmg",
+          "label": "雷鸣+光耀伤害",
+          "config": {
+            "effectType": "damage",
+            "damageComponents": [
+              {
+                "type": "thunder",
+                "value": "5d6"
+              },
+              {
+                "type": "radiant",
+                "value": "5d6"
+              }
+            ],
+            "halfDamageOnSave": true
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "prone",
+          "label": "倒地（豁免失败）",
+          "config": {
+            "effectType": "status",
+            "statusId": "prone",
+            "durationType": "rounds",
+            "durationRounds": 1
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择范围",
+        "config": {
+          "mode": "area",
+          "maxCount": 1,
+          "areaMode": "group"
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "save",
+        "type": "saving_throw",
+        "label": "体质豁免",
+        "config": {
+          "ability": "constitution",
+          "dc": ""
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "dmg",
+        "type": "apply_effect",
+        "label": "雷鸣+光耀伤害",
+        "config": {
+          "effectType": "damage",
+          "damageComponents": [
+            {
+              "type": "thunder",
+              "value": "5d6"
+            },
+            {
+              "type": "radiant",
+              "value": "5d6"
+            }
+          ],
+          "halfDamageOnSave": true
+        },
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "prone",
+        "type": "apply_effect",
+        "label": "倒地（豁免失败）",
+        "config": {
+          "effectType": "status",
+          "statusId": "prone",
+          "durationType": "rounds",
+          "durationRounds": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 700
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 850
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_save",
+        "from": "target",
+        "to": "save",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_save_dmg",
+        "from": "save",
+        "to": "dmg",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_dmg_prone",
+        "from": "dmg",
+        "to": "prone",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_3_prone_end",
+        "from": "prone",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_4_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:disintegrate",
+    "name": "解离术",
+    "description": "一束绿射线射向 60 尺内目标，敏捷豁免，失败受 10d6+40 力场伤害，成功减半；生命值因此降至 0 则被解离。升环每比六环高一环，伤害 +3d6。",
+    "category": "spell",
+    "spellId": "disintegrate",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择目标",
+          "config": {
+            "mode": "single",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "saving_throw",
+          "id": "save",
+          "label": "敏捷豁免",
+          "config": {
+            "ability": "dexterity",
+            "dc": ""
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "scaled_effect",
+          "id": "dmg",
+          "label": "力场伤害",
+          "config": {
+            "scaleBy": "spell_level",
+            "baseLevel": 6,
+            "baseDice": "10d6+40",
+            "perLevelDice": "3d6",
+            "effectType": "damage",
+            "damageType": "force",
+            "halfDamageOnSave": true
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择目标",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "save",
+        "type": "saving_throw",
+        "label": "敏捷豁免",
+        "config": {
+          "ability": "dexterity",
+          "dc": ""
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "dmg",
+        "type": "scaled_effect",
+        "label": "力场伤害",
+        "config": {
+          "scaleBy": "spell_level",
+          "baseLevel": 6,
+          "baseDice": "10d6+40",
+          "perLevelDice": "3d6",
+          "effectType": "damage",
+          "damageType": "force",
+          "halfDamageOnSave": true
+        },
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 700
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_save",
+        "from": "target",
+        "to": "save",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_save_dmg",
+        "from": "save",
+        "to": "dmg",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_dmg_end",
+        "from": "dmg",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_3_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
     "id": "spell:dissonant-whispers",
     "name": "不谐低语",
     "description": "感知豁免，失败 3d6 心灵并被迫远离；升环每环 +1d6。",
@@ -2761,6 +3144,169 @@
       },
       {
         "id": "edge_2_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:finger-of-death",
+    "name": "死亡一指",
+    "description": "负能量贯穿 60 尺内一个生物，体质豁免，失败受 7d8+30 暗蚀伤害，成功减半；被其杀死的类人生物下回合初被唤起为受你操控的丧尸。",
+    "category": "spell",
+    "spellId": "finger-of-death",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择目标",
+          "config": {
+            "mode": "single",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "saving_throw",
+          "id": "save",
+          "label": "体质豁免",
+          "config": {
+            "ability": "constitution",
+            "dc": ""
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "dmg",
+          "label": "暗蚀伤害",
+          "config": {
+            "effectType": "damage",
+            "value": "7d8+30",
+            "damageType": "necrotic",
+            "halfDamageOnSave": true
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择目标",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "save",
+        "type": "saving_throw",
+        "label": "体质豁免",
+        "config": {
+          "ability": "constitution",
+          "dc": ""
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "dmg",
+        "type": "apply_effect",
+        "label": "暗蚀伤害",
+        "config": {
+          "effectType": "damage",
+          "value": "7d8+30",
+          "damageType": "necrotic",
+          "halfDamageOnSave": true
+        },
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 700
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_save",
+        "from": "target",
+        "to": "save",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_save_dmg",
+        "from": "save",
+        "to": "dmg",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_dmg_end",
+        "from": "dmg",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_3_cast_start_target",
         "from": "cast_start",
         "to": "target",
         "trigger": "on_complete"
@@ -3311,6 +3857,350 @@
     ]
   },
   {
+    "id": "spell:flame-strike",
+    "name": "焰击术",
+    "description": "半径 10 尺、高 40 尺柱状区域内敏捷豁免，失败 4d6 火焰 + 4d6 光耀，成功减半。",
+    "category": "spell",
+    "spellId": "flame-strike",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择柱状范围",
+          "config": {
+            "mode": "area",
+            "maxCount": 1,
+            "areaMode": "group"
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "saving_throw",
+          "id": "save",
+          "label": "敏捷豁免",
+          "config": {
+            "ability": "dexterity",
+            "dc": ""
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "dmg",
+          "label": "圣火伤害",
+          "config": {
+            "effectType": "damage",
+            "damageComponents": [
+              {
+                "type": "fire",
+                "value": "4d6"
+              },
+              {
+                "type": "radiant",
+                "value": "4d6"
+              }
+            ],
+            "halfDamageOnSave": true
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择柱状范围",
+        "config": {
+          "mode": "area",
+          "maxCount": 1,
+          "areaMode": "group"
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "save",
+        "type": "saving_throw",
+        "label": "敏捷豁免",
+        "config": {
+          "ability": "dexterity",
+          "dc": ""
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "dmg",
+        "type": "apply_effect",
+        "label": "圣火伤害",
+        "config": {
+          "effectType": "damage",
+          "damageComponents": [
+            {
+              "type": "fire",
+              "value": "4d6"
+            },
+            {
+              "type": "radiant",
+              "value": "4d6"
+            }
+          ],
+          "halfDamageOnSave": true
+        },
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 700
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_save",
+        "from": "target",
+        "to": "save",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_save_dmg",
+        "from": "save",
+        "to": "dmg",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_dmg_end",
+        "from": "dmg",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_3_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:guardian-of-faith",
+    "name": "信仰守卫",
+    "description": "灵体守护者出现于 30 尺内未占据空间，持续 8 小时。敌对生物一回合内首次进入其 10 尺范围时敏捷豁免，失败受 20 点光耀伤害，成功减半；累计造成 60 点伤害后消失（简化：单次触发结算）。",
+    "category": "spell",
+    "spellId": "guardian-of-faith",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择触发目标",
+          "config": {
+            "mode": "single",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "saving_throw",
+          "id": "save",
+          "label": "敏捷豁免",
+          "config": {
+            "ability": "dexterity",
+            "dc": ""
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "dmg",
+          "label": "光耀伤害",
+          "config": {
+            "effectType": "damage",
+            "value": "20",
+            "damageType": "radiant",
+            "halfDamageOnSave": true
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择触发目标",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "save",
+        "type": "saving_throw",
+        "label": "敏捷豁免",
+        "config": {
+          "ability": "dexterity",
+          "dc": ""
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "dmg",
+        "type": "apply_effect",
+        "label": "光耀伤害",
+        "config": {
+          "effectType": "damage",
+          "value": "20",
+          "damageType": "radiant",
+          "halfDamageOnSave": true
+        },
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 700
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_save",
+        "from": "target",
+        "to": "save",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_save_dmg",
+        "from": "save",
+        "to": "dmg",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_dmg_end",
+        "from": "dmg",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_3_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
     "id": "spell:guiding-bolt",
     "name": "光导箭",
     "description": "远程法术攻击，命中 4d6 光耀；升环每环 +1d6。下次攻击优势由 DM 裁定。",
@@ -3475,6 +4365,202 @@
       },
       {
         "id": "edge_4_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:hail-of-thorns",
+    "name": "棘雹术",
+    "description": "下一次远程武器攻击命中时形成棘刺之雨，目标及身边 5 尺内生物敏捷豁免，失败受 1d10 穿刺伤害，成功减半（简化：仅结算被命中目标，武器本身伤害走常规攻击管线）。",
+    "category": "spell",
+    "spellId": "hail-of-thorns",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择目标",
+          "config": {
+            "mode": "single",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "if",
+          "nodeType": "attack_roll",
+          "id": "attack",
+          "label": "远程武器攻击",
+          "form": "ifelse",
+          "config": {},
+          "onTrue": [
+            {
+              "kind": "step",
+              "nodeType": "saving_throw",
+              "id": "save",
+              "label": "敏捷豁免",
+              "config": {
+                "ability": "dexterity",
+                "dc": ""
+              }
+            },
+            {
+              "kind": "step",
+              "nodeType": "apply_effect",
+              "id": "dmg",
+              "label": "棘刺伤害",
+              "config": {
+                "effectType": "damage",
+                "value": "1d10",
+                "damageType": "piercing",
+                "halfDamageOnSave": true
+              }
+            }
+          ],
+          "onFalse": []
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择目标",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "attack",
+        "type": "attack_roll",
+        "label": "远程武器攻击",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "save",
+        "type": "saving_throw",
+        "label": "敏捷豁免",
+        "config": {
+          "ability": "dexterity",
+          "dc": ""
+        },
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "dmg",
+        "type": "apply_effect",
+        "label": "棘刺伤害",
+        "config": {
+          "effectType": "damage",
+          "value": "1d10",
+          "damageType": "piercing",
+          "halfDamageOnSave": true
+        },
+        "position": {
+          "x": 100,
+          "y": 700
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 300,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_attack",
+        "from": "target",
+        "to": "attack",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_save_dmg",
+        "from": "save",
+        "to": "dmg",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_dmg_end",
+        "from": "dmg",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_3_attack_save",
+        "from": "attack",
+        "to": "save",
+        "trigger": "on_success"
+      },
+      {
+        "id": "edge_4_attack_end",
+        "from": "attack",
+        "to": "end",
+        "trigger": "on_failure"
+      },
+      {
+        "id": "edge_5_cast_start_target",
         "from": "cast_start",
         "to": "target",
         "trigger": "on_complete"
@@ -3977,6 +5063,220 @@
       },
       {
         "id": "edge_3_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:ice-storm",
+    "name": "冰风暴",
+    "description": "半径 20 尺、高 40 尺柱状区域内敏捷豁免，失败 2d8 钝击 + 4d6 寒冷，成功减半；区域变为困难地形至你的下回合结束。",
+    "category": "spell",
+    "spellId": "ice-storm",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择柱状范围",
+          "config": {
+            "mode": "area",
+            "maxCount": 1,
+            "areaMode": "both"
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "saving_throw",
+          "id": "save",
+          "label": "敏捷豁免",
+          "config": {
+            "ability": "dexterity",
+            "dc": ""
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "dmg",
+          "label": "冰雹伤害",
+          "config": {
+            "effectType": "damage",
+            "damageComponents": [
+              {
+                "type": "bludgeoning",
+                "value": "2d8"
+              },
+              {
+                "type": "cold",
+                "value": "4d6"
+              }
+            ],
+            "halfDamageOnSave": true
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "terrain",
+          "label": "困难地形",
+          "config": {
+            "effectType": "zone",
+            "zoneType": "difficult",
+            "zoneCellsFromArea": true,
+            "zoneDurationRounds": 1
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择柱状范围",
+        "config": {
+          "mode": "area",
+          "maxCount": 1,
+          "areaMode": "both"
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "save",
+        "type": "saving_throw",
+        "label": "敏捷豁免",
+        "config": {
+          "ability": "dexterity",
+          "dc": ""
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "dmg",
+        "type": "apply_effect",
+        "label": "冰雹伤害",
+        "config": {
+          "effectType": "damage",
+          "damageComponents": [
+            {
+              "type": "bludgeoning",
+              "value": "2d8"
+            },
+            {
+              "type": "cold",
+              "value": "4d6"
+            }
+          ],
+          "halfDamageOnSave": true
+        },
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "terrain",
+        "type": "apply_effect",
+        "label": "困难地形",
+        "config": {
+          "effectType": "zone",
+          "zoneType": "difficult",
+          "zoneCellsFromArea": true,
+          "zoneDurationRounds": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 700
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 850
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_save",
+        "from": "target",
+        "to": "save",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_save_dmg",
+        "from": "save",
+        "to": "dmg",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_dmg_terrain",
+        "from": "dmg",
+        "to": "terrain",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_3_terrain_end",
+        "from": "terrain",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_4_cast_start_target",
         "from": "cast_start",
         "to": "target",
         "trigger": "on_complete"
@@ -4754,6 +6054,187 @@
       },
       {
         "id": "edge_2_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:meteor-swarm",
+    "name": "流星爆",
+    "description": "四个 40 尺半径球状区域（简化：以单区域结算）内敏捷豁免，失败 20d6 火焰 + 20d6 钝击，成功减半；同时处于多个爆炸范围的生物只受一次效应。",
+    "category": "spell",
+    "spellId": "meteor-swarm",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择球状范围",
+          "config": {
+            "mode": "area",
+            "maxCount": 1,
+            "areaMode": "group"
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "saving_throw",
+          "id": "save",
+          "label": "敏捷豁免",
+          "config": {
+            "ability": "dexterity",
+            "dc": ""
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "dmg",
+          "label": "流星伤害",
+          "config": {
+            "effectType": "damage",
+            "damageComponents": [
+              {
+                "type": "fire",
+                "value": "20d6"
+              },
+              {
+                "type": "bludgeoning",
+                "value": "20d6"
+              }
+            ],
+            "halfDamageOnSave": true
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择球状范围",
+        "config": {
+          "mode": "area",
+          "maxCount": 1,
+          "areaMode": "group"
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "save",
+        "type": "saving_throw",
+        "label": "敏捷豁免",
+        "config": {
+          "ability": "dexterity",
+          "dc": ""
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "dmg",
+        "type": "apply_effect",
+        "label": "流星伤害",
+        "config": {
+          "effectType": "damage",
+          "damageComponents": [
+            {
+              "type": "fire",
+              "value": "20d6"
+            },
+            {
+              "type": "bludgeoning",
+              "value": "20d6"
+            }
+          ],
+          "halfDamageOnSave": true
+        },
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 700
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_save",
+        "from": "target",
+        "to": "save",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_save_dmg",
+        "from": "save",
+        "to": "dmg",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_dmg_end",
+        "from": "dmg",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_3_cast_start_target",
         "from": "cast_start",
         "to": "target",
         "trigger": "on_complete"
@@ -6547,6 +8028,406 @@
         "from": "attack",
         "to": "end",
         "trigger": "on_failure"
+      },
+      {
+        "id": "edge_4_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:sunbeam",
+    "name": "阳炎射线",
+    "description": "5 尺宽、60 尺长线状区域内生物体质豁免，失败受 6d8 光耀伤害并在你下一回合前目盲，成功减半且不目盲；亡灵与泥怪豁免劣势。可用动作每回合重新射出一道。",
+    "category": "spell",
+    "spellId": "sunbeam",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择线状范围",
+          "config": {
+            "mode": "area",
+            "maxCount": 1,
+            "areaMode": "group"
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "saving_throw",
+          "id": "save",
+          "label": "体质豁免",
+          "config": {
+            "ability": "constitution",
+            "dc": ""
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "dmg",
+          "label": "光耀伤害",
+          "config": {
+            "effectType": "damage",
+            "value": "6d8",
+            "damageType": "radiant",
+            "halfDamageOnSave": true
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "blind",
+          "label": "目盲（豁免失败）",
+          "config": {
+            "effectType": "status",
+            "statusId": "blinded",
+            "durationType": "untilCasterTurn",
+            "durationTurns": 1
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择线状范围",
+        "config": {
+          "mode": "area",
+          "maxCount": 1,
+          "areaMode": "group"
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "save",
+        "type": "saving_throw",
+        "label": "体质豁免",
+        "config": {
+          "ability": "constitution",
+          "dc": ""
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "dmg",
+        "type": "apply_effect",
+        "label": "光耀伤害",
+        "config": {
+          "effectType": "damage",
+          "value": "6d8",
+          "damageType": "radiant",
+          "halfDamageOnSave": true
+        },
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "blind",
+        "type": "apply_effect",
+        "label": "目盲（豁免失败）",
+        "config": {
+          "effectType": "status",
+          "statusId": "blinded",
+          "durationType": "untilCasterTurn",
+          "durationTurns": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 700
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 850
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_save",
+        "from": "target",
+        "to": "save",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_save_dmg",
+        "from": "save",
+        "to": "dmg",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_dmg_blind",
+        "from": "dmg",
+        "to": "blind",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_3_blind_end",
+        "from": "blind",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_4_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:sunburst",
+    "name": "阳炎爆",
+    "description": "60 尺半径球状区域内生物体质豁免，失败受 12d6 光耀伤害并目盲 1 分钟，成功减半且不目盲；目盲者每回合结束可再作体质豁免结束该状态。亡灵与泥怪豁免劣势。",
+    "category": "spell",
+    "spellId": "sunburst",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择球状范围",
+          "config": {
+            "mode": "area",
+            "maxCount": 1,
+            "areaMode": "group"
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "saving_throw",
+          "id": "save",
+          "label": "体质豁免",
+          "config": {
+            "ability": "constitution",
+            "dc": ""
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "dmg",
+          "label": "光耀伤害",
+          "config": {
+            "effectType": "damage",
+            "value": "12d6",
+            "damageType": "radiant",
+            "halfDamageOnSave": true
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "blind",
+          "label": "目盲（豁免失败）",
+          "config": {
+            "effectType": "status",
+            "statusId": "blinded",
+            "durationType": "rounds",
+            "durationRounds": 10,
+            "statusSaveAbility": "constitution",
+            "statusSaveEnds": true
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择球状范围",
+        "config": {
+          "mode": "area",
+          "maxCount": 1,
+          "areaMode": "group"
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "save",
+        "type": "saving_throw",
+        "label": "体质豁免",
+        "config": {
+          "ability": "constitution",
+          "dc": ""
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "dmg",
+        "type": "apply_effect",
+        "label": "光耀伤害",
+        "config": {
+          "effectType": "damage",
+          "value": "12d6",
+          "damageType": "radiant",
+          "halfDamageOnSave": true
+        },
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "blind",
+        "type": "apply_effect",
+        "label": "目盲（豁免失败）",
+        "config": {
+          "effectType": "status",
+          "statusId": "blinded",
+          "durationType": "rounds",
+          "durationRounds": 10,
+          "statusSaveAbility": "constitution",
+          "statusSaveEnds": true
+        },
+        "position": {
+          "x": 100,
+          "y": 700
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 850
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_save",
+        "from": "target",
+        "to": "save",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_save_dmg",
+        "from": "save",
+        "to": "dmg",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_dmg_blind",
+        "from": "dmg",
+        "to": "blind",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_3_blind_end",
+        "from": "blind",
+        "to": "end",
+        "trigger": "on_complete"
       },
       {
         "id": "edge_4_cast_start_target",
