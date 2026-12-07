@@ -73,6 +73,9 @@ const EXPECTED = [
   'spell:control-water',
   'spell:phantasmal-killer',
   'spell:wall-of-ice',
+  'spell:eldritch-blast',
+  'spell:scorching-ray',
+  'spell:ray-of-sickness',
 ];
 
 const HEAL_FLOWS = new Set([
@@ -90,7 +93,11 @@ const ATTACK_FLOWS = new Set([
   'spell:shocking-grasp', 'spell:thorn-whip', 'spell:chill-touch',
   'spell:guiding-bolt', 'spell:inflict-wounds',
   'spell:chromatic-orb', 'spell:witch-bolt',
+  'spell:ray-of-sickness',
 ]);
+
+// 多段射线：attack_roll（可多段）线性流向 scaled_effect（按命中段数结算），无 ifelse 分支
+const MULTIRAY_FLOWS = new Set(['spell:eldritch-blast', 'spell:scorching-ray']);
 
 // 区域落点类（自身 + apply_effect zone）；锥状/柱状豁免伤害类（saving_throw + apply_effect）
 const ZONE_FLOWS = new Set([
@@ -198,7 +205,9 @@ async function main() {
     check(`${id} seed-only flow`, f?.resolver?.seedOnly === true, f?.resolver);
     const required = ATTACK_FLOWS.has(id)
       ? ['cast_start', 'select_target', 'attack_roll', 'scaled_effect', 'cast_end']
-      : HEAL_FLOWS.has(id)
+      : MULTIRAY_FLOWS.has(id)
+        ? ['cast_start', 'select_target', 'attack_roll', 'scaled_effect', 'cast_end']
+        : HEAL_FLOWS.has(id)
         ? ['cast_start', 'select_target', 'scaled_effect', 'cast_end']
         : ZONE_FLOWS.has(id)
           ? ['cast_start', 'select_target', 'apply_effect', 'cast_end']
@@ -242,6 +251,7 @@ async function main() {
       'mass-healing-word', 'mass-cure-wounds', 'regenerate',
     ],
     B4b: ['false-life', 'heal', 'mass-heal', 'power-word-heal'],
+    B7: ['eldritch-blast', 'scorching-ray', 'ray-of-sickness'],
   };
   const batchEntries = Object.entries(SEED_BATCH).flatMap(([batch, ids]) =>
     ids.map((sid) => [`spell:${sid}`, batch]),
@@ -272,6 +282,12 @@ async function main() {
     const edges = out.flows[id]?.edges ?? [];
     check(`${id} hit deals damage`, edges.includes('attack->dmg[on_success]'), edges);
     check(`${id} miss skips damage`, edges.includes('attack->end[on_failure]'), edges);
+  }
+  // 多段射线：攻击节点后线性进入伤害，按命中段数结算
+  for (const id of MULTIRAY_FLOWS) {
+    const edges = out.flows[id]?.edges ?? [];
+    check(`${id} attack flows into damage`, edges.includes('attack->dmg[on_complete]'), edges);
+    check(`${id} damage finishes`, edges.includes('dmg->end[on_complete]'), edges);
   }
   check('thorn whip pulls on hit',
     (out.flows['spell:thorn-whip']?.edges ?? []).includes('dmg->pull[on_complete]'),
@@ -348,6 +364,8 @@ async function main() {
         blind: ctx.results.get('blind'),
         prone: ctx.results.get('prone'),
         fright: ctx.results.get('fright'),
+        attack: ctx.results.get('attack'),
+        poison: ctx.results.get('poison'),
       };
     }
 
@@ -739,6 +757,27 @@ async function main() {
       && woiz?.damage?.save?.onSuccess === 'half'
       && woiz?.movable === false;
 
+    const srAll = await exec('spell:scorching-ray', { slot: 2, attackRolls: [20, 20, 20] });
+    res.scorchingAll = srAll.attack?.segments === 3
+      && srAll.attack?.results?.[0]?.hitCount === 3
+      && srAll.dmg?.results?.[0]?.effectValue === 6
+      && srAll.dmg?.results?.[0]?.damageType === '火焰';
+    const srMixed = await exec('spell:scorching-ray', { slot: 2, attackRolls: [20, 1, 20] });
+    res.scorchingMixed = srMixed.attack?.results?.[0]?.hitCount === 2
+      && srMixed.dmg?.results?.[0]?.effectValue === 4;
+    const srUp = await exec('spell:scorching-ray', { slot: 4, attackRolls: [20, 20, 20, 20, 20] });
+    res.scorchingUpcast = srUp.attack?.segments === 5
+      && srUp.attack?.results?.[0]?.hitCount === 5
+      && srUp.dmg?.results?.[0]?.effectValue === 10;
+    const eb = await exec('spell:eldritch-blast', { attackRolls: [20] });
+    res.eldritchBase = eb.attack?.segments === 1
+      && eb.dmg?.results?.[0]?.effectValue === 1
+      && eb.dmg?.results?.[0]?.damageType === '力场';
+    const rsHit = await exec('spell:ray-of-sickness', { attackRolls: [20], saveRolls: [1] });
+    res.raySicknessHit = rsHit.dmg?.results?.[0]?.effectValue === 2 && !!rsHit.poison;
+    const rsMiss = await exec('spell:ray-of-sickness', { attackRolls: [1] });
+    res.raySicknessMiss = !rsMiss.dmg && !rsMiss.poison;
+
     return res;
   });
 
@@ -952,6 +991,12 @@ async function main() {
   check('M3: phantasmal-killer status carries repeat-save fail damage (4d10 psychic)', run.phantomFail === true, run.phantomFail);
   check('M3: phantasmal-killer no status on initial save success', run.phantomPass === true, run.phantomPass);
   check('M3: wall-of-ice line zone (10d6 cold DEX half)', run.wallOfIceZone === true, run.wallOfIceZone);
+  check('B7: scorching-ray 3 rays all hit -> 3x2d6 fire = 6', run.scorchingAll === true, run.scorchingAll);
+  check('B7: scorching-ray partial hit (2/3) -> 2x2d6 = 4', run.scorchingMixed === true, run.scorchingMixed);
+  check('B7: scorching-ray upcast slot4 -> 5 rays, 5x2d6 = 10', run.scorchingUpcast === true, run.scorchingUpcast);
+  check('B7: eldritch-blast base 1 beam 1d10 force', run.eldritchBase === true, run.eldritchBase);
+  check('B7: ray-of-sickness hit -> 2d8 poison + poisoned', run.raySicknessHit === true, run.raySicknessHit);
+  check('B7: ray-of-sickness miss -> no damage/status', run.raySicknessMiss === true, run.raySicknessMiss);
 
   check('local mirror overrides seed', out.localWins === true, out);
   check('override keeps single entry', out.noDuplicate === true, out);

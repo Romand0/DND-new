@@ -1,0 +1,91 @@
+{
+  "id": "spell:ray-of-sickness",
+  "name": "致病射线",
+  "category": "spell",
+  "spellId": "ray-of-sickness",
+  "description": "远程法术攻击命中目标则造成 2d8 毒素伤害，且目标进行体质豁免，失败陷入中毒直至你的下一回合结束。升环每环伤害 +1d8。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择目标",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        }
+      },
+      {
+        "kind": "if",
+        "nodeType": "attack_roll",
+        "id": "attack",
+        "label": "远程法术攻击",
+        "form": "ifelse",
+        "config": {},
+        "onTrue": [
+          {
+            "kind": "step",
+            "nodeType": "scaled_effect",
+            "id": "dmg",
+            "label": "毒素伤害（升环 +1d8）",
+            "config": {
+              "scaleBy": "spell_level",
+              "baseLevel": 1,
+              "baseDice": "2d8",
+              "perLevelDice": "1d8",
+              "effectType": "damage",
+              "damageType": "poison"
+            }
+          },
+          {
+            "kind": "if",
+            "nodeType": "saving_throw",
+            "id": "save",
+            "label": "体质豁免",
+            "form": "ifelse",
+            "config": {
+              "ability": "constitution",
+              "dc": ""
+            },
+            "onTrue": [],
+            "onFalse": [
+              {
+                "kind": "step",
+                "nodeType": "apply_effect",
+                "id": "poison",
+                "label": "中毒（至下一回合结束）",
+                "config": {
+                  "effectType": "status",
+                  "statusId": "poisoned",
+                  "durationType": "untilCasterTurn",
+                  "durationTurns": 1
+                }
+              }
+            ]
+          }
+        ],
+        "onFalse": []
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}

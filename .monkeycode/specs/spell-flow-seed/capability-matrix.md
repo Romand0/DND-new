@@ -10,10 +10,10 @@
 | `cast_start` | 已支持 | 流程唯一入口，含施法前置 | `flowCompiler.ts` | `probe-flow-seed` |
 | `select_target` | 已支持 | self/single/multi/area；area 支持 group/zone/both | `flowCompiler.ts` | `probe-flow-seed` |
 | `saving_throw` | 已支持 | 逐目标豁免；DC 留空回落施法者法术豁免 DC | `flowCompiler.ts` | `probe-flow-seed` |
-| `attack_roll` | 部分 | 单次攻击；多目标命中混合为 `partial` 时分支不触发 | `flowCompiler.ts` | `probe-flow-seed` |
+| `attack_roll` | 已支持 | 单次/多段攻击（`segments` + `segmentScale`=spell_level/caster_level，逐段投 d20、逐目标 `hitCount` 写入 `context.segmentHits`）；混合命中为 `partial`（多段时按命中段数，不阻断线性流向伤害） | `flowCompiler.ts` | `probe-flow-seed` |
 | `condition_branch` | 已支持 | 表达式分流 | `flowCompiler.ts` | `probe-flow-seed` |
 | `apply_effect` | 已支持 | 见下方 effectType 矩阵 | `flowCompiler.ts` | `probe-flow-seed` |
-| `scaled_effect` | 已支持 | tiers 固定值 / 公式三件套 / 升环 / `damageTypeOptions` / `addSpellcastingModifier` / `repeat` / `halfDamageOnSave` / `noDamageOnSave` | `flowCompiler.ts` | `probe-flow-seed` |
+| `scaled_effect` | 已支持 | tiers 固定值 / 公式三件套 / 升环 / `damageTypeOptions` / `addSpellcastingModifier` / `repeat` / `halfDamageOnSave` / `noDamageOnSave` / `damagePerHit`（多段射线：按命中段数逐段掷伤害合计） | `flowCompiler.ts` | `probe-flow-seed` |
 | `concentration_check` | 已支持 | 专注检定；断专注联动状态 | `flowCompiler.ts` / `CombatSession.tsx` | `probe-reaction` |
 | `cast_end` | 已支持 | 结算结束 | `flowCompiler.ts` | `probe-flow-seed` |
 | `custom` | 部分 | 占位；语义由 DM 裁定 | `flowCompiler.ts` | — |
@@ -66,7 +66,7 @@
 | M5 B1 剩余 | 灵体武器、马友夫强酸箭、汲血之触、魔邓肯忠犬、魔邓肯之剑 | 重复攻击、未命中半伤+延迟、召唤物 |
 | M6 B4 剩余 | 英雄宴、神莓术 | 最大生命修饰、造物/消耗、中毒免疫 |
 | M7 B5 | 18 条武器增益 | 武器增益效果（命中/伤害加值、附加骰、类型覆盖、武器骰变更） |
-| M8 B7 | 魔能爆、灼热射线、致病射线 | 逐段攻击结算（段数/逐段命中/逐段伤害/`on_partial`） |
+| M8 B7（已完成 3 条） | 魔能爆、灼热射线、致病射线 | 多段攻击引擎已支持：`attack_roll` 的 `segments`/`segmentScale`（spell_level 升环 +段、caster_level 戏法档位）+ `scaled_effect.damagePerHit`（按命中段数逐段掷伤害合计），逐目标 `hitCount`；致病射线走单段「命中→伤害→体质豁免→中毒」既有链路 |
 
 ## 6. 验证命令
 

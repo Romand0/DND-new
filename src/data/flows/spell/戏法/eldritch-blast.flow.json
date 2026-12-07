@@ -1,0 +1,69 @@
+{
+  "id": "spell:eldritch-blast",
+  "name": "魔能爆",
+  "category": "spell",
+  "spellId": "eldritch-blast",
+  "description": "射出一束力场能量，远程法术攻击命中造成 1d10 力场伤害。5/11/17 级分别变为 2/3/4 束，每束分别进行攻击检定（可同目标或分目标，本流程默认全部对准所选目标，多目标分配由 DM 裁定）。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择目标",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "attack_roll",
+        "id": "attack",
+        "label": "多束力场射线（按等级 1/2/3/4 束）",
+        "config": {
+          "segments": 1,
+          "segmentScale": "caster_level",
+          "segmentCasterTiers": "5:2,11:3,17:4"
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "scaled_effect",
+        "id": "dmg",
+        "label": "每束 1d10 力场（按命中束数）",
+        "config": {
+          "scaleBy": "caster_level",
+          "tiers": [
+            {
+              "level": 1,
+              "value": "1d10"
+            }
+          ],
+          "effectType": "damage",
+          "damageType": "force",
+          "damagePerHit": true
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}
