@@ -3603,6 +3603,183 @@
     ]
   },
   {
+    "id": "spell:eldritch-blast",
+    "name": "魔能爆",
+    "description": "射出一束力场能量，远程法术攻击命中造成 1d10 力场伤害。5/11/17 级分别变为 2/3/4 束，每束分别进行攻击检定（可同目标或分目标，本流程默认全部对准所选目标，多目标分配由 DM 裁定）。",
+    "category": "spell",
+    "spellId": "eldritch-blast",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择目标",
+          "config": {
+            "mode": "single",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "attack_roll",
+          "id": "attack",
+          "label": "多束力场射线（按等级 1/2/3/4 束）",
+          "config": {
+            "segments": 1,
+            "segmentScale": "caster_level",
+            "segmentCasterTiers": "5:2,11:3,17:4"
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "scaled_effect",
+          "id": "dmg",
+          "label": "每束 1d10 力场（按命中束数）",
+          "config": {
+            "scaleBy": "caster_level",
+            "tiers": [
+              {
+                "level": 1,
+                "value": "1d10"
+              }
+            ],
+            "effectType": "damage",
+            "damageType": "force",
+            "damagePerHit": true
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择目标",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "attack",
+        "type": "attack_roll",
+        "label": "多束力场射线（按等级 1/2/3/4 束）",
+        "config": {
+          "segments": 1,
+          "segmentScale": "caster_level",
+          "segmentCasterTiers": "5:2,11:3,17:4"
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "dmg",
+        "type": "scaled_effect",
+        "label": "每束 1d10 力场（按命中束数）",
+        "config": {
+          "scaleBy": "caster_level",
+          "tiers": [
+            {
+              "level": 1,
+              "value": "1d10"
+            }
+          ],
+          "effectType": "damage",
+          "damageType": "force",
+          "damagePerHit": true
+        },
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 700
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_attack",
+        "from": "target",
+        "to": "attack",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_attack_dmg",
+        "from": "attack",
+        "to": "dmg",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_dmg_end",
+        "from": "dmg",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_3_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
     "id": "spell:evard's-black-tentacles",
     "name": "艾伐黑触手",
     "description": "在 20 尺方形区域内布满乌黑触须（困难地形）。生物一回合内首次进入或在区域内开始回合时敏捷豁免，失败受 3d6 钝击并被触须束缚（直至法术终止）、成功减半；已受束缚者在区域内开始回合再受 3d6 钝击。可用动作做力量/敏捷检定对抗法术 DC 挣脱。简化：方形区域 3d6 钝击（敏捷半伤）+ 失败附加束缚，挣脱由 DM 裁定。",
@@ -8822,6 +8999,249 @@
     ]
   },
   {
+    "id": "spell:ray-of-sickness",
+    "name": "致病射线",
+    "description": "远程法术攻击命中目标则造成 2d8 毒素伤害，且目标进行体质豁免，失败陷入中毒直至你的下一回合结束。升环每环伤害 +1d8。",
+    "category": "spell",
+    "spellId": "ray-of-sickness",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择目标",
+          "config": {
+            "mode": "single",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "if",
+          "nodeType": "attack_roll",
+          "id": "attack",
+          "label": "远程法术攻击",
+          "form": "ifelse",
+          "config": {},
+          "onTrue": [
+            {
+              "kind": "step",
+              "nodeType": "scaled_effect",
+              "id": "dmg",
+              "label": "毒素伤害（升环 +1d8）",
+              "config": {
+                "scaleBy": "spell_level",
+                "baseLevel": 1,
+                "baseDice": "2d8",
+                "perLevelDice": "1d8",
+                "effectType": "damage",
+                "damageType": "poison"
+              }
+            },
+            {
+              "kind": "if",
+              "nodeType": "saving_throw",
+              "id": "save",
+              "label": "体质豁免",
+              "form": "ifelse",
+              "config": {
+                "ability": "constitution",
+                "dc": ""
+              },
+              "onTrue": [],
+              "onFalse": [
+                {
+                  "kind": "step",
+                  "nodeType": "apply_effect",
+                  "id": "poison",
+                  "label": "中毒（至下一回合结束）",
+                  "config": {
+                    "effectType": "status",
+                    "statusId": "poisoned",
+                    "durationType": "untilCasterTurn",
+                    "durationTurns": 1
+                  }
+                }
+              ]
+            }
+          ],
+          "onFalse": []
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择目标",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "attack",
+        "type": "attack_roll",
+        "label": "远程法术攻击",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "dmg",
+        "type": "scaled_effect",
+        "label": "毒素伤害（升环 +1d8）",
+        "config": {
+          "scaleBy": "spell_level",
+          "baseLevel": 1,
+          "baseDice": "2d8",
+          "perLevelDice": "1d8",
+          "effectType": "damage",
+          "damageType": "poison"
+        },
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "save",
+        "type": "saving_throw",
+        "label": "体质豁免",
+        "config": {
+          "ability": "constitution",
+          "dc": ""
+        },
+        "position": {
+          "x": 100,
+          "y": 700
+        }
+      },
+      {
+        "id": "poison",
+        "type": "apply_effect",
+        "label": "中毒（至下一回合结束）",
+        "config": {
+          "effectType": "status",
+          "statusId": "poisoned",
+          "durationType": "untilCasterTurn",
+          "durationTurns": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 850
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 300,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_attack",
+        "from": "target",
+        "to": "attack",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_dmg_save",
+        "from": "dmg",
+        "to": "save",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_poison_end",
+        "from": "poison",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_3_save_end",
+        "from": "save",
+        "to": "end",
+        "trigger": "on_success"
+      },
+      {
+        "id": "edge_4_save_poison",
+        "from": "save",
+        "to": "poison",
+        "trigger": "on_failure"
+      },
+      {
+        "id": "edge_5_attack_dmg",
+        "from": "attack",
+        "to": "dmg",
+        "trigger": "on_success"
+      },
+      {
+        "id": "edge_6_attack_end",
+        "from": "attack",
+        "to": "end",
+        "trigger": "on_failure"
+      },
+      {
+        "id": "edge_7_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
     "id": "spell:regenerate",
     "name": "再生术",
     "description": "触碰一个生物，立即恢复 4d8+15 生命；随后每小时恢复 10 点、断肢再生由 DM 按持续效果追踪。",
@@ -9164,6 +9584,185 @@
       },
       {
         "id": "edge_4_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:scorching-ray",
+    "name": "灼热射线",
+    "description": "创造三道火焰射线，每道分别进行远程法术攻击，命中造成 2d6 火焰。可全部对准同一目标或分目标（本流程默认全部对准所选目标，多目标分配由 DM 裁定）。升环每环增加一道射线。",
+    "category": "spell",
+    "spellId": "scorching-ray",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择目标",
+          "config": {
+            "mode": "single",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "attack_roll",
+          "id": "attack",
+          "label": "三道火焰射线（升环 +1 道）",
+          "config": {
+            "segments": 3,
+            "segmentScale": "spell_level",
+            "segmentBaseLevel": 2,
+            "segmentPerLevel": 1
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "scaled_effect",
+          "id": "dmg",
+          "label": "每道 2d6 火焰（按命中道数）",
+          "config": {
+            "scaleBy": "spell_level",
+            "tiers": [
+              {
+                "level": 2,
+                "value": "2d6"
+              }
+            ],
+            "effectType": "damage",
+            "damageType": "fire",
+            "damagePerHit": true
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择目标",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "attack",
+        "type": "attack_roll",
+        "label": "三道火焰射线（升环 +1 道）",
+        "config": {
+          "segments": 3,
+          "segmentScale": "spell_level",
+          "segmentBaseLevel": 2,
+          "segmentPerLevel": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "dmg",
+        "type": "scaled_effect",
+        "label": "每道 2d6 火焰（按命中道数）",
+        "config": {
+          "scaleBy": "spell_level",
+          "tiers": [
+            {
+              "level": 2,
+              "value": "2d6"
+            }
+          ],
+          "effectType": "damage",
+          "damageType": "fire",
+          "damagePerHit": true
+        },
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 700
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_attack",
+        "from": "target",
+        "to": "attack",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_attack_dmg",
+        "from": "attack",
+        "to": "dmg",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_dmg_end",
+        "from": "dmg",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_3_cast_start_target",
         "from": "cast_start",
         "to": "target",
         "trigger": "on_complete"

@@ -78,10 +78,14 @@
   - 引擎缺口：新增武器增益效果（命中加值/伤害加值/附加伤害骰/伤害类型覆盖/武器骰变更）、与 `attackRiders` 和 `CombatAttackModal` 接线、专注与法位消耗、命中后消耗式斩击。
   - 门禁：18 条流程 + 命中加值/附加伤害/消耗断言 + 全量探针。
 
-- [ ] 9. B7 多段 / 射线（3 条）
+- [x] 9. B7 多段 / 射线（3 条，已合并推送）
   - 魔能爆、灼热射线、致病射线。
-  - 引擎缺口：`attack_roll` 逐段结算（段数、逐段命中/未命中、逐段伤害、`on_partial` 语义），复用 `SpellMechanics.rays` 与多段攻击序列。
-  - 门禁：3 条流程 + 段数/逐段结果断言 + 全量探针。
+  - 引擎能力（`attack_roll` 多段）：
+    - `attack_roll` 新增 `segments`（基准段数）、`segmentScale`（none/spell_level/caster_level）、`segmentBaseLevel`/`segmentPerLevel`（升环 +段）、`segmentCasterTiers`（戏法等级档位，如 `5:2,11:3,17:4`）。逐段各投一次 d20，逐目标写 `hitCount` 并汇总到 `context.segmentHits`；混合命中状态为 `partial`，线性流向（`on_complete`）仍进入伤害。
+    - `scaled_effect` 新增 `damagePerHit`：按上一攻击节点逐目标命中段数，每命中一段各掷一次本骰式后合计（每段独立伤害）。`applyValueToTargets` 增 `amountByTarget` 覆盖单分量伤害。
+  - 流程：魔能爆（`caster_level` 档位段数×1d10 力场，单目标）、灼热射线（3 段·`spell_level` 升环 +1 段·每段 2d6 火焰）、致病射线（单段·命中 2d8 毒素 + 体质豁免失败中毒至下一回合结束）。
+  - SIMPLIFY：多段射线分别瞄准不同目标由 DM 裁定（流程默认全部对准所选目标）。
+  - 门禁：3 条流程 + 段数/逐段命中/升环增段/按命中段数结算断言 + 全量探针（1169/1169）。
 
 - [ ] 10. 收尾与文档
   - 流程编辑器种子只读徽标 / 删除墓碑 / 团组私有覆盖（按投入产出评估）。

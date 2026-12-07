@@ -1,0 +1,70 @@
+{
+  "id": "spell:scorching-ray",
+  "name": "灼热射线",
+  "category": "spell",
+  "spellId": "scorching-ray",
+  "description": "创造三道火焰射线，每道分别进行远程法术攻击，命中造成 2d6 火焰。可全部对准同一目标或分目标（本流程默认全部对准所选目标，多目标分配由 DM 裁定）。升环每环增加一道射线。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择目标",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "attack_roll",
+        "id": "attack",
+        "label": "三道火焰射线（升环 +1 道）",
+        "config": {
+          "segments": 3,
+          "segmentScale": "spell_level",
+          "segmentBaseLevel": 2,
+          "segmentPerLevel": 1
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "scaled_effect",
+        "id": "dmg",
+        "label": "每道 2d6 火焰（按命中道数）",
+        "config": {
+          "scaleBy": "spell_level",
+          "tiers": [
+            {
+              "level": 2,
+              "value": "2d6"
+            }
+          ],
+          "effectType": "damage",
+          "damageType": "fire",
+          "damagePerHit": true
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}

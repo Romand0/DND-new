@@ -614,7 +614,56 @@ export const NODE_CONFIG_SCHEMA: Record<FlowNodeType, ConfigFieldSchema[]> = {
       defaultValue: '',
     },
   ],
-  attack_roll: [],
+  attack_roll: [
+    {
+      key: 'segments',
+      label: '攻击段数（射线）',
+      type: 'number',
+      required: false,
+      defaultValue: 1,
+      placeholder: '默认 1 段',
+      description: '每个目标独立进行的攻击次数（多段射线如灼热射线/魔能爆）；逐段投 d20，命中段数决定伤害段数',
+    },
+    {
+      key: 'segmentScale',
+      label: '段数随什么增长',
+      type: 'select',
+      required: false,
+      options: [
+        { label: '固定段数', value: 'none' },
+        { label: '随法术位（升环 +段）', value: 'spell_level' },
+        { label: '随施法者等级（戏法档位）', value: 'caster_level' },
+      ],
+      defaultValue: 'none',
+      visibleWhen: { key: 'segments', notEquals: 1 },
+      description: 'spell_level：灼热射线升环 +段；caster_level：魔能爆按角色等级档位增段',
+    },
+    {
+      key: 'segmentBaseLevel',
+      label: '段数基准环位',
+      type: 'number',
+      required: false,
+      defaultValue: 1,
+      visibleWhen: { key: 'segmentScale', equals: 'spell_level' },
+    },
+    {
+      key: 'segmentPerLevel',
+      label: '每环增加段数',
+      type: 'number',
+      required: false,
+      defaultValue: 1,
+      visibleWhen: { key: 'segmentScale', equals: 'spell_level' },
+    },
+    {
+      key: 'segmentCasterTiers',
+      label: '等级段数档位',
+      type: 'text',
+      required: false,
+      placeholder: '如 5:2,11:3,17:4（达到该等级用对应段数）',
+      defaultValue: '',
+      visibleWhen: { key: 'segmentScale', equals: 'caster_level' },
+    },
+  ],
   concentration_check: [],
 
   // ── 控制流 ──
@@ -1539,6 +1588,15 @@ export const NODE_CONFIG_SCHEMA: Record<FlowNodeType, ConfigFieldSchema[]> = {
       description: '读取最近一次豁免节点结果；目标豁免成功则完全不受伤害（多目标逐目标结算，酸液飞溅类）',
       visibleWhen: { key: 'effectType', equals: 'damage' },
     },
+    {
+      key: 'damagePerHit',
+      label: '按命中段数结算（多段射线）',
+      type: 'boolean',
+      required: false,
+      defaultValue: false,
+      description: '勾选后读取上一攻击节点的逐目标命中段数，每命中一段各掷一次本骰式并合计（多段射线：每段独立掷伤害）',
+      visibleWhen: { key: 'effectType', equals: 'damage' },
+    },
   ],
 
   custom: [
@@ -1618,6 +1676,11 @@ export interface FlowExecutionContext {
    * 5e 语义：仅攻击检定与豁免检定接入；专注检定属能力检定，不接。
    */
   modifierResolver?: (scene: 'spell_attack' | 'saving_throw', combatantId: string) => Promise<number>;
+  /**
+   * 多段攻击逐目标命中段数（attack_roll 节点写入，scaled_effect.damagePerHit 读取）：
+   * key = 目标 id，value = 该目标被命中的段数。每次执行 attack_roll 覆盖重建。
+   */
+  segmentHits?: Record<string, number>;
 }
 
 /** 单条执行日志 */

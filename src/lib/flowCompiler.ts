@@ -979,7 +979,35 @@ export class FlowCompiler {
       }
     }
 
+    // 攻击段数（多段射线）：基准段数 + 可选的环位/等级增长
+    const cfg = node.config ?? {};
+    const baseSeg = Number(cfg.segments);
+    let segments = Number.isFinite(baseSeg) && baseSeg >= 1 ? Math.floor(baseSeg) : 1;
+    const segScale = String(cfg.segmentScale ?? 'none');
+    if (segScale === 'spell_level') {
+      const spell = context.spellId ? spellStore.getById(context.spellId) : null;
+      const baseLevel = Number(cfg.segmentBaseLevel);
+      const per = Number(cfg.segmentPerLevel);
+      const slot = context.castSlotLevel ?? spell?.level ?? baseLevel;
+      const baseLv = Number.isFinite(baseLevel) ? baseLevel : 1;
+      const extra = Math.max(0, Math.floor((Number.isFinite(slot) ? slot : baseLv) - baseLv));
+      segments += extra * (Number.isFinite(per) ? per : 1);
+    } else if (segScale === 'caster_level') {
+      const caster = this.resolveCharacter(context.casterId, context);
+      const level = caster?.level ?? 0;
+      const tiers = String(cfg.segmentCasterTiers ?? '')
+        .split(',')
+        .map(s => s.trim())
+        .filter(Boolean)
+        .map(s => { const m = s.match(/^(\d+)\s*:\s*(\d+)$/); return m ? { level: Number(m[1]), segments: Number(m[2]) } : null; })
+        .filter((t): t is { level: number; segments: number } => !!t)
+        .sort((a, b) => a.level - b.level);
+      for (const t of tiers) if (level >= t.level) segments = t.segments;
+    }
+    segments = Math.max(1, Math.floor(segments));
+
     const results: any[] = [];
+    const hitsMap: Record<string, number> = {};
 
     for (const targetId of context.targets) {
       const targetCombatant = this.resolveCombatant(targetId, context);
@@ -1000,46 +1028,79 @@ export class FlowCompiler {
         : typeof (targetCharacter as unknown as { armorClass?: number } | null)?.armorClass === 'number'
           ? (targetCharacter as unknown as { armorClass: number }).armorClass
           : 15;
-      // 现场投骰：骰源注入时先询问手动值（附 AC 上下文），null 回落自动掷
-      const d20Roll = await this.rollCheckD20(
-        { purpose: 'attack', targetId, targetName: targetCombatant?.name ?? targetCharacter?.name ?? targetId, ac: targetAC },
-        diceSource,
-      );
-      // 检定奖惩：法术攻击的掷骰方是施法者（奖惩挂施法者身上），惩罚计入攻击总和
+      const targetName = targetCombatant?.name ?? targetCharacter?.name ?? targetId;
+      // 检定奖惩：法术攻击的掷骰方是施法者（奖惩挂施法者身上），惩罚计入攻击总和。
+      // 多段射线共用一次奖惩计算（避免逐段重复消费次数型奖惩）。
       const modifierTotal = context.modifierResolver
         ? await context.modifierResolver('spell_attack', context.casterId)
         : 0;
-      const attackTotal = d20Roll + spellAttackBonus + modifierTotal;
-      // D&D 5e：自然 20 必中，自然 1 必失
-      const hit = d20Roll === 20 ? true : d20Roll === 1 ? false : attackTotal >= targetAC;
 
-      results.push({
+      const segmentRolls: any[] = [];
+      let hitCount = 0;
+      for (let seg = 0; seg < segments; seg++) {
+        // 现场投骰：骰源注入时先询问手动值（附 AC 上下文），null 回落自动掷
+        const d20Roll = await this.rollCheckD20(
+          {
+            purpose: 'attack',
+            targetId,
+            targetName,
+            ac: targetAC,
+            ...(segments > 1 ? { label: `第 ${seg + 1}/${segments} 段攻击` } : {}),
+          },
+          diceSource,
+        );
+        const attackTotal = d20Roll + spellAttackBonus + modifierTotal;
+        // D&D 5e：自然 20 必中，自然 1 必失
+        const hit = d20Roll === 20 ? true : d20Roll === 1 ? false : attackTotal >= targetAC;
+        if (hit) hitCount++;
+        segmentRolls.push({
+          index: seg + 1,
+          d20Roll,
+          attackBonus: spellAttackBonus,
+          modifierTotal,
+          attackTotal,
+          targetAC,
+          isNatural20: d20Roll === 20,
+          isNatural1: d20Roll === 1,
+          hit,
+        });
+      }
+
+      hitsMap[targetId] = hitCount;
+      const entry: any = {
         targetId,
-        targetName: targetCombatant?.name ?? targetCharacter?.name ?? targetId,
-        attackBonus: spellAttackBonus,
-        modifierTotal,
-        d20Roll,
-        attackTotal,
-        targetAC,
-        isNatural20: d20Roll === 20,
-        isNatural1: d20Roll === 1,
-        hit
-      });
+        targetName,
+        segments,
+        hitCount,
+        hits: segmentRolls,
+      };
+      // 单段保持旧字段（d20Roll/attackTotal/hit… 平铺），多段额外带 hits[] 明细
+      if (segments === 1) Object.assign(entry, segmentRolls[0]);
+      entry.hit = hitCount > 0;
+      results.push(entry);
     }
 
+    context.segmentHits = hitsMap;
+
     const valid = results.filter(r => !r.error);
-    const hitCount = valid.filter(r => r.hit).length;
+    const totalHits = valid.reduce((sum, r) => sum + r.hitCount, 0);
+    const totalSegments = valid.length * segments;
+    const fullTargets = valid.filter(r => r.hitCount === segments).length;
+    const anyHitTargets = valid.filter(r => r.hitCount > 0).length;
     const status: NodeExecutionResult['status'] =
       valid.length === 0 ? 'failure'
-      : hitCount === valid.length ? 'success'
-      : hitCount === 0 ? 'failure'
+      : fullTargets === valid.length ? 'success'
+      : anyHitTargets === 0 ? 'failure'
       : 'partial';
 
     return {
       status,
       output: {
+        segments,
         results,
-        message: `攻击检定完成，${hitCount}/${valid.length} 个目标被击中`
+        message: segments > 1
+          ? `攻击检定完成，共 ${totalHits}/${totalSegments} 段命中`
+          : `攻击检定完成，${totalHits}/${valid.length} 个目标被击中`
       }
     };
   }
@@ -2155,19 +2216,87 @@ export class FlowCompiler {
       expr = matchedTier.value;
     }
 
+    const castingModifier = config?.addSpellcastingModifier === true
+      ? this.resolveSpellcastingModifier(context)
+      : null;
+    const normalizedType = normalizeDamageType(damageType);
+
+    // 多段射线：按上一攻击节点的逐目标命中段数，每命中一段各掷一次本骰式并合计
+    if (config?.damagePerHit === true && effectType === 'damage') {
+      const hitMap = context.segmentHits ?? {};
+      const amountByTarget = new Map<string, number>();
+      const diceByTarget: Record<string, any> = {};
+      let totalHits = 0;
+      for (const targetId of context.targets) {
+        const hits = Math.max(0, Math.floor(hitMap[targetId] ?? 0));
+        totalHits += hits;
+        let sum = 0;
+        const values: number[] = [];
+        let sides = 0;
+        let bonus = 0;
+        for (let i = 0; i < hits; i++) {
+          const r = await this.rollEffectValueWithSource(
+            expr,
+            { purpose: 'effect', expr, ...(hits > 1 ? { label: `第 ${i + 1}/${hits} 段伤害` } : {}) },
+            diceSource,
+          );
+          sum += r.effectValue;
+          if (r.diceDetail) {
+            values.push(...r.diceDetail.values);
+            sides = r.diceDetail.sides;
+            bonus += r.diceDetail.bonus;
+          }
+        }
+        if (castingModifier) sum = Math.max(0, sum + castingModifier.value * hits);
+        amountByTarget.set(targetId, sum);
+        diceByTarget[targetId] = hits > 0
+          ? { expr, count: values.length, sides, bonus, values, hits }
+          : null;
+      }
+      const results = this.applyValueToTargets(
+        effectType,
+        [{ type: normalizedType ?? undefined, amount: 0, expr }],
+        context,
+        this.resolveNodeDamageSource(config, context),
+        false,
+        false,
+        amountByTarget,
+      );
+      return {
+        status: 'success',
+        output: {
+          effectType,
+          damageType: normalizedType ?? damageType,
+          damagePerHit: true,
+          segmentsHit: totalHits,
+          scaleBy,
+          scaleValue,
+          scaleSource,
+          matchedTier,
+          formula: formulaNote,
+          tiers,
+          dice: null,
+          diceByTarget,
+          ...(castingModifier ? { castingModifier } : {}),
+          results,
+          totalFinal: results.reduce((s, r) => s + (typeof r.finalValue === 'number' ? r.finalValue : 0), 0),
+          anyResisted: results.some(r => r.resisted),
+          anyImmune: results.some(r => r.immune),
+          anyVulnerable: results.some(r => r.vulnerable),
+          message: `分级效果（多段×${totalHits} 命中 → ${expr}/段），${results.filter(r => r.effectApplied).length}个目标受影响`,
+        },
+      };
+    }
+
     const rolled = await this.rollEffectValueWithSource(
       expr,
       { purpose: 'effect', expr },
       diceSource,
     );
     const diceDetail = rolled.diceDetail;
-    const castingModifier = config?.addSpellcastingModifier === true
-      ? this.resolveSpellcastingModifier(context)
-      : null;
     const effectValue = castingModifier
       ? Math.max(0, rolled.effectValue + castingModifier.value)
       : rolled.effectValue;
-    const normalizedType = normalizeDamageType(damageType);
     const results = this.applyValueToTargets(
       effectType,
       [{ type: normalizedType ?? undefined, amount: effectValue, expr: matchedTier.value }],
@@ -2306,6 +2435,7 @@ export class FlowCompiler {
     damageSourceOverride?: DamageSource,
     halfDamageOnSave = false,
     noDamageOnSave = false,
+    amountByTarget?: Map<string, number>,
   ) {
     const results: any[] = [];
     const damageSource: DamageSource = damageSourceOverride ?? context.damageSource ?? { kind: 'spell', magical: true };
@@ -2321,6 +2451,9 @@ export class FlowCompiler {
         });
         continue;
       }
+
+      // 多段射线：逐目标命中段数由上游计算好的合计值覆盖（单分量，不参与豁免半伤）
+      const overrideAmount = amountByTarget?.get(targetId);
 
       // HP 来源：参战者优先（currentHp 缺省按 maxHp 满血），角色卡兜底
       const oldHp = targetCombatant
@@ -2363,10 +2496,12 @@ export class FlowCompiler {
         });
         continue;
       }
-      const targetParts = components.map(c => ({
-        type: c.type,
-        amount: halved ? Math.floor(c.amount / 2) : c.amount,
-      }));
+      const targetParts = overrideAmount != null
+        ? [{ type: components[0]?.type, amount: overrideAmount }]
+        : components.map(c => ({
+            type: c.type,
+            amount: halved ? Math.floor(c.amount / 2) : c.amount,
+          }));
       const effectValue = targetParts.reduce((sum, c) => sum + c.amount, 0);
       const hasTypedPart = targetParts.some(c => !!c.type);
       const untypedNote = '存在未声明伤害类型的伤害分量，仅通用抗性可能生效';
