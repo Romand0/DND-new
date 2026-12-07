@@ -139,6 +139,17 @@ export function parseAoeSpec(description: string | undefined): AoeSpec | null {
   const cubeMatch = text.match(/(\d+)\s*尺(?:的)?立方(?:体)?/);
   if (cubeMatch) return { shape: 'cube', sideFt: parseInt(cubeMatch[1], 10) };
 
+  // 墙类「直线型/直墙/笔直」：取「长 X 尺」为线长、「厚 Y 尺」为线宽（2D 沙盘忽略高度）。
+  // 环形墙（直径 Z 尺）无法用线状表达，交由 DM 以环形几何裁定。
+  if (/直线型|直墙|笔直/.test(text)) {
+    const lenM = text.match(/长\s*(?:不超过|不过)?\s*(\d+)\s*尺/);
+    if (lenM) {
+      const thickM = text.match(/厚\s*(?:不超过|不过)?\s*(\d+)\s*尺/);
+      const width = thickM ? Math.max(1, parseInt(thickM[1], 10)) : 5;
+      return { shape: 'line', lengthFt: parseInt(lenM[1], 10), widthFt: width };
+    }
+  }
+
   const lineShape = text.search(/线状|线形/);
   if (lineShape !== -1) {
     const lenWidth = text.match(/长\s*(\d+)\s*尺[^。]{0,10}?宽\s*(\d+)\s*尺/)

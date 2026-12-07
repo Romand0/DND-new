@@ -66,6 +66,9 @@ const EXPECTED = [
   'spell:insect-plague',
   'spell:spirit-guardians',
   'spell:incendiary-cloud',
+  'spell:wall-of-fire',
+  'spell:blade-barrier',
+  'spell:wall-of-thorns',
 ];
 
 const HEAL_FLOWS = new Set([
@@ -91,6 +94,7 @@ const ZONE_FLOWS = new Set([
   'spell:moonbeam', 'spell:flaming-sphere', 'spell:call-lightning',
   'spell:cloudkill', 'spell:insect-plague',
   'spell:spirit-guardians', 'spell:incendiary-cloud',
+  'spell:wall-of-fire', 'spell:blade-barrier', 'spell:wall-of-thorns',
 ]);
 const APPLY_DAMAGE_FLOWS = new Set([
   'spell:conjure-barrage', 'spell:conjure-volley',
@@ -222,6 +226,7 @@ async function main() {
       'destructive-wave', 'hail-of-thorns',
       'moonbeam', 'flaming-sphere', 'call-lightning', 'cloudkill', 'insect-plague',
       'spirit-guardians', 'incendiary-cloud',
+      'wall-of-fire', 'blade-barrier', 'wall-of-thorns',
     ],
     B4a: [
       'cure-wounds', 'healing-word', 'prayer-of-healing', 'aura-of-vitality',
@@ -301,6 +306,7 @@ async function main() {
         combatants: { c: caster, t: target, t2: target2 },
         castSlotLevel: opts.slot,
         positions: opts.positions,
+        area: opts.area,
       };
       let saveIdx = 0;
       let attackIdx = 0;
@@ -661,6 +667,29 @@ async function main() {
       && icz?.damage?.save?.onSuccess === 'half'
       && icz?.durationRounds === 10
       && icz?.movable === true;
+    const wof = await exec('spell:wall-of-fire', { area: { origin: { col: 0, row: 2 }, direction: 'E', selfOriginated: false } });
+    const wofz = wof.zone?.results?.[0]?.zone;
+    res.wallOfFireZone = Array.isArray(wofz?.cells) && wofz.cells.length >= 10 && wofz.cells.length <= 14
+      && wofz?.damage?.dice === '5d8'
+      && wofz?.damage?.damageType === '火焰'
+      && wofz?.damage?.save?.ability === 'dexterity'
+      && wofz?.damage?.save?.onSuccess === 'half'
+      && wofz?.durationRounds === 10
+      && wofz?.movable === false;
+    const bb = await exec('spell:blade-barrier', { area: { origin: { col: 0, row: 2 }, direction: 'E', selfOriginated: false } });
+    const bbz = bb.zone?.results?.[0]?.zone;
+    res.bladeBarrierZone = Array.isArray(bbz?.cells) && bbz.cells.length >= 18 && bbz.cells.length <= 22
+      && bbz?.damage?.dice === '6d10'
+      && bbz?.damage?.damageType === '挥砍'
+      && bbz?.damage?.save?.ability === 'dexterity'
+      && bbz?.damage?.save?.onSuccess === 'half';
+    const wt = await exec('spell:wall-of-thorns', { area: { origin: { col: 0, row: 2 }, direction: 'E', selfOriginated: false } });
+    const wtz = wt.zone?.results?.[0]?.zone;
+    res.wallOfThornsZone = Array.isArray(wtz?.cells) && wtz.cells.length >= 10 && wtz.cells.length <= 14
+      && wtz?.damage?.dice === '7d8'
+      && wtz?.damage?.damageType === '挥砍'
+      && wtz?.damage?.save?.ability === 'dexterity'
+      && wtz?.damage?.save?.onSuccess === 'half';
 
     return res;
   });
@@ -866,6 +895,9 @@ async function main() {
   check('M3: insect-plague zone (4d10 piercing CON)', run.insectPlagueZone === true, run.insectPlagueZone);
   check('M3: spirit-guardians zone (3d8 radiant WIS movable)', run.spiritGuardiansZone === true, run.spiritGuardiansZone);
   check('M3: incendiary-cloud zone (10d8 fire DEX movable)', run.incendiaryCloudZone === true, run.incendiaryCloudZone);
+  check('M3: wall-of-fire line zone (60ft 5d8 fire DEX)', run.wallOfFireZone === true, run.wallOfFireZone);
+  check('M3: blade-barrier line zone (100ft 6d10 slashing DEX)', run.bladeBarrierZone === true, run.bladeBarrierZone);
+  check('M3: wall-of-thorns line zone (60ft 7d8 slashing DEX)', run.wallOfThornsZone === true, run.wallOfThornsZone);
 
   check('local mirror overrides seed', out.localWins === true, out);
   check('override keeps single entry', out.noDuplicate === true, out);
