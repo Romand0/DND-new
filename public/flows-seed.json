@@ -10993,6 +10993,154 @@
     ]
   },
   {
+    "id": "spell:wall-of-ice",
+    "name": "冰墙术",
+    "description": "创造一面冰墙，可塑成半球/球状（半径 10 尺）或由十个 10 尺×10 尺方板块构成的平面；厚 1 尺，专注至多 10 分钟。冰墙形成时穿过某生物，则该生物被推到一侧并敏捷豁免，失败受 10d6 寒冷、成功减半。简化：以平面板块线状区域表现，成型时范围豁免 10d6 寒冷半伤；半球形态、墙段 AC12/30HP 破碎与破碎后残留寒气区域由 DM 裁定。",
+    "category": "spell",
+    "spellId": "wall-of-ice",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择冰墙线状范围",
+          "config": {
+            "mode": "area",
+            "maxCount": 1,
+            "areaMode": "zone"
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "zone",
+          "label": "冰墙",
+          "config": {
+            "effectType": "zone",
+            "zoneType": "custom",
+            "zoneCellsFromArea": true,
+            "zoneDamageDice": "10d6",
+            "zoneDamageType": "cold",
+            "zoneDurationRounds": 10,
+            "zoneSaveAbility": "dexterity",
+            "zoneSaveDC": "",
+            "zoneSaveOnSuccess": "half",
+            "zoneMovable": false
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择冰墙线状范围",
+        "config": {
+          "mode": "area",
+          "maxCount": 1,
+          "areaMode": "zone"
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "zone",
+        "type": "apply_effect",
+        "label": "冰墙",
+        "config": {
+          "effectType": "zone",
+          "zoneType": "custom",
+          "zoneCellsFromArea": true,
+          "zoneDamageDice": "10d6",
+          "zoneDamageType": "cold",
+          "zoneDurationRounds": 10,
+          "zoneSaveAbility": "dexterity",
+          "zoneSaveDC": "",
+          "zoneSaveOnSuccess": "half",
+          "zoneMovable": false
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_zone",
+        "from": "target",
+        "to": "zone",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_zone_end",
+        "from": "zone",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
     "id": "spell:wall-of-thorns",
     "name": "棘墙术",
     "description": "创造长不过 60 尺、高不过 10 尺、厚不过 5 尺的直墙（或直径不过 20 尺的环形墙），阻挡视线，穿行每尺耗 4 尺移动力。生物一回合内首次进入棘墙或在棘墙里结束回合时敏捷豁免，失败 7d8 挥砍（施放时位于其内为穿刺）、成功减半。简化：按所选直线的线状区域（长度取描述），移动消耗与视线阻挡由 DM 裁定。",
