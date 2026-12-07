@@ -1,0 +1,54 @@
+{
+  "id": "spell:divine-favor",
+  "name": "神恩",
+  "category": "spell",
+  "spellId": "divine-favor",
+  "description": "专注至多 1 分钟。你的武器攻击命中时额外造成 1d4 光耀伤害；命中自动计入（武器增益）。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择自己",
+        "config": {
+          "mode": "self",
+          "maxCount": 1
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "apply_effect",
+        "id": "buff",
+        "label": "武器增益",
+        "config": {
+          "effectType": "weapon_buff",
+          "weaponExtraDice": "1d4",
+          "weaponDamageType": "光耀",
+          "weaponAppliesTo": "both",
+          "durationType": "rounds",
+          "durationRounds": 10
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}

@@ -180,7 +180,7 @@ export default function CombatDamageModal({
     setDownedStatus(null);
   };
 
-  const checkedRiders = (riders ?? []).filter(o => riderChecks[o.featureName]);
+  const checkedRiders = (riders ?? []).filter(o => o.autoApply || riderChecks[o.featureName]);
 
   // 计算总伤害：重击只翻倍伤害骰，不翻倍固定加值；rider 骰随重击一起翻倍（5e 至圣斩重击语义）
   const computeTotal = (): number => {
@@ -199,6 +199,8 @@ export default function CombatDamageModal({
         if (!isNaN(n)) riderSum += n;
       }
       total += isCritical ? riderSum * 2 : riderSum;
+      const flat = Number(option.flatDamage ?? 0);
+      if (Number.isFinite(flat)) total += flat;
     }
     return total;
   };
@@ -240,12 +242,11 @@ export default function CombatDamageModal({
       const n = parseInt(v, 10);
       if (!isNaN(n)) weaponDiceSum += n;
     }
-    const weaponAmount = parsed.bonus + (isCritical ? weaponDiceSum * 2 : weaponDiceSum);
-    // rider 分量：光耀等独立类型分组件走抗性/易伤（rider 骰随重击一起翻倍）
+    let weaponAmount = parsed.bonus + (isCritical ? weaponDiceSum * 2 : weaponDiceSum);
+    // rider 分量：光耀等独立类型分组件走抗性/易伤（rider 骰随重击一起翻倍，固定加值不翻倍）。
+    // 未声明独立类型的附加骰（猎人印记「与武器同类型」等）并入武器分量，沿用武器类型语义。
     const riderParts: { type: NonNullable<ReturnType<typeof normalizeDamageType>>; amount: number }[] = [];
     for (const option of checkedRiders) {
-      const riderType = normalizeDamageType(option.damage?.damageType ?? option.bonusDice?.damageType ?? '');
-      if (!riderType) continue;
       const len = riderDiceCount(option, riderSlotLevel[option.featureName]);
       const arr = riderDice[option.featureName] ?? [];
       let riderSum = 0;
@@ -253,7 +254,16 @@ export default function CombatDamageModal({
         const n = parseInt(v, 10);
         if (!isNaN(n)) riderSum += n;
       }
-      riderParts.push({ type: riderType, amount: isCritical ? riderSum * 2 : riderSum });
+      const critAmount = isCritical ? riderSum * 2 : riderSum;
+      const flat = Number(option.flatDamage ?? 0);
+      const flatAmount = Number.isFinite(flat) ? flat : 0;
+      const riderType = normalizeDamageType(option.damage?.damageType ?? option.bonusDice?.damageType ?? '');
+      if (!riderType) {
+        weaponAmount += critAmount + flatAmount;
+        continue;
+      }
+      const amount = critAmount + flatAmount;
+      if (amount !== 0) riderParts.push({ type: riderType, amount });
     }
     // 武器未声明类型：绕过抗性（历史语义），rider 分量独立结算后手工合并
     if (!damageType) {
@@ -510,7 +520,7 @@ export default function CombatDamageModal({
                 命中触发
               </div>
               {riders.map(option => {
-                const checked = riderChecks[option.featureName] === true;
+                const checked = option.autoApply === true || riderChecks[option.featureName] === true;
                 const slotLevel = riderSlotLevel[option.featureName];
                 const diceLen = checked ? riderDiceCount(option, slotLevel) : 0;
                 const diceSides = riderDiceSides(option);
@@ -520,6 +530,7 @@ export default function CombatDamageModal({
                       <input
                         type="checkbox"
                         checked={checked}
+                        disabled={option.autoApply}
                         onChange={(e) => {
                           const next = e.target.checked;
                           setRiderChecks(prev => ({ ...prev, [option.featureName]: next }));
@@ -537,6 +548,9 @@ export default function CombatDamageModal({
                         className="accent-yellow-500"
                       />
                       <span className="font-medium">{option.featureName}</span>
+                      {option.autoApply && (
+                        <span className="text-[10px] px-1 py-0.5 rounded bg-orange-500/20 text-orange-400">增益·自动</span>
+                      )}
                       <span className="text-xs dark:text-text-dark-muted light:text-text-light-muted">
                         {option.kind === 'pool'
                           ? `消耗 ${option.poolCost} 点${option.poolAvailable != null ? `（余 ${option.poolAvailable}）` : ''}`

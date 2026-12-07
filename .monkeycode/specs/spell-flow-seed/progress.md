@@ -31,6 +31,7 @@
 - [x] M3 4d-1 魅影杀手（已合并推送）：`StatusFlowSpec.save.failDamage` 新增「重复豁免失败伤害」；`StatusFlowSpec` save 增 failDamage、`apply_effect` 增 `statusSaveFailExpr`/`statusSaveFailDamageType`、`useStatusTurnEffects` 复豁失败时结算伤害；流程：初次感知豁免失败附加恐慌，每回合结束感知复豁失败 4d10 心灵、成功结束；v17（67 条，hash `e9764084d9f59cd8`），`probe-flow-seed` 1096/1096、validate 通过、build OK。4d-2 怪影杀手（群体逐目标门控）/复仇风暴（多模式轮换）暂缓
 - [x] M3 4b' 冰墙术（已合并推送）：平面板块线状区域（100 尺线·10d6 寒冷·敏捷半伤·`custom`+`zoneCellsFromArea`）；`parseAoeSpec` 增「N 个 A 尺×A 尺方板块」→线状（`parsePanelCount` 支持中文数字）；v18（68 条，hash `e4937e7b09a91ae9`），`probe-flow-seed` 1111/1111、validate 通过、build OK。SIMPLIFY：半球形态/墙段破碎/残留寒气由 DM 裁定
 - [x] M8 B7 多段射线（3 条，已合并推送）：`attack_roll` 增 `segments`/`segmentScale`（spell_level 升环 +段、caster_level 戏法档位）+ 逐目标 `hitCount`/`context.segmentHits`；`scaled_effect.damagePerHit` 按命中段数逐段掷伤害合计；`applyValueToTargets` 增 `amountByTarget`。流程：魔能爆（1d10 力场×档位段数）、灼热射线（3 段 2d6 火·升环 +1 段）、致病射线（命中 2d8 毒素 + 体质豁免失败中毒）；v19（71 条，hash `ce0d21d0108695b1`），`probe-flow-seed` 1169/1169、validate/build OK。SIMPLIFY：分段不同目标由 DM 裁定
+- [ ] M7 B5 武器增益（被动子族 6/18 已完成）：新增 `weapon_buff` 状态通道——`flowCompiler.executeApplyEffectNode` 增分支（`weaponAttackBonus`/`weaponFlatDamage`/`weaponExtraDice`+`weaponDamageType`/`weaponDamageTypeOverride`/`weaponAppliesTo`/`targetMark`/`durationType`+`durationRounds|durationTurns`）、`statusLibrary` 注册 `weapon_buff`（kind=effect、permanent）、`data/weaponBuffRules.ts` 只读派生（`getWeaponAttackBonus`/`getWeaponDamageTypeOverride`/`getWeaponDamageBuffs`/`buildWeaponBuffRiderOptions`）、`attackRiders.AttackRiderOption` 增 `autoApply`/`flatDamage`、`CombatAttackModal.getAttackBonus` 接线命中加值、`CombatDamageModal` 合并被动附加骰/固定加值（未声明类型并入武器分量）、`CombatSession` rider 合成块接入。流程：神恩（1d4光耀）、猎人印记（targetMark 1d6同型）、脆弱诅咒（targetMark 1d6暗蚀）、魔化武器（+1/+1）、元素武器（+1/1d4火焰）、十字军披风（multi≤8·1d4光耀）；v20（77 条，hash `bdf5666d8d767cef`），`probe-flow-seed` 1264/1264、validate/build OK。剩余 12 条（被动 3 + 斩击 7 + 尾 2）
 
 ## 已决策
 
@@ -90,7 +91,7 @@ NODE_PATH=$(npm root -g) QUIET=1 node scripts/probes/probe-out-of-combat-cast.cj
 5. M4 B3 自动/区域持续 7 条（含延迟结算、移动触发）。
 6. M5 B1 剩余 5 条（重复攻击/延迟伤害/召唤物）。
 7. M6 B4 剩余 2 条（生命上限/造物）。
-8. M7 B5 武器增益 18 条（新增武器增益引擎）。
+8. [~] M7 B5 武器增益 18 条（新增武器增益引擎；被动子族 6/18 已完成，剩 12 条）。
 9. M8 B7 多段射线 3 条（逐段攻击结算）。
 10. M9 收尾：编辑器只读徽标 / 删除墓碑 / 文档与全量回归。
 

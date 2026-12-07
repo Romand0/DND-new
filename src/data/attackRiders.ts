@@ -134,6 +134,14 @@ export interface AttackRiderOption {
   allyTargets?: { id: string; name: string }[];
   /** 横扫攻击：命中后选副目标，按原攻击总值判定，命中则受到此伤害（不并入主目标） */
   sweep?: { rangeFeet: number; dice: string; damageType: string };
+  /**
+   * 武器增益（法术状态合成项）：被动生效，默认勾选且无需资源消耗。
+   * 附加骰走既有 rider 法骰/分型/抗性管线；落地时 applyAttackRiders 按 featureName
+   * 命不中特性契约自动跳过，纯伤害已在弹窗内合并。
+   */
+  autoApply?: boolean;
+  /** 固定伤害加值（不随重击翻倍；与 damage 附加骰并存时一并计入） */
+  flatDamage?: number;
 }
 
 /** 玩家/DM 勾选结果（弹窗 payload 回传） */

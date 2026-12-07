@@ -1,0 +1,55 @@
+{
+  "id": "spell:elemental-weapon",
+  "name": "元素武器",
+  "category": "spell",
+  "spellId": "elemental-weapon",
+  "description": "专注至多 1 小时。触碰一把非魔法武器使其成为魔法武器，攻击检定 +1，命中时额外造成 1d4 所选类型伤害（默认火焰，可在施法时改判）。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择持武器者",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "apply_effect",
+        "id": "buff",
+        "label": "元素武器",
+        "config": {
+          "effectType": "weapon_buff",
+          "weaponAttackBonus": 1,
+          "weaponExtraDice": "1d4",
+          "weaponDamageType": "火焰",
+          "weaponAppliesTo": "both",
+          "durationType": "rounds",
+          "durationRounds": 600
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}

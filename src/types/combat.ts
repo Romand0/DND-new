@@ -1020,6 +1020,30 @@ export interface CheckModifierEffectConfig {
 }
 
 /**
+ * 状态型武器增益的参数载体（存在 StatusInstance.metadata.effects 的 Effect.config 上）。
+ * 生命周期继承状态本身（回合过期 / 专注联动 / 手动解除），引擎只读参数。
+ * 引擎：data/weaponBuffRules.ts（攻击加值并入命中检定，附加伤害骰作为独立分型伤害分量）。
+ */
+export interface WeaponBuffEffectConfig {
+  /** 攻击检定加值（魔化武器/元素武器 +1 等） */
+  attackBonus?: number;
+  /** 命中附加伤害骰（神恩 1d4 光耀、猎人印记/脆弱诅咒 1d6 等）；damageType 空 = 沿用武器类型 */
+  extraDice?: { dice: string; damageType: string };
+  /** 固定伤害加值（魔化武器 +1 等，不随重击翻倍） */
+  flatDamage?: number;
+  /** 武器伤害类型覆盖（如火焰刀把武器伤害改判为火焰） */
+  damageTypeOverride?: string;
+  /** 适用攻击方式：both（缺省）/melee/ranged */
+  appliesTo?: 'both' | 'melee' | 'ranged';
+  /** 仅对被标记目标生效（猎人印记/脆弱诅咒）：标记目标的 combatantId；缺省 = 对所有攻击生效 */
+  targetId?: string;
+  /** 来源法术名（展示用） */
+  spellName?: string;
+  /** 施加者 combatantId（归属/日志用） */
+  sourceId?: string;
+}
+
+/**
  * 状态型优劣势的参数载体（存在 StatusInstance.metadata.effects 的 Effect.config 上）。
  * 生命周继承状态本身（回合过期 / 专注联动 / 手动解除），引擎只读参数。
  *

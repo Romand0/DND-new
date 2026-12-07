@@ -2913,6 +2913,144 @@
     ]
   },
   {
+    "id": "spell:crusader's-mantle",
+    "name": "十字军披风",
+    "description": "专注至多 1 分钟。以你为中心的 30 尺灵光鼓舞盟友：范围内非敌对生物（含自己）的武器攻击命中时额外造成 1d4 光耀伤害（选择受影响的盟友，命中自动计入）。",
+    "category": "spell",
+    "spellId": "crusader's-mantle",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "targets",
+          "label": "选择灵光内的盟友（含自己）",
+          "config": {
+            "mode": "multi",
+            "maxCount": 8
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "buff",
+          "label": "十字军披风",
+          "config": {
+            "effectType": "weapon_buff",
+            "weaponExtraDice": "1d4",
+            "weaponDamageType": "光耀",
+            "weaponAppliesTo": "both",
+            "durationType": "rounds",
+            "durationRounds": 10
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "targets",
+        "type": "select_target",
+        "label": "选择灵光内的盟友（含自己）",
+        "config": {
+          "mode": "multi",
+          "maxCount": 8
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "buff",
+        "type": "apply_effect",
+        "label": "十字军披风",
+        "config": {
+          "effectType": "weapon_buff",
+          "weaponExtraDice": "1d4",
+          "weaponDamageType": "光耀",
+          "weaponAppliesTo": "both",
+          "durationType": "rounds",
+          "durationRounds": 10
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_targets_buff",
+        "from": "targets",
+        "to": "buff",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_buff_end",
+        "from": "buff",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_cast_start_targets",
+        "from": "cast_start",
+        "to": "targets",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
     "id": "spell:cure-wounds",
     "name": "疗伤术",
     "description": "触碰一个生物，恢复 1d8+施法属性调整值生命；升环每环 +1d8。对亡灵/构装无效由 DM 裁定。",
@@ -3603,6 +3741,144 @@
     ]
   },
   {
+    "id": "spell:divine-favor",
+    "name": "神恩",
+    "description": "专注至多 1 分钟。你的武器攻击命中时额外造成 1d4 光耀伤害；命中自动计入（武器增益）。",
+    "category": "spell",
+    "spellId": "divine-favor",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择自己",
+          "config": {
+            "mode": "self",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "buff",
+          "label": "武器增益",
+          "config": {
+            "effectType": "weapon_buff",
+            "weaponExtraDice": "1d4",
+            "weaponDamageType": "光耀",
+            "weaponAppliesTo": "both",
+            "durationType": "rounds",
+            "durationRounds": 10
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择自己",
+        "config": {
+          "mode": "self",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "buff",
+        "type": "apply_effect",
+        "label": "武器增益",
+        "config": {
+          "effectType": "weapon_buff",
+          "weaponExtraDice": "1d4",
+          "weaponDamageType": "光耀",
+          "weaponAppliesTo": "both",
+          "durationType": "rounds",
+          "durationRounds": 10
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_buff",
+        "from": "target",
+        "to": "buff",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_buff_end",
+        "from": "buff",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
     "id": "spell:eldritch-blast",
     "name": "魔能爆",
     "description": "射出一束力场能量，远程法术攻击命中造成 1d10 力场伤害。5/11/17 级分别变为 2/3/4 束，每束分别进行攻击检定（可同目标或分目标，本流程默认全部对准所选目标，多目标分配由 DM 裁定）。",
@@ -3773,6 +4049,146 @@
       },
       {
         "id": "edge_3_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:elemental-weapon",
+    "name": "元素武器",
+    "description": "专注至多 1 小时。触碰一把非魔法武器使其成为魔法武器，攻击检定 +1，命中时额外造成 1d4 所选类型伤害（默认火焰，可在施法时改判）。",
+    "category": "spell",
+    "spellId": "elemental-weapon",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择持武器者",
+          "config": {
+            "mode": "single",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "buff",
+          "label": "元素武器",
+          "config": {
+            "effectType": "weapon_buff",
+            "weaponAttackBonus": 1,
+            "weaponExtraDice": "1d4",
+            "weaponDamageType": "火焰",
+            "weaponAppliesTo": "both",
+            "durationType": "rounds",
+            "durationRounds": 600
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择持武器者",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "buff",
+        "type": "apply_effect",
+        "label": "元素武器",
+        "config": {
+          "effectType": "weapon_buff",
+          "weaponAttackBonus": 1,
+          "weaponExtraDice": "1d4",
+          "weaponDamageType": "火焰",
+          "weaponAppliesTo": "both",
+          "durationType": "rounds",
+          "durationRounds": 600
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_buff",
+        "from": "target",
+        "to": "buff",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_buff_end",
+        "from": "buff",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_cast_start_target",
         "from": "cast_start",
         "to": "target",
         "trigger": "on_complete"
@@ -6131,6 +6547,286 @@
     ]
   },
   {
+    "id": "spell:hex",
+    "name": "脆弱诅咒",
+    "description": "专注至多 1 小时。诅咒一个生物，你命中该目标时额外造成 1d6 暗蚀伤害（仅对被标记目标生效）；目标所选属性检定劣势由 DM 手动裁定。",
+    "category": "spell",
+    "spellId": "hex",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择受诅咒者",
+          "config": {
+            "mode": "single",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "buff",
+          "label": "脆弱诅咒",
+          "config": {
+            "effectType": "weapon_buff",
+            "targetMark": true,
+            "weaponExtraDice": "1d6",
+            "weaponDamageType": "暗蚀",
+            "weaponAppliesTo": "both",
+            "durationType": "rounds",
+            "durationRounds": 600
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择受诅咒者",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "buff",
+        "type": "apply_effect",
+        "label": "脆弱诅咒",
+        "config": {
+          "effectType": "weapon_buff",
+          "targetMark": true,
+          "weaponExtraDice": "1d6",
+          "weaponDamageType": "暗蚀",
+          "weaponAppliesTo": "both",
+          "durationType": "rounds",
+          "durationRounds": 600
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_buff",
+        "from": "target",
+        "to": "buff",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_buff_end",
+        "from": "buff",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:hunter's-mark",
+    "name": "猎人印记",
+    "description": "专注至多 1 小时。标记一个生物，你以武器攻击命中该目标时额外造成 1d6（与武器同类型）伤害；命中自动计入（仅对被标记目标生效）。",
+    "category": "spell",
+    "spellId": "hunter's-mark",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择猎物",
+          "config": {
+            "mode": "single",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "buff",
+          "label": "猎人印记",
+          "config": {
+            "effectType": "weapon_buff",
+            "targetMark": true,
+            "weaponExtraDice": "1d6",
+            "weaponDamageType": "",
+            "weaponAppliesTo": "both",
+            "durationType": "rounds",
+            "durationRounds": 600
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择猎物",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "buff",
+        "type": "apply_effect",
+        "label": "猎人印记",
+        "config": {
+          "effectType": "weapon_buff",
+          "targetMark": true,
+          "weaponExtraDice": "1d6",
+          "weaponDamageType": "",
+          "weaponAppliesTo": "both",
+          "durationType": "rounds",
+          "durationRounds": 600
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_buff",
+        "from": "target",
+        "to": "buff",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_buff_end",
+        "from": "buff",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
     "id": "spell:ice-storm",
     "name": "冰风暴",
     "description": "半径 20 尺、高 40 尺柱状区域内敏捷豁免，失败 2d8 钝击 + 4d6 寒冷，成功减半；区域变为困难地形至你的下回合结束。",
@@ -6972,6 +7668,144 @@
       },
       {
         "id": "edge_3_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:magic-weapon",
+    "name": "魔化武器",
+    "description": "专注至多 1 小时。触碰一把非魔法武器使其成为魔法武器，攻击检定与伤害掷骰获得 +1 加值（升环 +2/+3 由 DM 手动调整）。",
+    "category": "spell",
+    "spellId": "magic-weapon",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择持武器者",
+          "config": {
+            "mode": "single",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "buff",
+          "label": "魔化武器",
+          "config": {
+            "effectType": "weapon_buff",
+            "weaponAttackBonus": 1,
+            "weaponFlatDamage": 1,
+            "weaponAppliesTo": "both",
+            "durationType": "rounds",
+            "durationRounds": 600
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择持武器者",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "buff",
+        "type": "apply_effect",
+        "label": "魔化武器",
+        "config": {
+          "effectType": "weapon_buff",
+          "weaponAttackBonus": 1,
+          "weaponFlatDamage": 1,
+          "weaponAppliesTo": "both",
+          "durationType": "rounds",
+          "durationRounds": 600
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_buff",
+        "from": "target",
+        "to": "buff",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_buff_end",
+        "from": "buff",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_cast_start_target",
         "from": "cast_start",
         "to": "target",
         "trigger": "on_complete"

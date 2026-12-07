@@ -1,0 +1,54 @@
+{
+  "id": "spell:crusader's-mantle",
+  "name": "十字军披风",
+  "category": "spell",
+  "spellId": "crusader's-mantle",
+  "description": "专注至多 1 分钟。以你为中心的 30 尺灵光鼓舞盟友：范围内非敌对生物（含自己）的武器攻击命中时额外造成 1d4 光耀伤害（选择受影响的盟友，命中自动计入）。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "targets",
+        "label": "选择灵光内的盟友（含自己）",
+        "config": {
+          "mode": "multi",
+          "maxCount": 8
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "apply_effect",
+        "id": "buff",
+        "label": "十字军披风",
+        "config": {
+          "effectType": "weapon_buff",
+          "weaponExtraDice": "1d4",
+          "weaponDamageType": "光耀",
+          "weaponAppliesTo": "both",
+          "durationType": "rounds",
+          "durationRounds": 10
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}
