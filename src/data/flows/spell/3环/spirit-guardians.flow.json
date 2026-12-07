@@ -1,0 +1,58 @@
+{
+  "id": "spell:spirit-guardians",
+  "name": "灵体卫士",
+  "category": "spell",
+  "spellId": "spirit-guardians",
+  "description": "以自身为中心半径 15 尺区域。生物一回合内首次进入或在区域内开始回合时感知豁免，失败 3d8 光耀（善良/中立）或暗蚀（邪恶）、成功减半；区域内敌对生物速度减半。升环 +1d8/环（DM 调整）。简化：跟随施法者的可移动光耀区域，伤害类型按阵营由 DM 选择。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择自身",
+        "config": {
+          "mode": "self",
+          "maxCount": 1
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "apply_effect",
+        "id": "zone",
+        "label": "灵体守护",
+        "config": {
+          "effectType": "zone",
+          "zoneType": "custom",
+          "zoneRadius": 3,
+          "zoneDamageDice": "3d8",
+          "zoneDamageType": "radiant",
+          "zoneDurationRounds": 10,
+          "zoneSaveAbility": "wisdom",
+          "zoneSaveDC": "",
+          "zoneSaveOnSuccess": "half",
+          "zoneMovable": true
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}

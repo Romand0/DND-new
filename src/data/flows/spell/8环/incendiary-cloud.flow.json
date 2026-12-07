@@ -1,0 +1,58 @@
+{
+  "id": "spell:incendiary-cloud",
+  "name": "焚云术",
+  "category": "spell",
+  "spellId": "incendiary-cloud",
+  "description": "以一点为中心半径 20 尺球状炽热灰烬浓云（重度遮蔽）。生物一回合内首次进入或在区域内结束回合时敏捷豁免，失败 10d8 火焰、成功减半；烟云在施法者回合开始时向指定方向移动 10 尺。简化：以所选目标位置为中心的可移动火焰区域。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择烟云中心",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "apply_effect",
+        "id": "zone",
+        "label": "炽热灰烬浓云",
+        "config": {
+          "effectType": "zone",
+          "zoneType": "fire",
+          "zoneRadius": 4,
+          "zoneDamageDice": "10d8",
+          "zoneDamageType": "fire",
+          "zoneDurationRounds": 10,
+          "zoneSaveAbility": "dexterity",
+          "zoneSaveDC": "",
+          "zoneSaveOnSuccess": "half",
+          "zoneMovable": true
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}

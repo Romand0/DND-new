@@ -1,0 +1,58 @@
+{
+  "id": "spell:flaming-sphere",
+  "name": "炽焰法球",
+  "category": "spell",
+  "spellId": "flaming-sphere",
+  "description": "直径 5 尺火球出现在指定未占据空间。生物在火球周围 5 尺内结束回合时敏捷豁免，失败 2d6 火焰、成功减半；附赠动作可移动 30 尺。升环 +1d6/环（DM 调整）。简化：以所选目标位置为中心的可移动区域。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择火球中心",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "apply_effect",
+        "id": "zone",
+        "label": "炽焰法球",
+        "config": {
+          "effectType": "zone",
+          "zoneType": "fire",
+          "zoneRadius": 1,
+          "zoneDamageDice": "2d6",
+          "zoneDamageType": "fire",
+          "zoneDurationRounds": 10,
+          "zoneSaveAbility": "dexterity",
+          "zoneSaveDC": "",
+          "zoneSaveOnSuccess": "half",
+          "zoneMovable": true
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}

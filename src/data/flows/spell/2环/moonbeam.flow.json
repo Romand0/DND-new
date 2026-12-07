@@ -1,0 +1,58 @@
+{
+  "id": "spell:moonbeam",
+  "name": "月华之光",
+  "category": "spell",
+  "spellId": "moonbeam",
+  "description": "以一点为中心半径 5 尺、高 40 尺柱状区域。生物一回合内首次进入或在区域内开始回合时体质豁免，失败 2d10 光耀、成功减半；可用动作每回合移动至多 60 尺。升环 +1d10/环（DM 调整）。简化：以所选目标位置为中心的可移动区域。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择柱状中心",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "apply_effect",
+        "id": "zone",
+        "label": "月华光照",
+        "config": {
+          "effectType": "zone",
+          "zoneType": "custom",
+          "zoneRadius": 1,
+          "zoneDamageDice": "2d10",
+          "zoneDamageType": "radiant",
+          "zoneDurationRounds": 10,
+          "zoneSaveAbility": "constitution",
+          "zoneSaveDC": "",
+          "zoneSaveOnSuccess": "half",
+          "zoneMovable": true
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}
