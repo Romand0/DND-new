@@ -54,7 +54,8 @@ import { mergeFeatureMechanics } from '@/data/optionFeatures';
 import { resolveFeatureCapability, resolveAttackRiderHint, type FeatureCapability } from '@/data/featureCapabilities';
 import { superiorityDie, parryAbilityBonus } from '@/data/battleMaster';
 import { executeFeatureChannel } from '@/data/featureChannelRunner';
-import { getAttackRiders, applyAttackRiders, buildReactionRiderOption } from '@/data/attackRiders';
+import { getAttackRiders, applyAttackRiders, buildReactionRiderOption, type AttackRiderOption } from '@/data/attackRiders';
+import { buildWeaponBuffRiderOptions } from '@/data/weaponBuffRules';
 import { immunityLabelFor } from '@/data/conditionImmunity';
 import { resolvePoolKey } from '@/data/featurePool';
 import npcTemplateStore from '@/data/npcTemplateStore';
@@ -3249,17 +3250,29 @@ export default function CombatSession() {
           isCritical={damageModal.isCritical}
           isTwoHandedWield={damageModal.isTwoHandedWield}
           riders={(() => {
-            // 命中触发 rider 仅近战/投掷可用（至圣斩/震慑拳 5e 语义）；渲染时实时取最新参战者
+            // 命中触发 rider 仅近战/投掷可用（至圣斩/震慑拳 5e 语义）；渲染时实时取最新参战者。
+            // 被动武器增益（神恩/猎人印记/魔化武器…）不受此限制，近战/远程/投掷均合成自动 rider。
+            if (!record) return undefined;
             const mode = damageModal.usageMode;
-            if (mode !== 'melee' && mode !== 'thrown' || !record) return undefined;
             const live = record.combatants.find(c => c.id === damageModal.attacker.id) ?? damageModal.attacker;
-            const options = getAttackRiders(record, live);
-            // 反应攻击专用 rider（反击/指挥官奇袭）：按反应来源注入（指挥官奇袭的骰主是战斗大师本人）
-            if (damageModal.reactionName && damageModal.reactionOwnerId) {
-              const owner = record.combatants.find(c => c.id === damageModal.reactionOwnerId) ?? live;
-              const rr = buildReactionRiderOption(record, owner, damageModal.reactionName);
-              if (rr) options.push(rr);
+            const options: AttackRiderOption[] = [];
+            if (mode === 'melee' || mode === 'thrown') {
+              options.push(...getAttackRiders(record, live));
+              // 反应攻击专用 rider（反击/指挥官奇袭）：按反应来源注入（指挥官奇袭的骰主是战斗大师本人）
+              if (damageModal.reactionName && damageModal.reactionOwnerId) {
+                const owner = record.combatants.find(c => c.id === damageModal.reactionOwnerId) ?? live;
+                const rr = buildReactionRiderOption(record, owner, damageModal.reactionName);
+                if (rr) options.push(rr);
+              }
             }
+            // 武器增益：攻击方式按投掷/远程武器判定
+            const ranged = mode === 'thrown' || damageModal.attack.subtype?.includes('远程') === true;
+            options.push(...buildWeaponBuffRiderOptions(
+              damageModal.attacker.id,
+              damageModal.target.id,
+              ranged ? 'ranged' : 'melee',
+              getCombatRoundCtx(record.id),
+            ));
             return options.length > 0 ? options : undefined;
           })()}
           zIndexClass={!reactionHold && reactionQueue && reactionIdx < reactionQueue.length ? 'z-40' : 'z-50'}
@@ -3504,7 +3517,7 @@ export default function CombatSession() {
                 }
                 return;
               }
-              if (tr.effectType === 'status' || tr.effectType === 'check_modifier' || tr.effectType === 'advantage') {
+              if (tr.effectType === 'status' || tr.effectType === 'check_modifier' || tr.effectType === 'advantage' || tr.effectType === 'weapon_buff') {
                 // 状态落地：通用伤害修饰引擎（实例级效果 + 持续时间由流程注入）。
                 // 过期策略按施放时的战斗模式定性：
                 //   放映模式 + untilNextTurn → 锚定施法者回合（「直到你的下一回合」，如剑刃防护）

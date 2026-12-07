@@ -42,7 +42,7 @@ export interface FlowCastZoneSpec {
 export interface FlowCastTargetResult {
   combatantId: string;
   name: string;
-  effectType: 'damage' | 'healing' | 'temp_hp' | 'status' | 'check_modifier' | 'advantage' | 'zone' | 'forced_move';
+  effectType: 'damage' | 'healing' | 'temp_hp' | 'status' | 'check_modifier' | 'advantage' | 'weapon_buff' | 'zone' | 'forced_move';
   /** 抗性前原始值（保留用于日志/审计） */
   effectValue: number;
   /** 抗性结算后的最终值（HP 扣减依据；status 恒 0） */
@@ -477,7 +477,7 @@ export default function FlowRunStep({
           return {
           combatantId: r.targetId,
           name: r.targetName,
-          effectType: r.effectType as 'damage' | 'healing' | 'temp_hp' | 'status' | 'check_modifier' | 'advantage' | 'zone' | 'forced_move',
+          effectType: r.effectType as 'damage' | 'healing' | 'temp_hp' | 'status' | 'check_modifier' | 'advantage' | 'weapon_buff' | 'zone' | 'forced_move',
           effectValue: isPool ? alloc : r.effectValue as number,
           finalValue: isPool ? alloc : (r.finalValue ?? r.effectValue) as number,
           oldHp: typeof r.oldHp === 'number' ? r.oldHp : undefined,
@@ -520,6 +520,7 @@ export default function FlowRunStep({
       : primaryOutput?.effectType === 'status' ? 'status' as const
       : primaryOutput?.effectType === 'check_modifier' ? 'check_modifier' as const
       : primaryOutput?.effectType === 'advantage' ? 'advantage' as const
+      : primaryOutput?.effectType === 'weapon_buff' ? 'status' as const
       : primaryOutput?.effectType === 'zone' ? 'zone' as const
       : primaryOutput?.effectType === 'forced_move' ? 'forced_move' as const
       : 'damage' as const;

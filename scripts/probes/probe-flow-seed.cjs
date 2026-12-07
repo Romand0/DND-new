@@ -76,6 +76,12 @@ const EXPECTED = [
   'spell:eldritch-blast',
   'spell:scorching-ray',
   'spell:ray-of-sickness',
+  'spell:divine-favor',
+  "spell:hunter's-mark",
+  'spell:hex',
+  'spell:magic-weapon',
+  'spell:elemental-weapon',
+  "spell:crusader's-mantle",
 ];
 
 const HEAL_FLOWS = new Set([
@@ -87,6 +93,12 @@ const HEAL_FLOWS = new Set([
 const APPLY_HEAL_FLOWS = new Set(['spell:mass-heal', 'spell:power-word-heal']);
 
 const APPLY_STATUS_FLOWS = new Set(['spell:aura-of-vitality', 'spell:phantasmal-killer']);
+
+// 武器增益类（自身/友军/标记 + apply_effect weapon_buff）；无豁免、无即时伤害
+const WEAPON_BUFF_FLOWS = new Set([
+  'spell:divine-favor', "spell:hunter's-mark", 'spell:hex',
+  'spell:magic-weapon', 'spell:elemental-weapon', "spell:crusader's-mantle",
+]);
 
 const ATTACK_FLOWS = new Set([
   'spell:ray-of-frost', 'spell:fire-bolt', 'spell:produce-flame',
@@ -211,7 +223,9 @@ async function main() {
         ? ['cast_start', 'select_target', 'scaled_effect', 'cast_end']
         : ZONE_FLOWS.has(id)
           ? ['cast_start', 'select_target', 'apply_effect', 'cast_end']
-          : APPLY_DAMAGE_FLOWS.has(id)
+          : WEAPON_BUFF_FLOWS.has(id)
+            ? ['cast_start', 'select_target', 'apply_effect', 'cast_end']
+            : APPLY_DAMAGE_FLOWS.has(id)
             ? ['cast_start', 'select_target', 'saving_throw', 'apply_effect', 'cast_end']
             : APPLY_HEAL_FLOWS.has(id) || APPLY_STATUS_FLOWS.has(id)
               ? ['cast_start', 'select_target', 'apply_effect', 'cast_end']
@@ -252,6 +266,7 @@ async function main() {
     ],
     B4b: ['false-life', 'heal', 'mass-heal', 'power-word-heal'],
     B7: ['eldritch-blast', 'scorching-ray', 'ray-of-sickness'],
+    B5: ['divine-favor', "hunter's-mark", 'hex', 'magic-weapon', 'elemental-weapon', "crusader's-mantle"],
   };
   const batchEntries = Object.entries(SEED_BATCH).flatMap(([batch, ids]) =>
     ids.map((sid) => [`spell:${sid}`, batch]),
@@ -366,6 +381,7 @@ async function main() {
         fright: ctx.results.get('fright'),
         attack: ctx.results.get('attack'),
         poison: ctx.results.get('poison'),
+        buff: ctx.results.get('buff'),
       };
     }
 
@@ -778,6 +794,62 @@ async function main() {
     const rsMiss = await exec('spell:ray-of-sickness', { attackRolls: [1] });
     res.raySicknessMiss = !rsMiss.dmg && !rsMiss.poison;
 
+    // ── B5 武器增益（被动子族）：编译节点产物 + 只读派生引擎 ──
+    const df = await exec('spell:divine-favor', { targets: ['c'] });
+    const dfRes = df.buff?.results?.[0];
+    const dfCfg = dfRes?.statusEffects?.[0]?.config;
+    res.wbDivineFavor = dfRes?.statusId === 'weapon_buff' && dfRes?.targetId === 'c'
+      && dfCfg?.extraDice?.dice === '1d4' && dfCfg?.extraDice?.damageType === '光耀';
+
+    const hm = await exec("spell:hunter's-mark", { targets: ['t'] });
+    const hmRes = hm.buff?.results?.[0];
+    const hmCfg = hmRes?.statusEffects?.[0]?.config;
+    res.wbHuntersMark = hmRes?.targetId === 'c' && hmCfg?.targetId === 't'
+      && hmCfg?.extraDice?.dice === '1d6' && hmCfg?.extraDice?.damageType === '';
+
+    const hx = await exec('spell:hex', { targets: ['t'] });
+    const hxCfg = hx.buff?.results?.[0]?.statusEffects?.[0]?.config;
+    res.wbHex = hxCfg?.targetId === 't' && hxCfg?.extraDice?.damageType === '暗蚀';
+
+    const mw = await exec('spell:magic-weapon', { targets: ['t'] });
+    const mwCfg = mw.buff?.results?.[0]?.statusEffects?.[0]?.config;
+    res.wbMagicWeapon = mwCfg?.attackBonus === 1 && mwCfg?.flatDamage === 1;
+
+    const ew = await exec('spell:elemental-weapon', { targets: ['t'] });
+    const ewCfg = ew.buff?.results?.[0]?.statusEffects?.[0]?.config;
+    res.wbElementalWeapon = ewCfg?.attackBonus === 1 && ewCfg?.extraDice?.dice === '1d4'
+      && ewCfg?.extraDice?.damageType === '火焰';
+
+    const cm = await exec("spell:crusader's-mantle", { targets: ['c', 't'] });
+    const cmResults = cm.buff?.results ?? [];
+    res.wbCrusadersMantle = cmResults.length === 2 && cmResults.every(
+      (r) => r.statusId === 'weapon_buff' && r.statusEffects?.[0]?.config?.extraDice?.damageType === '光耀',
+    );
+
+    // 只读派生引擎：应用状态实例后校验攻击加值 / 附加骰 / 目标标记 / 攻击方式过滤
+    const wb = await import('/src/data/weaponBuffRules.ts');
+    const sm = await import('/src/data/statusManager.ts');
+    const applyTest = (targetId, cfg) => sm.globalStatusManager.applyEffect(
+      targetId, 'weapon_buff', 'combat', undefined,
+      { instanceEffects: [{ id: 'probe', type: 'weapon_buff', target: 'self', config: cfg }] },
+    ).instanceId;
+    const idAtk = applyTest('c', { attackBonus: 1, flatDamage: 1 });
+    res.wbAtkBonus = wb.getWeaponAttackBonus('c', 'melee') === 1;
+    res.wbFlatRider = wb.buildWeaponBuffRiderOptions('c', 't', 'melee')
+      .some((o) => o.autoApply === true && o.flatDamage === 1);
+    sm.globalStatusManager.declareEnd(idAtk);
+    res.wbAtkCleared = wb.getWeaponAttackBonus('c', 'melee') === 0;
+
+    const idMark = applyTest('c', { extraDice: { dice: '1d6', damageType: '' }, targetId: 't' });
+    res.wbMarkHit = wb.getWeaponDamageBuffs('c', 't', 'melee').extraParts.length === 1;
+    res.wbMarkMiss = wb.getWeaponDamageBuffs('c', 't2', 'melee').extraParts.length === 0;
+    sm.globalStatusManager.declareEnd(idMark);
+
+    const idRanged = applyTest('c', { extraDice: { dice: '1d4', damageType: '闪电' }, appliesTo: 'ranged' });
+    res.wbRangedOnly = wb.getWeaponDamageBuffs('c', 't', 'ranged').extraParts.length === 1
+      && wb.getWeaponDamageBuffs('c', 't', 'melee').extraParts.length === 0;
+    sm.globalStatusManager.declareEnd(idRanged);
+
     return res;
   });
 
@@ -817,6 +889,16 @@ async function main() {
   check('chromatic orb: damage type override', run.chromaticChoice === true, run.chromaticChoice);
   check('witch bolt: repeat 1d12 link, miss skips', run.witchBolt === true, run.witchBolt);
   check('aura of vitality: bonus repeat 2d6, upcast 4d6', run.auraVitality === true, run.auraVitality);
+  check('weapon buff: divine favor 1d4 radiant (self)', run.wbDivineFavor === true, run.wbDivineFavor);
+  check('weapon buff: hunter\'s mark 1d6 marked target', run.wbHuntersMark === true, run.wbHuntersMark);
+  check('weapon buff: hex 1d6 necrotic marked', run.wbHex === true, run.wbHex);
+  check('weapon buff: magic weapon +1/+1', run.wbMagicWeapon === true, run.wbMagicWeapon);
+  check('weapon buff: elemental weapon +1/1d4 fire', run.wbElementalWeapon === true, run.wbElementalWeapon);
+  check('weapon buff: crusader\'s mantle multi 1d4 radiant', run.wbCrusadersMantle === true, run.wbCrusadersMantle);
+  check('weapon buff reader: attack bonus applied+cleared', run.wbAtkBonus === true && run.wbAtkCleared === true, { on: run.wbAtkBonus, cleared: run.wbAtkCleared });
+  check('weapon buff reader: flat damage auto rider', run.wbFlatRider === true, run.wbFlatRider);
+  check('weapon buff reader: mark filters by target', run.wbMarkHit === true && run.wbMarkMiss === true, { hit: run.wbMarkHit, miss: run.wbMarkMiss });
+  check('weapon buff reader: ranged-only filter', run.wbRangedOnly === true, run.wbRangedOnly);
 
   // ── P0 引擎：状态挂载/移除、持续结算规划、区域骰式+豁免 ──
   const p0 = await page.evaluate(async () => {

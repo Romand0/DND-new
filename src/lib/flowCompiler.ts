@@ -1425,6 +1425,125 @@ export class FlowCompiler {
       };
     }
 
+    // 武器增益（神恩/猎人印记/魔化武器 等）：与 check_modifier 同款「编译器不落库」原则。
+    // 产出待落地记录（statusId 固定 weapon_buff + 实例级 effects），由 CombatSession.onFlowResolved
+    // 统一落地 globalStatusManager.applyEffect（随专注/回合过期）。攻击加值与附加伤害骰
+    // 由 data/weaponBuffRules.ts 在命中检定/伤害结算时只读派生——新增武器增益类法术只需配节点参数。
+    if (effectType === 'weapon_buff') {
+      const WEAPON_BUFF_STATUS_ID = 'weapon_buff';
+      const definition = statusLibrary.get(WEAPON_BUFF_STATUS_ID);
+      if (!definition) {
+        return {
+          status: 'failure',
+          output: { error: '状态库缺少武器增益状态（weapon_buff），请检查 statusLibrary' },
+        };
+      }
+      const attackBonus = Number(config?.weaponAttackBonus ?? 0);
+      const flatDamage = Number(config?.weaponFlatDamage ?? 0);
+      const extraDiceExpr = String(config?.weaponExtraDice ?? '').trim();
+      const extraDamageType = String(config?.weaponDamageType ?? '').trim();
+      let extraDice: { dice: string; damageType: string } | undefined;
+      if (extraDiceExpr) {
+        let parsedExtra;
+        try {
+          parsedExtra = parseDice(extraDiceExpr);
+        } catch {
+          return { status: 'failure', output: { error: `武器增益伤害骰「${extraDiceExpr}」无法解析` } };
+        }
+        if (parsedExtra.count <= 0 || parsedExtra.sides <= 0) {
+          return { status: 'failure', output: { error: `武器增益伤害骰「${extraDiceExpr}」无效（需形如 1d6）` } };
+        }
+        extraDice = { dice: extraDiceExpr, damageType: extraDamageType };
+      }
+      const damageTypeOverride = String(config?.weaponDamageTypeOverride ?? '').trim() || undefined;
+      const appliesToRaw = String(config?.weaponAppliesTo ?? 'both');
+      if (!['both', 'melee', 'ranged'].includes(appliesToRaw)) {
+        return { status: 'failure', output: { error: `未知的武器增益适用范围「${appliesToRaw}」（可选 both/melee/ranged）` } };
+      }
+      const appliesTo = appliesToRaw as 'both' | 'melee' | 'ranged';
+      const targetMark = config?.targetMark === true;
+      if (!Number.isFinite(attackBonus) || !Number.isFinite(flatDamage)) {
+        return { status: 'failure', output: { error: '武器增益的攻击/伤害加值必须为数字' } };
+      }
+      if (attackBonus === 0 && flatDamage === 0 && !extraDice && !damageTypeOverride) {
+        return { status: 'failure', output: { error: '武器增益缺少效果（至少配置加值/附加骰/类型覆盖其一）' } };
+      }
+      // 目标标记类（猎人印记/脆弱咒）：状态挂在施法者身上，记被标记目标；缺目标报错
+      const markedTargetId = targetMark ? context.targets[0] : undefined;
+      if (targetMark && !markedTargetId) {
+        return { status: 'failure', output: { error: '目标标记类武器增益需要选择一个目标' } };
+      }
+      const spellName = context.spellId ? spellStore.getById(context.spellId)?.name : undefined;
+      const effect: Effect = {
+        id: `flow.weapon_buff.${spellName ?? 'buff'}`,
+        type: 'weapon_buff',
+        target: 'self',
+        config: {
+          ...(attackBonus !== 0 ? { attackBonus } : {}),
+          ...(flatDamage !== 0 ? { flatDamage } : {}),
+          ...(extraDice ? { extraDice } : {}),
+          ...(damageTypeOverride ? { damageTypeOverride } : {}),
+          ...(appliesTo !== 'both' ? { appliesTo } : {}),
+          ...(markedTargetId ? { targetId: markedTargetId } : {}),
+          ...(spellName ? { spellName } : {}),
+          sourceId: context.casterId,
+        },
+        description: `武器增益${spellName ? `：${spellName}` : ''}`,
+      };
+      // 默认挂在选中目标（self 模式=[施法者]；multi=友军灵光）；标记类统一挂施法者
+      const statusTargetIds = targetMark
+        ? [context.casterId]
+        : (context.targets.length > 0 ? context.targets : [context.casterId]);
+      const durationTypeRaw = String(config?.durationType ?? 'rounds');
+      const untilCasterTurn = durationTypeRaw === 'untilCasterTurn';
+      const turnCount = Math.max(1, Math.floor(Number(config?.durationTurns ?? 1)) || 1);
+      const durationRounds = Math.max(0, Math.floor(Number(config?.durationRounds ?? 0)) || 0);
+      const results = statusTargetIds.map((targetId) => {
+        const targetCombatant = this.resolveCombatant(targetId, context);
+        const targetCharacter = this.resolveCharacter(targetId, context);
+        if (!targetCombatant && !targetCharacter) {
+          return { targetId, success: false, effectApplied: false, error: '目标不存在' };
+        }
+        const currentHp = targetCombatant
+          ? (typeof targetCombatant.currentHp === 'number' ? targetCombatant.currentHp : (targetCombatant.maxHp ?? 0))
+          : (targetCharacter?.currentHp ?? 0);
+        return {
+          targetId,
+          success: true,
+          effectApplied: true,
+          effectType: 'weapon_buff',
+          statusId: WEAPON_BUFF_STATUS_ID,
+          statusName: definition.name,
+          statusEffects: [effect],
+          durationRounds,
+          ...(untilCasterTurn ? { untilNextTurn: true, turnCount } : {}),
+          effectValue: 0,
+          finalValue: 0,
+          oldHp: currentHp,
+          newHp: currentHp,
+          tempAbsorbed: 0,
+          notes: [] as string[],
+          message: effect.description,
+        };
+      });
+      return {
+        status: 'success',
+        output: {
+          effectType,
+          statusId: WEAPON_BUFF_STATUS_ID,
+          statusName: definition.name,
+          value: '0',
+          dice: null,
+          results,
+          totalFinal: 0,
+          anyResisted: false,
+          anyImmune: false,
+          anyVulnerable: false,
+          message: `武器增益附加完成，${results.filter(r => r.success).length}个目标受影响`,
+        },
+      };
+    }
+
     // 地形区域（着火、毒云 等）：与状态附加同款「编译器不落库」原则。
     // 产出待落地记录（effectType='zone' + 区域规格），由 CombatSession.onFlowResolved
     // 调 battlegroundStore.addZone 写入沙盘；伤害结算留给回合推进时的 zoneRules。

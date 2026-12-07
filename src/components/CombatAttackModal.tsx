@@ -15,6 +15,7 @@ import { deriveAttackFlags } from '@/data/conditionRules';
 import { suggestCoverHint, COVER_LABELS } from '@/data/visionRules';
 import { getAmmoNames, matchesAmmoName, isTwoHandedGripOk, hasAmmoProperty } from '@/data/ammo';
 import { superiorityDie } from '@/data/battleMaster';
+import { getWeaponAttackBonus } from '@/data/weaponBuffRules';
 import CheckModifierPanel from './combat/CheckModifierPanel';
 import AdvDisadvToggle from './AdvDisadvToggle';
 import type { Combatant, NpcAttack, CheckScene, CoverTier } from '@/types/combat';
@@ -543,7 +544,13 @@ export default function CombatAttackModal({ attacker, target, onClose, attackerP
   const getAttackBonus = (attack: Attack | NpcAttack): number => {
     const base = parseInt(attack.attackBonus || '0', 10);
     const magic = combatInventory?.find(e => e.name === attack.name)?.magicBonus ?? 0;
-    const bonus = (isNaN(base) ? 0 : base) + magic;
+    // 武器增益状态（魔化武器/元素武器等）：攻击检定加值
+    const buff = getWeaponAttackBonus(
+      attacker.id,
+      isRangedWeapon(attack) ? 'ranged' : 'melee',
+      getCombatRoundCtx(recordId),
+    );
+    const bonus = (isNaN(base) ? 0 : base) + magic + buff;
     return bonus;
   };
 

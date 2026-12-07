@@ -691,6 +691,7 @@ export const NODE_CONFIG_SCHEMA: Record<FlowNodeType, ConfigFieldSchema[]> = {
         { label: '状态附加', value: 'status' },
         { label: '检定奖惩', value: 'check_modifier' },
         { label: '优劣势', value: 'advantage' },
+        { label: '武器增益', value: 'weapon_buff' },
         { label: '地形区域', value: 'zone' },
         { label: '强制位移', value: 'forced_move' },
         { label: '移除状态', value: 'remove_status' },

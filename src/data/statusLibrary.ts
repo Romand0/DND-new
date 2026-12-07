@@ -418,6 +418,32 @@ class StatusLibraryImpl implements StatusLibrary {
       },
     });
 
+    // 武器增益（神恩/猎人印记/魔化武器等）：实例级效果承载具体参数
+    // （effect.type='weapon_buff'，config 见 types/combat.ts WeaponBuffEffectConfig）。
+    // 与 check_modifier 同款通用载体：新增武器增益类法术只需流程节点配参数，状态库零改动。
+    // 攻击加值与附加伤害骰由 data/weaponBuffRules.ts 在命中检定/伤害结算时只读派生。
+    this.register({
+      id: 'weapon_buff',
+      kind: 'effect',
+      name: '武器增益',
+      description: '临时性的武器攻击增益载体（命中加值/附加伤害/武器骰·类型覆盖），具体参数由施加方定义。',
+      shortDescription: '临时武器增益',
+      startTrigger: {
+        type: 'manual',
+        description: '由流程施放（神恩/猎人印记/魔化武器等）或 DM 手动附加。',
+      },
+      endTrigger: {
+        type: 'manual',
+        description: '持续时间届满、专注中断自动消退，或手动解除。',
+      },
+      duration: { type: 'permanent' },
+      effects: [],
+      ui: {
+        badgeColor: 'orange',
+        icon: 'sword',
+      },
+    });
+
     // 狂暴（野蛮人核心机制，主动技能引擎 status 通道挂载）：优劣势效果由施加方以
     // instance.metadata.effects 注入（力量检定/力量豁免优势，AdvantageEffectConfig），
     // 近战伤害加值与物理抗性属数值/结算裁定，走 TurnTodo 提醒 DM 手动结算。
