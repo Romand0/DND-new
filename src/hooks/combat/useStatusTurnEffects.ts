@@ -54,6 +54,28 @@ export function useStatusTurnEffects(record: CombatRecord | null, props: UseStat
           globalStatusManager.declareEnd(instance.instanceId);
           recordOperation(combatantId, `${label} 豁免成功，状态结束`, 'status');
           ended = true;
+        } else if (!success && plan.save.failDamage) {
+          // 重复豁免失败立即结算伤害（魅影杀手/怪影杀手）
+          const fd = plan.save.failDamage;
+          const parsed = parseDice(fd.expr);
+          const count = Math.max(1, parsed.count || 1);
+          const sides = parsed.sides > 0 ? parsed.sides : 1;
+          const amount = Math.max(0, rollDice({ sides: sides as 4 | 6 | 8 | 10 | 12 | 20, count, mode: 'sum' }).total + (parsed.bonus || 0));
+          const result = amount > 0
+            ? applyDamage({
+                targetId: combatantId,
+                amount,
+                sourceId: undefined,
+                sourceName: label,
+                sourceKind: 'effect',
+                damageType: fd.damageType,
+              })
+            : null;
+          recordOperation(
+            combatantId,
+            `${label} 豁免失败 → ${fd.expr} ${amount}${fd.damageType}伤害${result ? '' : '（已抵消）'}`,
+            'damage',
+          );
         }
       }
 

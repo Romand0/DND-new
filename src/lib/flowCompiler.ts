@@ -1811,7 +1811,7 @@ export class FlowCompiler {
         : undefined;
 
       const saveAbilityRaw = String(config?.statusSaveAbility ?? '').trim();
-      let repeatSave: { ability: AbilityKey; dc: number; endsOnSuccess: boolean } | undefined;
+      let repeatSave: StatusFlowSpec['save'];
       if (saveAbilityRaw) {
         const ability = ABILITY_KEYS.includes(saveAbilityRaw as AbilityKey) ? saveAbilityRaw as AbilityKey : null;
         if (!ability) {
@@ -1826,10 +1826,15 @@ export class FlowCompiler {
             : (casterCombatant?.spellcasting?.dc ?? null);
           dc = casterDc ?? 10;
         }
+        const saveFailExpr = String(config?.statusSaveFailExpr ?? '').trim();
+        const saveFailTypeRaw = String(config?.statusSaveFailDamageType ?? '').trim();
         repeatSave = {
           ability,
           dc: Math.max(1, Math.floor(dc)),
           endsOnSuccess: config?.statusSaveEnds !== false,
+          ...(saveFailExpr
+            ? { failDamage: { expr: saveFailExpr, damageType: normalizeDamageType(saveFailTypeRaw) ?? '心灵' } }
+            : {}),
         };
       }
 
@@ -1886,7 +1891,7 @@ export class FlowCompiler {
         const extras = [
           durationRounds > 0 ? `持续${durationRounds}回合` : '直到手动解除',
           tick ? `每${tick.timing === 'turn_start' ? '回合开始' : '回合结束'} ${tick.expr} ${tick.damageType}伤害` : '',
-          repeatSave ? `每回合${repeatSave.ability}豁免 DC${repeatSave.dc}${repeatSave.endsOnSuccess ? '（成功结束）' : ''}` : '',
+          repeatSave ? `每回合${repeatSave.ability}豁免 DC${repeatSave.dc}${repeatSave.endsOnSuccess ? '（成功结束）' : ''}${repeatSave.failDamage ? `（失败 ${repeatSave.failDamage.expr} ${repeatSave.failDamage.damageType}）` : ''}` : '',
         ].filter(Boolean).join('，');
         return {
           targetId,
