@@ -1,0 +1,59 @@
+{
+  "id": "spell:wall-of-fire",
+  "name": "火墙术",
+  "category": "spell",
+  "spellId": "wall-of-fire",
+  "description": "创造长不过 60 尺、高不过 20 尺、厚不过 1 尺的直线型火墙（或直径不过 20 尺的环形火墙）。生物一回合内首次进入火墙或在火墙伤害侧区域结束回合时敏捷豁免，失败 5d8 火焰、成功减半。简化：按所选直线的线状区域（长度取描述，忽略高度与伤害侧），环形墙由 DM 裁定。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择墙体线状范围",
+        "config": {
+          "mode": "area",
+          "maxCount": 1,
+          "areaMode": "zone"
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "apply_effect",
+        "id": "zone",
+        "label": "烈焰之墙",
+        "config": {
+          "effectType": "zone",
+          "zoneType": "fire",
+          "zoneCellsFromArea": true,
+          "zoneDamageDice": "5d8",
+          "zoneDamageType": "fire",
+          "zoneDurationRounds": 10,
+          "zoneSaveAbility": "dexterity",
+          "zoneSaveDC": "",
+          "zoneSaveOnSuccess": "half",
+          "zoneMovable": false
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}

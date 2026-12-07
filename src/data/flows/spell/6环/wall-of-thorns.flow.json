@@ -1,0 +1,59 @@
+{
+  "id": "spell:wall-of-thorns",
+  "name": "棘墙术",
+  "category": "spell",
+  "spellId": "wall-of-thorns",
+  "description": "创造长不过 60 尺、高不过 10 尺、厚不过 5 尺的直墙（或直径不过 20 尺的环形墙），阻挡视线，穿行每尺耗 4 尺移动力。生物一回合内首次进入棘墙或在棘墙里结束回合时敏捷豁免，失败 7d8 挥砍（施放时位于其内为穿刺）、成功减半。简化：按所选直线的线状区域（长度取描述），移动消耗与视线阻挡由 DM 裁定。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择墙体线状范围",
+        "config": {
+          "mode": "area",
+          "maxCount": 1,
+          "areaMode": "zone"
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "apply_effect",
+        "id": "zone",
+        "label": "荆棘之墙",
+        "config": {
+          "effectType": "zone",
+          "zoneType": "custom",
+          "zoneCellsFromArea": true,
+          "zoneDamageDice": "7d8",
+          "zoneDamageType": "slashing",
+          "zoneDurationRounds": 10,
+          "zoneSaveAbility": "dexterity",
+          "zoneSaveDC": "",
+          "zoneSaveOnSuccess": "half",
+          "zoneMovable": false
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}
