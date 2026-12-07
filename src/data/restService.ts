@@ -32,6 +32,8 @@ export interface RestCharacterResult {
   hitDiceRestored: number;
   /** 短休花费的生命骰数量 */
   hitDiceSpent: number;
+  /** 休憩曲额外恢复（仅吟游诗人休憩曲生效时存在） */
+  songOfRest?: { sides: number; roll: number };
   statusesEnded: string[];
 }
 
@@ -124,14 +126,74 @@ function hitDieSides(type: string | undefined): number {
   return [4, 6, 8, 10, 12, 20].includes(sides) ? sides : 0;
 }
 
+const SONG_OF_REST_FEATURE = '休憩曲';
+
+/** 汇总角色当前活跃状态定义 id（角色卡持久源 + 内存全局实例），跳过已过期条目 */
+function activeDefinitionIds(charId: string, char: Character): Set<string> {
+  const ids = new Set<string>();
+  const now = Date.now();
+  for (const instance of char.statuses ?? []) {
+    if (!instance.isActive) continue;
+    if (instance.expiresAt && instance.expiresAt <= now) continue;
+    ids.add(instance.definitionId);
+  }
+  for (const instance of globalStatusManager.getActiveStatuses(charId)) {
+    ids.add(instance.definitionId);
+  }
+  return ids;
+}
+
+function hasSongOfRest(char: Character): boolean {
+  return (char.features ?? []).some((feature) => feature.name === SONG_OF_REST_FEATURE);
+}
+
+/** 休憩曲骰面：9/13/17 级递进 d6→d8→d10→d12，用角色等级近似吟游诗人职业等级 */
+function songOfRestSides(level: number): number {
+  if (level >= 17) return 12;
+  if (level >= 13) return 10;
+  if (level >= 9) return 8;
+  return 6;
+}
+
+function resolveTargetIds(characterIds?: string[]): string[] {
+  const explicit = characterIds?.filter(Boolean) ?? [];
+  return (explicit.length > 0 ? explicit : characterStore.getAllVisible().map((char) => char.id))
+    .filter((id, index, list) => list.indexOf(id) === index);
+}
+
+/**
+ * 本次休息中可提供休憩曲加成的最高骰面：仅统计休息目标内清醒（非昏迷）的吟游诗人；
+ * 多名吟游诗人取最高骰面，不叠加。无可用演奏者返回 0。
+ */
+export function songOfRestBonusSidesForRest(characterIds?: string[]): number {
+  let best = 0;
+  for (const charId of resolveTargetIds(characterIds)) {
+    const char = characterStore.get(charId);
+    if (!char || !hasSongOfRest(char)) continue;
+    if (activeDefinitionIds(charId, char).has('unconscious')) continue;
+    best = Math.max(best, songOfRestSides(char.level ?? 0));
+  }
+  return best;
+}
+
+/** 角色能否听见休憩曲：不处于耳聋或昏迷状态 */
+export function canHearSongOfRest(charId: string): boolean {
+  const char = characterStore.get(charId);
+  if (!char) return false;
+  const ids = activeDefinitionIds(charId, char);
+  return !ids.has('deafened') && !ids.has('unconscious');
+}
+
 /**
  * 短休花费生命骰恢复生命值：每颗掷生命骰 + 体质调整值，总恢复量叠加后
- * clamp 到最大生命值。返回实际恢复量与花费数量（受可用生命骰限制）。
+ * clamp 到最大生命值。songOfRestSides>0 且实际花费≥1 颗时追加一次休憩曲掷骰。
+ * 返回实际恢复量与花费数量（受可用生命骰限制）。
  */
 function spendShortRestHitDice(
   charId: string,
   count: number,
-): { hpRestored: number; hitDiceSpent: number; rolls: number[] } {
+  songOfRestSides = 0,
+): { hpRestored: number; hitDiceSpent: number; rolls: number[]; songOfRest?: { sides: number; roll: number } } {
   const char = characterStore.get(charId);
   if (!char || !Number.isFinite(count) || count <= 0) return { hpRestored: 0, hitDiceSpent: 0, rolls: [] };
 
@@ -144,7 +206,10 @@ function spendShortRestHitDice(
 
   const rolls = rollDice({ sides: sides as DiceType, count: spend, mode: 'independent' }).values;
   const conMod = char.abilities?.constitution?.modifier ?? 0;
-  const rawHeal = rolls.reduce((sum, value) => sum + value, 0) + conMod * spend;
+  const songRoll = songOfRestSides > 0
+    ? rollDice({ sides: songOfRestSides as DiceType, count: 1, mode: 'independent' }).values[0]
+    : 0;
+  const rawHeal = rolls.reduce((sum, value) => sum + value, 0) + conMod * spend + songRoll;
   const maxHp = Math.max(0, char.maxHp ?? 0);
   const currentHp = Math.max(0, char.currentHp ?? 0);
   const nextHp = Math.min(maxHp, Math.max(currentHp, currentHp + rawHeal));
@@ -154,7 +219,12 @@ function spendShortRestHitDice(
     currentHp: nextHp,
     ...(char.hitDice ? { hitDice: { ...char.hitDice, used: used + spend } } : {}),
   });
-  return { hpRestored, hitDiceSpent: spend, rolls };
+  return {
+    hpRestored,
+    hitDiceSpent: spend,
+    rolls,
+    ...(songRoll > 0 ? { songOfRest: { sides: songOfRestSides, roll: songRoll } } : {}),
+  };
 }
 
 /** 每个角色写一条合并休息日志；无任何恢复时跳过，避免噪声 */
@@ -168,6 +238,7 @@ function writeRestLog(result: RestCharacterResult, kind: RestKind): void {
   if (result.hpRestored > 0) parts.push(`生命 +${result.hpRestored}`);
   if (result.hitDiceRestored > 0) parts.push(`生命骰 +${result.hitDiceRestored}`);
   if (result.hitDiceSpent > 0) parts.push(`花费生命骰 ${result.hitDiceSpent}`);
+  if (result.songOfRest) parts.push(`休憩曲 +${result.songOfRest.roll}`);
   if (result.statusesEnded.length) parts.push(`结束状态：${result.statusesEnded.join('、')}`);
   if (parts.length === 0) return;
 
@@ -184,11 +255,8 @@ function writeRestLog(result: RestCharacterResult, kind: RestKind): void {
  * 角色卡快捷入口传 characterIds 与 advanceTime: false，只做该角色的资源恢复。
  */
 export function performRest(kind: RestKind, options: RestOptions = {}): RestResult {
-  const explicit = options.characterIds?.filter(Boolean) ?? [];
-  const targets = (explicit.length > 0
-    ? explicit
-    : characterStore.getAllVisible().map((char) => char.id)
-  ).filter((id, index, list) => list.indexOf(id) === index);
+  const targets = resolveTargetIds(options.characterIds);
+  const songOfRestBonusSides = kind === 'short' ? songOfRestBonusSidesForRest(targets) : 0;
 
   const characters: RestCharacterResult[] = [];
   for (const characterId of targets) {
@@ -203,9 +271,13 @@ export function performRest(kind: RestKind, options: RestOptions = {}): RestResu
     const longVitals = kind === 'long'
       ? restoreLongRestVitals(characterId)
       : { hpRestored: 0, hitDiceRestored: 0 };
-    const shortHitDice = kind === 'short'
-      ? spendShortRestHitDice(characterId, options.hitDiceToSpend?.[characterId] ?? 0)
-      : { hpRestored: 0, hitDiceSpent: 0 };
+    const shortHitDice: ReturnType<typeof spendShortRestHitDice> = kind === 'short'
+      ? spendShortRestHitDice(
+          characterId,
+          options.hitDiceToSpend?.[characterId] ?? 0,
+          songOfRestBonusSides > 0 && canHearSongOfRest(characterId) ? songOfRestBonusSides : 0,
+        )
+      : { hpRestored: 0, hitDiceSpent: 0, rolls: [] };
     const hpRestored = longVitals.hpRestored + shortHitDice.hpRestored;
     const hitDiceRestored = longVitals.hitDiceRestored;
 
@@ -219,6 +291,7 @@ export function performRest(kind: RestKind, options: RestOptions = {}): RestResu
       hpRestored,
       hitDiceRestored,
       hitDiceSpent: shortHitDice.hitDiceSpent,
+      songOfRest: shortHitDice.songOfRest,
       statusesEnded,
     };
     writeRestLog(result, kind);

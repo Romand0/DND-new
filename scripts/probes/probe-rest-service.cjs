@@ -203,6 +203,80 @@ async function main() {
   });
   check('无可用生命骰时不扣骰', noDiceResult.characters[0].hitDiceSpent === 0, noDiceResult.characters[0]);
 
+  // ---- 短休：休憩曲（吟游诗人被动，额外 1dX，按等级缩放，不叠加）----
+  const bard = characterStore.add({
+    name: '探针吟游诗人',
+    level: 9,
+    profession: { class: '吟游诗人' },
+    features: [{ name: '休憩曲', description: '', category: '职业特性' }],
+  });
+  const listener = characterStore.add({
+    name: '探针听众',
+    level: 5,
+    profession: { class: '战士' },
+    maxHp: 50,
+    currentHp: 20,
+    hitDice: { type: 'd8', total: 5, used: 1 },
+    abilities: { constitution: { score: 14, modifier: 2 } },
+  });
+  const originalRandom2 = Math.random;
+  Math.random = () => 0.5;
+  const songResult = restService.performRest('short', {
+    characterIds: [bard.id, listener.id],
+    advanceTime: false,
+    hitDiceToSpend: { [listener.id]: 2 },
+  });
+  Math.random = originalRandom2;
+  const listenerResult = songResult.characters.find(c => c.characterId === listener.id);
+  const bardResult = songResult.characters.find(c => c.characterId === bard.id);
+  // d8 两颗 = 10，体质 2×2 = 4，休憩曲 d8（9级）= 5 → 19
+  check('休憩曲额外恢复 d8', listenerResult && listenerResult.songOfRest?.sides === 8 && listenerResult.songOfRest?.roll === 5, listenerResult);
+  check('休憩曲计入总恢复', listenerResult && listenerResult.hpRestored === 19, listenerResult);
+  check('未花费生命骰的吟游诗人无休憩曲', bardResult && !bardResult.songOfRest, bardResult);
+
+  const deafListener = characterStore.add({
+    name: '探针失聪听众',
+    level: 5,
+    profession: { class: '战士' },
+    maxHp: 50,
+    currentHp: 20,
+    hitDice: { type: 'd8', total: 5, used: 1 },
+    abilities: { constitution: { score: 14, modifier: 2 } },
+  });
+  characterStore.update(deafListener.id, {
+    statuses: [
+      {
+        instanceId: 'probe-deafened',
+        definitionId: 'deafened',
+        targetId: deafListener.id,
+        scope: 'global',
+        isActive: true,
+        declaredAt: Date.now(),
+        expirePolicy: 'manual',
+      },
+    ],
+  });
+  const originalRandom3 = Math.random;
+  Math.random = () => 0.5;
+  const deafResult = restService.performRest('short', {
+    characterIds: [bard.id, deafListener.id],
+    advanceTime: false,
+    hitDiceToSpend: { [deafListener.id]: 1 },
+  });
+  Math.random = originalRandom3;
+  const deafCharResult = deafResult.characters.find(c => c.characterId === deafListener.id);
+  // 1 颗 d8 = 5 + 体质 2 = 7，耳聋不吃休憩曲
+  check('耳聋听众不获休憩曲', deafCharResult && !deafCharResult.songOfRest && deafCharResult.hpRestored === 7, deafCharResult);
+
+  const bard17 = characterStore.add({
+    name: '探针高阶吟游诗人',
+    level: 17,
+    profession: { class: '吟游诗人' },
+    features: [{ name: '休憩曲', description: '', category: '职业特性' }],
+  });
+  check('多名吟游诗人取最高骰面 d12', restService.songOfRestBonusSidesForRest([bard.id, bard17.id]) === 12, null);
+  check('非休息目标的吟游诗人不提供加成', restService.songOfRestBonusSidesForRest([listener.id]) === 0, null);
+
   // ---- 时间推进：22:00 长休 8 小时跨天到 06:00 ----
   gameTimeStore.set(22, 0);
   calendarStore.setDate(2026, 10, true);
