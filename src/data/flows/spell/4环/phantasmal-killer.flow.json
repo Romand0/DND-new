@@ -1,0 +1,71 @@
+{
+  "id": "spell:phantasmal-killer",
+  "name": "魅影杀手",
+  "category": "spell",
+  "spellId": "phantasmal-killer",
+  "description": "指定一个生物，其感知豁免失败则陷入恐慌；法术终止前，目标在其每回合结束时再次感知豁免，失败受 4d10 心灵伤害，成功则法术终止。简化：初次豁免失败附加「恐慌」，每回合结束感知豁免失败受 4d10 心灵伤害、成功结束。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择目标",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        }
+      },
+      {
+        "kind": "if",
+        "nodeType": "saving_throw",
+        "id": "save",
+        "label": "感知豁免",
+        "form": "ifelse",
+        "config": {
+          "ability": "wisdom",
+          "dc": ""
+        },
+        "onTrue": [],
+        "onFalse": [
+          {
+            "kind": "step",
+            "nodeType": "apply_effect",
+            "id": "fright",
+            "label": "恐慌（每回合末复豁）",
+            "config": {
+              "effectType": "status",
+              "statusId": "frightened",
+              "durationType": "rounds",
+              "durationRounds": 10,
+              "statusSaveAbility": "wisdom",
+              "statusSaveDC": "",
+              "statusSaveEnds": true,
+              "statusSaveFailExpr": "4d10",
+              "statusSaveFailDamageType": "心灵"
+            }
+          }
+        ]
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}

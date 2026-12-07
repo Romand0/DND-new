@@ -54,7 +54,8 @@
   - [x] 4b 直线墙体 3 条（已合并推送）：火墙术（60尺线·5d8火焰·敏捷·半伤）、剑刃护壁（100尺线·6d10挥砍·敏捷·半伤）、棘墙术（60尺线·7d8挥砍·敏捷·半伤）。增强 `aoeShapes.parseAoeSpec` 识别「直线型/直墙/笔直」+「长X尺/厚Y尺」→ 线状规格；流程用 `select_target mode=area areaMode=zone` + `apply_effect zone zoneCellsFromArea`。SIMPLIFY：环形墙、伤害侧、掩护、困难地形、穿行消耗由 DM 裁定。
   - [ ] 4b' 冰墙术（板状/半球状，成型后破墙+寒气区域）：需墙段 HP/破墙 + 成型后区域，暂缓。
   - [x] 4c 区域内状态 2 条（已合并推送）：艾伐黑触手（20 尺方形·3d6 钝击·敏捷半伤 + 失败附加束缚）、操控水体（漩涡模式·2d8 钝击·力量半伤 + 失败附加束缚）。引擎：`BattlegroundZone.statusOnFail` + 纯函数 `zoneRules.zoneStatusOnEvent`（仅自动豁免失败返回状态 id）+ `useZoneEffects` 在区域触发点 `globalStatusManager.applyEffect`（同状态已存在则不重复叠加，时长随 `durationRounds`）；`apply_effect` 增 `zoneStatusOnFail` 配置，`parseAoeSpec` 识别「N 尺方形」→立方。SIMPLIFY：挣脱动作、拖入位移、困难地形、其余模式由 DM 裁定。
-  - [ ] 4d 重复豁免单/多目标（魅影杀手、怪影杀手、复仇风暴）：需「每回合结束复豁，成功终止」的升级式重复豁免引擎。
+  - [x] 4d-1 魅影杀手（单目标重复豁免失败受伤，已合并推送）：初次感知豁免失败附加「恐慌」，`StatusFlowSpec.save.failDamage` 新增「每回合结束感知复豁失败受 4d10 心灵、成功结束」；`apply_effect` 增 `statusSaveFailExpr` / `statusSaveFailDamageType`；`useStatusTurnEffects` 在重复豁免失败时结算伤害。
+  - [ ] 4d-2 多目标/多模式重复豁免（怪影杀手、复仇风暴）：怪影为 30 尺球群体恐慌+每回合复豁，需逐目标状态门控（当前 `saving_throw` 混合结果走 `partial` 不落任一分支，止损于群体只有全成功/全失败）；复仇风暴为多模式轮换（酸雨/雷击/冰雹）+耳聋，需计时器/多阶段引擎。暂缓。
   - [ ] 4e 重伤术降生命上限：见上「新增引擎缺口」。
 
 - [ ] 5. B3 自动命中 / 区域持续（7 条）

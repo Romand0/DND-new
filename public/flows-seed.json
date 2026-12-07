@@ -7735,6 +7735,189 @@
     ]
   },
   {
+    "id": "spell:phantasmal-killer",
+    "name": "魅影杀手",
+    "description": "指定一个生物，其感知豁免失败则陷入恐慌；法术终止前，目标在其每回合结束时再次感知豁免，失败受 4d10 心灵伤害，成功则法术终止。简化：初次豁免失败附加「恐慌」，每回合结束感知豁免失败受 4d10 心灵伤害、成功结束。",
+    "category": "spell",
+    "spellId": "phantasmal-killer",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择目标",
+          "config": {
+            "mode": "single",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "if",
+          "nodeType": "saving_throw",
+          "id": "save",
+          "label": "感知豁免",
+          "form": "ifelse",
+          "config": {
+            "ability": "wisdom",
+            "dc": ""
+          },
+          "onTrue": [],
+          "onFalse": [
+            {
+              "kind": "step",
+              "nodeType": "apply_effect",
+              "id": "fright",
+              "label": "恐慌（每回合末复豁）",
+              "config": {
+                "effectType": "status",
+                "statusId": "frightened",
+                "durationType": "rounds",
+                "durationRounds": 10,
+                "statusSaveAbility": "wisdom",
+                "statusSaveDC": "",
+                "statusSaveEnds": true,
+                "statusSaveFailExpr": "4d10",
+                "statusSaveFailDamageType": "心灵"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择目标",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "save",
+        "type": "saving_throw",
+        "label": "感知豁免",
+        "config": {
+          "ability": "wisdom",
+          "dc": ""
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "fright",
+        "type": "apply_effect",
+        "label": "恐慌（每回合末复豁）",
+        "config": {
+          "effectType": "status",
+          "statusId": "frightened",
+          "durationType": "rounds",
+          "durationRounds": 10,
+          "statusSaveAbility": "wisdom",
+          "statusSaveDC": "",
+          "statusSaveEnds": true,
+          "statusSaveFailExpr": "4d10",
+          "statusSaveFailDamageType": "心灵"
+        },
+        "position": {
+          "x": 300,
+          "y": 550
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_save",
+        "from": "target",
+        "to": "save",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_fright_end",
+        "from": "fright",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_save_end",
+        "from": "save",
+        "to": "end",
+        "trigger": "on_success"
+      },
+      {
+        "id": "edge_3_save_fright",
+        "from": "save",
+        "to": "fright",
+        "trigger": "on_failure"
+      },
+      {
+        "id": "edge_4_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
     "id": "spell:poison-spray",
     "name": "毒气喷涌",
     "description": "体质豁免，失败 1d12 毒素；5/11/17 级升档。",

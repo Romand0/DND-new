@@ -71,6 +71,7 @@ const EXPECTED = [
   'spell:wall-of-thorns',
   "spell:evard's-black-tentacles",
   'spell:control-water',
+  'spell:phantasmal-killer',
 ];
 
 const HEAL_FLOWS = new Set([
@@ -81,7 +82,7 @@ const HEAL_FLOWS = new Set([
 
 const APPLY_HEAL_FLOWS = new Set(['spell:mass-heal', 'spell:power-word-heal']);
 
-const APPLY_STATUS_FLOWS = new Set(['spell:aura-of-vitality']);
+const APPLY_STATUS_FLOWS = new Set(['spell:aura-of-vitality', 'spell:phantasmal-killer']);
 
 const ATTACK_FLOWS = new Set([
   'spell:ray-of-frost', 'spell:fire-bolt', 'spell:produce-flame',
@@ -231,6 +232,7 @@ async function main() {
       'spirit-guardians', 'incendiary-cloud',
       'wall-of-fire', 'blade-barrier', 'wall-of-thorns',
       "evard's-black-tentacles", 'control-water',
+      'phantasmal-killer',
     ],
     B4a: [
       'cure-wounds', 'healing-word', 'prayer-of-healing', 'aura-of-vitality',
@@ -342,6 +344,7 @@ async function main() {
         zone: ctx.results.get('zone'),
         blind: ctx.results.get('blind'),
         prone: ctx.results.get('prone'),
+        fright: ctx.results.get('fright'),
       };
     }
 
@@ -716,6 +719,14 @@ async function main() {
       && zoneRules.zoneStatusOnEvent({ save: { success: true } }, { statusOnFail: 'restrained' }) === null
       && zoneRules.zoneStatusOnEvent({ save: { success: false } }, { statusOnFail: '' }) === null
       && zoneRules.zoneStatusOnEvent({}, { statusOnFail: 'restrained' }) === null;
+    const pkFail = await exec('spell:phantasmal-killer', { saveRolls: [1] });
+    const pkf = pkFail.fright?.results?.[0]?.flowStatus?.save;
+    res.phantomFail = pkf?.ability === 'wisdom'
+      && pkf?.endsOnSuccess === true
+      && pkf?.failDamage?.expr === '4d10'
+      && pkf?.failDamage?.damageType === '心灵';
+    const pkPass = await exec('spell:phantasmal-killer', { saveRolls: [20] });
+    res.phantomPass = !pkPass.fright;
 
     return res;
   });
@@ -927,6 +938,8 @@ async function main() {
   check("M3: evard's-black-tentacles zone (3d6 bludgeoning DEX + restrained)", run.evardsZone === true, run.evardsZone);
   check('M3: control-water whirlpool zone (2d8 bludgeoning STR + restrained)', run.controlWaterZone === true, run.controlWaterZone);
   check('M3: zoneStatusOnEvent helper gates on failed save', run.zoneStatusHelper === true, run.zoneStatusHelper);
+  check('M3: phantasmal-killer status carries repeat-save fail damage (4d10 psychic)', run.phantomFail === true, run.phantomFail);
+  check('M3: phantasmal-killer no status on initial save success', run.phantomPass === true, run.phantomPass);
 
   check('local mirror overrides seed', out.localWins === true, out);
   check('override keeps single entry', out.noDuplicate === true, out);

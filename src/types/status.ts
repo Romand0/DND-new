@@ -199,6 +199,8 @@ export interface StatusFlowSpec {
     ability: 'strength' | 'dexterity' | 'constitution' | 'intelligence' | 'wisdom' | 'charisma';
     dc: number;
     endsOnSuccess: boolean;
+    /** 豁免失败时立即承受的伤害（如魅影杀手/怪影杀手每回合结束 4d10 心灵） */
+    failDamage?: { expr: string; damageType: string };
   };
   /** 持有者可消耗动作重复触发（如活力灵光附赠治疗、巫术箭动作续伤） */
   repeat?: {
