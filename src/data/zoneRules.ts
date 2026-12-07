@@ -130,6 +130,20 @@ export function withHitMark(zone: BattlegroundZone, combatantId: string, round: 
   return { ...zone, hitRounds: { ...(zone.hitRounds ?? {}), [combatantId]: round } };
 }
 
+/**
+ * 本次区域触发应附加的状态 id（纯函数，供落地侧与探针共用）。
+ * 仅当区域配置了 statusOnFail 且本次自动豁免判定为失败时返回该状态 id，否则返回 null。
+ */
+export function zoneStatusOnEvent(
+  event: ZoneDamageEvent,
+  zone: BattlegroundZone | null | undefined,
+): string | null {
+  const statusId = zone?.statusOnFail?.trim();
+  if (!statusId) return null;
+  if (!event.save || event.save.success) return null;
+  return statusId;
+}
+
 /** 该参战者当前所在格子（沙盘 tokens） */
 export function findTokenPos(tokens: TokenPosition[] | undefined, combatantId: string): { col: number; row: number } | null {
   const t = (tokens ?? []).find((x) => x.combatantId === combatantId);

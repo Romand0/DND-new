@@ -97,6 +97,11 @@ export interface BattlegroundZone {
   };
   /** 是否允许 DM 在区域清单中四向移动（每格 5 尺） */
   movable?: boolean;
+  /**
+   * 触发时自动豁免失败者附加的状态 id（如艾伐黑触手的「束缚」）。
+   * 仅在区域配置了 save 且自动豁免判定失败时生效；状态时长随区域 durationRounds。
+   */
+  statusOnFail?: string;
   /** 创建时的回合（放映模式）；模拟模式为 0 */
   createdRound?: number;
   /** 最后一个生效回合；缺省 = 永久，需手动移除 */

@@ -2619,6 +2619,154 @@
     ]
   },
   {
+    "id": "spell:control-water",
+    "name": "操控水体",
+    "description": "控制一片边长 100 尺的水体，可选择洪流、分水、改向或漩涡等效应。漩涡：生物一回合内首次进入或在其中开始回合时力量豁免，失败受 2d8 钝击并被拖入漩涡中心、成功减半且不被拖入。简化：仅建模「漩涡」模式为 5 尺区域（2d8 钝击力量半伤 + 失败附加束缚），其余模式与持续 10 分钟由 DM 裁定。",
+    "category": "spell",
+    "spellId": "control-water",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择漩涡位置",
+          "config": {
+            "mode": "single",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "zone",
+          "label": "漩涡",
+          "config": {
+            "effectType": "zone",
+            "zoneType": "custom",
+            "zoneRadius": 1,
+            "zoneDamageDice": "2d8",
+            "zoneDamageType": "钝击",
+            "zoneDurationRounds": 10,
+            "zoneSaveAbility": "strength",
+            "zoneSaveDC": "",
+            "zoneSaveOnSuccess": "half",
+            "zoneStatusOnFail": "restrained",
+            "zoneMovable": false
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择漩涡位置",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "zone",
+        "type": "apply_effect",
+        "label": "漩涡",
+        "config": {
+          "effectType": "zone",
+          "zoneType": "custom",
+          "zoneRadius": 1,
+          "zoneDamageDice": "2d8",
+          "zoneDamageType": "钝击",
+          "zoneDurationRounds": 10,
+          "zoneSaveAbility": "strength",
+          "zoneSaveDC": "",
+          "zoneSaveOnSuccess": "half",
+          "zoneStatusOnFail": "restrained",
+          "zoneMovable": false
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_zone",
+        "from": "target",
+        "to": "zone",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_zone_end",
+        "from": "zone",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
     "id": "spell:cordon-of-arrows",
     "name": "警戒箭阵",
     "description": "以箭矢警戒周围 30 尺区域，持续 8 小时；生物进入区域或在其内结束回合时敏捷豁免，失败 1d6 穿刺。简化：区域内每次触发结算，箭矢数量与排除名单由 DM 裁定。",
@@ -3448,6 +3596,156 @@
       },
       {
         "id": "edge_3_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:evard's-black-tentacles",
+    "name": "艾伐黑触手",
+    "description": "在 20 尺方形区域内布满乌黑触须（困难地形）。生物一回合内首次进入或在区域内开始回合时敏捷豁免，失败受 3d6 钝击并被触须束缚（直至法术终止）、成功减半；已受束缚者在区域内开始回合再受 3d6 钝击。可用动作做力量/敏捷检定对抗法术 DC 挣脱。简化：方形区域 3d6 钝击（敏捷半伤）+ 失败附加束缚，挣脱由 DM 裁定。",
+    "category": "spell",
+    "spellId": "evard's-black-tentacles",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择 20 尺方形区域",
+          "config": {
+            "mode": "area",
+            "maxCount": 1,
+            "areaMode": "zone"
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "zone",
+          "label": "蠕动触须",
+          "config": {
+            "effectType": "zone",
+            "zoneType": "custom",
+            "zoneCellsFromArea": true,
+            "zoneDamageDice": "3d6",
+            "zoneDamageType": "钝击",
+            "zoneDurationRounds": 10,
+            "zoneSaveAbility": "dexterity",
+            "zoneSaveDC": "",
+            "zoneSaveOnSuccess": "half",
+            "zoneStatusOnFail": "restrained",
+            "zoneMovable": false
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择 20 尺方形区域",
+        "config": {
+          "mode": "area",
+          "maxCount": 1,
+          "areaMode": "zone"
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "zone",
+        "type": "apply_effect",
+        "label": "蠕动触须",
+        "config": {
+          "effectType": "zone",
+          "zoneType": "custom",
+          "zoneCellsFromArea": true,
+          "zoneDamageDice": "3d6",
+          "zoneDamageType": "钝击",
+          "zoneDurationRounds": 10,
+          "zoneSaveAbility": "dexterity",
+          "zoneSaveDC": "",
+          "zoneSaveOnSuccess": "half",
+          "zoneStatusOnFail": "restrained",
+          "zoneMovable": false
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_zone",
+        "from": "target",
+        "to": "zone",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_zone_end",
+        "from": "zone",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_cast_start_target",
         "from": "cast_start",
         "to": "target",
         "trigger": "on_complete"

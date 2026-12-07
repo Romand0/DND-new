@@ -1,0 +1,60 @@
+{
+  "id": "spell:evard's-black-tentacles",
+  "name": "艾伐黑触手",
+  "category": "spell",
+  "spellId": "evard's-black-tentacles",
+  "description": "在 20 尺方形区域内布满乌黑触须（困难地形）。生物一回合内首次进入或在区域内开始回合时敏捷豁免，失败受 3d6 钝击并被触须束缚（直至法术终止）、成功减半；已受束缚者在区域内开始回合再受 3d6 钝击。可用动作做力量/敏捷检定对抗法术 DC 挣脱。简化：方形区域 3d6 钝击（敏捷半伤）+ 失败附加束缚，挣脱由 DM 裁定。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择 20 尺方形区域",
+        "config": {
+          "mode": "area",
+          "maxCount": 1,
+          "areaMode": "zone"
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "apply_effect",
+        "id": "zone",
+        "label": "蠕动触须",
+        "config": {
+          "effectType": "zone",
+          "zoneType": "custom",
+          "zoneCellsFromArea": true,
+          "zoneDamageDice": "3d6",
+          "zoneDamageType": "钝击",
+          "zoneDurationRounds": 10,
+          "zoneSaveAbility": "dexterity",
+          "zoneSaveDC": "",
+          "zoneSaveOnSuccess": "half",
+          "zoneStatusOnFail": "restrained",
+          "zoneMovable": false
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}

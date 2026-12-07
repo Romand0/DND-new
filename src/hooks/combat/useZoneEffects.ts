@@ -2,10 +2,12 @@
 // 纯计算由 zoneRules 提供；本 hook 只负责「读沙盘 → 算伤害 → 走 handleApplyDamage → 写日志」。
 import { useCallback, useRef } from 'react';
 import battlegroundStore from '@/data/battlegroundStore';
-import { computeZoneDamage, findTokenPos } from '@/data/zoneRules';
+import { computeZoneDamage, findTokenPos, zoneStatusOnEvent } from '@/data/zoneRules';
 import { parseDice } from '@/utils/diceExpr';
 import { rollDice } from '@/data/diceService';
 import { saveBonusFor } from '@/data/aoeSaveEngine';
+import { globalStatusManager } from '@/data/statusManager';
+import statusLibrary from '@/data/statusLibrary';
 import type { CombatRecord, OperationLogEntry } from '@/types/combat';
 import type { DamageApplication, DamageApplyResult } from '@/types/damage';
 
@@ -72,13 +74,27 @@ export function useZoneEffects(record: CombatRecord | null, props: UseZoneEffect
       : null;
 
     // 登记受伤回合：同回合再次进入 / 结束回合不再重复结算
-    if (round > 0) {
-      const zone = (latest.zones ?? []).find(z => z.id === event.zoneId);
-      if (zone) {
-        battlegroundStore.updateZone(record.id, zone.id, {
-          hitRounds: { ...(zone.hitRounds ?? {}), [combatantId]: round },
-        });
-      }
+    const zone = (latest.zones ?? []).find(z => z.id === event.zoneId);
+    if (round > 0 && zone) {
+      battlegroundStore.updateZone(record.id, zone.id, {
+        hitRounds: { ...(zone.hitRounds ?? {}), [combatantId]: round },
+      });
+    }
+
+    // 区域自动豁免失败附加状态（束缚/擒抱类）：与伤害同一触发点结算
+    const statusId = zoneStatusOnEvent(event, zone);
+    let statusApplied: string | null = null;
+    const alreadyHasStatus = statusId
+      ? globalStatusManager.getActiveStatuses(combatantId, 'combat').some(i => i.definitionId === statusId)
+      : false;
+    if (statusId && !alreadyHasStatus) {
+      globalStatusManager.applyEffect(combatantId, statusId, 'combat', record.id, {
+        combatMode: round > 0 ? 'playback' : 'simulation',
+        ...(round > 0 ? { startRound: round } : {}),
+        ...(zone?.durationRounds && zone.durationRounds > 0 ? { durationRounds: zone.durationRounds } : {}),
+        metadata: { zoneId: event.zoneId },
+      });
+      statusApplied = statusId;
     }
 
     const oldHp = result?.oldHp ?? combatant.currentHp ?? 0;
@@ -89,6 +105,10 @@ export function useZoneEffects(record: CombatRecord | null, props: UseZoneEffect
     if (event.save) {
       text += `，${event.save.ability}豁免 ${event.save.roll}${event.save.bonus >= 0 ? '+' : ''}${event.save.bonus}=${event.save.total} vs DC${event.save.dc} ${event.save.success ? '成功' : '失败'}`;
       if (event.save.success && event.save.onSuccess === 'none') text += '，免受伤害';
+    }
+    if (statusApplied) {
+      const statusName = statusLibrary.get(statusApplied)?.name ?? statusApplied;
+      text += `，附加【${statusName}】`;
     }
     if (event.resolution && event.amount !== event.baseAmount) {
       text += `（${event.baseAmount}→${event.amount}）`;
