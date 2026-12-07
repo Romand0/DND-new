@@ -69,6 +69,8 @@ const EXPECTED = [
   'spell:wall-of-fire',
   'spell:blade-barrier',
   'spell:wall-of-thorns',
+  "spell:evard's-black-tentacles",
+  'spell:control-water',
 ];
 
 const HEAL_FLOWS = new Set([
@@ -95,6 +97,7 @@ const ZONE_FLOWS = new Set([
   'spell:cloudkill', 'spell:insect-plague',
   'spell:spirit-guardians', 'spell:incendiary-cloud',
   'spell:wall-of-fire', 'spell:blade-barrier', 'spell:wall-of-thorns',
+  "spell:evard's-black-tentacles", 'spell:control-water',
 ]);
 const APPLY_DAMAGE_FLOWS = new Set([
   'spell:conjure-barrage', 'spell:conjure-volley',
@@ -227,6 +230,7 @@ async function main() {
       'moonbeam', 'flaming-sphere', 'call-lightning', 'cloudkill', 'insect-plague',
       'spirit-guardians', 'incendiary-cloud',
       'wall-of-fire', 'blade-barrier', 'wall-of-thorns',
+      "evard's-black-tentacles", 'control-water',
     ],
     B4a: [
       'cure-wounds', 'healing-word', 'prayer-of-healing', 'aura-of-vitality',
@@ -278,6 +282,7 @@ async function main() {
   const run = await page.evaluate(async () => {
     const flowSeed = await import('/src/data/flowSeed.ts');
     const { flowCompiler } = await import('/src/lib/flowCompiler.ts');
+    const zoneRules = await import('/src/data/zoneRules.ts');
     const seedFlow = (id) => flowSeed.getSeedFlow(id);
 
     const caster = {
@@ -690,6 +695,27 @@ async function main() {
       && wtz?.damage?.damageType === '挥砍'
       && wtz?.damage?.save?.ability === 'dexterity'
       && wtz?.damage?.save?.onSuccess === 'half';
+    const ev = await exec("spell:evard's-black-tentacles", { area: { origin: { col: 2, row: 2 }, direction: 'E', selfOriginated: false } });
+    const evz = ev.zone?.results?.[0]?.zone;
+    res.evardsZone = Array.isArray(evz?.cells) && evz.cells.length >= 16 && evz.cells.length <= 22
+      && evz?.damage?.dice === '3d6'
+      && evz?.damage?.damageType === '钝击'
+      && evz?.damage?.save?.ability === 'dexterity'
+      && evz?.damage?.save?.onSuccess === 'half'
+      && evz?.statusOnFail === 'restrained'
+      && evz?.durationRounds === 10;
+    const cw = await exec('spell:control-water', { targets: ['c'], positions: { c: { col: 3, row: 3 } } });
+    const cwz = cw.zone?.results?.[0]?.zone;
+    res.controlWaterZone = cwz?.cells?.length === 9
+      && cwz?.damage?.dice === '2d8'
+      && cwz?.damage?.damageType === '钝击'
+      && cwz?.damage?.save?.ability === 'strength'
+      && cwz?.damage?.save?.onSuccess === 'half'
+      && cwz?.statusOnFail === 'restrained';
+    res.zoneStatusHelper = zoneRules.zoneStatusOnEvent({ save: { success: false } }, { statusOnFail: 'restrained' }) === 'restrained'
+      && zoneRules.zoneStatusOnEvent({ save: { success: true } }, { statusOnFail: 'restrained' }) === null
+      && zoneRules.zoneStatusOnEvent({ save: { success: false } }, { statusOnFail: '' }) === null
+      && zoneRules.zoneStatusOnEvent({}, { statusOnFail: 'restrained' }) === null;
 
     return res;
   });
@@ -898,6 +924,9 @@ async function main() {
   check('M3: wall-of-fire line zone (60ft 5d8 fire DEX)', run.wallOfFireZone === true, run.wallOfFireZone);
   check('M3: blade-barrier line zone (100ft 6d10 slashing DEX)', run.bladeBarrierZone === true, run.bladeBarrierZone);
   check('M3: wall-of-thorns line zone (60ft 7d8 slashing DEX)', run.wallOfThornsZone === true, run.wallOfThornsZone);
+  check("M3: evard's-black-tentacles zone (3d6 bludgeoning DEX + restrained)", run.evardsZone === true, run.evardsZone);
+  check('M3: control-water whirlpool zone (2d8 bludgeoning STR + restrained)', run.controlWaterZone === true, run.controlWaterZone);
+  check('M3: zoneStatusOnEvent helper gates on failed save', run.zoneStatusHelper === true, run.zoneStatusHelper);
 
   check('local mirror overrides seed', out.localWins === true, out);
   check('override keeps single entry', out.noDuplicate === true, out);

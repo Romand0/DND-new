@@ -1409,6 +1409,8 @@ export class FlowCompiler {
           }
         : undefined;
       const movable = config?.zoneMovable === true;
+      const statusOnFailRaw = String(config?.zoneStatusOnFail ?? '').trim();
+      const statusOnFail = statusOnFailRaw || undefined;
       const damageSpec = (amount > 0 || diceRaw)
         ? { amount, ...(diceRaw ? { dice: diceRaw } : {}), damageType, magical, ...(save ? { save } : {}) }
         : undefined;
@@ -1456,6 +1458,7 @@ export class FlowCompiler {
                 ...(damageSpec ? { damage: damageSpec } : {}),
                 durationRounds,
                 movable,
+                ...(statusOnFail ? { statusOnFail } : {}),
                 source: context.spellId,
               },
               effectValue: 0,
@@ -1511,6 +1514,7 @@ export class FlowCompiler {
             ...(damageSpec ? { damage: damageSpec } : {}),
             durationRounds,
             movable,
+            ...(statusOnFail ? { statusOnFail } : {}),
             source: context.spellId,
           },
           effectValue: 0,

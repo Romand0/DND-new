@@ -138,6 +138,9 @@ export function parseAoeSpec(description: string | undefined): AoeSpec | null {
 
   const cubeMatch = text.match(/(\d+)\s*尺(?:的)?立方(?:体)?/);
   if (cubeMatch) return { shape: 'cube', sideFt: parseInt(cubeMatch[1], 10) };
+  // 「N 尺方形区域」按立方（正方形）处理（如艾伐黑触手的 20 尺方形）
+  const squareMatch = text.match(/(\d+)\s*尺(?:的)?方形/);
+  if (squareMatch) return { shape: 'cube', sideFt: parseInt(squareMatch[1], 10) };
 
   // 墙类「直线型/直墙/笔直」：取「长 X 尺」为线长、「厚 Y 尺」为线宽（2D 沙盘忽略高度）。
   // 环形墙（直径 Z 尺）无法用线状表达，交由 DM 以环形几何裁定。

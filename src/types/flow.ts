@@ -1334,6 +1334,15 @@ export const NODE_CONFIG_SCHEMA: Record<FlowNodeType, ConfigFieldSchema[]> = {
       description: '勾选后沙盘区域清单显示四向移动按钮（每格 5 尺）',
       visibleWhen: { key: 'effectType', equals: 'zone' },
     },
+    {
+      key: 'zoneStatusOnFail',
+      label: '豁免失败附加状态',
+      type: 'text',
+      required: false,
+      placeholder: '如 restrained',
+      description: '区域自动豁免失败时给该目标附加的状态 id（如虚构束缚 restrained、擒抱 grappled）；留空不附加',
+      visibleWhen: { key: 'effectType', equals: 'zone' },
+    },
     // ── 强制位移（effectType='forced_move' 时生效）──
     {
       key: 'fmDirectionMode',

@@ -1,0 +1,59 @@
+{
+  "id": "spell:control-water",
+  "name": "操控水体",
+  "category": "spell",
+  "spellId": "control-water",
+  "description": "控制一片边长 100 尺的水体，可选择洪流、分水、改向或漩涡等效应。漩涡：生物一回合内首次进入或在其中开始回合时力量豁免，失败受 2d8 钝击并被拖入漩涡中心、成功减半且不被拖入。简化：仅建模「漩涡」模式为 5 尺区域（2d8 钝击力量半伤 + 失败附加束缚），其余模式与持续 10 分钟由 DM 裁定。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择漩涡位置",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "apply_effect",
+        "id": "zone",
+        "label": "漩涡",
+        "config": {
+          "effectType": "zone",
+          "zoneType": "custom",
+          "zoneRadius": 1,
+          "zoneDamageDice": "2d8",
+          "zoneDamageType": "钝击",
+          "zoneDurationRounds": 10,
+          "zoneSaveAbility": "strength",
+          "zoneSaveDC": "",
+          "zoneSaveOnSuccess": "half",
+          "zoneStatusOnFail": "restrained",
+          "zoneMovable": false
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}

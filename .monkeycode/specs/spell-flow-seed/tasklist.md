@@ -53,7 +53,7 @@
   - [x] 4a 可移动/伤害区域（7 条，`apply_effect zone`，已合并推送）：月华之光（2环·2d10光耀·感知·10轮·可移）、炽焰法球（2环·2d6火焰·敏捷·10轮·可移）、召雷术（3环·3d10闪电·敏捷）、死云术（5环·5d8毒素·体质·20尺·可移）、疫病虫群（5环·4d10穿刺·体质·20尺）、灵体卫士（3环·3d8光耀·感知·15尺·可移·跟随施法者）、焚云术（8环·10d8火焰·敏捷·20尺·可移）。SIMPLIFY：困难地形/重度遮蔽由 DM 裁定，区域几何以所选目标为中心。
   - [x] 4b 直线墙体 3 条（已合并推送）：火墙术（60尺线·5d8火焰·敏捷·半伤）、剑刃护壁（100尺线·6d10挥砍·敏捷·半伤）、棘墙术（60尺线·7d8挥砍·敏捷·半伤）。增强 `aoeShapes.parseAoeSpec` 识别「直线型/直墙/笔直」+「长X尺/厚Y尺」→ 线状规格；流程用 `select_target mode=area areaMode=zone` + `apply_effect zone zoneCellsFromArea`。SIMPLIFY：环形墙、伤害侧、掩护、困难地形、穿行消耗由 DM 裁定。
   - [ ] 4b' 冰墙术（板状/半球状，成型后破墙+寒气区域）：需墙段 HP/破墙 + 成型后区域，暂缓。
-  - [ ] 4c 区域内状态（艾伐黑触手：束缚；操控水体：拖入漩涡）：需 zone 触发时对豁免失败者施加状态（zone→status 桥）。
+  - [x] 4c 区域内状态 2 条（已合并推送）：艾伐黑触手（20 尺方形·3d6 钝击·敏捷半伤 + 失败附加束缚）、操控水体（漩涡模式·2d8 钝击·力量半伤 + 失败附加束缚）。引擎：`BattlegroundZone.statusOnFail` + 纯函数 `zoneRules.zoneStatusOnEvent`（仅自动豁免失败返回状态 id）+ `useZoneEffects` 在区域触发点 `globalStatusManager.applyEffect`（同状态已存在则不重复叠加，时长随 `durationRounds`）；`apply_effect` 增 `zoneStatusOnFail` 配置，`parseAoeSpec` 识别「N 尺方形」→立方。SIMPLIFY：挣脱动作、拖入位移、困难地形、其余模式由 DM 裁定。
   - [ ] 4d 重复豁免单/多目标（魅影杀手、怪影杀手、复仇风暴）：需「每回合结束复豁，成功终止」的升级式重复豁免引擎。
   - [ ] 4e 重伤术降生命上限：见上「新增引擎缺口」。
 
