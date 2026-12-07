@@ -1,0 +1,59 @@
+{
+  "id": "spell:wall-of-ice",
+  "name": "冰墙术",
+  "category": "spell",
+  "spellId": "wall-of-ice",
+  "description": "创造一面冰墙，可塑成半球/球状（半径 10 尺）或由十个 10 尺×10 尺方板块构成的平面；厚 1 尺，专注至多 10 分钟。冰墙形成时穿过某生物，则该生物被推到一侧并敏捷豁免，失败受 10d6 寒冷、成功减半。简化：以平面板块线状区域表现，成型时范围豁免 10d6 寒冷半伤；半球形态、墙段 AC12/30HP 破碎与破碎后残留寒气区域由 DM 裁定。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择冰墙线状范围",
+        "config": {
+          "mode": "area",
+          "maxCount": 1,
+          "areaMode": "zone"
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "apply_effect",
+        "id": "zone",
+        "label": "冰墙",
+        "config": {
+          "effectType": "zone",
+          "zoneType": "custom",
+          "zoneCellsFromArea": true,
+          "zoneDamageDice": "10d6",
+          "zoneDamageType": "cold",
+          "zoneDurationRounds": 10,
+          "zoneSaveAbility": "dexterity",
+          "zoneSaveDC": "",
+          "zoneSaveOnSuccess": "half",
+          "zoneMovable": false
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}

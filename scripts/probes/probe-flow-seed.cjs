@@ -72,6 +72,7 @@ const EXPECTED = [
   "spell:evard's-black-tentacles",
   'spell:control-water',
   'spell:phantasmal-killer',
+  'spell:wall-of-ice',
 ];
 
 const HEAL_FLOWS = new Set([
@@ -99,6 +100,7 @@ const ZONE_FLOWS = new Set([
   'spell:spirit-guardians', 'spell:incendiary-cloud',
   'spell:wall-of-fire', 'spell:blade-barrier', 'spell:wall-of-thorns',
   "spell:evard's-black-tentacles", 'spell:control-water',
+  'spell:wall-of-ice',
 ]);
 const APPLY_DAMAGE_FLOWS = new Set([
   'spell:conjure-barrage', 'spell:conjure-volley',
@@ -233,6 +235,7 @@ async function main() {
       'wall-of-fire', 'blade-barrier', 'wall-of-thorns',
       "evard's-black-tentacles", 'control-water',
       'phantasmal-killer',
+      'wall-of-ice',
     ],
     B4a: [
       'cure-wounds', 'healing-word', 'prayer-of-healing', 'aura-of-vitality',
@@ -727,6 +730,14 @@ async function main() {
       && pkf?.failDamage?.damageType === '心灵';
     const pkPass = await exec('spell:phantasmal-killer', { saveRolls: [20] });
     res.phantomPass = !pkPass.fright;
+    const woi = await exec('spell:wall-of-ice', { area: { origin: { col: 0, row: 2 }, direction: 'E', selfOriginated: false } });
+    const woiz = woi.zone?.results?.[0]?.zone;
+    res.wallOfIceZone = Array.isArray(woiz?.cells) && woiz.cells.length >= 18 && woiz.cells.length <= 22
+      && woiz?.damage?.dice === '10d6'
+      && woiz?.damage?.damageType === '寒冷'
+      && woiz?.damage?.save?.ability === 'dexterity'
+      && woiz?.damage?.save?.onSuccess === 'half'
+      && woiz?.movable === false;
 
     return res;
   });
@@ -940,6 +951,7 @@ async function main() {
   check('M3: zoneStatusOnEvent helper gates on failed save', run.zoneStatusHelper === true, run.zoneStatusHelper);
   check('M3: phantasmal-killer status carries repeat-save fail damage (4d10 psychic)', run.phantomFail === true, run.phantomFail);
   check('M3: phantasmal-killer no status on initial save success', run.phantomPass === true, run.phantomPass);
+  check('M3: wall-of-ice line zone (10d6 cold DEX half)', run.wallOfIceZone === true, run.wallOfIceZone);
 
   check('local mirror overrides seed', out.localWins === true, out);
   check('override keeps single entry', out.noDuplicate === true, out);

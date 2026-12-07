@@ -118,6 +118,16 @@ function numNear(text: string, index: number, before = true): number | null {
   return m ? parseInt(m[1], 10) : null;
 }
 
+// 解析墙板块数量（支持阿拉伯数字与「十」「二十」等中文数字），用于冰墙类「N 个 A 尺×A 尺」。
+function parsePanelCount(raw: string): number {
+  if (/^\d+$/.test(raw)) return parseInt(raw, 10);
+  const digit: Record<string, number> = { 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
+  if (raw === '十') return 10;
+  const m = raw.match(/^(.)?十(.)?$/);
+  if (m) return (m[1] ? digit[m[1]] ?? 0 : 1) * 10 + (m[2] ? digit[m[2]] ?? 0 : 0);
+  return digit[raw] ?? 0;
+}
+
 /**
  * 从法术描述解析 AoE 规格；识别失败返回 null（调用方回退单体目标流程）。
  * 优先级：柱状 → 立方 → 线状 → 锥状 → 球状（球状关键词最泛，最后兜底）。
@@ -141,6 +151,17 @@ export function parseAoeSpec(description: string | undefined): AoeSpec | null {
   // 「N 尺方形区域」按立方（正方形）处理（如艾伐黑触手的 20 尺方形）
   const squareMatch = text.match(/(\d+)\s*尺(?:的)?方形/);
   if (squareMatch) return { shape: 'cube', sideFt: parseInt(squareMatch[1], 10) };
+
+  // 冰墙类「由 N 个 A 尺×A 尺的方板块构成的平面」→ 线状（长 N×A 尺，厚取「厚 Y 尺」）。
+  // 半球/球状备选形态无法用单一 2D 规格表达，简化取平面墙线（DM 可改判半球）。
+  const panelMatch = text.match(/([一二三四五六七八九十百\d]+)\s*个\s*(\d+)\s*尺[×xX]\s*(\d+)\s*尺/);
+  if (panelMatch) {
+    const count = parsePanelCount(panelMatch[1]);
+    const panel = Math.max(parseInt(panelMatch[2], 10), parseInt(panelMatch[3], 10));
+    const thickM = text.match(/厚\s*(\d+)\s*尺/);
+    const width = thickM ? Math.max(1, parseInt(thickM[1], 10)) : 5;
+    if (count > 0) return { shape: 'line', lengthFt: count * panel, widthFt: width };
+  }
 
   // 墙类「直线型/直墙/笔直」：取「长 X 尺」为线长、「厚 Y 尺」为线宽（2D 沙盘忽略高度）。
   // 环形墙（直径 Z 尺）无法用线状表达，交由 DM 以环形几何裁定。
