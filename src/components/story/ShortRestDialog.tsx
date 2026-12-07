@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { HeartPulse, X } from 'lucide-react';
 import type { Character } from '@/types/character';
 import { characterStore } from '@/data/characterStore';
+import { songOfRestBonusSidesForRest, canHearSongOfRest } from '@/data/restService';
 
 interface Props {
   onClose: () => void;
@@ -31,6 +32,11 @@ export default function ShortRestDialog({ onClose, onConfirm }: Props) {
 
   const rows = useMemo(
     () => chars.map(char => ({ char, available: availableHitDice(char), sides: dieSides(char.hitDice?.type) })),
+    [chars]
+  );
+
+  const songSides = useMemo(
+    () => songOfRestBonusSidesForRest(chars.map(char => char.id)),
     [chars]
   );
 
@@ -84,13 +90,22 @@ export default function ShortRestDialog({ onClose, onConfirm }: Props) {
               const maxHp = Math.max(0, char.maxHp ?? 0);
               const conMod = char.abilities?.constitution?.modifier ?? 0;
               const count = spend[char.id] ?? 0;
+              const songBonus = count > 0 && songSides > 0 && canHearSongOfRest(char.id);
               return (
                 <div
                   key={char.id}
                   className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-2 rounded-lg border border-border-dark/70 bg-black/20 px-2 py-1.5"
                 >
-                  <span className="truncate text-xs font-medium dark:text-text-dark light:text-text-light">
-                    {char.name}
+                  <span className="flex min-w-0 items-center gap-1 truncate text-xs font-medium dark:text-text-dark light:text-text-light">
+                    <span className="truncate">{char.name}</span>
+                    {songBonus && (
+                      <span
+                        className="shrink-0 rounded bg-primary/15 px-1 py-0.5 text-[10px] text-primary"
+                        title={`可听见吟游诗人演奏，额外恢复 +1d${songSides}`}
+                      >
+                        休憩曲 +1d{songSides}
+                      </span>
+                    )}
                   </span>
                   <span className="text-right text-xs text-gray-300">{currentHp}/{maxHp}</span>
                   <span className="text-right text-xs text-gray-400">
