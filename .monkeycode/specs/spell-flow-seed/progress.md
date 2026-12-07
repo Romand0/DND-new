@@ -25,6 +25,7 @@
 - [x] M0 基线与能力审计：`catalog.json` 补 `subBatch`（B1/B2a/B2b/B3/B4a/B4b/B5/B7）；新增 `scripts/flow-seed-progress.mjs`（`npm run flow-seed-progress`）输出批次进度；新增 `capability-matrix.md` 能力矩阵；`probe-flow-seed.cjs` 增加批次分组断言
 - [x] M1 B2a 收尾 5 条：酸液飞溅（多体 + 逐目标免伤）、警戒箭阵（自身 + 30 尺区域）、箭如雨下（60 尺锥状 3d8 半伤）、万箭齐发（40 尺柱状 8d8 半伤）、海啸术（50 尺水域 6d10 半伤，专注 6 轮）；引擎新增 `applyValueToTargets.noDamageOnSave`（多目标逐目标免伤）与 `resolveCasterSaveDC`（zone 豁免 DC 留空回落施法者 DC）；`damageTypeOptions` 补挥砍/钝击；v8（44 条，hash `3459c0b07805af6e`），`probe-flow-seed` 738/738、`probe-out-of-combat-cast` 24/24、`probe-passive2` 45/45
 - [x] M2 B2b 多类型/固定值 10/12 条：冰风暴（2d8 钝击+4d6 寒冷+困难地形）、焰击术（4d6 火焰+4d6 光耀）、湮灭波（5d6 雷鸣+5d6 光耀+倒地）、流星爆（20d6 火焰+20d6 钝击）、信仰守卫（固定 20 光耀半伤）、解离术（10d6+40，升环+3d6）、死亡一指（7d8+30）、阳炎射线（6d8 光耀+目盲 untilNextTurn）、阳炎爆（12d6 光耀+目盲 10 回合体质复豁）、棘雹术（攻击命中后敏捷豁免 1d10 穿刺半伤）；`flow-editor/validation.ts` 支持「多类型分量已填则 value/damageType 免必填」；v12（54 条，hash `bbf413d9118fcb42`），`probe-flow-seed` 899/899、`validate-flow-seed` 通过、`sh scripts/qbuild.sh` BUILD OK。收尾：`摄魂术`非官方命名剔除、`harm`（降生命上限）移入 M3，本项完成 10 条
+- [x] M3 4a 可移动/伤害区域 7 条（`apply_effect zone`，零引擎改动）：月华之光（2环·2d10光耀·感知·10轮·可移）、炽焰法球（2环·2d6火焰·敏捷·10轮·可移）、召雷术（3环·3d10闪电·敏捷）、死云术（5环·5d8毒素·体质·20尺·可移）、疫病虫群（5环·4d10穿刺·体质·20尺）、灵体卫士（3环·3d8光耀·感知·15尺·自身·可移）、焚云术（8环·10d8火焰·敏捷·20尺·可移）；v14（61 条，hash `95de8190f0e17f8e`），`probe-flow-seed` 1004/1004、`validate-flow-seed` 通过、`sh scripts/qbuild.sh` BUILD OK。SIMPLIFY：困难地形/重度遮蔽/烟云漂移由 DM 裁定，区域以所选目标为中心。M3 其余 9 条按引擎缺口拆为 4b（墙体几何）/4c（zone→status）/4d（重复豁免）/4e（重伤术降上限）
 
 ## 已决策
 

@@ -1,0 +1,58 @@
+{
+  "id": "spell:insect-plague",
+  "name": "疫病虫群",
+  "category": "spell",
+  "spellId": "insect-plague",
+  "description": "以一点为中心半径 20 尺球状蝗虫群（困难地形、轻度遮蔽）。显现时区域内每个生物体质豁免，失败 4d10 穿刺、成功减半；一回合内首次进入或区域内结束回合时再次豁免。升环 +1d10/环（DM 调整）。简化：以所选目标位置为中心的区域，困难地形由 DM 标记。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择虫群中心",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "apply_effect",
+        "id": "zone",
+        "label": "噬人蝗虫群",
+        "config": {
+          "effectType": "zone",
+          "zoneType": "custom",
+          "zoneRadius": 4,
+          "zoneDamageDice": "4d10",
+          "zoneDamageType": "piercing",
+          "zoneDurationRounds": 10,
+          "zoneSaveAbility": "constitution",
+          "zoneSaveDC": "",
+          "zoneSaveOnSuccess": "half",
+          "zoneMovable": false
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}

@@ -59,6 +59,13 @@ const EXPECTED = [
   'spell:sunburst',
   'spell:destructive-wave',
   'spell:hail-of-thorns',
+  'spell:moonbeam',
+  'spell:flaming-sphere',
+  'spell:call-lightning',
+  'spell:cloudkill',
+  'spell:insect-plague',
+  'spell:spirit-guardians',
+  'spell:incendiary-cloud',
 ];
 
 const HEAL_FLOWS = new Set([
@@ -79,7 +86,12 @@ const ATTACK_FLOWS = new Set([
 ]);
 
 // 区域落点类（自身 + apply_effect zone）；锥状/柱状豁免伤害类（saving_throw + apply_effect）
-const ZONE_FLOWS = new Set(['spell:cordon-of-arrows', 'spell:tsunami']);
+const ZONE_FLOWS = new Set([
+  'spell:cordon-of-arrows', 'spell:tsunami',
+  'spell:moonbeam', 'spell:flaming-sphere', 'spell:call-lightning',
+  'spell:cloudkill', 'spell:insect-plague',
+  'spell:spirit-guardians', 'spell:incendiary-cloud',
+]);
 const APPLY_DAMAGE_FLOWS = new Set([
   'spell:conjure-barrage', 'spell:conjure-volley',
   'spell:ice-storm', 'spell:flame-strike', 'spell:meteor-swarm',
@@ -208,6 +220,8 @@ async function main() {
       'guardian-of-faith', 'disintegrate', 'finger-of-death',
       'sunbeam', 'sunburst',
       'destructive-wave', 'hail-of-thorns',
+      'moonbeam', 'flaming-sphere', 'call-lightning', 'cloudkill', 'insect-plague',
+      'spirit-guardians', 'incendiary-cloud',
     ],
     B4a: [
       'cure-wounds', 'healing-word', 'prayer-of-healing', 'aura-of-vitality',
@@ -584,6 +598,70 @@ async function main() {
       && tz?.durationRounds === 6
       && tz?.movable === true;
 
+    // M3-A 可移动/持续伤害区域
+    const mb = await exec('spell:moonbeam', { targets: ['c'], positions: { c: { col: 2, row: 2 } } });
+    const mbz = mb.zone?.results?.[0]?.zone;
+    res.moonbeamZone = mbz?.cells?.length === 9
+      && mbz?.damage?.dice === '2d10'
+      && mbz?.damage?.damageType === '光耀'
+      && mbz?.damage?.save?.ability === 'constitution'
+      && mbz?.damage?.save?.onSuccess === 'half'
+      && mbz?.durationRounds === 10
+      && mbz?.movable === true;
+    const fsph = await exec('spell:flaming-sphere', { targets: ['c'], positions: { c: { col: 1, row: 1 } } });
+    const fz = fsph.zone?.results?.[0]?.zone;
+    res.flamingSphereZone = fz?.cells?.length === 9
+      && fz?.damage?.dice === '2d6'
+      && fz?.damage?.damageType === '火焰'
+      && fz?.damage?.save?.ability === 'dexterity'
+      && fz?.damage?.save?.onSuccess === 'half'
+      && fz?.durationRounds === 10
+      && fz?.movable === true;
+    const clt = await exec('spell:call-lightning', { targets: ['c'], positions: { c: { col: 1, row: 1 } } });
+    const clz = clt.zone?.results?.[0]?.zone;
+    res.callLightningZone = clz?.cells?.length === 9
+      && clz?.damage?.dice === '3d10'
+      && clz?.damage?.damageType === '闪电'
+      && clz?.damage?.save?.ability === 'dexterity'
+      && clz?.damage?.save?.onSuccess === 'half'
+      && clz?.movable === false;
+    const ck = await exec('spell:cloudkill', { targets: ['c'], positions: { c: { col: 3, row: 3 } } });
+    const ckz = ck.zone?.results?.[0]?.zone;
+    res.cloudkillZone = ckz?.cells?.length === 81
+      && ckz?.damage?.dice === '5d8'
+      && ckz?.damage?.damageType === '毒素'
+      && ckz?.damage?.save?.ability === 'constitution'
+      && ckz?.damage?.save?.onSuccess === 'half'
+      && ckz?.durationRounds === 10
+      && ckz?.movable === true;
+    const ip = await exec('spell:insect-plague', { targets: ['c'], positions: { c: { col: 3, row: 3 } } });
+    const ipz = ip.zone?.results?.[0]?.zone;
+    res.insectPlagueZone = ipz?.cells?.length === 81
+      && ipz?.damage?.dice === '4d10'
+      && ipz?.damage?.damageType === '穿刺'
+      && ipz?.damage?.save?.ability === 'constitution'
+      && ipz?.damage?.save?.onSuccess === 'half'
+      && ipz?.durationRounds === 10
+      && ipz?.movable === false;
+    const sg = await exec('spell:spirit-guardians', { targets: ['c'], positions: { c: { col: 2, row: 2 } } });
+    const sgz = sg.zone?.results?.[0]?.zone;
+    res.spiritGuardiansZone = sgz?.cells?.length === 49
+      && sgz?.damage?.dice === '3d8'
+      && sgz?.damage?.damageType === '光耀'
+      && sgz?.damage?.save?.ability === 'wisdom'
+      && sgz?.damage?.save?.onSuccess === 'half'
+      && sgz?.durationRounds === 10
+      && sgz?.movable === true;
+    const ic = await exec('spell:incendiary-cloud', { targets: ['c'], positions: { c: { col: 3, row: 3 } } });
+    const icz = ic.zone?.results?.[0]?.zone;
+    res.incendiaryCloudZone = icz?.cells?.length === 81
+      && icz?.damage?.dice === '10d8'
+      && icz?.damage?.damageType === '火焰'
+      && icz?.damage?.save?.ability === 'dexterity'
+      && icz?.damage?.save?.onSuccess === 'half'
+      && icz?.durationRounds === 10
+      && icz?.movable === true;
+
     return res;
   });
 
@@ -781,6 +859,13 @@ async function main() {
   check('B2a: conjure volley 8d8 half', run.conjureVolley === true, run.conjureVolley);
   check('B2a: cordon of arrows zone spec', run.cordonZone === true, run.cordonZone);
   check('B2a: tsunami zone spec', run.tsunamiZone === true, run.tsunamiZone);
+  check('M3: moonbeam zone (2d10 radiant CON movable)', run.moonbeamZone === true, run.moonbeamZone);
+  check('M3: flaming-sphere zone (2d6 fire DEX movable)', run.flamingSphereZone === true, run.flamingSphereZone);
+  check('M3: call-lightning zone (3d10 lightning DEX)', run.callLightningZone === true, run.callLightningZone);
+  check('M3: cloudkill zone (5d8 poison CON movable)', run.cloudkillZone === true, run.cloudkillZone);
+  check('M3: insect-plague zone (4d10 piercing CON)', run.insectPlagueZone === true, run.insectPlagueZone);
+  check('M3: spirit-guardians zone (3d8 radiant WIS movable)', run.spiritGuardiansZone === true, run.spiritGuardiansZone);
+  check('M3: incendiary-cloud zone (10d8 fire DEX movable)', run.incendiaryCloudZone === true, run.incendiaryCloudZone);
 
   check('local mirror overrides seed', out.localWins === true, out);
   check('override keeps single entry', out.noDuplicate === true, out);

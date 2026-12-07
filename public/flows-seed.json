@@ -858,6 +858,152 @@
     ]
   },
   {
+    "id": "spell:call-lightning",
+    "name": "召雷术",
+    "description": "在上方生成半径 60 尺雷云，每回合可用动作令闪电射向一点；该点 5 尺内生物敏捷豁免，失败 3d10 闪电、成功减半。暴风雨环境伤害 +1d10、升环 +1d10/环（DM 调整）。简化：以所选目标位置为中心的定点区域，可重新选点。",
+    "category": "spell",
+    "spellId": "call-lightning",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择落雷点",
+          "config": {
+            "mode": "single",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "zone",
+          "label": "落雷",
+          "config": {
+            "effectType": "zone",
+            "zoneType": "custom",
+            "zoneRadius": 1,
+            "zoneDamageDice": "3d10",
+            "zoneDamageType": "lightning",
+            "zoneDurationRounds": 10,
+            "zoneSaveAbility": "dexterity",
+            "zoneSaveDC": "",
+            "zoneSaveOnSuccess": "half",
+            "zoneMovable": false
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择落雷点",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "zone",
+        "type": "apply_effect",
+        "label": "落雷",
+        "config": {
+          "effectType": "zone",
+          "zoneType": "custom",
+          "zoneRadius": 1,
+          "zoneDamageDice": "3d10",
+          "zoneDamageType": "lightning",
+          "zoneDurationRounds": 10,
+          "zoneSaveAbility": "dexterity",
+          "zoneSaveDC": "",
+          "zoneSaveOnSuccess": "half",
+          "zoneMovable": false
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_zone",
+        "from": "target",
+        "to": "zone",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_zone_end",
+        "from": "zone",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
     "id": "spell:chain-lightning",
     "name": "连锁闪电",
     "description": "最多 4 个目标，敏捷豁免，失败 10d8 闪电；升环每环 +1d8。",
@@ -1615,6 +1761,152 @@
       },
       {
         "id": "edge_3_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:cloudkill",
+    "name": "死云术",
+    "description": "以一点为中心半径 20 尺球状剧毒浓雾（重度遮蔽）。生物一回合内首次进入或在区域内开始回合时体质豁免，失败 5d8 毒素、成功减半；雾在施法者回合开始向远离方向移动 10 尺。升环 +1d8/环（DM 调整）。简化：以所选目标位置为中心的可移动区域。",
+    "category": "spell",
+    "spellId": "cloudkill",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择云雾中心",
+          "config": {
+            "mode": "single",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "zone",
+          "label": "剧毒浓雾",
+          "config": {
+            "effectType": "zone",
+            "zoneType": "poison",
+            "zoneRadius": 4,
+            "zoneDamageDice": "5d8",
+            "zoneDamageType": "poison",
+            "zoneDurationRounds": 10,
+            "zoneSaveAbility": "constitution",
+            "zoneSaveDC": "",
+            "zoneSaveOnSuccess": "half",
+            "zoneMovable": true
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择云雾中心",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "zone",
+        "type": "apply_effect",
+        "label": "剧毒浓雾",
+        "config": {
+          "effectType": "zone",
+          "zoneType": "poison",
+          "zoneRadius": 4,
+          "zoneDamageDice": "5d8",
+          "zoneDamageType": "poison",
+          "zoneDurationRounds": 10,
+          "zoneSaveAbility": "constitution",
+          "zoneSaveDC": "",
+          "zoneSaveOnSuccess": "half",
+          "zoneMovable": true
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_zone",
+        "from": "target",
+        "to": "zone",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_zone_end",
+        "from": "zone",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_cast_start_target",
         "from": "cast_start",
         "to": "target",
         "trigger": "on_complete"
@@ -4038,6 +4330,152 @@
     ]
   },
   {
+    "id": "spell:flaming-sphere",
+    "name": "炽焰法球",
+    "description": "直径 5 尺火球出现在指定未占据空间。生物在火球周围 5 尺内结束回合时敏捷豁免，失败 2d6 火焰、成功减半；附赠动作可移动 30 尺。升环 +1d6/环（DM 调整）。简化：以所选目标位置为中心的可移动区域。",
+    "category": "spell",
+    "spellId": "flaming-sphere",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择火球中心",
+          "config": {
+            "mode": "single",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "zone",
+          "label": "炽焰法球",
+          "config": {
+            "effectType": "zone",
+            "zoneType": "fire",
+            "zoneRadius": 1,
+            "zoneDamageDice": "2d6",
+            "zoneDamageType": "fire",
+            "zoneDurationRounds": 10,
+            "zoneSaveAbility": "dexterity",
+            "zoneSaveDC": "",
+            "zoneSaveOnSuccess": "half",
+            "zoneMovable": true
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择火球中心",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "zone",
+        "type": "apply_effect",
+        "label": "炽焰法球",
+        "config": {
+          "effectType": "zone",
+          "zoneType": "fire",
+          "zoneRadius": 1,
+          "zoneDamageDice": "2d6",
+          "zoneDamageType": "fire",
+          "zoneDurationRounds": 10,
+          "zoneSaveAbility": "dexterity",
+          "zoneSaveDC": "",
+          "zoneSaveOnSuccess": "half",
+          "zoneMovable": true
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_zone",
+        "from": "target",
+        "to": "zone",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_zone_end",
+        "from": "zone",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
     "id": "spell:guardian-of-faith",
     "name": "信仰守卫",
     "description": "灵体守护者出现于 30 尺内未占据空间，持续 8 小时。敌对生物一回合内首次进入其 10 尺范围时敏捷豁免，失败受 20 点光耀伤害，成功减半；累计造成 60 点伤害后消失（简化：单次触发结算）。",
@@ -5284,6 +5722,152 @@
     ]
   },
   {
+    "id": "spell:incendiary-cloud",
+    "name": "焚云术",
+    "description": "以一点为中心半径 20 尺球状炽热灰烬浓云（重度遮蔽）。生物一回合内首次进入或在区域内结束回合时敏捷豁免，失败 10d8 火焰、成功减半；烟云在施法者回合开始时向指定方向移动 10 尺。简化：以所选目标位置为中心的可移动火焰区域。",
+    "category": "spell",
+    "spellId": "incendiary-cloud",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择烟云中心",
+          "config": {
+            "mode": "single",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "zone",
+          "label": "炽热灰烬浓云",
+          "config": {
+            "effectType": "zone",
+            "zoneType": "fire",
+            "zoneRadius": 4,
+            "zoneDamageDice": "10d8",
+            "zoneDamageType": "fire",
+            "zoneDurationRounds": 10,
+            "zoneSaveAbility": "dexterity",
+            "zoneSaveDC": "",
+            "zoneSaveOnSuccess": "half",
+            "zoneMovable": true
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择烟云中心",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "zone",
+        "type": "apply_effect",
+        "label": "炽热灰烬浓云",
+        "config": {
+          "effectType": "zone",
+          "zoneType": "fire",
+          "zoneRadius": 4,
+          "zoneDamageDice": "10d8",
+          "zoneDamageType": "fire",
+          "zoneDurationRounds": 10,
+          "zoneSaveAbility": "dexterity",
+          "zoneSaveDC": "",
+          "zoneSaveOnSuccess": "half",
+          "zoneMovable": true
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_zone",
+        "from": "target",
+        "to": "zone",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_zone_end",
+        "from": "zone",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
     "id": "spell:inflict-wounds",
     "name": "致伤术",
     "description": "近战法术攻击，命中 3d10 暗蚀；升环每环 +1d10。",
@@ -5448,6 +6032,152 @@
       },
       {
         "id": "edge_4_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:insect-plague",
+    "name": "疫病虫群",
+    "description": "以一点为中心半径 20 尺球状蝗虫群（困难地形、轻度遮蔽）。显现时区域内每个生物体质豁免，失败 4d10 穿刺、成功减半；一回合内首次进入或区域内结束回合时再次豁免。升环 +1d10/环（DM 调整）。简化：以所选目标位置为中心的区域，困难地形由 DM 标记。",
+    "category": "spell",
+    "spellId": "insect-plague",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择虫群中心",
+          "config": {
+            "mode": "single",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "zone",
+          "label": "噬人蝗虫群",
+          "config": {
+            "effectType": "zone",
+            "zoneType": "custom",
+            "zoneRadius": 4,
+            "zoneDamageDice": "4d10",
+            "zoneDamageType": "piercing",
+            "zoneDurationRounds": 10,
+            "zoneSaveAbility": "constitution",
+            "zoneSaveDC": "",
+            "zoneSaveOnSuccess": "half",
+            "zoneMovable": false
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择虫群中心",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "zone",
+        "type": "apply_effect",
+        "label": "噬人蝗虫群",
+        "config": {
+          "effectType": "zone",
+          "zoneType": "custom",
+          "zoneRadius": 4,
+          "zoneDamageDice": "4d10",
+          "zoneDamageType": "piercing",
+          "zoneDurationRounds": 10,
+          "zoneSaveAbility": "constitution",
+          "zoneSaveDC": "",
+          "zoneSaveOnSuccess": "half",
+          "zoneMovable": false
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_zone",
+        "from": "target",
+        "to": "zone",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_zone_end",
+        "from": "zone",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_cast_start_target",
         "from": "cast_start",
         "to": "target",
         "trigger": "on_complete"
@@ -6235,6 +6965,152 @@
       },
       {
         "id": "edge_3_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:moonbeam",
+    "name": "月华之光",
+    "description": "以一点为中心半径 5 尺、高 40 尺柱状区域。生物一回合内首次进入或在区域内开始回合时体质豁免，失败 2d10 光耀、成功减半；可用动作每回合移动至多 60 尺。升环 +1d10/环（DM 调整）。简化：以所选目标位置为中心的可移动区域。",
+    "category": "spell",
+    "spellId": "moonbeam",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择柱状中心",
+          "config": {
+            "mode": "single",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "zone",
+          "label": "月华光照",
+          "config": {
+            "effectType": "zone",
+            "zoneType": "custom",
+            "zoneRadius": 1,
+            "zoneDamageDice": "2d10",
+            "zoneDamageType": "radiant",
+            "zoneDurationRounds": 10,
+            "zoneSaveAbility": "constitution",
+            "zoneSaveDC": "",
+            "zoneSaveOnSuccess": "half",
+            "zoneMovable": true
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择柱状中心",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "zone",
+        "type": "apply_effect",
+        "label": "月华光照",
+        "config": {
+          "effectType": "zone",
+          "zoneType": "custom",
+          "zoneRadius": 1,
+          "zoneDamageDice": "2d10",
+          "zoneDamageType": "radiant",
+          "zoneDurationRounds": 10,
+          "zoneSaveAbility": "constitution",
+          "zoneSaveDC": "",
+          "zoneSaveOnSuccess": "half",
+          "zoneMovable": true
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_zone",
+        "from": "target",
+        "to": "zone",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_zone_end",
+        "from": "zone",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_cast_start_target",
         "from": "cast_start",
         "to": "target",
         "trigger": "on_complete"
@@ -8031,6 +8907,152 @@
       },
       {
         "id": "edge_4_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:spirit-guardians",
+    "name": "灵体卫士",
+    "description": "以自身为中心半径 15 尺区域。生物一回合内首次进入或在区域内开始回合时感知豁免，失败 3d8 光耀（善良/中立）或暗蚀（邪恶）、成功减半；区域内敌对生物速度减半。升环 +1d8/环（DM 调整）。简化：跟随施法者的可移动光耀区域，伤害类型按阵营由 DM 选择。",
+    "category": "spell",
+    "spellId": "spirit-guardians",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择自身",
+          "config": {
+            "mode": "self",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "zone",
+          "label": "灵体守护",
+          "config": {
+            "effectType": "zone",
+            "zoneType": "custom",
+            "zoneRadius": 3,
+            "zoneDamageDice": "3d8",
+            "zoneDamageType": "radiant",
+            "zoneDurationRounds": 10,
+            "zoneSaveAbility": "wisdom",
+            "zoneSaveDC": "",
+            "zoneSaveOnSuccess": "half",
+            "zoneMovable": true
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择自身",
+        "config": {
+          "mode": "self",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "zone",
+        "type": "apply_effect",
+        "label": "灵体守护",
+        "config": {
+          "effectType": "zone",
+          "zoneType": "custom",
+          "zoneRadius": 3,
+          "zoneDamageDice": "3d8",
+          "zoneDamageType": "radiant",
+          "zoneDurationRounds": 10,
+          "zoneSaveAbility": "wisdom",
+          "zoneSaveDC": "",
+          "zoneSaveOnSuccess": "half",
+          "zoneMovable": true
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_zone",
+        "from": "target",
+        "to": "zone",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_zone_end",
+        "from": "zone",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_cast_start_target",
         "from": "cast_start",
         "to": "target",
         "trigger": "on_complete"

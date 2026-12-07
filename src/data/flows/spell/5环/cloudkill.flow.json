@@ -1,0 +1,58 @@
+{
+  "id": "spell:cloudkill",
+  "name": "死云术",
+  "category": "spell",
+  "spellId": "cloudkill",
+  "description": "以一点为中心半径 20 尺球状剧毒浓雾（重度遮蔽）。生物一回合内首次进入或在区域内开始回合时体质豁免，失败 5d8 毒素、成功减半；雾在施法者回合开始向远离方向移动 10 尺。升环 +1d8/环（DM 调整）。简化：以所选目标位置为中心的可移动区域。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择云雾中心",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "apply_effect",
+        "id": "zone",
+        "label": "剧毒浓雾",
+        "config": {
+          "effectType": "zone",
+          "zoneType": "poison",
+          "zoneRadius": 4,
+          "zoneDamageDice": "5d8",
+          "zoneDamageType": "poison",
+          "zoneDurationRounds": 10,
+          "zoneSaveAbility": "constitution",
+          "zoneSaveDC": "",
+          "zoneSaveOnSuccess": "half",
+          "zoneMovable": true
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "id": "spell:call-lightning",
+  "name": "召雷术",
+  "category": "spell",
+  "spellId": "call-lightning",
+  "description": "在上方生成半径 60 尺雷云，每回合可用动作令闪电射向一点；该点 5 尺内生物敏捷豁免，失败 3d10 闪电、成功减半。暴风雨环境伤害 +1d10、升环 +1d10/环（DM 调整）。简化：以所选目标位置为中心的定点区域，可重新选点。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择落雷点",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "apply_effect",
+        "id": "zone",
+        "label": "落雷",
+        "config": {
+          "effectType": "zone",
+          "zoneType": "custom",
+          "zoneRadius": 1,
+          "zoneDamageDice": "3d10",
+          "zoneDamageType": "lightning",
+          "zoneDurationRounds": 10,
+          "zoneSaveAbility": "dexterity",
+          "zoneSaveDC": "",
+          "zoneSaveOnSuccess": "half",
+          "zoneMovable": false
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}
