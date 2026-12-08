@@ -1,0 +1,58 @@
+{
+  "id": "spell:banishing-smite",
+  "name": "放逐斩",
+  "category": "spell",
+  "spellId": "banishing-smite",
+  "description": "专注至多 1 分钟。你下一次武器命中时额外造成 5d10 力场伤害；若该次攻击将目标生命值降至 50 以下则将其放逐（DM 按待办裁定）；命中后本增益解消。升环每高 1 环 +1d10。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择自己",
+        "config": {
+          "mode": "self",
+          "maxCount": 1
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "apply_effect",
+        "id": "buff",
+        "label": "放逐斩",
+        "config": {
+          "effectType": "weapon_buff",
+          "weaponAppliesTo": "both",
+          "weaponExtraDice": "5d10",
+          "weaponDamageType": "力场",
+          "weaponExtraDicePerLevel": "1d10",
+          "weaponSpellBaseLevel": 5,
+          "weaponResidualTodo": "若目标 HP≤50 则被放逐回其家园位面/半位面（DM 裁定）",
+          "weaponOneShot": true,
+          "durationType": "rounds",
+          "durationRounds": 10
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}

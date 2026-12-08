@@ -142,6 +142,11 @@ export interface AttackRiderOption {
   autoApply?: boolean;
   /** 固定伤害加值（不随重击翻倍；与 damage 附加骰并存时一并计入） */
   flatDamage?: number;
+  /**
+   * 武器增益来源状态实例 id（仅 weapon_buff 合成 rider 携带）：
+   * 命中落地时由 applyWeaponBuffRiderEffects 结算豁免/挂状态并按需解消（oneShot）。
+   */
+  weaponBuffInstanceId?: string;
 }
 
 /** 玩家/DM 勾选结果（弹窗 payload 回传） */
@@ -163,6 +168,8 @@ export interface AttackRiderSelection {
   secondaryDamage?: number;
   /** 横扫攻击：伤害类型（取自 spec.damage / 武器同类型口径） */
   secondaryDamageType?: string;
+  /** 武器增益来源状态实例 id（weapon_buff 合成 rider 命中落地用） */
+  weaponBuffInstanceId?: string;
 }
 
 const ABILITY_LABELS: Record<string, string> = {

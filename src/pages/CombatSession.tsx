@@ -55,7 +55,7 @@ import { resolveFeatureCapability, resolveAttackRiderHint, type FeatureCapabilit
 import { superiorityDie, parryAbilityBonus } from '@/data/battleMaster';
 import { executeFeatureChannel } from '@/data/featureChannelRunner';
 import { getAttackRiders, applyAttackRiders, buildReactionRiderOption, type AttackRiderOption } from '@/data/attackRiders';
-import { buildWeaponBuffRiderOptions, getWeaponDiceOverride, getWeaponDamageTypeOverride } from '@/data/weaponBuffRules';
+import { buildWeaponBuffRiderOptions, getWeaponDiceOverride, getWeaponDamageTypeOverride, applyWeaponBuffRiderEffects } from '@/data/weaponBuffRules';
 import { immunityLabelFor } from '@/data/conditionImmunity';
 import { resolvePoolKey } from '@/data/featurePool';
 import npcTemplateStore from '@/data/npcTemplateStore';
@@ -3335,7 +3335,9 @@ export default function CombatSession() {
                 const currentRound0 = currentTurn?.round ?? Math.max(0, record.rounds.length - 1);
                 const alive = result?.status !== 'dead';
                 const riderLines = applyAttackRiders(record, damageModal.attacker, damageModal.target, riderSelections, currentRound0, { targetAlive: alive });
-                for (const line of riderLines) recordOperation(damageModal.attacker.id, line, 'record');
+                // 斩击子族武器增益：豁免挂状态 + oneShot 解消（applyAttackRiders 已跳过该通道）
+                const wbLines = applyWeaponBuffRiderEffects(record, damageModal.attacker, damageModal.target, riderSelections, currentRound0, { targetAlive: alive });
+                for (const line of [...riderLines, ...wbLines]) recordOperation(damageModal.attacker.id, line, 'record');
               }
               // 2.6 横扫副目标：按弹窗回传的卓越骰值独立结算 HP（不并入主目标伤害）
               if (riderSelections && riderSelections.length > 0) {

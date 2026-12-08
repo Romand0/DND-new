@@ -518,6 +518,152 @@
     ]
   },
   {
+    "id": "spell:banishing-smite",
+    "name": "放逐斩",
+    "description": "专注至多 1 分钟。你下一次武器命中时额外造成 5d10 力场伤害；若该次攻击将目标生命值降至 50 以下则将其放逐（DM 按待办裁定）；命中后本增益解消。升环每高 1 环 +1d10。",
+    "category": "spell",
+    "spellId": "banishing-smite",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择自己",
+          "config": {
+            "mode": "self",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "buff",
+          "label": "放逐斩",
+          "config": {
+            "effectType": "weapon_buff",
+            "weaponAppliesTo": "both",
+            "weaponExtraDice": "5d10",
+            "weaponDamageType": "力场",
+            "weaponExtraDicePerLevel": "1d10",
+            "weaponSpellBaseLevel": 5,
+            "weaponResidualTodo": "若目标 HP≤50 则被放逐回其家园位面/半位面（DM 裁定）",
+            "weaponOneShot": true,
+            "durationType": "rounds",
+            "durationRounds": 10
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择自己",
+        "config": {
+          "mode": "self",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "buff",
+        "type": "apply_effect",
+        "label": "放逐斩",
+        "config": {
+          "effectType": "weapon_buff",
+          "weaponAppliesTo": "both",
+          "weaponExtraDice": "5d10",
+          "weaponDamageType": "力场",
+          "weaponExtraDicePerLevel": "1d10",
+          "weaponSpellBaseLevel": 5,
+          "weaponResidualTodo": "若目标 HP≤50 则被放逐回其家园位面/半位面（DM 裁定）",
+          "weaponOneShot": true,
+          "durationType": "rounds",
+          "durationRounds": 10
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_buff",
+        "from": "target",
+        "to": "buff",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_buff_end",
+        "from": "buff",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
     "id": "spell:blade-barrier",
     "name": "剑刃护壁",
     "description": "创造长不过 100 尺、高不过 20 尺、厚不过 5 尺的直墙（或直径不过 60 尺的环形墙），墙内空间为困难地形并提供四分之三掩护。生物一回合内首次进入墙体或在区域内开始回合时敏捷豁免，失败 6d10 挥砍、成功减半。简化：按所选直线的线状区域（长度取描述），环形墙与掩护由 DM 裁定。",
@@ -828,6 +974,304 @@
       },
       {
         "id": "edge_3_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:blinding-smite",
+    "name": "致盲斩",
+    "description": "专注至多 1 分钟。你下一次武器命中时额外造成 3d8 光耀伤害，目标进行体质豁免，失败则目盲直至法术终止（每回合结束可再豁免）；命中后本增益解消。升环每高 1 环 +1d8。",
+    "category": "spell",
+    "spellId": "blinding-smite",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择自己",
+          "config": {
+            "mode": "self",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "buff",
+          "label": "致盲斩",
+          "config": {
+            "effectType": "weapon_buff",
+            "weaponAppliesTo": "both",
+            "weaponExtraDice": "3d8",
+            "weaponDamageType": "光耀",
+            "weaponExtraDicePerLevel": "1d8",
+            "weaponSpellBaseLevel": 3,
+            "weaponSaveAbility": "constitution",
+            "weaponSaveFailStatus": "blinded",
+            "weaponSaveFailLabel": "目盲",
+            "weaponSaveTodo": "受目盲目标每回合结束可再进行一次体质豁免解除",
+            "weaponOneShot": true,
+            "durationType": "rounds",
+            "durationRounds": 10
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择自己",
+        "config": {
+          "mode": "self",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "buff",
+        "type": "apply_effect",
+        "label": "致盲斩",
+        "config": {
+          "effectType": "weapon_buff",
+          "weaponAppliesTo": "both",
+          "weaponExtraDice": "3d8",
+          "weaponDamageType": "光耀",
+          "weaponExtraDicePerLevel": "1d8",
+          "weaponSpellBaseLevel": 3,
+          "weaponSaveAbility": "constitution",
+          "weaponSaveFailStatus": "blinded",
+          "weaponSaveFailLabel": "目盲",
+          "weaponSaveTodo": "受目盲目标每回合结束可再进行一次体质豁免解除",
+          "weaponOneShot": true,
+          "durationType": "rounds",
+          "durationRounds": 10
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_buff",
+        "from": "target",
+        "to": "buff",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_buff_end",
+        "from": "buff",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:branding-smite",
+    "name": "印记斩",
+    "description": "专注至多 1 分钟。你下一次武器命中时额外造成 2d6 光耀伤害，并使目标发光、无法隐形直至法术终止；命中后本增益解消。升环每高 1 环 +1d6。",
+    "category": "spell",
+    "spellId": "branding-smite",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择自己",
+          "config": {
+            "mode": "self",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "buff",
+          "label": "印记斩",
+          "config": {
+            "effectType": "weapon_buff",
+            "weaponAppliesTo": "both",
+            "weaponExtraDice": "2d6",
+            "weaponDamageType": "光耀",
+            "weaponExtraDicePerLevel": "1d6",
+            "weaponSpellBaseLevel": 2,
+            "weaponResidualTodo": "目标发光可见、无法隐形（直至法术终止）",
+            "weaponOneShot": true,
+            "durationType": "rounds",
+            "durationRounds": 10
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择自己",
+        "config": {
+          "mode": "self",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "buff",
+        "type": "apply_effect",
+        "label": "印记斩",
+        "config": {
+          "effectType": "weapon_buff",
+          "weaponAppliesTo": "both",
+          "weaponExtraDice": "2d6",
+          "weaponDamageType": "光耀",
+          "weaponExtraDicePerLevel": "1d6",
+          "weaponSpellBaseLevel": 2,
+          "weaponResidualTodo": "目标发光可见、无法隐形（直至法术终止）",
+          "weaponOneShot": true,
+          "durationType": "rounds",
+          "durationRounds": 10
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_buff",
+        "from": "target",
+        "to": "buff",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_buff_end",
+        "from": "buff",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_cast_start_target",
         "from": "cast_start",
         "to": "target",
         "trigger": "on_complete"
@@ -4141,6 +4585,150 @@
           "weaponAppliesTo": "both",
           "durationType": "rounds",
           "durationRounds": 600
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_buff",
+        "from": "target",
+        "to": "buff",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_buff_end",
+        "from": "buff",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:ensnaring-strike",
+    "name": "捕获打击",
+    "description": "专注至多 1 分钟。你下一次武器攻击命中时触发，目标进行力量豁免，失败则被藤蔓束缚直至法术终止；束缚期间目标每回合开始受 1d6 穿刺伤害（DM 按待办结算）。命中后本增益解消。",
+    "category": "spell",
+    "spellId": "ensnaring-strike",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择自己",
+          "config": {
+            "mode": "self",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "buff",
+          "label": "捕获打击",
+          "config": {
+            "effectType": "weapon_buff",
+            "weaponAppliesTo": "both",
+            "weaponSaveAbility": "strength",
+            "weaponSaveFailStatus": "restrained",
+            "weaponSaveFailLabel": "束缚",
+            "weaponSaveTodo": "受束缚目标每回合开始受 1d6 穿刺伤害（可用力量检定解束）",
+            "weaponOneShot": true,
+            "durationType": "rounds",
+            "durationRounds": 10
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择自己",
+        "config": {
+          "mode": "self",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "buff",
+        "type": "apply_effect",
+        "label": "捕获打击",
+        "config": {
+          "effectType": "weapon_buff",
+          "weaponAppliesTo": "both",
+          "weaponSaveAbility": "strength",
+          "weaponSaveFailStatus": "restrained",
+          "weaponSaveFailLabel": "束缚",
+          "weaponSaveTodo": "受束缚目标每回合开始受 1d6 穿刺伤害（可用力量检定解束）",
+          "weaponOneShot": true,
+          "durationType": "rounds",
+          "durationRounds": 10
         },
         "position": {
           "x": 100,
@@ -11536,6 +12124,156 @@
     ]
   },
   {
+    "id": "spell:staggering-smite",
+    "name": "惊惧斩",
+    "description": "专注至多 1 分钟。你下一次近战武器命中时额外造成 4d6 心灵伤害，目标进行感知豁免，失败则攻击/属性检定劣势且无法反应直至其下一回合结束（DM 按待办结算）；命中后本增益解消。升环每高 1 环 +1d6。",
+    "category": "spell",
+    "spellId": "staggering-smite",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择自己",
+          "config": {
+            "mode": "self",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "buff",
+          "label": "惊惧斩",
+          "config": {
+            "effectType": "weapon_buff",
+            "weaponAppliesTo": "melee",
+            "weaponExtraDice": "4d6",
+            "weaponDamageType": "心灵",
+            "weaponExtraDicePerLevel": "1d6",
+            "weaponSpellBaseLevel": 4,
+            "weaponSaveAbility": "wisdom",
+            "weaponSaveFailLabel": "攻击/属性检定劣势且无法反应（至其下回合结束）",
+            "weaponSaveTodo": "目标攻击检定与属性检定劣势、无法反应（至其下一回合结束）",
+            "weaponOneShot": true,
+            "durationType": "rounds",
+            "durationRounds": 10
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择自己",
+        "config": {
+          "mode": "self",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "buff",
+        "type": "apply_effect",
+        "label": "惊惧斩",
+        "config": {
+          "effectType": "weapon_buff",
+          "weaponAppliesTo": "melee",
+          "weaponExtraDice": "4d6",
+          "weaponDamageType": "心灵",
+          "weaponExtraDicePerLevel": "1d6",
+          "weaponSpellBaseLevel": 4,
+          "weaponSaveAbility": "wisdom",
+          "weaponSaveFailLabel": "攻击/属性检定劣势且无法反应（至其下回合结束）",
+          "weaponSaveTodo": "目标攻击检定与属性检定劣势、无法反应（至其下一回合结束）",
+          "weaponOneShot": true,
+          "durationType": "rounds",
+          "durationRounds": 10
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_buff",
+        "from": "target",
+        "to": "buff",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_buff_end",
+        "from": "buff",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
     "id": "spell:sunbeam",
     "name": "阳炎射线",
     "description": "5 尺宽、60 尺长线状区域内生物体质豁免，失败受 6d8 光耀伤害并在你下一回合前目盲，成功减半且不目盲；亡灵与泥怪豁免劣势。可用动作每回合重新射出一道。",
@@ -12161,6 +12899,158 @@
       },
       {
         "id": "edge_5_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:thunderous-smite",
+    "name": "雷鸣斩",
+    "description": "专注至多 1 分钟。你下一次近战武器命中时额外造成 2d6 雷鸣伤害，目标进行力量豁免，失败则被推离 10 尺并倒地；命中后本增益解消。升环每高 1 环 +1d6。",
+    "category": "spell",
+    "spellId": "thunderous-smite",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择自己",
+          "config": {
+            "mode": "self",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "buff",
+          "label": "雷鸣斩",
+          "config": {
+            "effectType": "weapon_buff",
+            "weaponAppliesTo": "melee",
+            "weaponExtraDice": "2d6",
+            "weaponDamageType": "雷鸣",
+            "weaponExtraDicePerLevel": "1d6",
+            "weaponSpellBaseLevel": 1,
+            "weaponSaveAbility": "strength",
+            "weaponSaveFailStatus": "prone",
+            "weaponSaveFailLabel": "倒地",
+            "weaponSaveTodo": "豁免失败额外被推离 10 尺（DM 手动位移棋盘）",
+            "weaponOneShot": true,
+            "durationType": "rounds",
+            "durationRounds": 10
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择自己",
+        "config": {
+          "mode": "self",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "buff",
+        "type": "apply_effect",
+        "label": "雷鸣斩",
+        "config": {
+          "effectType": "weapon_buff",
+          "weaponAppliesTo": "melee",
+          "weaponExtraDice": "2d6",
+          "weaponDamageType": "雷鸣",
+          "weaponExtraDicePerLevel": "1d6",
+          "weaponSpellBaseLevel": 1,
+          "weaponSaveAbility": "strength",
+          "weaponSaveFailStatus": "prone",
+          "weaponSaveFailLabel": "倒地",
+          "weaponSaveTodo": "豁免失败额外被推离 10 尺（DM 手动位移棋盘）",
+          "weaponOneShot": true,
+          "durationType": "rounds",
+          "durationRounds": 10
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_buff",
+        "from": "target",
+        "to": "buff",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_buff_end",
+        "from": "buff",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_cast_start_target",
         "from": "cast_start",
         "to": "target",
         "trigger": "on_complete"
@@ -13520,6 +14410,156 @@
       },
       {
         "id": "edge_5_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:wrathful-smite",
+    "name": "激愤斩",
+    "description": "专注至多 1 分钟。你下一次近战武器命中时额外造成 1d6 心灵伤害，目标进行感知豁免，失败则对你恐慌直至法术终止；命中后本增益解消。升环每高 1 环 +1d6。",
+    "category": "spell",
+    "spellId": "wrathful-smite",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择自己",
+          "config": {
+            "mode": "self",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "buff",
+          "label": "激愤斩",
+          "config": {
+            "effectType": "weapon_buff",
+            "weaponAppliesTo": "melee",
+            "weaponExtraDice": "1d6",
+            "weaponDamageType": "心灵",
+            "weaponExtraDicePerLevel": "1d6",
+            "weaponSpellBaseLevel": 1,
+            "weaponSaveAbility": "wisdom",
+            "weaponSaveFailStatus": "frightened",
+            "weaponSaveFailLabel": "恐慌",
+            "weaponOneShot": true,
+            "durationType": "rounds",
+            "durationRounds": 10
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择自己",
+        "config": {
+          "mode": "self",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "buff",
+        "type": "apply_effect",
+        "label": "激愤斩",
+        "config": {
+          "effectType": "weapon_buff",
+          "weaponAppliesTo": "melee",
+          "weaponExtraDice": "1d6",
+          "weaponDamageType": "心灵",
+          "weaponExtraDicePerLevel": "1d6",
+          "weaponSpellBaseLevel": 1,
+          "weaponSaveAbility": "wisdom",
+          "weaponSaveFailStatus": "frightened",
+          "weaponSaveFailLabel": "恐慌",
+          "weaponOneShot": true,
+          "durationType": "rounds",
+          "durationRounds": 10
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_buff",
+        "from": "target",
+        "to": "buff",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_buff_end",
+        "from": "buff",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_cast_start_target",
         "from": "cast_start",
         "to": "target",
         "trigger": "on_complete"

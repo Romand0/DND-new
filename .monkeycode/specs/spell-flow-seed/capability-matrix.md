@@ -65,7 +65,7 @@
 | M4 B3 | 魔法飞弹、匕首之云、灼热金属、荆棘丛生、哈达之欲、延迟爆裂火球、禁制术 | 自动多镖、移动触发、困难地形、延迟引爆、仪式声明 |
 | M5 B1 剩余 | 灵体武器、马友夫强酸箭、汲血之触、魔邓肯忠犬、魔邓肯之剑 | 重复攻击、未命中半伤+延迟、召唤物 |
 | M6 B4 剩余 | 英雄宴、神莓术 | 最大生命修饰、造物/消耗、中毒免疫 |
-| M7 B5（被动子族 9/18 已完成） | 神恩、猎人印记、脆弱诅咒、魔化武器、元素武器、十字军披风、火焰刀、橡棍术、闪电箭矢；待办：斩击 7 + 变身术/降咒 | 武器增益引擎已支持：`weapon_buff` 状态通道（`flowCompiler` 分支 + `weaponBuffRules` 只读派生 + `attackRiders.autoApply/flatDamage`），命中加值并入 `getAttackBonus`、附加伤害骰/固定加值经 rider 管线并入伤害分量、武器骰变更（`weaponDiceOverride`）/伤害类型覆盖（`damageTypeOverride`）经 `CombatDamageModal` 替换、`targetMark` 仅命中被标记者、`appliesTo` 区分近/远；缺口：斩击族（命中触发 `spellSlot` 可选 + 豁免挂状态）、变身术 |
+| M7 B5（16/18 完成） | 被动 9：神恩、猎人印记、脆弱诅咒、魔化武器、元素武器、十字军披风、火焰刀、橡棍术、闪电箭矢；斩击 7：捕获打击、激愤斩、雷鸣斩、印记斩、致盲斩、惊惧斩、放逐斩；待办：变身术/降咒 | 武器增益引擎已支持：`weapon_buff` 状态通道（`flowCompiler` 分支 + `weaponBuffRules` 只读派生 + `attackRiders.autoApply/flatDamage`），命中加值并入 `getAttackBonus`、附加伤害骰/固定加值经 rider 管线并入伤害分量、武器骰变更（`weaponDiceOverride`）/伤害类型覆盖（`damageTypeOverride`）经 `CombatDamageModal` 替换、`targetMark` 仅命中被标记者、`appliesTo` 区分近/远；斩击族：命中触发豁免（`save.dc` 按施法者法术豁免 DC 固化、失败挂标准条件/残留待办）+ `oneShot` 命中解消 + `weaponExtraDicePerLevel` 升环扩骰，落地走 `applyWeaponBuffRiderEffects`；缺口：变身术（形态数据）、降咒（多诅咒选项） |
 | M8 B7（已完成 3 条） | 魔能爆、灼热射线、致病射线 | 多段攻击引擎已支持：`attack_roll` 的 `segments`/`segmentScale`（spell_level 升环 +段、caster_level 戏法档位）+ `scaled_effect.damagePerHit`（按命中段数逐段掷伤害合计），逐目标 `hitCount`；致病射线走单段「命中→伤害→体质豁免→中毒」既有链路 |
 
 ## 6. 验证命令

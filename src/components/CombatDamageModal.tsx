@@ -396,6 +396,7 @@ export default function CombatDamageModal({
                 : {}),
             }
           : {}),
+        ...(option.weaponBuffInstanceId ? { weaponBuffInstanceId: option.weaponBuffInstanceId } : {}),
       };
     });
     // 返回 true = main 挂起了本次结算（damage_taken 反应窗口），弹窗保持打开等待队列清空后二次确认

@@ -1043,6 +1043,28 @@ export interface WeaponBuffEffectConfig {
   spellName?: string;
   /** 施加者 combatantId（归属/日志用） */
   sourceId?: string;
+  /**
+   * 命中触发豁免（斩击子族：雷鸣斩/激愤斩/致盲斩 等）：
+   * 命中后目标进行该豁免，失败则挂 failStatus 状态（空 = 仅记待办由 DM 裁定）。
+   * DC 在施法时按施法者法术豁免 DC 固化，避免运行期再解析。
+   */
+  save?: {
+    /** 豁免属性中文名（力量/敏捷/…），展示用 */
+    abilityLabel: string;
+    dc: number;
+    /** 豁免失败挂载的标准条件 id；空 = 不挂状态（如惊惧斩仅记待办） */
+    failStatus?: string;
+    /** 失败效果描述（弹窗「豁免失败 → X」） */
+    failLabel: string;
+    /** 挂载状态持续回合（放映模式绝对回合过期）；缺省随专注/手动 */
+    durationRounds?: number;
+    /** 失败待办文案（TurnTodo 提醒 DM 结算） */
+    todo?: string;
+  };
+  /** 命中即解消（斩击子族）：命中一次后本增益状态结束，避免附加骰重复生效 */
+  oneShot?: boolean;
+  /** 命中后的非状态残留效果待办（印记斩「发光/无法隐形」、放逐斩「≤50 HP 放逐」等） */
+  residualTodo?: string;
 }
 
 /**
