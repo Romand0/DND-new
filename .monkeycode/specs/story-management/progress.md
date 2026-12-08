@@ -80,3 +80,10 @@ NODE_PATH=$(npm root -g) QUIET=1 node scripts/probes/probe-story-review.cjs
 3. 线上 apply 0017 后跑 API 权限探针（玩家读不到笔记、只读自己角色的账本、时间线仅绑定角色、道具仅目标、candidates 仅 DM）
 4. 人工验收：DM 投送 → 玩家道具箱打开/收藏 → 零已读撤回 → 撤回后消失；场景完成摘要 → 回顾筛选 → Markdown 导出
 5. 按需推进 V9-2 后续分期或转入 V9-5 战斗遗留项
+
+## 剧情现在统一（后续）
+
+- **目标**：让「现在」从并行数据集收敛为「剧情线→章节→场景」树上的纯场景游标，场景承载战斗/宝藏/任务，消除两套事实源。
+- **P1 已完成（2026-12-08）**：`StoryNow` 精简为 `{sceneId, freeLabel}` 指针；`storyNowStore.normalize` 迁移旧数据（保留 sceneId，丢弃冗余 track/label/arcId/location/sessionNo，旧 label 转 freeLabel）；`storyModel.resolveNow` 派生轨道/地点/场次/进度；`StoryNowBar` 与 `NotesPage` 改吃派生视图；`probe-story-now` 15/15。
+- **P2 已完成（2026-12-08）**：`NotesPage`「现在」卡片新增「本场景实时内容」——关联战斗（按 `scene.combatRecordId` 查 `combatStore`，显示标题/进行中·已结算/跳转）、计划目标达成进度、计划奖励摘要与结算摘要；`SceneEditor` 的「战斗记录 ID」自由文本改为战斗记录下拉（含已结算标记、已删除兜底、「打开」跳转），使场景↔战斗成为真实关联。
+- **剩余（未做）**：`track:'free'` 旧数据迁移为未归档临时场景以便仍可挂战斗/宝藏/任务；场景详情页进一步聚合道具投送与圆桌检定（按 sceneId）待评估。
