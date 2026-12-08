@@ -1,0 +1,55 @@
+{
+  "id": "spell:lightning-arrows",
+  "name": "闪电箭矢",
+  "category": "spell",
+  "spellId": "lightning-arrows",
+  "description": "专注至多 1 小时。你的远程武器攻击伤害类型改为闪电，并额外造成 4d8 闪电伤害；未命中时目标只受一半（一次性解消、半伤与弹药消耗由 DM 裁定）。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择自己",
+        "config": {
+          "mode": "self",
+          "maxCount": 1
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "apply_effect",
+        "id": "buff",
+        "label": "闪电箭矢",
+        "config": {
+          "effectType": "weapon_buff",
+          "weaponExtraDice": "4d8",
+          "weaponDamageType": "闪电",
+          "weaponDamageTypeOverride": "闪电",
+          "weaponAppliesTo": "ranged",
+          "durationType": "rounds",
+          "durationRounds": 600
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}

@@ -5188,6 +5188,144 @@
     ]
   },
   {
+    "id": "spell:flame-blade",
+    "name": "火焰刀",
+    "description": "专注至多 10 分钟。在空手中召出一把灼热的弯刀状火焰武器：你的近战武器攻击伤害骰改为 3d6 并造成火焰伤害（升环 4/5 环各 +1d6、占用空手、按法术攻击加值等由 DM 裁定）。",
+    "category": "spell",
+    "spellId": "flame-blade",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择自己",
+          "config": {
+            "mode": "self",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "buff",
+          "label": "火焰刀",
+          "config": {
+            "effectType": "weapon_buff",
+            "weaponDiceOverride": "3d6",
+            "weaponDamageTypeOverride": "火焰",
+            "weaponAppliesTo": "melee",
+            "durationType": "rounds",
+            "durationRounds": 100
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择自己",
+        "config": {
+          "mode": "self",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "buff",
+        "type": "apply_effect",
+        "label": "火焰刀",
+        "config": {
+          "effectType": "weapon_buff",
+          "weaponDiceOverride": "3d6",
+          "weaponDamageTypeOverride": "火焰",
+          "weaponAppliesTo": "melee",
+          "durationType": "rounds",
+          "durationRounds": 100
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_buff",
+        "from": "target",
+        "to": "buff",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_buff_end",
+        "from": "buff",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
     "id": "spell:flame-strike",
     "name": "焰击术",
     "description": "半径 10 尺、高 40 尺柱状区域内敏捷豁免，失败 4d6 火焰 + 4d6 光耀，成功减半。",
@@ -7492,6 +7630,146 @@
       {
         "id": "edge_1_zone_end",
         "from": "zone",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:lightning-arrows",
+    "name": "闪电箭矢",
+    "description": "专注至多 1 小时。你的远程武器攻击伤害类型改为闪电，并额外造成 4d8 闪电伤害；未命中时目标只受一半（一次性解消、半伤与弹药消耗由 DM 裁定）。",
+    "category": "spell",
+    "spellId": "lightning-arrows",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择自己",
+          "config": {
+            "mode": "self",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "buff",
+          "label": "闪电箭矢",
+          "config": {
+            "effectType": "weapon_buff",
+            "weaponExtraDice": "4d8",
+            "weaponDamageType": "闪电",
+            "weaponDamageTypeOverride": "闪电",
+            "weaponAppliesTo": "ranged",
+            "durationType": "rounds",
+            "durationRounds": 600
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择自己",
+        "config": {
+          "mode": "self",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "buff",
+        "type": "apply_effect",
+        "label": "闪电箭矢",
+        "config": {
+          "effectType": "weapon_buff",
+          "weaponExtraDice": "4d8",
+          "weaponDamageType": "闪电",
+          "weaponDamageTypeOverride": "闪电",
+          "weaponAppliesTo": "ranged",
+          "durationType": "rounds",
+          "durationRounds": 600
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_buff",
+        "from": "target",
+        "to": "buff",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_buff_end",
+        "from": "buff",
         "to": "end",
         "trigger": "on_complete"
       },
@@ -10768,6 +11046,142 @@
       },
       {
         "id": "edge_3_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:shillelagh",
+    "name": "橡棍术",
+    "description": "持续 1 分钟。你手持的短棒/长棍获得自然之力：近战攻击伤害骰改为 1d8（双手长棍 1d10）并视为魔法武器；改用施法属性进行攻击/伤害检定由 DM 裁定。",
+    "category": "spell",
+    "spellId": "shillelagh",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择自己",
+          "config": {
+            "mode": "self",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "buff",
+          "label": "橡棍术",
+          "config": {
+            "effectType": "weapon_buff",
+            "weaponDiceOverride": "1d8",
+            "weaponAppliesTo": "melee",
+            "durationType": "rounds",
+            "durationRounds": 10
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择自己",
+        "config": {
+          "mode": "self",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "buff",
+        "type": "apply_effect",
+        "label": "橡棍术",
+        "config": {
+          "effectType": "weapon_buff",
+          "weaponDiceOverride": "1d8",
+          "weaponAppliesTo": "melee",
+          "durationType": "rounds",
+          "durationRounds": 10
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_buff",
+        "from": "target",
+        "to": "buff",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_buff_end",
+        "from": "buff",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_cast_start_target",
         "from": "cast_start",
         "to": "target",
         "trigger": "on_complete"

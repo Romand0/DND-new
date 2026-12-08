@@ -63,6 +63,20 @@ export function getWeaponDamageTypeOverride(
   return override;
 }
 
+/** 武器基础伤害骰替换（多个覆盖取最后一个非空值；如橡棍术 1d8 / 火焰刀 3d6） */
+export function getWeaponDiceOverride(
+  attackerId: string,
+  attackType: WeaponBuffAttackType,
+  roundCtx?: StatusRoundCtx,
+): string | undefined {
+  let override: string | undefined;
+  for (const cfg of collectConfigs(attackerId, roundCtx)) {
+    if (!attackTypeMatches(cfg, attackType)) continue;
+    if (cfg.weaponDiceOverride) override = cfg.weaponDiceOverride;
+  }
+  return override;
+}
+
 /**
  * 命中附加伤害分量（已按攻击方式与目标标记过滤）。
  * extraDice.damageType 为空表示沿用武器伤害类型，消费方按武器类型结算。

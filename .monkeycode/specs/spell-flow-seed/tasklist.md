@@ -73,12 +73,12 @@
   - 引擎缺口：最大生命修饰与过期还原、物品创建/消耗、免疫与豁免优势状态。
   - 门禁：2 条流程 + 上限还原/物品消耗断言 + 全量探针。
 
-- [ ] 8. B5 武器 / 攻击增益（18 条）— 被动子族 6/18 已完成
+- [ ] 8. B5 武器 / 攻击增益（18 条）— 被动子族 9/18 已完成
   - 捕获打击、激愤斩、雷鸣斩、猎人印记、神恩、脆弱诅咒、印记斩、火焰刀、元素武器、十字军披风、致盲斩、闪电箭矢、降咒、惊惧斩、放逐斩、变身术、魔化武器、橡棍术。
   - 引擎缺口：新增武器增益效果（命中加值/伤害加值/附加伤害骰/伤害类型覆盖/武器骰变更）、与 `attackRiders` 和 `CombatAttackModal` 接线、专注与法位消耗、命中后消耗式斩击。
   - 门禁：18 条流程 + 命中加值/附加伤害/消耗断言 + 全量探针。
-  - [x] 被动子族引擎 + 6 条：`weapon_buff` 通道（`flowCompiler.executeApplyEffectNode` 分支 + `statusLibrary` 载体 + `data/weaponBuffRules.ts` 只读派生 + `attackRiders.autoApply/flatDamage` + 弹窗接线）；神恩、猎人印记、脆弱诅咒、魔化武器、元素武器、十字军披风。v20（77 条，hash `bdf5666d8d767cef`），`probe-flow-seed` 1264/1264、validate/build OK。
-  - [ ] 剩余 12 条：被动 3（火焰刀、橡棍术、闪电箭矢）+ 斩击 7（捕获打击/激愤斩/雷鸣斩/印记斩/致盲斩/惊惧斩/放逐斩）+ 尾 2（变身术、降咒）。
+  - [x] 被动子族引擎 + 9 条：`weapon_buff` 通道（`flowCompiler.executeApplyEffectNode` 分支 + `statusLibrary` 载体 + `data/weaponBuffRules.ts` 只读派生 + `attackRiders.autoApply/flatDamage` + 弹窗接线）；神恩、猎人印记、脆弱诅咒、魔化武器、元素武器、十字军披风、火焰刀（武器骰 3d6+火焰覆盖）、橡棍术（武器骰 1d8）、闪电箭矢（远程 4d8 闪电+类型覆盖）。武器骰/类型覆盖经 `CombatDamageModal.weaponDiceOverride/weaponDamageTypeOverride` 消费。v21（80 条，hash `cf450046d4328e0d`），`probe-flow-seed` 1311/1311、validate/build OK。
+  - [ ] 剩余 9 条：斩击 7（捕获打击/激愤斩/雷鸣斩/印记斩/致盲斩/惊惧斩/放逐斩）+ 尾 2（变身术、降咒）。
 
 - [x] 9. B7 多段 / 射线（3 条，已合并推送）
   - 魔能爆、灼热射线、致病射线。

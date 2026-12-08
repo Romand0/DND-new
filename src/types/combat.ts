@@ -1031,6 +1031,8 @@ export interface WeaponBuffEffectConfig {
   extraDice?: { dice: string; damageType: string };
   /** 固定伤害加值（魔化武器 +1 等，不随重击翻倍） */
   flatDamage?: number;
+  /** 武器基础伤害骰替换（如橡棍术 1d8、火焰刀 3d6）；缺省沿用武器骰 */
+  weaponDiceOverride?: string;
   /** 武器伤害类型覆盖（如火焰刀把武器伤害改判为火焰） */
   damageTypeOverride?: string;
   /** 适用攻击方式：both（缺省）/melee/ranged */

@@ -82,6 +82,9 @@ const EXPECTED = [
   'spell:magic-weapon',
   'spell:elemental-weapon',
   "spell:crusader's-mantle",
+  'spell:flame-blade',
+  'spell:shillelagh',
+  'spell:lightning-arrows',
 ];
 
 const HEAL_FLOWS = new Set([
@@ -98,6 +101,7 @@ const APPLY_STATUS_FLOWS = new Set(['spell:aura-of-vitality', 'spell:phantasmal-
 const WEAPON_BUFF_FLOWS = new Set([
   'spell:divine-favor', "spell:hunter's-mark", 'spell:hex',
   'spell:magic-weapon', 'spell:elemental-weapon', "spell:crusader's-mantle",
+  'spell:flame-blade', 'spell:shillelagh', 'spell:lightning-arrows',
 ]);
 
 const ATTACK_FLOWS = new Set([
@@ -266,7 +270,7 @@ async function main() {
     ],
     B4b: ['false-life', 'heal', 'mass-heal', 'power-word-heal'],
     B7: ['eldritch-blast', 'scorching-ray', 'ray-of-sickness'],
-    B5: ['divine-favor', "hunter's-mark", 'hex', 'magic-weapon', 'elemental-weapon', "crusader's-mantle"],
+    B5: ['divine-favor', "hunter's-mark", 'hex', 'magic-weapon', 'elemental-weapon', "crusader's-mantle", 'flame-blade', 'shillelagh', 'lightning-arrows'],
   };
   const batchEntries = Object.entries(SEED_BATCH).flatMap(([batch, ids]) =>
     ids.map((sid) => [`spell:${sid}`, batch]),
@@ -826,6 +830,22 @@ async function main() {
       (r) => r.statusId === 'weapon_buff' && r.statusEffects?.[0]?.config?.extraDice?.damageType === '光耀',
     );
 
+    const fb = await exec('spell:flame-blade', { targets: ['c'] });
+    const fbCfg = fb.buff?.results?.[0]?.statusEffects?.[0]?.config;
+    res.wbFlameBlade = fb.buff?.results?.[0]?.statusId === 'weapon_buff'
+      && fbCfg?.weaponDiceOverride === '3d6' && fbCfg?.damageTypeOverride === '火焰'
+      && fbCfg?.appliesTo === 'melee';
+
+    const sh = await exec('spell:shillelagh', { targets: ['c'] });
+    const shCfg = sh.buff?.results?.[0]?.statusEffects?.[0]?.config;
+    res.wbShillelagh = shCfg?.weaponDiceOverride === '1d8' && shCfg?.appliesTo === 'melee'
+      && !shCfg?.damageTypeOverride;
+
+    const la = await exec('spell:lightning-arrows', { targets: ['c'] });
+    const laCfg = la.buff?.results?.[0]?.statusEffects?.[0]?.config;
+    res.wbLightningArrows = laCfg?.extraDice?.dice === '4d8' && laCfg?.extraDice?.damageType === '闪电'
+      && laCfg?.damageTypeOverride === '闪电' && laCfg?.appliesTo === 'ranged';
+
     // 只读派生引擎：应用状态实例后校验攻击加值 / 附加骰 / 目标标记 / 攻击方式过滤
     const wb = await import('/src/data/weaponBuffRules.ts');
     const sm = await import('/src/data/statusManager.ts');
@@ -849,6 +869,13 @@ async function main() {
     res.wbRangedOnly = wb.getWeaponDamageBuffs('c', 't', 'ranged').extraParts.length === 1
       && wb.getWeaponDamageBuffs('c', 't', 'melee').extraParts.length === 0;
     sm.globalStatusManager.declareEnd(idRanged);
+
+    const idDice = applyTest('c', { weaponDiceOverride: '3d6', damageTypeOverride: '火焰', appliesTo: 'melee' });
+    res.wbDiceOverride = wb.getWeaponDiceOverride('c', 'melee') === '3d6'
+      && wb.getWeaponDiceOverride('c', 'ranged') === undefined;
+    res.wbTypeOverride = wb.getWeaponDamageTypeOverride('c', 'melee') === '火焰'
+      && wb.getWeaponDamageTypeOverride('c', 'ranged') === undefined;
+    sm.globalStatusManager.declareEnd(idDice);
 
     return res;
   });
@@ -899,6 +926,11 @@ async function main() {
   check('weapon buff reader: flat damage auto rider', run.wbFlatRider === true, run.wbFlatRider);
   check('weapon buff reader: mark filters by target', run.wbMarkHit === true && run.wbMarkMiss === true, { hit: run.wbMarkHit, miss: run.wbMarkMiss });
   check('weapon buff reader: ranged-only filter', run.wbRangedOnly === true, run.wbRangedOnly);
+  check('weapon buff: flame-blade 3d6 fire melee dice-override', run.wbFlameBlade === true, run.wbFlameBlade);
+  check('weapon buff: shillelagh 1d8 melee dice-override', run.wbShillelagh === true, run.wbShillelagh);
+  check('weapon buff: lightning-arrows 4d8 ranged type-override', run.wbLightningArrows === true, run.wbLightningArrows);
+  check('weapon buff reader: dice override melee-only', run.wbDiceOverride === true, run.wbDiceOverride);
+  check('weapon buff reader: type override melee-only', run.wbTypeOverride === true, run.wbTypeOverride);
 
   // ── P0 引擎：状态挂载/移除、持续结算规划、区域骰式+豁免 ──
   const p0 = await page.evaluate(async () => {
