@@ -109,18 +109,17 @@ export interface StoryArc {
 export type StoryTrack = StoryArcKind | 'free';
 
 /**
- * 当前帷幕：DM 手动维护的「现在」。
- * 时间不在此重复存储——以 gameTime + calendar 为准；地点与节点可自由填写或从场景带入。
+ * 当前帷幕：DM 维护的「现在」——本质是场景游标。
+ * 标题、地点、场次、轨道均由所指向的场景 + 剧情线派生，不在此重复存储；
+ * 时间以 gameTime + calendar 为准。sceneId 为空表示自由推进（未归档临时场景）。
  */
 export interface StoryNow {
   id?: string;
   campaignId?: string;
-  track: StoryTrack;
-  label: string;
-  arcId?: string;
+  /** 当前场景游标；为空表示自由推进 */
   sceneId?: string;
-  location: StoryLocation;
-  sessionNo?: number;
+  /** 自由推进标签；sceneId 存在时由场景派生，忽略此字段 */
+  freeLabel?: string;
   updatedAt: number;
 }
 

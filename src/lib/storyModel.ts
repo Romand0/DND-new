@@ -2,9 +2,12 @@
 import type {
   StoryArc,
   StoryChapter,
+  StoryLocation,
+  StoryNow,
   StoryScene,
   StorySnippet,
   StoryTime,
+  StoryTrack,
 } from '@/types/story';
 
 function uid(): string {
@@ -83,6 +86,12 @@ export function findScene(arc: StoryArc | null, sceneId: string): StoryScene | n
 export function findChapterOfScene(arc: StoryArc | null, sceneId: string): StoryChapter | null {
   if (!arc) return null;
   return arc.chapters.find(ch => ch.scenes.some(s => s.id === sceneId)) ?? null;
+}
+
+/** 按场景 id 反查所属剧情线（「现在」只存场景游标，弧线由此派生） */
+export function findArcOfScene(arcs: StoryArc[], sceneId: string): StoryArc | null {
+  if (!sceneId) return null;
+  return arcs.find(a => a.chapters.some(ch => ch.scenes.some(s => s.id === sceneId))) ?? null;
 }
 
 /** 深拷贝并刷新 updatedAt，编辑草稿与已保存数据隔离 */
@@ -176,5 +185,46 @@ export function sceneNodeProgress(arc: StoryArc, sceneId: string): SceneNodeProg
     total: nodes.length,
     chapterTitle: nodes[idx].chapterTitle,
     sceneTitle: nodes[idx].scene.title,
+  };
+}
+
+export interface NowResolution {
+  arc: StoryArc | null;
+  scene: StoryScene | null;
+  /** 叙事轨道：由场景所属剧情线的 kind 派生；无场景时为自由推进 */
+  track: StoryTrack;
+  location: StoryLocation;
+  sessionNo?: number;
+  progress: SceneNodeProgress | null;
+  /** 展示用标签：场景标题；无场景时回退 freeLabel */
+  label: string;
+}
+
+/**
+ * 解析「现在」：把场景游标展开为派生视图。sceneId 指向的场景缺失（弧线被删）时
+ * 降级为自由推进，避免出现悬空引用。
+ */
+export function resolveNow(now: StoryNow, arcs: StoryArc[]): NowResolution {
+  const sceneId = now.sceneId ?? '';
+  const arc = findArcOfScene(arcs, sceneId);
+  const scene = arc ? findScene(arc, sceneId) : null;
+  if (!arc || !scene) {
+    return {
+      arc: null,
+      scene: null,
+      track: 'free',
+      location: { name: '' },
+      progress: null,
+      label: now.freeLabel?.trim() || '',
+    };
+  }
+  return {
+    arc,
+    scene,
+    track: arc.kind,
+    location: scene.location,
+    sessionNo: scene.time.sessionNo,
+    progress: sceneNodeProgress(arc, sceneId),
+    label: scene.title,
   };
 }

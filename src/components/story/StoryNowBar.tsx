@@ -6,7 +6,7 @@ import storyNowStore from '@/data/storyNowStore';
 import gameTimeStore, { getTimeOfDay } from '@/data/gameTimeStore';
 import calendarStore from '@/data/calendarStore';
 import { performRest, advanceGameMinutes } from '@/data/restService';
-import { findScene, sceneNodeProgress } from '@/lib/storyModel';
+import { findArcOfScene, resolveNow } from '@/lib/storyModel';
 import ShortRestDialog from './ShortRestDialog';
 
 interface Props {
@@ -66,21 +66,13 @@ export default function StoryNowBar({ arcs, onOpenScene }: Props) {
     };
   }, []);
 
-  const linkedArc = useMemo(() => arcs.find(a => a.id === now.arcId) ?? null, [arcs, now.arcId]);
-  const linkedScene = useMemo(
-    () => (linkedArc ? findScene(linkedArc, now.sceneId ?? '') : null),
-    [linkedArc, now.sceneId]
-  );
-  const progress = useMemo(
-    () => (linkedArc && now.sceneId ? sceneNodeProgress(linkedArc, now.sceneId) : null),
-    [linkedArc, now.sceneId]
-  );
+  const resolved = useMemo(() => resolveNow(now, arcs), [now, arcs]);
+  const { arc: linkedArc, scene: linkedScene, progress } = resolved;
 
   const nodeText = (() => {
-    if (now.track === 'free') return now.label || '未定节点';
-    const arcText = linkedArc?.title ?? (now.track === 'main' ? '主线未定位' : '未关联剧情线');
-    if (progress) return `${arcText} · ${progress.chapterTitle} · ${progress.sceneTitle}（${progress.index}/${progress.total}）`;
-    return `${arcText}${now.label ? ` · ${now.label}` : ''}`;
+    if (!linkedArc || !linkedScene) return resolved.label || '自由推进';
+    if (progress) return `${linkedArc.title} · ${progress.chapterTitle} · ${progress.sceneTitle}（${progress.index}/${progress.total}）`;
+    return `${linkedArc.title} · ${linkedScene.title}`;
   })();
 
   function handleRest(kind: 'short' | 'long', hitDiceToSpend?: Record<string, number>) {
@@ -114,16 +106,16 @@ export default function StoryNowBar({ arcs, onOpenScene }: Props) {
         <span className="text-sm font-semibold dark:text-text-dark light:text-text-light">
           {world.dateText} · {pad(world.hour)}:{pad(world.minute)} <span className="text-xs text-gray-400">（{world.timeOfDay}）</span>
         </span>
-        {now.sessionNo !== undefined && (
-          <span className="text-[11px] text-gray-400">第 {now.sessionNo} 场</span>
+        {resolved.sessionNo !== undefined && (
+          <span className="text-[11px] text-gray-400">第 {resolved.sessionNo} 场</span>
         )}
         <span className="flex items-center gap-1 text-xs text-gray-400">
           <MapPin className="w-3.5 h-3.5" />
-          {now.location.name || '地点未定'}
-          {now.location.region ? ` · ${now.location.region}` : ''}
+          {resolved.location.name || '地点未定'}
+          {resolved.location.region ? ` · ${resolved.location.region}` : ''}
         </span>
-        <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] ${TRACK_CLS[now.track]}`}>
-          <Route className="w-3 h-3" /> {TRACK_LABEL[now.track]}
+        <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] ${TRACK_CLS[resolved.track]}`}>
+          <Route className="w-3 h-3" /> {TRACK_LABEL[resolved.track]}
         </span>
         <span className="flex min-w-0 items-center gap-1 text-xs text-gray-300">
           <Target className="w-3.5 h-3.5 shrink-0" />
@@ -190,46 +182,21 @@ interface EditorProps {
 }
 
 function NowEditor({ arcs, now, onClose, onSave }: EditorProps) {
-  const [track, setTrack] = useState<StoryTrack>(now.track);
-  const [label, setLabel] = useState(now.label);
-  const [arcId, setArcId] = useState(now.arcId ?? '');
+  const [arcId, setArcId] = useState(() => findArcOfScene(arcs, now.sceneId ?? '')?.id ?? '');
   const [sceneId, setSceneId] = useState(now.sceneId ?? '');
-  const [locationName, setLocationName] = useState(now.location.name);
-  const [locationRegion, setLocationRegion] = useState(now.location.region ?? '');
-  const [sessionNo, setSessionNo] = useState(now.sessionNo === undefined ? '' : String(now.sessionNo));
+  const [freeLabel, setFreeLabel] = useState(now.freeLabel ?? '');
 
-  const selectedArc = arcs.find(a => a.id === arcId) ?? null;
+  const selectedArc = useMemo(() => arcs.find(a => a.id === arcId) ?? null, [arcs, arcId]);
   const sceneOptions = useMemo(
     () => (selectedArc ? selectedArc.chapters.flatMap(ch => ch.scenes.map(sc => ({ chapter: ch.title, scene: sc }))) : []),
     [selectedArc]
   );
-
-  function chooseScene(id: string) {
-    setSceneId(id);
-    if (!selectedArc) return;
-    const scene = findScene(selectedArc, id);
-    if (!scene) return;
-    setTrack(selectedArc.kind);
-    setLabel(scene.title);
-    if (scene.location.name) {
-      setLocationName(scene.location.name);
-      setLocationRegion(scene.location.region ?? '');
-    }
-    if (scene.time.sessionNo !== undefined) setSessionNo(String(scene.time.sessionNo));
-  }
+  const selectedScene = sceneOptions.find(o => o.scene.id === sceneId)?.scene ?? null;
 
   function handleSave() {
-    const parsedSession = sessionNo.trim() === '' ? undefined : Math.max(0, Math.round(Number(sessionNo)));
     onSave({
-      track,
-      label: label.trim(),
-      arcId: arcId || undefined,
       sceneId: sceneId || undefined,
-      location: {
-        name: locationName.trim(),
-        ...(locationRegion.trim() ? { region: locationRegion.trim() } : {}),
-      },
-      sessionNo: parsedSession !== undefined && Number.isFinite(parsedSession) ? parsedSession : undefined,
+      freeLabel: sceneId ? undefined : (freeLabel.trim() || undefined),
     });
   }
 
@@ -243,38 +210,20 @@ function NowEditor({ arcs, now, onClose, onSave }: EditorProps) {
 
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <label className="block text-xs text-gray-400 mb-1">叙事轨道</label>
-            <select className={inputCls} value={track} onChange={e => setTrack(e.target.value as StoryTrack)}>
-              {Object.entries(TRACK_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-            </select>
-          </div>
-          <div>
-            <label className="block text-xs text-gray-400 mb-1">场次</label>
-            <input type="number" min={0} className={inputCls} value={sessionNo} onChange={e => setSessionNo(e.target.value)} placeholder="可选" />
-          </div>
-        </div>
-
-        <div>
-          <label className="block text-xs text-gray-400 mb-1">当前节点</label>
-          <input className={inputCls} value={label} onChange={e => setLabel(e.target.value)} placeholder="例如：夜探灰港仓库" />
-        </div>
-
-        <div className="grid grid-cols-2 gap-2">
-          <div>
-            <label className="block text-xs text-gray-400 mb-1">关联剧情线</label>
+            <label className="block text-xs text-gray-400 mb-1">剧情线</label>
             <select
               className={inputCls}
               value={arcId}
               onChange={e => { setArcId(e.target.value); setSceneId(''); }}
             >
-              <option value="">不关联</option>
+              <option value="">自由推进</option>
               {arcs.map(a => <option key={a.id} value={a.id}>{a.title}（{TRACK_LABEL[a.kind]}）</option>)}
             </select>
           </div>
           <div>
-            <label className="block text-xs text-gray-400 mb-1">主线节点场景</label>
-            <select className={inputCls} value={sceneId} onChange={e => chooseScene(e.target.value)} disabled={!selectedArc}>
-              <option value="">不关联场景</option>
+            <label className="block text-xs text-gray-400 mb-1">当前场景</label>
+            <select className={inputCls} value={sceneId} onChange={e => setSceneId(e.target.value)} disabled={!selectedArc}>
+              <option value="">未指定场景</option>
               {sceneOptions.map(({ chapter, scene }) => (
                 <option key={scene.id} value={scene.id}>{chapter} / {scene.title}</option>
               ))}
@@ -282,18 +231,21 @@ function NowEditor({ arcs, now, onClose, onSave }: EditorProps) {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
-          <div>
-            <label className="block text-xs text-gray-400 mb-1">地点</label>
-            <input className={inputCls} value={locationName} onChange={e => setLocationName(e.target.value)} placeholder="例如：灰港下城区" />
+        {selectedScene ? (
+          <div className="rounded-lg border border-border-dark bg-black/10 px-2.5 py-2 text-xs text-gray-400">
+            <span className="text-gray-500">派生自场景：</span>
+            <span className="ml-1 dark:text-text-dark light:text-text-light">{selectedScene.title}</span>
+            <span className="ml-2">{selectedScene.location.name || '地点未定'}</span>
+            {selectedScene.time.sessionNo !== undefined && <span className="ml-2">第 {selectedScene.time.sessionNo} 场</span>}
           </div>
+        ) : (
           <div>
-            <label className="block text-xs text-gray-400 mb-1">区域</label>
-            <input className={inputCls} value={locationRegion} onChange={e => setLocationRegion(e.target.value)} placeholder="可选" />
+            <label className="block text-xs text-gray-400 mb-1">自由推进标签</label>
+            <input className={inputCls} value={freeLabel} onChange={e => setFreeLabel(e.target.value)} placeholder="例如：夜探灰港仓库" />
           </div>
-        </div>
+        )}
 
-        <p className="text-[11px] text-gray-500">选择场景会带入该场景的名称、地点与场次；时间在顶部按行动推进，不在此处预设。</p>
+        <p className="text-[11px] text-gray-500">「现在」指向场景后，标题、地点、场次与轨道均由场景派生；未选场景即为自由推进。时间在顶部按行动推进，不在此处预设。</p>
 
         <div className="flex justify-end gap-2">
           <button className={btnCls} onClick={onClose}>取消</button>

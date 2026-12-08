@@ -24,7 +24,7 @@ import calendarStore from '@/data/calendarStore';
 import storyNowStore from '@/data/storyNowStore';
 import storyStore from '@/data/storyStore';
 import type { StoryArc, StoryNow, StoryTrack } from '@/types/story';
-import { findScene, sceneNodeProgress } from '@/lib/storyModel';
+import { resolveNow } from '@/lib/storyModel';
 import JumpCard from '@/components/roundtable/JumpCard';
 import { useRoundTableInbox } from '@/hooks/useRoundTableInbox';
 
@@ -99,20 +99,16 @@ export default function NotesPage() {
   const timeStr = `${String(gameTime.hour).padStart(2, '0')}:${String(gameTime.minute).padStart(2, '0')}`;
   const timeOfDay = getTimeOfDay(gameTime.hour, gameTime.minute);
 
-  const linkedArc = useMemo(() => arcs.find((a) => a.id === now.arcId) ?? null, [arcs, now.arcId]);
-  const progress = useMemo(
-    () => (linkedArc && now.sceneId ? sceneNodeProgress(linkedArc, now.sceneId) : null),
-    [linkedArc, now.sceneId],
-  );
+  const resolved = useMemo(() => resolveNow(now, arcs), [now, arcs]);
+  const progress = resolved.progress;
 
   const nodeTitle = (() => {
-    if (now.track === 'free') return now.label || '自由推进';
-    const arcText = linkedArc?.title ?? (now.track === 'main' ? '主线未定位' : '未关联剧情线');
-    if (progress) return `${arcText} · ${progress.chapterTitle} · ${progress.sceneTitle}`;
-    return `${arcText}${now.label ? ` · ${now.label}` : ''}`;
+    if (!resolved.arc || !resolved.scene) return resolved.label || '自由推进';
+    if (progress) return `${resolved.arc.title} · ${progress.chapterTitle} · ${progress.sceneTitle}`;
+    return `${resolved.arc.title} · ${resolved.scene.title}`;
   })();
 
-  const hasScene = Boolean(linkedArc && now.sceneId && findScene(linkedArc, now.sceneId));
+  const hasScene = Boolean(resolved.scene);
 
   return (
     <div className="space-y-8">
@@ -157,8 +153,8 @@ export default function NotesPage() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] ${TRACK_CLS[now.track]}`}>
-                {TRACK_LABEL[now.track]}
+              <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] ${TRACK_CLS[resolved.track]}`}>
+                {TRACK_LABEL[resolved.track]}
               </span>
               <span className="text-[11px] uppercase tracking-wide text-gray-500">现在</span>
             </div>
@@ -185,10 +181,10 @@ export default function NotesPage() {
               <MapPin className="h-3.5 w-3.5" /> 地点
             </div>
             <div className="mt-0.5 truncate text-sm dark:text-text-dark light:text-text-light">
-              {now.location.name || '地点未定'}
+              {resolved.location.name || '地点未定'}
             </div>
-            {now.location.region && (
-              <div className="truncate text-[11px] text-gray-500">{now.location.region}</div>
+            {resolved.location.region && (
+              <div className="truncate text-[11px] text-gray-500">{resolved.location.region}</div>
             )}
           </div>
           <div className="rounded-lg border px-3 py-2 dark:border-border-dark/70 light:border-border-light/70">
@@ -196,7 +192,7 @@ export default function NotesPage() {
               <Target className="h-3.5 w-3.5" /> 场次
             </div>
             <div className="mt-0.5 truncate text-sm dark:text-text-dark light:text-text-light">
-              {now.sessionNo !== undefined ? `第 ${now.sessionNo} 场` : '未设置'}
+              {resolved.sessionNo !== undefined ? `第 ${resolved.sessionNo} 场` : '未设置'}
             </div>
           </div>
           <Link
