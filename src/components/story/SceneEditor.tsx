@@ -1,5 +1,6 @@
 // 场景编辑器：时间/空间/团队/依赖/计划/片段/私记 + 实体引用
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Plus, Trash2, Link2, X, Search } from 'lucide-react';
 import type { Character } from '@/types/character';
 import type {
@@ -14,6 +15,7 @@ import { characterStore } from '@/data/characterStore';
 import { equipmentStore } from '@/data/equipmentStore';
 import { spellStore } from '@/data/spellStore';
 import npcTemplateStore from '@/data/npcTemplateStore';
+import combatStore from '@/data/combatStore';
 import { createSnippet, nextSceneOrder } from '@/lib/storyModel';
 
 interface Props {
@@ -64,6 +66,13 @@ export default function SceneEditor({ arc, scene, characters, onChange }: Props)
     }
     return out;
   }, [refSearch]);
+
+  const combatOptions = useMemo(
+    () => combatStore.getAll().map(r => ({ id: r.id, title: r.title || '未命名战斗', settled: Boolean(r.settledAt) })),
+    [],
+  );
+  const linkedCombatMissing =
+    Boolean(scene.combatRecordId) && !combatOptions.some(o => o.id === scene.combatRecordId);
 
   function toggleRoster(kind: 'present' | 'absent', id: string) {
     const present = scene.roster.characterIds.filter(x => x !== id);
@@ -395,8 +404,33 @@ export default function SceneEditor({ arc, scene, characters, onChange }: Props)
           <textarea className={`${inputCls} min-h-16`} value={scene.resultNotes ?? ''} onChange={e => onChange({ resultNotes: e.target.value || undefined })} />
         </div>
         <div>
-          <label className={labelCls}>战斗记录 ID</label>
-          <input className={inputCls} value={scene.combatRecordId ?? ''} onChange={e => onChange({ combatRecordId: e.target.value || undefined })} />
+          <label className={labelCls}>关联战斗记录</label>
+          <div className="flex items-center gap-1.5">
+            <select
+              className={inputCls}
+              value={scene.combatRecordId ?? ''}
+              onChange={e => onChange({ combatRecordId: e.target.value || undefined })}
+            >
+              <option value="">未关联</option>
+              {combatOptions.map(r => (
+                <option key={r.id} value={r.id}>
+                  {r.title}
+                  {r.settled ? '（已结算）' : ''}
+                </option>
+              ))}
+              {linkedCombatMissing && (
+                <option value={scene.combatRecordId}>（记录已删除）</option>
+              )}
+            </select>
+            {scene.combatRecordId && !linkedCombatMissing && (
+              <Link
+                to={`/combat/${scene.combatRecordId}`}
+                className="shrink-0 text-xs text-primary hover:underline"
+              >
+                打开
+              </Link>
+            )}
+          </div>
           <label className={`${labelCls} mt-2`}>下一场景顺序参考</label>
           <p className="text-xs text-gray-500">当前章节下一个空位：{nextSceneOrder(arc.chapters.flatMap(c => c.scenes))}</p>
         </div>
