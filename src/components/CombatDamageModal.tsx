@@ -1,5 +1,5 @@
 // 伤害弹窗 —— 攻击命中后展示，解析伤害骰、输入各骰结果、计算伤害、影响 HP
-import { useState, useMemo, Fragment } from 'react';
+import { useState, useMemo, useEffect, Fragment } from 'react';
 import { X, Swords, Dices, Calculator, Zap } from 'lucide-react';
 import { rollDice } from '@/data/diceService';
 import type { Combatant, NpcAttack, AdvantageReason } from '@/types/combat';
@@ -46,6 +46,10 @@ interface Props {
   isTwoHandedWield?: boolean;
   /** 遮罩层级（反应弹窗叠加时降到 z-40，保证反应窗口在上层） */
   zIndexClass?: string;
+  /** 武器增益：武器基础伤害骰替换（如橡棍术 1d8 / 火焰刀 3d6）；缺省沿用武器骰 */
+  weaponDiceOverride?: string;
+  /** 武器增益：武器伤害类型覆盖（如火焰刀/闪电箭矢）；缺省沿用武器类型 */
+  weaponDamageTypeOverride?: string;
 }
 
 /** 解析伤害骰字符串，如 "1d6+2"、"2d8 + 3"、"d4"、"1d6" */
@@ -110,6 +114,8 @@ export default function CombatDamageModal({
   isCritical = false,
   isTwoHandedWield = false,
   zIndexClass = 'z-50',
+  weaponDiceOverride,
+  weaponDamageTypeOverride,
 }: Props) {
   // 优先使用 rollMode，回退到 disadvantage prop（向后兼容）
   const effectiveMode: 'none' | 'advantage' | 'disadvantage' =
@@ -123,12 +129,27 @@ export default function CombatDamageModal({
     return attack.damage || '';
   }, [attack.damage, attack.twoHandedDamage, hasTwoHandedDamage, isTwoHandedWield]);
 
-  const parsed = useMemo(() => parseDamage(damageStr), [damageStr]);
+  const baseParsed = useMemo(() => parseDamage(damageStr), [damageStr]);
+
+  // 武器增益的「武器骰变更」：替换基础武器骰，保留武器固定加值（能力调整值等）。
+  // 仅骰数/骰面来自覆盖串，bonus 仍取自武器本身，避免丢失 +X 加值。
+  const parsed = useMemo(() => {
+    if (!weaponDiceOverride) return baseParsed;
+    const o = parseDamage(weaponDiceOverride);
+    if (o.count === 0 || o.sides === 0) return baseParsed;
+    return { count: o.count, sides: o.sides, bonus: baseParsed.bonus };
+  }, [baseParsed, weaponDiceOverride]);
 
   // n 个骰子输入框，默认空字符串
   const [diceValues, setDiceValues] = useState<string[]>(() =>
     Array.from({ length: parsed.count }).map(() => '')
   );
+  // 骰数变化（双手切换 / 武器骰覆盖）时重置输入框，避免残留旧骰值
+  useEffect(() => {
+    setDiceValues((prev) =>
+      prev.length === parsed.count ? prev : Array.from({ length: parsed.count }).map(() => '')
+    );
+  }, [parsed.count]);
   const [calculated, setCalculated] = useState<number | null>(null);
   // NPC 致命伤害时的状态决定：昏迷 / 死亡
   // 有再生的怪物默认选「昏迷」：0 HP 未毁，待其回合开始按再生是否生效决定复活或死亡
@@ -233,7 +254,10 @@ export default function CombatDamageModal({
     setDownedStatus(null);
   };
 
-  const damageType = useMemo(() => normalizeDamageType(attack.damageType), [attack.damageType]);
+  const damageType = useMemo(
+    () => normalizeDamageType(weaponDamageTypeOverride ?? attack.damageType),
+    [attack.damageType, weaponDamageTypeOverride],
+  );
   const resolution = useMemo<DamageResolution | null>(() => {
     if (calculated === null) return null;
     // 武器分量（含固定加值与重击翻倍）

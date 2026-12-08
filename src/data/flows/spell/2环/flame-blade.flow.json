@@ -1,0 +1,54 @@
+{
+  "id": "spell:flame-blade",
+  "name": "火焰刀",
+  "category": "spell",
+  "spellId": "flame-blade",
+  "description": "专注至多 10 分钟。在空手中召出一把灼热的弯刀状火焰武器：你的近战武器攻击伤害骰改为 3d6 并造成火焰伤害（升环 4/5 环各 +1d6、占用空手、按法术攻击加值等由 DM 裁定）。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择自己",
+        "config": {
+          "mode": "self",
+          "maxCount": 1
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "apply_effect",
+        "id": "buff",
+        "label": "火焰刀",
+        "config": {
+          "effectType": "weapon_buff",
+          "weaponDiceOverride": "3d6",
+          "weaponDamageTypeOverride": "火焰",
+          "weaponAppliesTo": "melee",
+          "durationType": "rounds",
+          "durationRounds": 100
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}

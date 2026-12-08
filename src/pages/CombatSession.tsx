@@ -55,7 +55,7 @@ import { resolveFeatureCapability, resolveAttackRiderHint, type FeatureCapabilit
 import { superiorityDie, parryAbilityBonus } from '@/data/battleMaster';
 import { executeFeatureChannel } from '@/data/featureChannelRunner';
 import { getAttackRiders, applyAttackRiders, buildReactionRiderOption, type AttackRiderOption } from '@/data/attackRiders';
-import { buildWeaponBuffRiderOptions } from '@/data/weaponBuffRules';
+import { buildWeaponBuffRiderOptions, getWeaponDiceOverride, getWeaponDamageTypeOverride } from '@/data/weaponBuffRules';
 import { immunityLabelFor } from '@/data/conditionImmunity';
 import { resolvePoolKey } from '@/data/featurePool';
 import npcTemplateStore from '@/data/npcTemplateStore';
@@ -3249,6 +3249,16 @@ export default function CombatSession() {
           disadvantage={damageModal.disadvantage}
           isCritical={damageModal.isCritical}
           isTwoHandedWield={damageModal.isTwoHandedWield}
+          weaponDiceOverride={(() => {
+            if (!record) return undefined;
+            const ranged = damageModal.usageMode === 'thrown' || damageModal.attack.subtype?.includes('远程') === true;
+            return getWeaponDiceOverride(damageModal.attacker.id, ranged ? 'ranged' : 'melee', getCombatRoundCtx(record.id));
+          })()}
+          weaponDamageTypeOverride={(() => {
+            if (!record) return undefined;
+            const ranged = damageModal.usageMode === 'thrown' || damageModal.attack.subtype?.includes('远程') === true;
+            return getWeaponDamageTypeOverride(damageModal.attacker.id, ranged ? 'ranged' : 'melee', getCombatRoundCtx(record.id));
+          })()}
           riders={(() => {
             // 命中触发 rider 仅近战/投掷可用（至圣斩/震慑拳 5e 语义）；渲染时实时取最新参战者。
             // 被动武器增益（神恩/猎人印记/魔化武器…）不受此限制，近战/远程/投掷均合成自动 rider。

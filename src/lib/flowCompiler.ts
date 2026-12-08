@@ -1456,6 +1456,20 @@ export class FlowCompiler {
         extraDice = { dice: extraDiceExpr, damageType: extraDamageType };
       }
       const damageTypeOverride = String(config?.weaponDamageTypeOverride ?? '').trim() || undefined;
+      const diceOverrideRaw = String(config?.weaponDiceOverride ?? '').trim();
+      let diceOverride: string | undefined;
+      if (diceOverrideRaw) {
+        let parsedOv;
+        try {
+          parsedOv = parseDice(diceOverrideRaw);
+        } catch {
+          return { status: 'failure', output: { error: `武器骰变更「${diceOverrideRaw}」无法解析` } };
+        }
+        if (parsedOv.count <= 0 || parsedOv.sides <= 0) {
+          return { status: 'failure', output: { error: `武器骰变更「${diceOverrideRaw}」无效（需形如 1d8）` } };
+        }
+        diceOverride = diceOverrideRaw;
+      }
       const appliesToRaw = String(config?.weaponAppliesTo ?? 'both');
       if (!['both', 'melee', 'ranged'].includes(appliesToRaw)) {
         return { status: 'failure', output: { error: `未知的武器增益适用范围「${appliesToRaw}」（可选 both/melee/ranged）` } };
@@ -1465,8 +1479,8 @@ export class FlowCompiler {
       if (!Number.isFinite(attackBonus) || !Number.isFinite(flatDamage)) {
         return { status: 'failure', output: { error: '武器增益的攻击/伤害加值必须为数字' } };
       }
-      if (attackBonus === 0 && flatDamage === 0 && !extraDice && !damageTypeOverride) {
-        return { status: 'failure', output: { error: '武器增益缺少效果（至少配置加值/附加骰/类型覆盖其一）' } };
+      if (attackBonus === 0 && flatDamage === 0 && !extraDice && !diceOverride && !damageTypeOverride) {
+        return { status: 'failure', output: { error: '武器增益缺少效果（至少配置加值/附加骰/武器骰变更/类型覆盖其一）' } };
       }
       // 目标标记类（猎人印记/脆弱咒）：状态挂在施法者身上，记被标记目标；缺目标报错
       const markedTargetId = targetMark ? context.targets[0] : undefined;
@@ -1482,6 +1496,7 @@ export class FlowCompiler {
           ...(attackBonus !== 0 ? { attackBonus } : {}),
           ...(flatDamage !== 0 ? { flatDamage } : {}),
           ...(extraDice ? { extraDice } : {}),
+          ...(diceOverride ? { weaponDiceOverride: diceOverride } : {}),
           ...(damageTypeOverride ? { damageTypeOverride } : {}),
           ...(appliesTo !== 'both' ? { appliesTo } : {}),
           ...(markedTargetId ? { targetId: markedTargetId } : {}),

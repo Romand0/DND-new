@@ -84,6 +84,10 @@ function validateDiceExpressions(rel: string, script: FlowScript): void {
         if (cfg.effectType === 'check_modifier') {
           assertDiceExpr(rel, b.id, 'modifierDice', cfg.modifierDice, false);
         }
+        if (cfg.effectType === 'weapon_buff') {
+          assertDiceExpr(rel, b.id, 'weaponExtraDice', cfg.weaponExtraDice, false);
+          assertDiceExpr(rel, b.id, 'weaponDiceOverride', cfg.weaponDiceOverride, false);
+        }
         if (Array.isArray(cfg.damageComponents)) {
           cfg.damageComponents.forEach((c: any, i: number) =>
             assertDiceExpr(rel, b.id, `damageComponents[${i}].value`, c?.value, false));

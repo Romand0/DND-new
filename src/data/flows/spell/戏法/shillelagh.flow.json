@@ -1,0 +1,53 @@
+{
+  "id": "spell:shillelagh",
+  "name": "橡棍术",
+  "category": "spell",
+  "spellId": "shillelagh",
+  "description": "持续 1 分钟。你手持的短棒/长棍获得自然之力：近战攻击伤害骰改为 1d8（双手长棍 1d10）并视为魔法武器；改用施法属性进行攻击/伤害检定由 DM 裁定。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择自己",
+        "config": {
+          "mode": "self",
+          "maxCount": 1
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "apply_effect",
+        "id": "buff",
+        "label": "橡棍术",
+        "config": {
+          "effectType": "weapon_buff",
+          "weaponDiceOverride": "1d8",
+          "weaponAppliesTo": "melee",
+          "durationType": "rounds",
+          "durationRounds": 10
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}
