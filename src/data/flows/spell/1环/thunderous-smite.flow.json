@@ -1,0 +1,61 @@
+{
+  "id": "spell:thunderous-smite",
+  "name": "雷鸣斩",
+  "category": "spell",
+  "spellId": "thunderous-smite",
+  "description": "专注至多 1 分钟。你下一次近战武器命中时额外造成 2d6 雷鸣伤害，目标进行力量豁免，失败则被推离 10 尺并倒地；命中后本增益解消。升环每高 1 环 +1d6。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择自己",
+        "config": {
+          "mode": "self",
+          "maxCount": 1
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "apply_effect",
+        "id": "buff",
+        "label": "雷鸣斩",
+        "config": {
+          "effectType": "weapon_buff",
+          "weaponAppliesTo": "melee",
+          "weaponExtraDice": "2d6",
+          "weaponDamageType": "雷鸣",
+          "weaponExtraDicePerLevel": "1d6",
+          "weaponSpellBaseLevel": 1,
+          "weaponSaveAbility": "strength",
+          "weaponSaveFailStatus": "prone",
+          "weaponSaveFailLabel": "倒地",
+          "weaponSaveTodo": "豁免失败额外被推离 10 尺（DM 手动位移棋盘）",
+          "weaponOneShot": true,
+          "durationType": "rounds",
+          "durationRounds": 10
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}

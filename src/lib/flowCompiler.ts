@@ -18,7 +18,7 @@ import type {
   FlowDiceRequest
 } from '@/types/flow';
 import type { Character, AbilityKey } from '@/types/character';
-import type { Combatant, CheckScene, CheckSceneGroup, CheckModifierMode, CheckModifierDice } from '@/types/combat';
+import type { Combatant, CheckScene, CheckSceneGroup, CheckModifierMode, CheckModifierDice, WeaponBuffEffectConfig } from '@/types/combat';
 import type { Spell } from '@/types/spell';
 import { characterStore } from '@/data/characterStore';
 import { spellStore } from '@/data/spellStore';
@@ -1442,19 +1442,77 @@ export class FlowCompiler {
       const flatDamage = Number(config?.weaponFlatDamage ?? 0);
       const extraDiceExpr = String(config?.weaponExtraDice ?? '').trim();
       const extraDamageType = String(config?.weaponDamageType ?? '').trim();
+      // 升环附加骰（斩击子族）：weaponExtraDicePerLevel + weaponSpellBaseLevel，
+      // 每高 1 环追加该骰式的骰数（如 1d6），按施法环级固化到 extraDice。
+      const perLevelExpr = String(config?.weaponExtraDicePerLevel ?? '').trim();
+      const spellBaseLevel = Math.max(0, Math.floor(Number(config?.weaponSpellBaseLevel ?? 0)) || 0);
+      let effectiveExtraDiceExpr = extraDiceExpr;
+      if (extraDiceExpr && perLevelExpr) {
+        const castSlot = context.castSlotLevel ?? spellBaseLevel;
+        const steps = castSlot > spellBaseLevel ? castSlot - spellBaseLevel : 0;
+        if (steps > 0) {
+          let base, per;
+          try {
+            base = parseDice(extraDiceExpr);
+            per = parseDice(perLevelExpr);
+          } catch {
+            return { status: 'failure', output: { error: `武器增益升环骰式「${extraDiceExpr}/${perLevelExpr}」无法解析` } };
+          }
+          if (base.count <= 0 || base.sides <= 0 || per.count <= 0 || per.sides <= 0) {
+            return { status: 'failure', output: { error: '武器增益升环骰式无效（需形如 1d6）' } };
+          }
+          const sides = per.sides;
+          const newCount = base.count + steps * per.count;
+          effectiveExtraDiceExpr = `${newCount}d${sides}${base.bonus ? `+${base.bonus}` : ''}`;
+        }
+      }
       let extraDice: { dice: string; damageType: string } | undefined;
-      if (extraDiceExpr) {
+      if (effectiveExtraDiceExpr) {
         let parsedExtra;
         try {
-          parsedExtra = parseDice(extraDiceExpr);
+          parsedExtra = parseDice(effectiveExtraDiceExpr);
         } catch {
-          return { status: 'failure', output: { error: `武器增益伤害骰「${extraDiceExpr}」无法解析` } };
+          return { status: 'failure', output: { error: `武器增益伤害骰「${effectiveExtraDiceExpr}」无法解析` } };
         }
         if (parsedExtra.count <= 0 || parsedExtra.sides <= 0) {
-          return { status: 'failure', output: { error: `武器增益伤害骰「${extraDiceExpr}」无效（需形如 1d6）` } };
+          return { status: 'failure', output: { error: `武器增益伤害骰「${effectiveExtraDiceExpr}」无效（需形如 1d6）` } };
         }
-        extraDice = { dice: extraDiceExpr, damageType: extraDamageType };
+        extraDice = { dice: effectiveExtraDiceExpr, damageType: extraDamageType };
       }
+      // 命中触发豁免（斩击子族）：能力中文名 + 施法者法术豁免 DC 固化；失败状态经状态库取显示名。
+      const saveAbilityRaw = String(config?.weaponSaveAbility ?? '').trim();
+      const ABILITY_LABEL: Record<string, string> = {
+        strength: '力量', dexterity: '敏捷', constitution: '体质',
+        intelligence: '智力', wisdom: '感知', charisma: '魅力',
+      };
+      let save: WeaponBuffEffectConfig['save'] | undefined;
+      if (saveAbilityRaw) {
+        if (!(saveAbilityRaw in ABILITY_LABEL)) {
+          return { status: 'failure', output: { error: `未知的武器增益豁免属性「${saveAbilityRaw}」` } };
+        }
+        const dc = this.resolveCasterSaveDC(context);
+        if (dc === null) {
+          return { status: 'failure', output: { error: '武器增益豁免 DC 未配置且施法者无法术豁免 DC' } };
+        }
+        const failStatusRaw = String(config?.weaponSaveFailStatus ?? '').trim();
+        const failStatus = failStatusRaw || undefined;
+        const failLabel = failStatus
+          ? (statusLibrary.get(failStatus)?.name ?? failStatus)
+          : (String(config?.weaponSaveFailLabel ?? '').trim() || '副作用');
+        const saveDurationRounds = Math.max(0, Math.floor(Number(config?.weaponSaveDuration ?? 0)) || 0);
+        const saveTodo = String(config?.weaponSaveTodo ?? '').trim() || undefined;
+        save = {
+          abilityLabel: ABILITY_LABEL[saveAbilityRaw],
+          dc,
+          ...(failStatus ? { failStatus } : {}),
+          failLabel,
+          ...(saveDurationRounds > 0 ? { durationRounds: saveDurationRounds } : {}),
+          ...(saveTodo ? { todo: saveTodo } : {}),
+        };
+      }
+      const oneShot = config?.weaponOneShot === true;
+      const residualTodo = String(config?.weaponResidualTodo ?? '').trim() || undefined;
+
       const damageTypeOverride = String(config?.weaponDamageTypeOverride ?? '').trim() || undefined;
       const diceOverrideRaw = String(config?.weaponDiceOverride ?? '').trim();
       let diceOverride: string | undefined;
@@ -1479,8 +1537,8 @@ export class FlowCompiler {
       if (!Number.isFinite(attackBonus) || !Number.isFinite(flatDamage)) {
         return { status: 'failure', output: { error: '武器增益的攻击/伤害加值必须为数字' } };
       }
-      if (attackBonus === 0 && flatDamage === 0 && !extraDice && !diceOverride && !damageTypeOverride) {
-        return { status: 'failure', output: { error: '武器增益缺少效果（至少配置加值/附加骰/武器骰变更/类型覆盖其一）' } };
+      if (attackBonus === 0 && flatDamage === 0 && !extraDice && !diceOverride && !damageTypeOverride && !save && !oneShot) {
+        return { status: 'failure', output: { error: '武器增益缺少效果（至少配置加值/附加骰/武器骰变更/类型覆盖/命中豁免/命中解消其一）' } };
       }
       // 目标标记类（猎人印记/脆弱咒）：状态挂在施法者身上，记被标记目标；缺目标报错
       const markedTargetId = targetMark ? context.targets[0] : undefined;
@@ -1500,6 +1558,9 @@ export class FlowCompiler {
           ...(damageTypeOverride ? { damageTypeOverride } : {}),
           ...(appliesTo !== 'both' ? { appliesTo } : {}),
           ...(markedTargetId ? { targetId: markedTargetId } : {}),
+          ...(save ? { save } : {}),
+          ...(oneShot ? { oneShot } : {}),
+          ...(residualTodo ? { residualTodo } : {}),
           ...(spellName ? { spellName } : {}),
           sourceId: context.casterId,
         },

@@ -7,17 +7,25 @@
 // 消费方：
 //   - 攻击检定弹窗 getAttackBonus 追加 getWeaponAttackBonus（命中加值）
 //   - 伤害弹窗复用 rider 管线：buildWeaponBuffRiderOptions 合成 autoApply 选项
+//   - 命中落地：applyWeaponBuffRiderEffects 结算斩击子族的豁免挂状态 / oneShot 解消
 import statusLibrary from '@/data/statusLibrary';
 import { globalStatusManager } from '@/data/statusManager';
+import combatStore from '@/data/combatStore';
+import { isImmuneToStatus } from '@/data/conditionImmunity';
 import type { Effect, StatusRoundCtx } from '@/types/status';
-import type { WeaponBuffEffectConfig } from '@/types/combat';
-import type { AttackRiderOption } from '@/data/attackRiders';
+import type { CombatRecord, Combatant, WeaponBuffEffectConfig } from '@/types/combat';
+import type { AttackRiderOption, AttackRiderSelection } from '@/data/attackRiders';
 
 export type WeaponBuffAttackType = 'melee' | 'ranged';
 
-/** 汇总参战者身上全部 weapon_buff 状态实例的效果参数（定义级 + 实例级，实例级优先累加） */
-function collectConfigs(targetId: string, roundCtx?: StatusRoundCtx): WeaponBuffEffectConfig[] {
-  const out: WeaponBuffEffectConfig[] = [];
+interface WeaponBuffEntry {
+  instanceId: string;
+  cfg: WeaponBuffEffectConfig;
+}
+
+/** 汇总参战者身上全部 weapon_buff 状态实例（定义级 + 实例级），带实例 id 供命中落地解消 */
+function collectEntries(targetId: string, roundCtx?: StatusRoundCtx): WeaponBuffEntry[] {
+  const out: WeaponBuffEntry[] = [];
   for (const inst of globalStatusManager.getActiveStatuses(targetId, 'combat', roundCtx)) {
     const instEffects = Array.isArray(inst.metadata?.effects)
       ? (inst.metadata!.effects as Effect[])
@@ -26,10 +34,15 @@ function collectConfigs(targetId: string, roundCtx?: StatusRoundCtx): WeaponBuff
     const all = [...instEffects, ...(def?.effects ?? [])];
     for (const e of all) {
       if (e.type !== 'weapon_buff') continue;
-      out.push((e.config ?? {}) as WeaponBuffEffectConfig);
+      out.push({ instanceId: inst.instanceId, cfg: (e.config ?? {}) as WeaponBuffEffectConfig });
     }
   }
   return out;
+}
+
+/** 仅取配置（供攻击加值/类型覆盖等无实例上下文场景） */
+function collectConfigs(targetId: string, roundCtx?: StatusRoundCtx): WeaponBuffEffectConfig[] {
+  return collectEntries(targetId, roundCtx).map((e) => e.cfg);
 }
 
 /** 攻击方式匹配（缺省 both） */
@@ -104,7 +117,8 @@ export function getWeaponDamageBuffs(
 /**
  * 合成被动伤害 rider 选项（供 CombatDamageModal 复用既有 rider 法骰/分型/抗性管线）。
  * autoApply=true：默认勾选、无需资源、无需手动声明；纯伤害已在弹窗内合并，
- * 落地时 applyAttackRiders 按 featureName 命不中特性契约自动跳过。
+ * 落地时 applyAttackRiders 按 featureName 命不中特性契约自动跳过；斩击子族（带 save/oneShot）
+ * 由 applyWeaponBuffRiderEffects 单独结算并解消。
  */
 export function buildWeaponBuffRiderOptions(
   attackerId: string,
@@ -114,13 +128,15 @@ export function buildWeaponBuffRiderOptions(
 ): AttackRiderOption[] {
   const options: AttackRiderOption[] = [];
   let index = 0;
-  for (const cfg of collectConfigs(attackerId, roundCtx)) {
+  for (const { instanceId, cfg } of collectEntries(attackerId, roundCtx)) {
     if (!attackTypeMatches(cfg, attackType)) continue;
     if (cfg.targetId && cfg.targetId !== targetId) continue;
     const hasDice = !!cfg.extraDice?.dice;
     const flat = Number(cfg.flatDamage ?? 0);
     const hasFlat = Number.isFinite(flat) && flat !== 0;
-    if (!hasDice && !hasFlat) continue;
+    const hasSave = !!cfg.save;
+    // 无附加骰/固定加值、也无豁免/解消语义的纯加值型（魔化武器 +1）无需 rider
+    if (!hasDice && !hasFlat && !hasSave && !cfg.oneShot) continue;
     const label = cfg.spellName ? `武器增益·${cfg.spellName}` : '武器增益';
     const detail = [
       hasDice ? `${cfg.extraDice!.dice}${cfg.extraDice!.damageType ? ` ${cfg.extraDice!.damageType}` : ''}` : '',
@@ -128,12 +144,112 @@ export function buildWeaponBuffRiderOptions(
     ].filter(Boolean).join(' ');
     options.push({
       featureName: `${label}${detail ? `（${detail}）` : ''}#${index++}`,
-      hint: '被动武器增益，命中自动计入',
+      hint: cfg.save ? '命中后目标豁免；失败挂状态（斩击）' : '被动武器增益，命中自动计入',
       kind: 'free',
       autoApply: true,
       damage: hasDice ? { dice: cfg.extraDice!.dice, damageType: cfg.extraDice!.damageType ?? '' } : undefined,
       flatDamage: hasFlat ? flat : undefined,
+      ...(cfg.save
+        ? {
+            save: {
+              abilityLabel: cfg.save.abilityLabel,
+              dc: cfg.save.dc,
+              failHint: cfg.save.todo ?? '',
+              failLabel: cfg.save.failLabel,
+            },
+          }
+        : {}),
+      weaponBuffInstanceId: instanceId,
     });
   }
   return options;
+}
+
+/**
+ * 命中落地：结算 weapon_buff 合成 rider 的豁免挂状态 + 残留待办 + oneShot 解消。
+ * 与 applyAttackRiders 并行（后者按特性契约匹配，会自动跳过本通道 rider）。
+ * @param currentRound0 0-based 放映轮次
+ * @param opts.targetAlive 目标伤害后是否存活（死亡跳过状态/待办；oneShot 照常解消）
+ */
+export function applyWeaponBuffRiderEffects(
+  record: CombatRecord,
+  attacker: Combatant,
+  target: Combatant,
+  selections: AttackRiderSelection[],
+  currentRound0: number,
+  opts?: { targetAlive?: boolean },
+): string[] {
+  const lines: string[] = [];
+  if (selections.length === 0) return lines;
+  const active = globalStatusManager.getActiveStatuses(attacker.id, 'combat');
+  const activeIds = new Set(active.map((i) => i.instanceId));
+  const applyStatus = (statusId: string, durationRounds?: number, todo?: string): void => {
+    if (isImmuneToStatus(target, statusId)) return;
+    globalStatusManager.applyEffect(target.id, statusId, 'combat', record.id, {
+      ...(durationRounds ? { durationRounds } : {}),
+      metadata: { sourceId: attacker.id, sourceName: attacker.name },
+      ...(record.mode === 'playback'
+        ? { combatMode: 'playback' as const, startRound: currentRound0 }
+        : { combatMode: 'simulation' as const }),
+    });
+    if (todo) {
+      combatStore.addTurnTodo(record.id, {
+        combatantId: target.id,
+        name: todo,
+        type: 'condition_check',
+        startRound: currentRound0,
+        endRound: currentRound0 + (durationRounds ?? 1),
+      });
+    }
+  };
+  const addTodo = (todo: string): void => {
+    combatStore.addTurnTodo(record.id, {
+      combatantId: target.id,
+      name: todo,
+      type: 'condition_check',
+      startRound: currentRound0,
+      endRound: currentRound0 + 1,
+    });
+  };
+
+  for (const sel of selections) {
+    const instanceId = sel.weaponBuffInstanceId;
+    if (!instanceId) continue; // 非武器增益 rider
+    const inst = globalStatusManager.getInstanceById(instanceId);
+    if (!inst) continue;
+    const effects = Array.isArray(inst.metadata?.effects) ? (inst.metadata!.effects as Effect[]) : [];
+    const cfg = (effects.find((e) => e.type === 'weapon_buff')?.config ?? {}) as WeaponBuffEffectConfig;
+    const stillActive = activeIds.has(instanceId);
+    const alive = opts?.targetAlive !== false;
+    const spellName = cfg.spellName ?? '武器增益';
+    let line = `「${spellName}」命中触发`;
+
+    if (stillActive && cfg.save) {
+      if (sel.saveResult === 'fail') {
+        if (alive) {
+          if (cfg.save.failStatus) {
+            applyStatus(cfg.save.failStatus, cfg.save.durationRounds, cfg.save.todo ?? cfg.save.failLabel);
+            line += `：目标${cfg.save.abilityLabel}豁免失败，${cfg.save.failLabel}`;
+          } else {
+            if (cfg.save.todo) addTodo(cfg.save.todo);
+            line += `：目标${cfg.save.abilityLabel}豁免失败，${cfg.save.failLabel}`;
+          }
+        } else {
+          line += `：目标${cfg.save.abilityLabel}豁免失败（已倒下，跳过状态）`;
+        }
+      } else {
+        line += `：目标${cfg.save.abilityLabel}豁免成功`;
+      }
+    } else if (stillActive && cfg.residualTodo && alive) {
+      addTodo(cfg.residualTodo);
+      line += `：${cfg.residualTodo}`;
+    }
+
+    if (cfg.oneShot && stillActive) {
+      globalStatusManager.declareEnd(instanceId);
+      line += '（解消）';
+    }
+    lines.push(line);
+  }
+  return lines;
 }

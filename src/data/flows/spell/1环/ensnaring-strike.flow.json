@@ -1,0 +1,57 @@
+{
+  "id": "spell:ensnaring-strike",
+  "name": "捕获打击",
+  "category": "spell",
+  "spellId": "ensnaring-strike",
+  "description": "专注至多 1 分钟。你下一次武器攻击命中时触发，目标进行力量豁免，失败则被藤蔓束缚直至法术终止；束缚期间目标每回合开始受 1d6 穿刺伤害（DM 按待办结算）。命中后本增益解消。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择自己",
+        "config": {
+          "mode": "self",
+          "maxCount": 1
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "apply_effect",
+        "id": "buff",
+        "label": "捕获打击",
+        "config": {
+          "effectType": "weapon_buff",
+          "weaponAppliesTo": "both",
+          "weaponSaveAbility": "strength",
+          "weaponSaveFailStatus": "restrained",
+          "weaponSaveFailLabel": "束缚",
+          "weaponSaveTodo": "受束缚目标每回合开始受 1d6 穿刺伤害（可用力量检定解束）",
+          "weaponOneShot": true,
+          "durationType": "rounds",
+          "durationRounds": 10
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}

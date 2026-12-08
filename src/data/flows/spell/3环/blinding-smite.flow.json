@@ -1,0 +1,61 @@
+{
+  "id": "spell:blinding-smite",
+  "name": "致盲斩",
+  "category": "spell",
+  "spellId": "blinding-smite",
+  "description": "专注至多 1 分钟。你下一次武器命中时额外造成 3d8 光耀伤害，目标进行体质豁免，失败则目盲直至法术终止（每回合结束可再豁免）；命中后本增益解消。升环每高 1 环 +1d8。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择自己",
+        "config": {
+          "mode": "self",
+          "maxCount": 1
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "apply_effect",
+        "id": "buff",
+        "label": "致盲斩",
+        "config": {
+          "effectType": "weapon_buff",
+          "weaponAppliesTo": "both",
+          "weaponExtraDice": "3d8",
+          "weaponDamageType": "光耀",
+          "weaponExtraDicePerLevel": "1d8",
+          "weaponSpellBaseLevel": 3,
+          "weaponSaveAbility": "constitution",
+          "weaponSaveFailStatus": "blinded",
+          "weaponSaveFailLabel": "目盲",
+          "weaponSaveTodo": "受目盲目标每回合结束可再进行一次体质豁免解除",
+          "weaponOneShot": true,
+          "durationType": "rounds",
+          "durationRounds": 10
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "id": "spell:branding-smite",
+  "name": "印记斩",
+  "category": "spell",
+  "spellId": "branding-smite",
+  "description": "专注至多 1 分钟。你下一次武器命中时额外造成 2d6 光耀伤害，并使目标发光、无法隐形直至法术终止；命中后本增益解消。升环每高 1 环 +1d6。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择自己",
+        "config": {
+          "mode": "self",
+          "maxCount": 1
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "apply_effect",
+        "id": "buff",
+        "label": "印记斩",
+        "config": {
+          "effectType": "weapon_buff",
+          "weaponAppliesTo": "both",
+          "weaponExtraDice": "2d6",
+          "weaponDamageType": "光耀",
+          "weaponExtraDicePerLevel": "1d6",
+          "weaponSpellBaseLevel": 2,
+          "weaponResidualTodo": "目标发光可见、无法隐形（直至法术终止）",
+          "weaponOneShot": true,
+          "durationType": "rounds",
+          "durationRounds": 10
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}

@@ -87,6 +87,14 @@ function validateDiceExpressions(rel: string, script: FlowScript): void {
         if (cfg.effectType === 'weapon_buff') {
           assertDiceExpr(rel, b.id, 'weaponExtraDice', cfg.weaponExtraDice, false);
           assertDiceExpr(rel, b.id, 'weaponDiceOverride', cfg.weaponDiceOverride, false);
+          assertDiceExpr(rel, b.id, 'weaponExtraDicePerLevel', cfg.weaponExtraDicePerLevel, false);
+          const saveAbility = cfg.weaponSaveAbility;
+          if (saveAbility !== undefined && saveAbility !== '') {
+            const allowed = ['strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma'];
+            if (!allowed.includes(String(saveAbility))) {
+              throw new Error(`${rel}: 节点 ${b.id} 的 weaponSaveAbility 非法: "${saveAbility}"（可选 ${allowed.join('/')}）`);
+            }
+          }
         }
         if (Array.isArray(cfg.damageComponents)) {
           cfg.damageComponents.forEach((c: any, i: number) =>

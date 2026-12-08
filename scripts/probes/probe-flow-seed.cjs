@@ -85,6 +85,13 @@ const EXPECTED = [
   'spell:flame-blade',
   'spell:shillelagh',
   'spell:lightning-arrows',
+  'spell:ensnaring-strike',
+  'spell:wrathful-smite',
+  'spell:thunderous-smite',
+  'spell:branding-smite',
+  'spell:blinding-smite',
+  'spell:staggering-smite',
+  'spell:banishing-smite',
 ];
 
 const HEAL_FLOWS = new Set([
@@ -102,6 +109,9 @@ const WEAPON_BUFF_FLOWS = new Set([
   'spell:divine-favor', "spell:hunter's-mark", 'spell:hex',
   'spell:magic-weapon', 'spell:elemental-weapon', "spell:crusader's-mantle",
   'spell:flame-blade', 'spell:shillelagh', 'spell:lightning-arrows',
+  'spell:ensnaring-strike', 'spell:wrathful-smite', 'spell:thunderous-smite',
+  'spell:branding-smite', 'spell:blinding-smite', 'spell:staggering-smite',
+  'spell:banishing-smite',
 ]);
 
 const ATTACK_FLOWS = new Set([
@@ -270,7 +280,7 @@ async function main() {
     ],
     B4b: ['false-life', 'heal', 'mass-heal', 'power-word-heal'],
     B7: ['eldritch-blast', 'scorching-ray', 'ray-of-sickness'],
-    B5: ['divine-favor', "hunter's-mark", 'hex', 'magic-weapon', 'elemental-weapon', "crusader's-mantle", 'flame-blade', 'shillelagh', 'lightning-arrows'],
+    B5: ['divine-favor', "hunter's-mark", 'hex', 'magic-weapon', 'elemental-weapon', "crusader's-mantle", 'flame-blade', 'shillelagh', 'lightning-arrows', 'ensnaring-strike', 'wrathful-smite', 'thunderous-smite', 'branding-smite', 'blinding-smite', 'staggering-smite', 'banishing-smite'],
   };
   const batchEntries = Object.entries(SEED_BATCH).flatMap(([batch, ids]) =>
     ids.map((sid) => [`spell:${sid}`, batch]),
@@ -877,6 +887,69 @@ async function main() {
       && wb.getWeaponDamageTypeOverride('c', 'ranged') === undefined;
     sm.globalStatusManager.declareEnd(idDice);
 
+    // ── B5 斩击子族：编译产物（豁免 / oneShot / 升环骰）──
+    const esSm = await exec('spell:ensnaring-strike', { targets: ['c'] });
+    const esSmCfg = esSm.buff?.results?.[0]?.statusEffects?.[0]?.config;
+    res.wbEnsnaring = esSmCfg?.save?.abilityLabel === '力量' && esSmCfg?.save?.failStatus === 'restrained'
+      && esSmCfg?.oneShot === true && !esSmCfg?.extraDice;
+
+    const wsSm = await exec('spell:wrathful-smite', { targets: ['c'] });
+    const wsSmCfg = wsSm.buff?.results?.[0]?.statusEffects?.[0]?.config;
+    res.wbWrathful = wsSmCfg?.extraDice?.dice === '1d6' && wsSmCfg?.extraDice?.damageType === '心灵'
+      && wsSmCfg?.save?.failStatus === 'frightened' && wsSmCfg?.appliesTo === 'melee' && wsSmCfg?.oneShot === true;
+
+    const tsSm = await exec('spell:thunderous-smite', { targets: ['c'] });
+    const tsSmCfg = tsSm.buff?.results?.[0]?.statusEffects?.[0]?.config;
+    res.wbThunderous = tsSmCfg?.extraDice?.dice === '2d6' && tsSmCfg?.extraDice?.damageType === '雷鸣'
+      && tsSmCfg?.save?.failStatus === 'prone' && tsSmCfg?.oneShot === true;
+    const tsSmUp = await exec('spell:thunderous-smite', { targets: ['c'], slot: 3 });
+    res.wbThunderousUpcast = tsSmUp.buff?.results?.[0]?.statusEffects?.[0]?.config?.extraDice?.dice === '4d6';
+
+    const bsSm = await exec('spell:branding-smite', { targets: ['c'] });
+    const bsSmCfg = bsSm.buff?.results?.[0]?.statusEffects?.[0]?.config;
+    res.wbBranding = bsSmCfg?.extraDice?.dice === '2d6' && bsSmCfg?.extraDice?.damageType === '光耀'
+      && !bsSmCfg?.save && bsSmCfg?.oneShot === true && !!bsSmCfg?.residualTodo;
+
+    const blSm = await exec('spell:blinding-smite', { targets: ['c'] });
+    const blSmCfg = blSm.buff?.results?.[0]?.statusEffects?.[0]?.config;
+    res.wbBlinding = blSmCfg?.extraDice?.dice === '3d8' && blSmCfg?.save?.failStatus === 'blinded'
+      && blSmCfg?.oneShot === true;
+
+    const sgSm = await exec('spell:staggering-smite', { targets: ['c'] });
+    const sgSmCfg = sgSm.buff?.results?.[0]?.statusEffects?.[0]?.config;
+    res.wbStaggering = sgSmCfg?.extraDice?.dice === '4d6' && sgSmCfg?.save?.abilityLabel === '感知'
+      && !sgSmCfg?.save?.failStatus && sgSmCfg?.oneShot === true;
+
+    const bnSm = await exec('spell:banishing-smite', { targets: ['c'] });
+    const bnSmCfg = bnSm.buff?.results?.[0]?.statusEffects?.[0]?.config;
+    res.wbBanishing = bnSmCfg?.extraDice?.dice === '5d10' && bnSmCfg?.extraDice?.damageType === '力场'
+      && !bnSmCfg?.save && bnSmCfg?.oneShot === true && !!bnSmCfg?.residualTodo;
+
+    // ── 斩击落地：命中豁免失败挂状态 + oneShot 解消（数据级直调）──
+    const combatStore = (await import('/src/data/combatStore.ts')).default;
+    const rec = combatStore.create('probe-smite', [
+      { name: 'A', maxHp: 50, currentHp: 50, strength: 10, dexterity: 10, constitution: 10, intelligence: 10, wisdom: 10, charisma: 10, proficiencyBonus: 2, actions: 1 },
+      { name: 'B', maxHp: 100, currentHp: 100, strength: 10, dexterity: 10, constitution: 10, intelligence: 10, wisdom: 10, charisma: 10, proficiencyBonus: 2, actions: 1 },
+    ]);
+    const [atk, def] = rec.combatants;
+    const smiteInst = applyTest(atk.id, {
+      extraDice: { dice: '2d6', damageType: '雷鸣' },
+      save: { abilityLabel: '力量', dc: 13, failStatus: 'prone', failLabel: '倒地', durationRounds: 2, todo: '倒地待办' },
+      oneShot: true,
+      spellName: '雷鸣斩',
+    });
+    const smiteOpt = wb.buildWeaponBuffRiderOptions(atk.id, def.id, 'melee')
+      .find((o) => o.weaponBuffInstanceId === smiteInst);
+    res.smiteRiderHasSave = !!smiteOpt?.save && smiteOpt.save.dc === 13 && smiteOpt.damage?.dice === '2d6';
+    const smiteLines = wb.applyWeaponBuffRiderEffects(rec, atk, def, [
+      { featureName: smiteOpt?.featureName, weaponBuffInstanceId: smiteInst, saveResult: 'fail' },
+    ], 0, { targetAlive: true });
+    res.smiteFailAppliesStatus = sm.globalStatusManager.getActiveStatuses(def.id, 'combat')
+      .some((i) => i.definitionId === 'prone');
+    res.smiteOneShotDischarged = !sm.globalStatusManager.getActiveStatuses(atk.id, 'combat')
+      .some((i) => i.instanceId === smiteInst);
+    res.smiteLineLogged = Array.isArray(smiteLines) && smiteLines.length === 1 && /倒地/.test(smiteLines[0]);
+
     return res;
   });
 
@@ -931,6 +1004,18 @@ async function main() {
   check('weapon buff: lightning-arrows 4d8 ranged type-override', run.wbLightningArrows === true, run.wbLightningArrows);
   check('weapon buff reader: dice override melee-only', run.wbDiceOverride === true, run.wbDiceOverride);
   check('weapon buff reader: type override melee-only', run.wbTypeOverride === true, run.wbTypeOverride);
+  check('smite: ensnaring strike STR save restrained oneShot', run.wbEnsnaring === true, run.wbEnsnaring);
+  check('smite: wrathful 1d6 psychic WIS frightened melee', run.wbWrathful === true, run.wbWrathful);
+  check('smite: thunderous 2d6 thunder STR prone', run.wbThunderous === true, run.wbThunderous);
+  check('smite: thunderous upcast 3rd = 4d6', run.wbThunderousUpcast === true, run.wbThunderousUpcast);
+  check('smite: branding 2d6 radiant no-save residual', run.wbBranding === true, run.wbBranding);
+  check('smite: blinding 3d8 radiant CON blinded', run.wbBlinding === true, run.wbBlinding);
+  check('smite: staggering 4d6 psychic WIS todo-only', run.wbStaggering === true, run.wbStaggering);
+  check('smite: banishing 5d10 force no-save residual', run.wbBanishing === true, run.wbBanishing);
+  check('smite apply: fail attaches prone status', run.smiteFailAppliesStatus === true, run.smiteFailAppliesStatus);
+  check('smite apply: oneShot discharged after hit', run.smiteOneShotDischarged === true, run.smiteOneShotDischarged);
+  check('smite apply: rider carries save', run.smiteRiderHasSave === true, run.smiteRiderHasSave);
+  check('smite apply: turn log recorded', run.smiteLineLogged === true, run.smiteLineLogged);
 
   // ── P0 引擎：状态挂载/移除、持续结算规划、区域骰式+豁免 ──
   const p0 = await page.evaluate(async () => {
