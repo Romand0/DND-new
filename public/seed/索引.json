@@ -1,7 +1,7 @@
 {
-  "version": "2026-12-02.1",
+  "version": "2026-12-08.1",
   "generatedAt": "2026-12-02",
-  "versionNote": "职业选项体系 system/systemKind 与嵌套 options；种族特质文本剥句首标点；法术库按环阶分片；法术库按环阶分片",
+  "versionNote": "职业选项体系 system/systemKind 与嵌套 options；种族特质文本剥句首标点；法术库按环阶分片；法术库按环阶分片；接入模组：凡达林的失落矿坑",
   "kinds": {
     "equipments": {
       "label": "装备库",
@@ -115,8 +115,16 @@
     },
     "monsters": {
       "label": "怪物图鉴",
-      "count": 421,
+      "count": 424,
       "shards": [
+        {
+          "book": "凡达林的失落矿坑",
+          "group": "类人",
+          "path": "凡达林的失落矿坑/怪物/类人.json",
+          "count": 3,
+          "bytes": 5838,
+          "gzip": 2111
+        },
         {
           "book": "怪物图鉴2014",
           "group": "构装",
@@ -350,6 +358,7 @@
   },
   "sources": [
     "城主指南 2014",
+    "凡达林的失落矿坑",
     "怪物图鉴 2014",
     "玩家手册 2014"
   ]

@@ -743,7 +743,18 @@ function main() {
   }
   all.sort((a, b) => a.templateId.localeCompare(b.templateId));
 
-  const json = JSON.stringify(all, null, 2) + '\n';
+  // 保留其它书源条目（如模组书 parse-module.mjs 注入的模块怪物），MM 重生成不覆盖
+  let preserved = [];
+  if (fs.existsSync(OUT_JSON)) {
+    try {
+      const existingList = JSON.parse(fs.readFileSync(OUT_JSON, 'utf8'));
+      preserved = existingList.filter((m) => m && m.source !== SOURCE_LABEL);
+    } catch (e) {
+      fieldIssue('', '', 'existing', `读取现有 JSON 失败，将不保留非本图鉴条目: ${e.message}`);
+    }
+  }
+  const finalList = [...all, ...preserved].sort((a, b) => String(a.templateId).localeCompare(String(b.templateId)));
+  const json = JSON.stringify(finalList, null, 2) + '\n';
   if (check) {
     const existing = fs.existsSync(OUT_JSON) ? fs.readFileSync(OUT_JSON, 'utf8') : '';
     if (existing === json) { console.log('CHECK OK: 输出与现有 JSON 字节一致'); process.exit(0); }

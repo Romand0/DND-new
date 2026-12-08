@@ -44,5 +44,8 @@ dist
 # 权威数据源（DND5e_chm 嵌套仓库，由不全书搜索技能使用）
 data/DND5e_chm
 
+# 模组书解析中间产物（parse-module.mjs 输出，正式数据落 src/data/npcTemplates.json + public/seed）
+scripts/out/
+
 .dev.vars
 .wrangler/
