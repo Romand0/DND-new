@@ -1,0 +1,201 @@
+[
+  {
+    "campaignId": null,
+    "templateId": "lmop-信徒",
+    "name": "信徒",
+    "cr": "1/8",
+    "xp": 25,
+    "proficiencyBonus": 2,
+    "size": "中型",
+    "type": "类人（任何种族）",
+    "alignment": "任何非善良阵营",
+    "ac": 12,
+    "acNote": "（皮甲）",
+    "maxHp": 9,
+    "hpDice": "2d8",
+    "speed": 30,
+    "strength": 11,
+    "dexterity": 12,
+    "constitution": 10,
+    "intelligence": 10,
+    "wisdom": 11,
+    "charisma": 10,
+    "savingThrows": [],
+    "skills": [
+      {
+        "name": "欺瞒",
+        "bonus": 2
+      },
+      {
+        "name": "宗教",
+        "bonus": 2
+      }
+    ],
+    "senses": "被动察觉 10",
+    "languages": "任意一门语言（通常是通用语",
+    "traits": [
+      {
+        "name": "黑暗奉献",
+        "text": "信徒在对抗魅惑或恐慌的豁免检定上具有优势"
+      }
+    ],
+    "attacks": [
+      {
+        "name": "弯刀",
+        "attackBonus": "+3",
+        "damage": "1d6+1",
+        "damageType": "挥砍",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5
+      }
+    ],
+    "description": "信徒宣誓与黑暗力量同盟，例如元素亲王、恶魔领主与大魔鬼。他们秘密地活动以避免因他们的信仰而被排斥、监禁或处决。与邪恶侍僧不同，信徒的信仰行为往往会显露出精神失常的迹象。",
+    "source": "凡达林的失落矿坑",
+    "sourceDir": "模组/矿坑",
+    "creatureSize": 2,
+    "creatureType": "humanoid"
+  },
+  {
+    "campaignId": null,
+    "templateId": "lmop-邪恶法师",
+    "name": "邪恶法师",
+    "cr": "1",
+    "xp": 200,
+    "proficiencyBonus": 2,
+    "size": "中型",
+    "type": "类人（人类）",
+    "alignment": "守序邪恶",
+    "ac": 12,
+    "maxHp": 22,
+    "hpDice": "5d8",
+    "speed": 30,
+    "strength": 9,
+    "dexterity": 14,
+    "constitution": 11,
+    "intelligence": 17,
+    "wisdom": 12,
+    "charisma": 11,
+    "savingThrows": [
+      "intelligence",
+      "wisdom"
+    ],
+    "skills": [
+      {
+        "name": "奥秘",
+        "bonus": 5
+      },
+      {
+        "name": "历史",
+        "bonus": 5
+      }
+    ],
+    "senses": "被动察觉 11",
+    "languages": "通用语，龙语，矮人语，精灵语",
+    "traits": [
+      {
+        "name": "施法",
+        "text": "这是一名4级法师，以智力为施法属性(法术豁免DC13，法术攻击加值+5)，这个法师得知以下的法术列表： 戏法(随意)：光亮术、法师之手、电爪 1环法术(四个法术位)：魅惑类人、魔法飞弹 2环法术(三个法术位)：定身类人、迷踪步"
+      }
+    ],
+    "attacks": [
+      {
+        "name": "法杖",
+        "attackBonus": "+1",
+        "damage": "1d8-1",
+        "damageType": "钝击",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5
+      }
+    ],
+    "description": "邪恶法师渴求著术法的力量，并居住在与世隔绝之处，以不受干扰地进行那些可怕的魔法实验。",
+    "source": "凡达林的失落矿坑",
+    "sourceDir": "模组/矿坑",
+    "creatureSize": 2,
+    "creatureType": "humanoid"
+  },
+  {
+    "campaignId": null,
+    "templateId": "lmop-黑蜘蛛那兹纳尔",
+    "name": "黑蜘蛛那兹纳尔",
+    "cr": "2",
+    "xp": 450,
+    "proficiencyBonus": 2,
+    "size": "中型",
+    "type": "类人（精灵）",
+    "alignment": "中立邪恶",
+    "ac": 11,
+    "maxHp": 27,
+    "hpDice": "6d8",
+    "speed": 30,
+    "strength": 9,
+    "dexterity": 13,
+    "constitution": 10,
+    "intelligence": 16,
+    "wisdom": 14,
+    "charisma": 13,
+    "savingThrows": [
+      "intelligence",
+      "wisdom"
+    ],
+    "skills": [
+      {
+        "name": "奥秘",
+        "bonus": 5
+      },
+      {
+        "name": "隐匿",
+        "bonus": 3
+      },
+      {
+        "name": "察觉",
+        "bonus": 4
+      }
+    ],
+    "senses": "黑暗视觉120尺, 被动察觉14",
+    "languages": "精灵语，地底通用语",
+    "traits": [
+      {
+        "name": "特殊装备",
+        "text": "他拥有一根蜘蛛法杖"
+      },
+      {
+        "name": "妖精血统",
+        "text": "那兹纳尔在抵抗魅惑效应所做的豁免检定中带有优势，且魔法效应不能使他陷入睡眠。"
+      },
+      {
+        "name": "日照敏感",
+        "text": "那兹纳尔在日光下进行的攻击检定具有劣势。"
+      },
+      {
+        "name": "天生施法",
+        "text": "那兹纳尔天生就能施展下列法术，无需任何材料成分 随意：舞光术 每项1/日：黑暗术，妖火(豁免DC12)"
+      },
+      {
+        "name": "施法",
+        "text": "黑蜘蛛作为一位4级施法者，他的施法属性是智力(法术豁免dc 13, 法术命中+5)。他已准备了以下法术： 戏法：法师之手, 冷冻射线, 电爪 1环法术 (4个法术位)：法师护甲, 魔法飞弹, 护盾术 2环法术 (3个法术位)：隐形术, 暗示术"
+      }
+    ],
+    "attacks": [
+      {
+        "name": "蜘蛛法杖",
+        "attackBonus": "+1",
+        "damage": "1d6-1",
+        "damageType": "钝击",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5,
+        "note": "外加3（1d6）点毒素伤害。"
+      }
+    ],
+    "description": "卓尔（黑暗精灵）是一个阴险狡诈、工于心计的地下种族，崇拜着蜘蛛魔后罗丝。 卓尔社会实行严格的母系社会制度。男性卓尔会被归入仆从阶层，尽管其中的大多数会接受训练成为战士，但也有少数人，例如那兹纳尔，成为了技艺精湛的巫师。",
+    "source": "凡达林的失落矿坑",
+    "sourceDir": "模组/矿坑",
+    "creatureSize": 2,
+    "creatureType": "humanoid"
+  }
+]

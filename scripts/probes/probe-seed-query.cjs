@@ -23,7 +23,7 @@ async function main() {
   const monsters = seed.loadMonsters();
   const options = seed.loadOptions();
   const spells = seed.loadSpells();
-  check('怪物库 421 条', monsters.length === 421, monsters.length);
+  check('怪物库 424 条（含模组书）', monsters.length === 424, monsters.length);
   check('选项库三分类', options.classes.length === 12 && options.races.length === 9 && options.backgrounds.length === 13, { c: options.classes.length, r: options.races.length, b: options.backgrounds.length });
   check('法术库 17 条', spells.length === 17, spells.length);
 
@@ -66,7 +66,7 @@ async function main() {
 
   // ---- stats ----
   const stats = seed.seedStats();
-  check('统计概览总数一致', stats.monsters.total === 421 && stats.monsters.withMultiattack === 199 && stats.options.classes === 12, stats.monsters);
+  check('统计概览总数一致', stats.monsters.total === 424 && stats.monsters.withMultiattack === 199 && stats.options.classes === 12, stats.monsters);
 
   // ---- 多重攻击解析漏斗（特质 → 结构化回填）----
   const traitMA = monsters.filter(m => (m.traits || []).some(t => /^多重攻击/.test(t.name || '')));
