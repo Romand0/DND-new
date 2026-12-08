@@ -1,11 +1,10 @@
-// 当前帷幕：DM 手动维护的「现在」——叙事轨道、节点与地点。
-// 时间不在此存储，统一读写 gameTimeStore + calendarStore。
-import type { StoryNow, StoryTrack } from '@/types/story';
+// 当前帷幕：DM 维护的「现在」——场景游标。
+// 只存 sceneId（或自由推进标签），标题/地点/场次/轨道由场景派生；时间统一读写 gameTimeStore + calendarStore。
+import type { StoryNow } from '@/types/story';
 import { getCampaignId, scopedKey } from '@/data/campaignScope';
 import { queueSingletonPut, pullArtifactsOnce } from '@/data/artifactSync';
 
 const storageKey = () => scopedKey('dnd-story-now');
-const TRACKS: StoryTrack[] = ['main', 'side', 'personal', 'free'];
 
 type Listener = () => void;
 let listeners: Listener[] = [];
@@ -18,23 +17,18 @@ function str(v: unknown, fallback = ''): string {
   return typeof v === 'string' ? v : fallback;
 }
 
+/**
+ * 归一化并迁移旧数据：旧版 StoryNow 冗余存储了 track/label/arcId/location/sessionNo。
+ * 迁移策略——有 sceneId 时这些字段全部丢弃（改由场景派生）；无 sceneId 时把旧 label 收为自由推进标签。
+ */
 function normalize(raw: any): StoryNow {
-  const location = raw?.location && typeof raw.location === 'object' ? raw.location : {};
+  const sceneId = str(raw?.sceneId);
+  const freeLabel = sceneId ? '' : (str(raw?.freeLabel) || str(raw?.label));
   return {
     id: 'singleton',
     campaignId: getCampaignId(),
-    track: TRACKS.includes(raw?.track) ? raw.track : 'main',
-    label: str(raw?.label),
-    ...(str(raw?.arcId) ? { arcId: raw.arcId } : {}),
-    ...(str(raw?.sceneId) ? { sceneId: raw.sceneId } : {}),
-    location: {
-      name: str(location.name),
-      ...(str(location.region) ? { region: location.region } : {}),
-      ...(str(location.battlegroundId) ? { battlegroundId: location.battlegroundId } : {}),
-    },
-    ...(typeof raw?.sessionNo === 'number' && Number.isFinite(raw.sessionNo)
-      ? { sessionNo: Math.max(0, Math.round(raw.sessionNo)) }
-      : {}),
+    ...(sceneId ? { sceneId } : {}),
+    ...(freeLabel ? { freeLabel } : {}),
     updatedAt: typeof raw?.updatedAt === 'number' ? raw.updatedAt : Date.now(),
   };
 }
