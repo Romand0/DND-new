@@ -33,6 +33,9 @@ import {
   Tag,
   RefreshCw,
   Search,
+  Fingerprint,
+  AlertTriangle,
+  Check,
 } from 'lucide-react';
 import type { Character, Abilities, AbilityScore, AbilityKey, SkillKey, ProficiencyCategory, Equipment, Attack, Feature, FeatureRole, FeatureActivation, FeatureResourceKind, FeaturePoolFormula } from '@/types/character';
 import type { CharacterOption } from '@/types/characterOption';
@@ -208,6 +211,58 @@ function Section({
         )}
       </button>
       {isOpen && <div className="px-4 pb-4">{children}</div>}
+    </div>
+  );
+}
+
+// 基础信息面板：阵营/体型的预设建议（仍允许自由输入，符合旧数据的自定义值）
+const ALIGNMENT_SUGGESTIONS = [
+  '守序善良', '中立善良', '混乱善良',
+  '守序中立', '绝对中立', '混乱中立',
+  '守序邪恶', '中立邪恶', '混乱邪恶', '无阵营',
+];
+const SIZE_SUGGESTIONS = ['微型', '小型', '中型', '大型', '巨型'];
+
+// 基础信息统一选择控件：种族/亚种/职业/子职业共用同一套外观，避免样式割裂。
+// 受控组件，选中即回调；空串选项用于「未选择 / 无亚种」。
+function InfoSelect({
+  value,
+  options,
+  placeholder,
+  disabled,
+  onChange,
+}: {
+  value: string;
+  options: string[];
+  placeholder: string;
+  disabled?: boolean;
+  onChange: (value: string) => void;
+}) {
+  // 当前值若不在候选里（自定义条目/旧数据），补一个选项，避免下拉显示空白
+  const merged = value && !options.includes(value) ? [value, ...options] : options;
+  return (
+    <div className="relative">
+      <select
+        value={value}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-full appearance-none pl-3 pr-8 py-1.5 text-sm rounded-lg border outline-none cursor-pointer transition-colors dark:border-border-dark dark:bg-bg-dark dark:text-text-dark light:border-border-light light:bg-bg-light light:text-text-light focus:border-primary disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        <option value="">{placeholder}</option>
+        {merged.map((name) => (
+          <option key={name} value={name}>{name}</option>
+        ))}
+      </select>
+      <ChevronDown className="w-4 h-4 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none dark:text-text-dark-muted light:text-text-light-muted" />
+    </div>
+  );
+}
+
+// 基础信息字段标签
+function InfoLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="text-[11px] font-medium uppercase tracking-wide mb-1 dark:text-text-dark-muted light:text-text-light-muted">
+      {children}
     </div>
   );
 }
@@ -1015,6 +1070,16 @@ export default function CharacterDetail({
   const [genderPickerOpen, setGenderPickerOpen] = useState(false);
   const [attackEditorOpen, setAttackEditorOpen] = useState(false);
   const [editingAttack, setEditingAttack] = useState<(Attack & { id: string }) | null>(null);
+  // 基础信息（种族/职业/…）默认只读展示，需显式进入编辑态；每次身份变更再弹确认，
+  // 避免在成型角色卡上误改造成特性/属性大面积重建
+  const [baseInfoEditing, setBaseInfoEditing] = useState(false);
+  const [pendingBaseChange, setPendingBaseChange] = useState<{
+    title: string;
+    from: string;
+    to: string;
+    impacts: string[];
+    apply: () => void;
+  } | null>(null);
 
   useEditorState(spellPickerOpen, equipmentPickerOpen, equipmentEditorOpen, statsEditorOpen, genderPickerOpen, attackEditorOpen);
 
@@ -1420,8 +1485,9 @@ export default function CharacterDetail({
   const handleClassSelect = (opt: CharacterOption) => {
     // 熟练项块（护甲/武器/工具/技能任选）种子缺失，从手录表随职业特性一并写入
     const profTraits = collectClassProficiencyEntries(opt.name).map((e) => ({ name: e.name, text: e.description, role: e.role }));
+    // 换职业时子职业归属旧职业，一并清空（旧子职业 id 在新职业下无意义）
     applyOptionTraits(
-      { profession: { ...character.profession, class: opt.name } },
+      { profession: { ...character.profession, class: opt.name, subclass: undefined } },
       [...(opt.traits || []), ...profTraits],
       ['职业特性'],
       '职业特性',
@@ -1897,6 +1963,112 @@ if (character) {
   });
 }
 
+  // 种族/亚种展示派生：character.race 可能直接存亚种名（旧口径），沿选项库 parentName
+  // 还原母种族，展示为「种族 ▸ 亚种」层级。种子就绪（optionTick）后会重算。
+  const currentSubraceOption = optionStore.getByName(character.race, 'subrace');
+  const effectiveRace = currentSubraceOption ? (currentSubraceOption.parentName || character.race) : character.race;
+  const effectiveSubrace = currentSubraceOption ? currentSubraceOption.name : '';
+  const raceOptions = optionStore.getByCategory('race').map((o) => o.name);
+  const subraceOptions = effectiveRace ? optionStore.getSubraces(effectiveRace).map((o) => o.name) : [];
+  const subclassOptions = characterStore.getAvailableSubclasses(character);
+  const canChooseSubclass = characterStore.canCharacterChooseSubclass(character);
+  const nextLevelInfo = characterStore.getNextLevelInfo(character.experience);
+
+  // 基础信息变更统一走确认：先弹窗声明影响，确认后再落库，避免误操作
+  const requestRaceChange = (name: string) => {
+    if (!id || name === effectiveRace) return;
+    const opt = optionStore.getByName(name, 'race');
+    setPendingBaseChange({
+      title: '更换种族',
+      from: effectiveRace || '未选择',
+      to: name,
+      impacts: [
+        '当前种族/亚种特性将被移除，并写入新种族特性与熟练项',
+        '依赖种族的任选属性加值将被清空，最终属性重新计算',
+        '已选择的亚种会被清空，需要重新选择',
+      ],
+      apply: () => {
+        if (opt) handleRaceSelect(opt);
+        else { characterStore.update(id, { race: name }); reloadChar(); }
+      },
+    });
+  };
+
+  const requestSubraceChange = (name: string) => {
+    if (!id || name === effectiveSubrace) return;
+    if (!name) {
+      // 清除亚种：只保留母种族基础特质
+      const raceOpt = optionStore.getByName(effectiveRace, 'race');
+      setPendingBaseChange({
+        title: '清除亚种',
+        from: effectiveSubrace || '未选择',
+        to: '（无亚种）',
+        impacts: [
+          '当前亚种特性将被移除，仅保留母种族基础特质',
+          '依赖亚种的任选属性加值将被清空，最终属性重新计算',
+        ],
+        apply: () => {
+          applyOptionTraits({ race: effectiveRace }, raceOpt?.traits || [], ['种族特质', '亚种特质'], '种族特质', effectiveRace);
+          characterStore.update(id, { abilityBonusChoices: {} });
+          characterStore.recomputeAbilities(id);
+          reloadChar();
+        },
+      });
+      return;
+    }
+    const opt = optionStore.getByName(name, 'subrace');
+    if (!opt) return;
+    setPendingBaseChange({
+      title: '更换亚种',
+      from: effectiveSubrace || '未选择',
+      to: name,
+      impacts: [
+        '当前亚种特性将被移除，并写入新亚种特性',
+        '依赖亚种的任选属性加值将被清空，最终属性重新计算',
+      ],
+      apply: () => handleSubraceSelect(opt),
+    });
+  };
+
+  const requestClassChange = (name: string) => {
+    if (!id || name === character.profession.class) return;
+    const opt = optionStore.getByName(name, 'class');
+    setPendingBaseChange({
+      title: '更换职业',
+      from: character.profession.class || '未选择',
+      to: name,
+      impacts: [
+        '当前职业特性与熟练项将被移除，并写入新职业特性与熟练项',
+        '已选择的子职业将失效并清空，需要重新选择',
+        '施法关键属性等派生数据可能随之变化',
+      ],
+      apply: () => {
+        if (opt) handleClassSelect(opt);
+        else { characterStore.update(id, { profession: { ...character.profession, class: name, subclass: undefined } }); reloadChar(); }
+      },
+    });
+  };
+
+  const requestSubclassChange = (subclassId: string) => {
+    if (!id || (character.profession.subclass || '') === subclassId) return;
+    const sc = subclassOptions.find((s) => s.id === subclassId);
+    setPendingBaseChange({
+      title: subclassId ? '选择子职业' : '清除子职业',
+      from: characterStore.getSubclassDisplayName(character) || '未选择',
+      to: sc?.displayName || '（无子职业）',
+      impacts: [
+        '当前子职业特性将被移除，并写入新子职业特性',
+        '已分配的相关法术/能力可能需要重新调整',
+      ],
+      apply: () => {
+        if (subclassId) characterStore.setSubclass(id, subclassId);
+        else characterStore.changeSubclass(id, '');
+        reloadChar();
+      },
+    });
+  };
+
+
 
 
   
@@ -1963,213 +2135,254 @@ if (character) {
         </button>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <input
-          type="text"
-          value={character.race}
-          onChange={(e) => {
-            characterStore.update(id!, { race: e.target.value });
-            reloadChar();
-          }}
-          placeholder="种族"
-          className="px-2 py-0.5 text-base bg-transparent border-b border-transparent focus:border-primary outline-none dark:text-text-dark dark:focus:text-text-dark light:text-text-light light:focus:text-text-light w-28 font-medium"
-        />
-        <OptionPicker category="race" onSelect={handleRaceSelect} />
-        {optionStore.getSubraces(character.race).length > 0 && (
-          <OptionPicker
-            category="subrace"
-            parentName={character.race}
-            placeholder="选择亚种…"
-            onSelect={handleSubraceSelect}
-          />
-        )}
-        <span className="dark:text-text-dark-muted light:text-text-light-muted">·</span>
-        <input
-          type="text"
-          value={character.profession.class}
-          onChange={(e) => {
-            characterStore.update(id!, { profession: { ...character.profession, class: e.target.value } });
-            reloadChar();
-          }}
-          placeholder="职业"
-          className="px-2 py-0.5 text-base bg-transparent border-b border-transparent focus:border-primary outline-none dark:text-text-dark dark:focus:text-text-dark light:text-text-light light:focus:text-text-light w-28 font-medium"
-        />
-        <OptionPicker category="class" onSelect={handleClassSelect} />
-      </div>
-
-      {/* 子职业选择 */}
-      {characterStore.canCharacterChooseSubclass(character) && (
-        <div className="mt-4 p-4 rounded-xl border dark:bg-card-dark dark:border-border-dark light:bg-card-light light:border-border-light">
-          <div className="flex items-center gap-2 mb-3">
-            <Sparkles className="w-4 h-4 text-accent" />
-            <span className="text-sm font-medium dark:text-text-dark light:text-text-light">子职业</span>
-            {character.profession.subclass && (
-              <span className="text-xs px-2 py-1 rounded-full bg-accent/20 text-accent">
-                {characterStore.getSubclassDisplayName(character)}
-              </span>
-            )}
+      {/* 基础信息：种族▸亚种 / 职业▸子职业 / 阵营 / 体型 / 等级经验 —— 成型卡核心配置。
+          默认只读展示，需显式进入编辑态；身份类变更每次先弹影响确认，避免误改 */}
+      <div className="rounded-xl border overflow-hidden dark:bg-card-dark dark:border-border-dark light:bg-card-light light:border-border-light">
+        {/* 卡片头 */}
+        <div className="flex items-center justify-between gap-3 p-3 sm:p-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center shrink-0">
+              <Fingerprint className="w-4 h-4 text-primary" />
+            </div>
+            <div className="min-w-0">
+              <div className="font-semibold dark:text-text-dark light:text-text-light">基础信息</div>
+              <div className="text-xs truncate dark:text-text-dark-muted light:text-text-light-muted">
+                种族 · 职业 · 阵营 · 体型 · 等级
+              </div>
+            </div>
           </div>
-          
-          {!character.profession.subclass ? (
-            <div className="space-y-2">
-              <p className="text-xs dark:text-text-dark-muted light:text-text-light-muted">
-                {character.profession.class === '术士' || character.profession.class === '邪术师' 
-                  ? '1级角色可以选择一个子职业，获得特殊能力和特性' 
-                  : '3级角色可以选择一个子职业，获得特殊能力和特性'}
-              </p>
-              <select
-                value=""
-                onChange={(e) => {
-                  if (e.target.value) {
-                    characterStore.setSubclass(id!, e.target.value);
-                    reloadChar();
-                  }
-                }}
-                className="w-full px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light bg-transparent"
-              >
-                <option value="">选择子职业...</option>
-                {characterStore.getAvailableSubclasses(character).map((subclass) => (
-                  <option key={subclass.id} value={subclass.id}>
-                    {subclass.displayName} - {subclass.description}
-                  </option>
-                ))}
-              </select>
-            </div>
-          ) : (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <p className="text-sm dark:text-text-dark light:text-text-light">
-                  当前子职业: {characterStore.getSubclassDisplayName(character)}
-                </p>
-                <button
-                  onClick={() => {
-                    if (confirm('确定要更换子职业吗？')) {
-                      characterStore.changeSubclass(id!, '');
-                      reloadChar();
-                    }
-                  }}
-                  className="text-xs px-3 py-1 rounded-lg border border-primary/40 text-primary hover:bg-primary/10 transition-colors"
-                >
-                  更换
-                </button>
-              </div>
-              <div className="text-xs dark:text-text-dark-muted light:text-text-light-muted space-y-2">
-                <div>
-                  {characterStore.getAvailableSubclasses(character)
-                    .find(sc => sc.id === character.profession.subclass)?.features.join('、')}
-                </div>
-                    {/* 诡术师显示法术成长轨迹 */}
-                    {character.profession?.class === '游荡者' && character.profession?.subclass === 'arcane_trickster' && (
-                      <div className="p-3 rounded-lg dark:bg-bg-dark light:bg-bg-light-2">
-                        <div className="font-medium text-accent mb-1">法术成长轨迹</div>
-                        <div className="text-xs space-y-1">
-                          <div>智力施法，最高4环</div>
-                          <div>3级开始获得法术位</div>
-                          {(() => {
-                            const lv = charDisplayLevel(character);
-                            return (
-                              <>
-                                <div>1环: {lv >= 3 ? (lv >= 5 ? 4 : (lv >= 4 ? 3 : 2)) : 0}个</div>
-                                <div>2环: {lv >= 5 ? (lv >= 9 ? 3 : (lv >= 7 ? 2 : 0)) : 0}个</div>
-                                <div>3环: {lv >= 9 ? (lv >= 17 ? 3 : (lv >= 13 ? 1 : 0)) : 0}个</div>
-                                <div>4环: {lv >= 13 ? (lv >= 19 ? 3 : (lv >= 15 ? 2 : 1)) : 0}个</div>
-                              </>
-                            );
-                          })()}
-                        </div>
-                      </div>
-                    )}
-              </div>
-            </div>
+          {!readOnly && (
+            <button
+              onClick={() => setBaseInfoEditing((v) => !v)}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-lg border transition-colors shrink-0 ${
+                baseInfoEditing
+                  ? 'border-primary/50 bg-primary/10 text-primary'
+                  : 'dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:border-primary hover:text-primary'
+              }`}
+            >
+              {baseInfoEditing ? (
+                <><Check className="w-4 h-4" /> 完成</>
+              ) : (
+                <><Edit2 className="w-4 h-4" /> 编辑基础信息</>
+              )}
+            </button>
           )}
         </div>
-      )}
 
-      <div className="flex flex-wrap items-center gap-2">
-        <input
-          type="text"
-          value={character.alignment}
-          onChange={(e) => {
-            characterStore.update(id!, { alignment: e.target.value });
-            reloadChar();
-          }}
-          placeholder="阵营"
-          className="px-2 py-0.5 text-sm bg-transparent border-b border-transparent focus:border-primary outline-none dark:text-text-dark-muted dark:focus:text-text-dark light:text-text-light-muted light:focus:text-text-light w-20"
-        />
-        <span className="dark:text-text-dark-muted light:text-text-light-muted">·</span>
-        <input
-          type="text"
-          value={character.size}
-          onChange={(e) => {
-            characterStore.update(id!, { size: e.target.value });
-            reloadChar();
-          }}
-          placeholder="体型"
-          className="px-2 py-0.5 text-sm bg-transparent border-b border-transparent focus:border-primary outline-none dark:text-text-dark-muted dark:focus:text-text-dark light:text-text-light-muted light:focus:text-text-light w-16"
-        />
-        <span className="dark:text-text-dark-muted light:text-text-light-muted">·</span>
-        <div className="flex items-center gap-1">
-          <Star className="w-3.5 h-3.5 text-accent" />
-          <span className="text-sm dark:text-text-dark-muted light:text-text-light-muted">等级</span>
-          <span className="text-sm font-bold dark:text-text-dark light:text-text-light">
-            {charDisplayLevel(character)}
-          </span>
-        </div>
-      </div>
+        {/* 编辑态影响声明 */}
+        {baseInfoEditing && !readOnly && (
+          <div className="mx-3 sm:mx-4 mb-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3">
+            <div className="flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 text-amber-500 mt-0.5 shrink-0" />
+              <div className="text-xs text-amber-500 space-y-1">
+                <div className="font-medium">修改基础信息会影响整张角色卡</div>
+                <ul className="list-disc pl-4 space-y-0.5 text-amber-500/80">
+                  <li>更换种族/亚种/职业/子职业会重建对应的特性与熟练项，旧条目将被移除</li>
+                  <li>依赖种族/职业的任选属性加值会被清空并重新计算最终属性</li>
+                  <li>已成型角色卡请谨慎操作，每次身份变更都会先弹出影响确认</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        )}
 
-      <div className="mt-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 px-3 sm:px-4 pb-4">
+          {/* 种族 / 亚种 */}
+          <div>
+            <InfoLabel>种族</InfoLabel>
+            {baseInfoEditing && !readOnly ? (
+              <div className="space-y-1.5">
+                <InfoSelect
+                  value={effectiveRace}
+                  options={raceOptions}
+                  placeholder="选择种族…"
+                  onChange={requestRaceChange}
+                />
+                {(subraceOptions.length > 0 || effectiveSubrace) && (
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs text-primary shrink-0">亚种</span>
+                    <div className="flex-1">
+                      <InfoSelect
+                        value={effectiveSubrace}
+                        options={subraceOptions}
+                        placeholder="（无亚种）"
+                        onChange={requestSubraceChange}
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="flex items-center gap-1.5 text-sm font-medium min-h-[32px] dark:text-text-dark light:text-text-light">
+                {effectiveRace ? (
+                  <>
+                    <span>{effectiveRace}</span>
+                    {effectiveSubrace && (
+                      <>
+                        <span className="text-primary">▸</span>
+                        <span>{effectiveSubrace}</span>
+                      </>
+                    )}
+                  </>
+                ) : (
+                  <span className="dark:text-text-dark-muted light:text-text-light-muted">未选择</span>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* 职业 / 子职业 */}
+          <div>
+            <InfoLabel>职业</InfoLabel>
+            {baseInfoEditing && !readOnly ? (
+              <div className="space-y-1.5">
+                <InfoSelect
+                  value={character.profession.class}
+                  options={optionStore.getByCategory('class').map((o) => o.name)}
+                  placeholder="选择职业…"
+                  onChange={requestClassChange}
+                />
+                {canChooseSubclass && (
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs text-primary shrink-0">子职业</span>
+                    <div className="flex-1">
+                      <InfoSelect
+                        value={characterStore.getSubclassDisplayName(character)}
+                        options={subclassOptions.map((s) => s.displayName)}
+                        placeholder="（无子职业）"
+                        onChange={(displayName) => {
+                          const sc = subclassOptions.find((s) => s.displayName === displayName);
+                          requestSubclassChange(sc ? sc.id : '');
+                        }}
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="flex items-center gap-1.5 text-sm font-medium min-h-[32px] dark:text-text-dark light:text-text-light">
+                {character.profession.class ? (
+                  <>
+                    <span>{character.profession.class}</span>
+                    {character.profession.subclass && (
+                      <>
+                        <span className="text-primary">▸</span>
+                        <span>{characterStore.getSubclassDisplayName(character)}</span>
+                      </>
+                    )}
+                  </>
+                ) : (
+                  <span className="dark:text-text-dark-muted light:text-text-light-muted">未选择</span>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* 阵营 */}
+          <div>
+            <InfoLabel>阵营</InfoLabel>
+            {baseInfoEditing && !readOnly ? (
+              <input
+                type="text"
+                list="base-info-alignment"
+                value={character.alignment}
+                onChange={(e) => {
+                  characterStore.update(id!, { alignment: e.target.value });
+                  reloadChar();
+                }}
+                placeholder="选择或输入阵营"
+                className="w-full px-3 py-1.5 text-sm rounded-lg border outline-none transition-colors dark:border-border-dark dark:bg-bg-dark dark:text-text-dark light:border-border-light light:bg-bg-light light:text-text-light focus:border-primary"
+              />
+            ) : (
+              <div className="flex items-center text-sm font-medium min-h-[32px] dark:text-text-dark light:text-text-light">
+                {character.alignment || <span className="dark:text-text-dark-muted light:text-text-light-muted">未填写</span>}
+              </div>
+            )}
+          </div>
+
+          {/* 体型 */}
+          <div>
+            <InfoLabel>体型</InfoLabel>
+            {baseInfoEditing && !readOnly ? (
+              <input
+                type="text"
+                list="base-info-size"
+                value={character.size}
+                onChange={(e) => {
+                  characterStore.update(id!, { size: e.target.value });
+                  reloadChar();
+                }}
+                placeholder="选择或输入体型"
+                className="w-full px-3 py-1.5 text-sm rounded-lg border outline-none transition-colors dark:border-border-dark dark:bg-bg-dark dark:text-text-dark light:border-border-light light:bg-bg-light light:text-text-light focus:border-primary"
+              />
+            ) : (
+              <div className="flex items-center text-sm font-medium min-h-[32px] dark:text-text-dark light:text-text-light">
+                {character.size || <span className="dark:text-text-dark-muted light:text-text-light-muted">未填写</span>}
+              </div>
+            )}
+          </div>
+
+          {/* 等级 / 经验值 */}
+          <div className="sm:col-span-2">
             <div className="flex items-center justify-between text-xs mb-1">
-              <span className="dark:text-text-dark-muted light:text-text-light-muted">
-                经验值: {character.experience}
+              <span className="inline-flex items-center gap-1 dark:text-text-dark-muted light:text-text-light-muted">
+                <Star className="w-3.5 h-3.5 text-accent" />
+                等级
+                <span className="font-bold dark:text-text-dark light:text-text-light">{charDisplayLevel(character)}</span>
+                <span className="ml-1">· 经验值 {character.experience}</span>
               </span>
               <span className="dark:text-text-dark-muted light:text-text-light-muted">
-                {characterStore.getNextLevelInfo(character.experience).currentLevel >= 20
-                  ? '已满级'
-                  : `距下一级还需 ${characterStore.getNextLevelInfo(character.experience).expRemaining} XP`}
+                {nextLevelInfo.currentLevel >= 20 ? '已满级' : `距下一级还需 ${nextLevelInfo.expRemaining} XP`}
               </span>
             </div>
-            <div className="h-1.5 rounded-full dark:bg-bg-dark light:bg-bg-light-2 overflow-hidden">
+            <div className="h-1.5 rounded-full overflow-hidden dark:bg-bg-dark light:bg-bg-light-2">
               <div
                 className="h-full rounded-full bg-accent transition-all"
-                style={{ width: `${characterStore.getNextLevelInfo(character.experience).expProgress * 100}%` }}
+                style={{ width: `${nextLevelInfo.expProgress * 100}%` }}
               />
             </div>
-            {!readOnly && (
+            {baseInfoEditing && !readOnly && (
               <input
                 type="number"
+                min={0}
                 value={character.experience === 0 ? '' : character.experience}
                 onChange={(e) => {
                   const val = e.target.value;
-                  if (val === '') {
-                    // 允许清空，暂不更新 store
-                  } else {
-                    const exp = parseInt(val);
-                    if (!isNaN(exp)) {
-                      // 只写经验值；level/proficiencyBonus 在保存流程按有效等级同步
-                      characterStore.update(id!, { experience: exp });
-                      reloadChar();
-                    }
+                  if (val === '') return;
+                  const exp = parseInt(val);
+                  if (!isNaN(exp)) {
+                    // 只写经验值；level/proficiencyBonus 在保存流程按有效等级同步
+                    characterStore.update(id!, { experience: exp });
+                    reloadChar();
                   }
                 }}
                 onBlur={(e) => {
-                  // 失去焦点时，如果为空，设置为 0
                   if (e.target.value === '') {
                     characterStore.update(id!, { experience: 0 });
                     reloadChar();
                   }
                 }}
                 onKeyDown={(e) => {
-                  // 按回车时，如果为空，设置为 0
                   if (e.key === 'Enter' && (e.target as HTMLInputElement).value === '') {
                     characterStore.update(id!, { experience: 0 });
                     reloadChar();
                   }
                 }}
-                className="mt-2 w-full px-2 py-1 text-xs bg-white/50 dark:bg-white/10 rounded outline-none dark:text-text-dark light:text-text-light"
-                placeholder="输入经验值..."
+                className="mt-2 w-full px-3 py-1.5 text-sm rounded-lg border outline-none transition-colors dark:border-border-dark dark:bg-bg-dark dark:text-text-dark light:border-border-light light:bg-bg-light light:text-text-light focus:border-primary"
+                placeholder="输入经验值…"
               />
             )}
           </div>
+        </div>
+
+        {/* 阵营 / 体型预设建议（仍允许自由输入） */}
+        <datalist id="base-info-alignment">
+          {ALIGNMENT_SUGGESTIONS.map((a) => <option key={a} value={a} />)}
+        </datalist>
+        <datalist id="base-info-size">
+          {SIZE_SUGGESTIONS.map((s) => <option key={s} value={s} />)}
+        </datalist>
+      </div>
 
       <div className="relative">
         <button
@@ -4158,6 +4371,62 @@ if (character) {
                   <Send className="w-4 h-4" /> {submitting ? '提交中…' : '确认提交'}
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 基础信息变更确认：身份类变更影响面大，落库前先充分声明影响 */}
+      {pendingBaseChange && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60"
+          onClick={() => setPendingBaseChange(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-xl border overflow-hidden dark:bg-card-dark dark:border-border-dark light:bg-card-light light:border-border-light"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-2 p-4 border-b dark:border-border-dark light:border-border-light">
+              <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0" />
+              <h3 className="text-base font-bold dark:text-text-dark light:text-text-light">
+                {pendingBaseChange.title}
+              </h3>
+            </div>
+            <div className="p-4 space-y-3">
+              <div className="flex items-center justify-center gap-2 text-sm">
+                <span className="px-2.5 py-1 rounded-lg bg-black/5 dark:bg-white/5 dark:text-text-dark light:text-text-light">
+                  {pendingBaseChange.from}
+                </span>
+                <span className="text-primary font-bold">→</span>
+                <span className="px-2.5 py-1 rounded-lg bg-primary/10 text-primary font-medium">
+                  {pendingBaseChange.to}
+                </span>
+              </div>
+              <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3">
+                <div className="text-xs font-medium text-amber-500 mb-1">此操作的附带影响</div>
+                <ul className="list-disc pl-4 space-y-0.5 text-xs text-amber-500/80">
+                  {pendingBaseChange.impacts.map((t, i) => (
+                    <li key={i}>{t}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 p-4 border-t dark:border-border-dark light:border-border-light">
+              <button
+                onClick={() => setPendingBaseChange(null)}
+                className="px-3 py-1.5 text-sm rounded-lg border transition-colors dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/10"
+              >
+                取消
+              </button>
+              <button
+                onClick={() => {
+                  pendingBaseChange.apply();
+                  setPendingBaseChange(null);
+                }}
+                className="px-4 py-1.5 text-sm rounded-lg bg-primary text-white hover:bg-primary-dark transition-colors"
+              >
+                确认修改
+              </button>
             </div>
           </div>
         </div>
