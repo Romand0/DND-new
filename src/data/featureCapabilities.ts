@@ -7,7 +7,7 @@
 
 import type { AdvantageEffectConfig, CheckScene, CheckSceneGroup } from '@/types/combat';
 import type { AbilityKey, Character, SpellSlotLevel } from '@/types/character';
-import type { Combatant } from '@/types/combat';
+import type { Combatant, EffectLanding } from '@/types/combat';
 import { characterStore } from '@/data/characterStore';
 import { SPEC_DB } from '@/data/featureSpecs';
 import type { HealSpec, ResourceConvSpec } from '@/data/featureSpecs';
@@ -138,6 +138,11 @@ export interface FeatureCapability {
   source?: 'registry' | 'spec_db';
   /** 渠道引擎是否已实现；spec_db 条目 channel 未登记 ENGINE_READY_CHANNELS 时为 false */
   engineAvailable?: boolean;
+  /**
+   * 效果落地路由（缺省推导，见 deriveEffectLanding）：显式注册优先；
+   * manual → dm，container → hybrid（子形态各自推导），engineAvailable=false → dm，否则 auto。
+   */
+  effectLanding?: EffectLanding;
 }
 
 /**
@@ -730,23 +735,55 @@ register('荒野变形', {
 });
 
 /**
+ * 推导单个能力的默认落地路由（不做副作用；容器子形态递归填充）。
+ * 显式 effectLanding 优先；manual → dm；container → hybrid；engineAvailable=false → dm；否则 auto。
+ */
+function deriveEffectLanding(capability: FeatureCapability): EffectLanding {
+  if (capability.effectLanding) return capability.effectLanding;
+  if (capability.channel === 'manual') return 'dm';
+  if (capability.channel === 'container') return 'hybrid';
+  if (capability.engineAvailable === false) return 'dm';
+  return 'auto';
+}
+
+/** 返回带 effectLanding 的能力副本；容器子形态逐个递归填充（不改注册表原对象）。 */
+function withEffectLanding(capability: FeatureCapability): FeatureCapability {
+  const landing = deriveEffectLanding(capability);
+  if (capability.channel === 'container' && capability.container) {
+    return {
+      ...capability,
+      effectLanding: landing,
+      container: {
+        ...capability.container,
+        forms: capability.container.forms.map((form) => ({
+          ...form,
+          capability: withEffectLanding(form.capability),
+        })),
+      },
+    };
+  }
+  return { ...capability, effectLanding: landing };
+}
+
+/**
  * 查特性能力（三级解析，决策 4：技能为核心、调用时导入引擎）：
  *  1. REGISTRY（代码注册表，含推导函数的通道；同名覆盖 spec 文件）
  *  2. SPEC_DB（仓库静态 spec 文件，纯数据通道；engineAvailable 标记渠道引擎是否已实现）
  *  3. manual 兜底（现有行为：池扣自动化 + 手动结算提示）
+ * 各分支统一带出 effectLanding（显式优先，缺省推导）。
  */
 export function resolveFeatureCapability(featureName: string): FeatureCapability {
   const reg = registry.get(`feature:${featureName}`);
-  if (reg) return reg;
+  if (reg) return withEffectLanding(reg);
   const entry = SPEC_DB[featureName];
   if (entry) {
-    return {
+    return withEffectLanding({
       channel: entry.channel,
       ...(entry.channel === 'heal' ? { heal: entry.spec as HealSpec } : {}),
       ...(entry.channel === 'resource_conv' ? { resourceConv: entry.spec as ResourceConvSpec } : {}),
       source: 'spec_db',
       engineAvailable: ENGINE_READY_CHANNELS.has(entry.channel),
-    };
+    });
   }
-  return { channel: 'manual' };
+  return withEffectLanding({ channel: 'manual' });
 }

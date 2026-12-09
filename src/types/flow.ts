@@ -3,7 +3,7 @@
 
 import type { Spell } from './spell';
 import type { DamageSource } from './damage';
-import type { Combatant } from './combat';
+import type { Combatant, EffectLanding } from './combat';
 import type { FlowScript } from './flowScript';
 
 // ======================
@@ -98,6 +98,8 @@ export interface FlowDefinition {
   category?: FlowCategory;
   /** 法术ID，直接绑定到流程级别 */
   spellId?: string;
+  /** 效果落地路由覆盖（缺省按「有 flow = auto」推导；可显式注册 hybrid/dm） */
+  effectLanding?: EffectLanding;
   /** 原始存储数据（后端返回时附带） */
   data?: any;
   // ---- 删除 ----

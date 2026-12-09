@@ -1186,3 +1186,11 @@ export interface CombatEvent {
   // move 专属（落点；起点由玩家端播放器上次快照得出，不自包含）
   to?: { col: number; row: number };
 }
+
+/**
+ * 效果落地路由：
+ *  - auto   引擎结算（有 flow / 已实现通道）
+ *  - dm     DM 在回合末审核窗口补全落地
+ *  - hybrid 引擎草稿 + DM 确认（带 flow 但需人工裁定）
+ */
+export type EffectLanding = 'auto' | 'dm' | 'hybrid';

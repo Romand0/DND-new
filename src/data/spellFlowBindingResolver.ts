@@ -5,6 +5,7 @@
 
 import type { FlowDefinition } from '@/types/flow';
 import type { Spell } from '@/types/spell';
+import type { EffectLanding } from '@/types/combat';
 import { bindingStore } from '@/data/bindingStore';
 import flowStore from '@/data/flowStore';
 import { spellStore } from '@/data/spellStore';
@@ -21,6 +22,8 @@ export interface ResolvedSpellBinding {
   /** 云端绑定行 ID；种子自绑定为空 */
   bindingId?: string;
   flow: FlowDefinition;
+  /** 绑定级效果落地路由（缺省按「有 flow = auto」推导） */
+  effectLanding?: EffectLanding;
 }
 
 export interface ResolvedFlowBinding {
@@ -30,6 +33,8 @@ export interface ResolvedFlowBinding {
   source: BindingSource;
   bindingId?: string;
   spell: Spell;
+  /** 绑定级效果落地路由（缺省按「有 flow = auto」推导） */
+  effectLanding?: EffectLanding;
 }
 
 /** 种子流程且尚未发布到 D1（本地镜像无同 id 行）：只能通过 spellId 自绑定 */
@@ -61,6 +66,7 @@ export function resolveSpellBindings(spellId: string): ResolvedSpellBinding[] {
       source: 'cloud',
       bindingId: binding.id,
       flow,
+      effectLanding: flow.effectLanding,
     });
   }
 
@@ -73,6 +79,7 @@ export function resolveSpellBindings(spellId: string): ResolvedSpellBinding[] {
       flowId: seedFlow.id,
       source: 'seed',
       flow: seedFlow,
+      effectLanding: seedFlow.effectLanding,
     });
   }
 
@@ -96,6 +103,7 @@ export function resolveFlowBindings(flowId: string): ResolvedFlowBinding[] {
       source: 'cloud',
       bindingId: binding.id,
       spell,
+      effectLanding: flowStore.getById(flowId)?.effectLanding,
     });
   }
 
@@ -110,6 +118,7 @@ export function resolveFlowBindings(flowId: string): ResolvedFlowBinding[] {
         flowId,
         source: 'seed',
         spell,
+        effectLanding: seed.effectLanding,
       });
     }
   }
@@ -119,6 +128,18 @@ export function resolveFlowBindings(flowId: string): ResolvedFlowBinding[] {
 
 export function countSpellBindings(spellId: string): number {
   return resolveSpellBindings(spellId).length;
+}
+
+/**
+ * 法术的默认效果落地路由：
+ *  - 有可用绑定（云端/种子）→ 绑定显式 effectLanding 优先，否则 auto
+ *  - 无绑定 → dm（无 flow 只能由 DM 落地）
+ */
+export function resolveSpellEffectLanding(spellId: string): EffectLanding {
+  const bindings = resolveSpellBindings(spellId);
+  if (bindings.length === 0) return 'dm';
+  const explicit = bindings.map((b) => b.effectLanding).find((v): v is EffectLanding => Boolean(v));
+  return explicit ?? 'auto';
 }
 
 export function countFlowBindings(flowId: string): number {
