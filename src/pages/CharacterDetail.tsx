@@ -1080,6 +1080,8 @@ export default function CharacterDetail({
     impacts: string[];
     apply: () => void;
   } | null>(null);
+  // 成长路径窗口：从等级/经验面板的按钮打开，收束原独立的「成长路径」区块
+  const [growthPathOpen, setGrowthPathOpen] = useState(false);
 
   useEditorState(spellPickerOpen, equipmentPickerOpen, equipmentEditorOpen, statsEditorOpen, genderPickerOpen, attackEditorOpen);
 
@@ -2352,37 +2354,45 @@ if (character) {
             style={{ width: `${nextLevelInfo.expProgress * 100}%` }}
           />
         </div>
-        {!readOnly && (
-          <input
-            type="number"
-            min={0}
-            value={character.experience === 0 ? '' : character.experience}
-            onChange={(e) => {
-              const val = e.target.value;
-              if (val === '') return;
-              const exp = parseInt(val);
-              if (!isNaN(exp)) {
-                // 只写经验值；level/proficiencyBonus 在保存流程按有效等级同步
-                characterStore.update(id!, { experience: exp });
-                reloadChar();
-              }
-            }}
-            onBlur={(e) => {
-              if (e.target.value === '') {
-                characterStore.update(id!, { experience: 0 });
-                reloadChar();
-              }
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && (e.target as HTMLInputElement).value === '') {
-                characterStore.update(id!, { experience: 0 });
-                reloadChar();
-              }
-            }}
-            className="mt-2 w-full px-3 py-1.5 text-sm rounded-lg border outline-none transition-colors dark:border-border-dark dark:bg-bg-dark dark:text-text-dark light:border-border-light light:bg-bg-light light:text-text-light focus:border-primary"
-            placeholder="输入经验值…"
-          />
-        )}
+        <div className="mt-2 flex items-center gap-2">
+          {!readOnly && (
+            <input
+              type="number"
+              min={0}
+              value={character.experience === 0 ? '' : character.experience}
+              onChange={(e) => {
+                const val = e.target.value;
+                if (val === '') return;
+                const exp = parseInt(val);
+                if (!isNaN(exp)) {
+                  // 只写经验值；level/proficiencyBonus 在保存流程按有效等级同步
+                  characterStore.update(id!, { experience: exp });
+                  reloadChar();
+                }
+              }}
+              onBlur={(e) => {
+                if (e.target.value === '') {
+                  characterStore.update(id!, { experience: 0 });
+                  reloadChar();
+                }
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && (e.target as HTMLInputElement).value === '') {
+                  characterStore.update(id!, { experience: 0 });
+                  reloadChar();
+                }
+              }}
+              className="flex-1 min-w-0 px-3 py-1.5 text-sm rounded-lg border outline-none transition-colors dark:border-border-dark dark:bg-bg-dark dark:text-text-dark light:border-border-light light:bg-bg-light light:text-text-light focus:border-primary"
+              placeholder="输入经验值…"
+            />
+          )}
+          <button
+            onClick={() => setGrowthPathOpen(true)}
+            className={`inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-sm rounded-lg border transition-colors shrink-0 dark:border-border-dark dark:text-text-dark dark:hover:border-primary dark:hover:text-primary light:border-border-light light:text-text-light light:hover:border-primary light:hover:text-primary ${readOnly ? 'ml-auto' : ''}`}
+          >
+            <Sparkles className="w-4 h-4 text-accent" /> 成长路径
+          </button>
+        </div>
       </div>
 
       <div className="relative">
@@ -3691,10 +3701,6 @@ if (character) {
               )}
             </div>
           </Section>
-
-          <Section title="成长路径" icon={Sparkles}>
-            <GrowthPathTimeline character={character} options={optionStore.getAll()} />
-          </Section>
         </div>
       </div>
 
@@ -4372,6 +4378,42 @@ if (character) {
                   <Send className="w-4 h-4" /> {submitting ? '提交中…' : '确认提交'}
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 成长路径窗口：由等级/经验面板按钮打开，替代原独立的「成长路径」区块 */}
+      {growthPathOpen && character && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60"
+          onClick={() => setGrowthPathOpen(false)}
+        >
+          <div
+            className="w-full max-w-3xl max-h-[85vh] overflow-hidden rounded-xl border flex flex-col dark:bg-card-dark dark:border-border-dark light:bg-card-light light:border-border-light"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between p-4 border-b dark:border-border-dark light:border-border-light">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center">
+                  <Sparkles className="w-4 h-4 text-primary" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold dark:text-text-dark light:text-text-light">成长路径</h3>
+                  <p className="text-xs dark:text-text-dark-muted light:text-text-light-muted">
+                    {character.name} · 等级 {charDisplayLevel(character)}
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setGrowthPathOpen(false)}
+                className="p-1.5 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-4">
+              <GrowthPathTimeline character={character} options={optionStore.getAll()} />
             </div>
           </div>
         </div>
