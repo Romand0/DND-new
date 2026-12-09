@@ -1,0 +1,1814 @@
+[
+  {
+    "campaignId": null,
+    "templateId": "saltmarsh-Priestess",
+    "name": "Priestess",
+    "cr": "5",
+    "xp": 800,
+    "proficiencyBonus": 3,
+    "size": "中型",
+    "type": "类人（鲨华鱼人）",
+    "alignment": "守序邪恶",
+    "ac": 14,
+    "acNote": "（天生护甲）",
+    "maxHp": 71,
+    "hpDice": "11d8+22",
+    "speed": 30,
+    "speedNotes": "，游泳40尺",
+    "strength": 14,
+    "dexterity": 12,
+    "constitution": 14,
+    "intelligence": 12,
+    "wisdom": 16,
+    "charisma": 10,
+    "savingThrows": [
+      "wisdom"
+    ],
+    "skills": [
+      {
+        "name": "洞悉",
+        "bonus": 6
+      },
+      {
+        "name": "察觉",
+        "bonus": 6
+      }
+    ],
+    "senses": "黑暗视觉120尺，被动察觉",
+    "languages": "鲨华鱼人语",
+    "traits": [
+      {
+        "name": "嗜血狂怒Blood Frenzy",
+        "text": "高阶女祭司对生命值没有全满的生物发动近战攻击时，其攻击检定具有优势。 有限两栖Limited Amphibiousness。高阶女祭司可以在空气中与水里呼吸，但至少每4小时要回到水里，以避免窒息。 鲨心感应Shark Telepathy。高阶女祭司可以用魔法进行有限的心灵感应，以命令其周边120 尺内的鲨鱼。"
+      },
+      {
+        "name": "施法Spellcasting",
+        "text": "高阶女祭司作为7级施法者，其施法关键属性为感知（法术豁免DC 14，法术攻击命中+6）。她准备了以下牧师法术： 戏法（随意）：神导术guidance，修复术mending，抵抗术Resistance，奇术thaumaturgy 1 环（4 法术位）：祝福术bless，侦测魔法detect magic，光导箭guiding bolt 2 环（3 法术位）：定身类人hold person，灵体武器spiritual weapon（三叉戟） 3 环（3 法术位）：降咒Bestow Curse，恐惧术Fear，群体治愈真言mass healing words，巧言术tongues 4 环（1 法术位）：放逐术Banishment"
+      }
+    ],
+    "attacks": [
+      {
+        "name": "多牙法杖",
+        "attackBonus": "+5",
+        "damage": "2d8+2",
+        "damageType": "穿刺",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5
+      },
+      {
+        "name": "啃咬",
+        "attackBonus": "+5",
+        "damage": "1d4+2",
+        "damageType": "穿刺",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5
+      },
+      {
+        "name": "爪击",
+        "attackBonus": "+5",
+        "damage": "1d4+2",
+        "damageType": "挥砍",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5
+      }
+    ],
+    "description": "鲨华高阶女祭司Sahuagin High 鲨华高阶女祭司是瑟寇拉的崇拜者之中最虔诚、最无情的信徒。在最后的宿敌The Final Enemy之中，她手持一根布满锯齿状鲨鱼牙齿的棍子，主持着黑暗的仪式。 鲨华高阶女祭司Sahuagin High",
+    "source": "盐沼幽魂",
+    "sourceDir": "模组/盐沼幽魂",
+    "creatureSize": 2,
+    "creatureType": "humanoid"
+  },
+  {
+    "campaignId": null,
+    "templateId": "saltmarsh-Shaper",
+    "name": "Shaper",
+    "cr": "5",
+    "xp": 800,
+    "proficiencyBonus": 3,
+    "size": "中型",
+    "type": "类人（鲨华鱼人）",
+    "alignment": "守序邪恶",
+    "ac": 14,
+    "acNote": "（天生护甲）",
+    "maxHp": 60,
+    "hpDice": "11d8+11",
+    "speed": 30,
+    "speedNotes": "，游泳40尺",
+    "strength": 10,
+    "dexterity": 12,
+    "constitution": 12,
+    "intelligence": 16,
+    "wisdom": 14,
+    "charisma": 12,
+    "savingThrows": [
+      "intelligence"
+    ],
+    "skills": [
+      {
+        "name": "奥秘",
+        "bonus": 6
+      },
+      {
+        "name": "威吓",
+        "bonus": 4
+      },
+      {
+        "name": "察觉",
+        "bonus": 5
+      }
+    ],
+    "senses": "黑暗视觉120尺，被动察觉",
+    "languages": "鲨华鱼人语",
+    "traits": [
+      {
+        "name": "嗜血狂怒Blood Frenzy",
+        "text": "塑涛者对生命值没有全满的生物发动近战攻击时，其攻击检定具有优势。 有限两栖Limited Amphibiousness。塑涛者可以在空气中与水里呼吸，但至少每4小时要回到水里，以避免窒息。 鲨心感应Shark Telepathy。塑涛者可以用魔法进行有限的心灵感应，以命令其周边120 尺内的鲨鱼。 天生施法Innate Spellcasting。塑涛者天生施法属性为智力（法术豁免DC 14，法术攻击命中+6）。塑涛者天生可施展如下法术，且无需任何相应的材料成分： 随意：传讯术Message 1次/日：通晓语言comprehend languages"
+      }
+    ],
+    "attacks": [
+      {
+        "name": "啃咬",
+        "attackBonus": "+4",
+        "damage": "2d8+1",
+        "damageType": "穿刺",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5,
+        "note": "外加13（3d8）寒冷伤害。"
+      },
+      {
+        "name": "爪击",
+        "attackBonus": "+4",
+        "damage": "2d8+1",
+        "damageType": "挥砍",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5,
+        "note": "外加13（3d8）寒冷伤害。 涡流Whirlpool (1次/日). 塑涛者以一个至少50平方尺和25尺深的水体为目标，并在该区域的中心形成一个漩涡。漩涡的底部为一个5尺宽的漩涡，在顶部可达50尺宽，25尺高，该效应持续1分钟或直到塑涛者失能为止。任何在水中的生物或物体，在距离漩涡的25尺内，都会被向内拉近10尺。一名生物可以进行一次DC14力量（运动）的检定，成功则游离漩涡。 当一个生物第一次进入涡旋或在涡旋内部开始其回合时，它必须进行一次DC 14的力量豁免。在一次失败的豁免中，该生物受到9 （2d8）钝击伤害，并被困在漩涡之中，直到其回合结束。若豁免成功，则该生物受到一半的伤害，并且不会被卷入漩涡中。被漩涡困住的生物可以用它的动作试图游出漩涡，但是它在力量（运动）的检定上具有劣势。 当一个物体第一次进入漩涡时，它会受到9 (2d8)的钝击伤害。该物体在漩涡内的每一轮都会受到该种伤害。"
+      }
+    ],
+    "description": "鲨华塑涛者Sahuagin Wave 为了换取瑟寇拉变异魔法，这些鲨华牺牲了自己的躯体，变得佝偻驼背。塑涛者们为鲨华鱼人的军团添加了元素的魔法（如同在最后的宿敌The Final Enemy中所展现的那样），并喜欢制造破坏性的涡流。 鲨华塑涛者Sahuagin Wave",
+    "source": "盐沼幽魂",
+    "sourceDir": "模组/盐沼幽魂",
+    "creatureSize": 2,
+    "creatureType": "humanoid"
+  },
+  {
+    "campaignId": null,
+    "templateId": "saltmarsh-Smasher",
+    "name": "Smasher",
+    "cr": "1",
+    "xp": 200,
+    "proficiencyBonus": 2,
+    "size": "中型",
+    "type": "类人（鲨华鱼人）",
+    "alignment": "守序邪恶",
+    "ac": 14,
+    "acNote": "（天生护甲）",
+    "maxHp": 33,
+    "hpDice": "6d8+6",
+    "speed": 30,
+    "speedNotes": "，游泳40尺",
+    "strength": 16,
+    "dexterity": 12,
+    "constitution": 12,
+    "intelligence": 12,
+    "wisdom": 13,
+    "charisma": 9,
+    "savingThrows": [],
+    "skills": [
+      {
+        "name": "察觉",
+        "bonus": 5
+      }
+    ],
+    "senses": "黑暗视觉120尺，被动察觉",
+    "languages": "鲨华鱼人语",
+    "traits": [
+      {
+        "name": "嗜血狂怒Blood Frenzy",
+        "text": "珊瑚粉碎者对生命值没有全满的生物发动近战攻击时，其攻击检定具有优势。 有限两栖Limited Amphibiousness。珊瑚粉碎者可以在空气中与水里呼吸，但至少每4小时要回到水里，以避免窒息。 鲨心感应Shark Telepathy。珊瑚粉碎者可以用魔法进行有限的心灵感应，以命令其周边120 尺内的鲨鱼。 攻城怪物Siege Monster。珊瑚粉碎者对物件和建筑物造成双倍伤害。"
+      }
+    ],
+    "attacks": [
+      {
+        "name": "战锤",
+        "attackBonus": "+5",
+        "damage": "1d8+3",
+        "damageType": "钝击",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5
+      },
+      {
+        "name": "啃咬",
+        "attackBonus": "+5",
+        "damage": "1d4+3",
+        "damageType": "穿刺",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5
+      },
+      {
+        "name": "爪击",
+        "attackBonus": "+5",
+        "damage": "1d4+3",
+        "damageType": "挥砍",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5
+      }
+    ],
+    "description": "鲨华珊瑚粉碎者Sahuagin Coral 珊瑚粉碎者来自最强的鲨华鱼人部队。在最后的宿敌The Final Enemy中作为前线的暴徒使用。他们躯干力量克服了水的阻力，并以同样的大力挥动锤子攻击建筑和敌人。 鲨华珊瑚粉碎者Sahuagin Coral",
+    "source": "盐沼幽魂",
+    "sourceDir": "模组/盐沼幽魂",
+    "creatureSize": 2,
+    "creatureType": "humanoid"
+  },
+  {
+    "campaignId": null,
+    "templateId": "saltmarsh-人鱼打捞者",
+    "name": "人鱼打捞者",
+    "cr": "1",
+    "xp": 200,
+    "proficiencyBonus": 2,
+    "size": "中型",
+    "type": "类人（鱼人）",
+    "alignment": "绝对中立",
+    "ac": 12,
+    "maxHp": 22,
+    "hpDice": "4d8+4",
+    "speed": 10,
+    "speedNotes": "，游泳40尺",
+    "strength": 12,
+    "dexterity": 14,
+    "constitution": 12,
+    "intelligence": 11,
+    "wisdom": 10,
+    "charisma": 13,
+    "savingThrows": [
+      "dexterity"
+    ],
+    "skills": [
+      {
+        "name": "运动",
+        "bonus": 3
+      },
+      {
+        "name": "察觉",
+        "bonus": 2
+      }
+    ],
+    "senses": "被动察觉 12",
+    "languages": "水族语，通用语",
+    "traits": [
+      {
+        "name": "水陆两栖Amphibious",
+        "text": "人鱼可以在空气和水中呼吸。"
+      }
+    ],
+    "attacks": [
+      {
+        "name": "珊瑚刺剑",
+        "attackBonus": "+4",
+        "damage": "1d8+2",
+        "damageType": "穿刺",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5
+      },
+      {
+        "name": "注入毒素",
+        "attackBonus": "",
+        "damage": "",
+        "damageType": "",
+        "range": "",
+        "properties": []
+      },
+      {
+        "name": "To xin",
+        "attackBonus": "+4",
+        "damage": "1d8+2",
+        "damageType": "穿刺",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5,
+        "note": "受到此伤害的生物须成功于DC12体质豁免，否则陷入麻痹直至该生物的下回合结束。"
+      }
+    ],
+    "description": "这些经验丰富的战士们在深海中搜寻沉船和废墟，他们用珊瑚制成的剑状武器保卫他们的族人。打捞者用他们敏锐的感官探测危险，并护送其他人鱼进行清理任务。 在Danger at Dunwater之中，他们与蜥蜴人结盟。",
+    "source": "盐沼幽魂",
+    "sourceDir": "模组/盐沼幽魂",
+    "creatureSize": 2,
+    "creatureType": "humanoid"
+  },
+  {
+    "campaignId": null,
+    "templateId": "saltmarsh-俄申努斯",
+    "name": "俄申努斯",
+    "cr": "1/2",
+    "xp": 100,
+    "proficiencyBonus": 2,
+    "size": "中型",
+    "type": "类人（精灵）",
+    "alignment": "中立善良",
+    "ac": 12,
+    "acNote": "（皮甲）",
+    "maxHp": 30,
+    "hpDice": "4d8+12",
+    "speed": 30,
+    "speedNotes": "，游泳30尺",
+    "strength": 15,
+    "dexterity": 12,
+    "constitution": 16,
+    "intelligence": 11,
+    "wisdom": 12,
+    "charisma": 10,
+    "savingThrows": [
+      "constitution"
+    ],
+    "skills": [
+      {
+        "name": "运动",
+        "bonus": 4
+      },
+      {
+        "name": "察觉",
+        "bonus": 3
+      }
+    ],
+    "senses": "黑暗视觉60尺，被动察觉",
+    "languages": "水族语，精灵语",
+    "traits": [
+      {
+        "name": "水陆两栖Amphibious",
+        "text": "俄亥阿诺斯可以在空气和水中呼吸。 大海之友Friend of the Sea。通过使用手势与声音，俄亥阿诺斯可以与任何拥有天生游泳速度的野兽简单地进行交流。"
+      }
+    ],
+    "attacks": [
+      {
+        "name": "三叉戟",
+        "attackBonus": "+4",
+        "damage": "1d6+2",
+        "damageType": "穿刺",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5,
+        "note": "或使用双手发动近战攻击时6（1d8+2）穿刺伤害。"
+      },
+      {
+        "name": "轻弩",
+        "attackBonus": "+3",
+        "damage": "1d8+1",
+        "damageType": "穿刺",
+        "range": "射程80/320尺",
+        "properties": [],
+        "normalRange": 80,
+        "maxRange": 320
+      }
+    ],
+    "description": "俄申努斯（海精灵）Oceanus（Sea Elf） 在成为俘虏之前，这名海精灵在盐沼诡秘The Sinister Secret of Saltmarsh中，正在调查海鬼号Sea Ghost的行踪，俄申努斯是一个聪明机敏的精灵，他非常乐意加入勇敢而又心地善良的冒险者的队伍。",
+    "source": "盐沼幽魂",
+    "sourceDir": "模组/盐沼幽魂",
+    "creatureSize": 2,
+    "creatureType": "humanoid"
+  },
+  {
+    "campaignId": null,
+    "templateId": "saltmarsh-啵灵蛙王族",
+    "name": "啵灵蛙王族",
+    "cr": "3",
+    "xp": 700,
+    "proficiencyBonus": 2,
+    "size": "中型",
+    "type": "类人（啵灵蛙） 中立邪恶",
+    "alignment": "",
+    "ac": 15,
+    "acNote": "（皮甲，盾牌）",
+    "maxHp": 52,
+    "hpDice": "",
+    "speed": 20,
+    "strength": 16,
+    "dexterity": 12,
+    "constitution": 14,
+    "intelligence": 10,
+    "wisdom": 11,
+    "charisma": 14,
+    "savingThrows": [
+      "strength",
+      "dexterity"
+    ],
+    "skills": [
+      {
+        "name": "运动",
+        "bonus": 5
+      },
+      {
+        "name": "威吓",
+        "bonus": 4
+      },
+      {
+        "name": "隐匿",
+        "bonus": 3
+      }
+    ],
+    "senses": "被动察觉10",
+    "languages": "啵灵蛙语",
+    "traits": [
+      {
+        "name": "Decree：王族发出响亮的声音",
+        "text": "在啵灵蛙王族60尺范围内，每一个能听到判决的啵灵蛙在下一次攻击中都有优势"
+      }
+    ],
+    "attacks": [],
+    "description": "体型最大最聪明的啵灵蛙最终总会领导他的同族。这些面带轻蔑的个体穿着以皮革粗布及沼泽植物碎片所制成的长袍。就像在灰水河危机Danger at Dunwater, 中看到的一样。一只啵灵蛙王族通常伴随并骑在一只巨大的蟾蜍上面。",
+    "source": "盐沼幽魂",
+    "sourceDir": "模组/盐沼幽魂",
+    "creatureSize": 2,
+    "creatureType": "humanoid"
+  },
+  {
+    "campaignId": null,
+    "templateId": "saltmarsh-啵灵蛙鸣唱者",
+    "name": "啵灵蛙鸣唱者",
+    "cr": "2",
+    "xp": 450,
+    "proficiencyBonus": 2,
+    "size": "中型",
+    "type": "类人（啵灵蛙） 中立邪恶",
+    "alignment": "",
+    "ac": 15,
+    "acNote": "（皮甲，盾牌）",
+    "maxHp": 33,
+    "hpDice": "",
+    "speed": 20,
+    "strength": 14,
+    "dexterity": 12,
+    "constitution": 12,
+    "intelligence": 7,
+    "wisdom": 15,
+    "charisma": 10,
+    "savingThrows": [
+      "constitution"
+    ],
+    "skills": [
+      {
+        "name": "察觉",
+        "bonus": 4
+      },
+      {
+        "name": "隐匿",
+        "bonus": 3
+      }
+    ],
+    "senses": "被动察觉14",
+    "languages": "啵灵蛙语",
+    "traits": [],
+    "attacks": [],
+    "description": "一些啵灵蛙天生就有能力用他们的歌声编织魔法。这些少见的种类生在保护的区域内长大。在那里他们被教导如何使用自己的魔法来治愈与伤害。如同灰水河危机Danger at Dunwater,中所说的。他们是最自负的啵灵蛙之一。",
+    "source": "盐沼幽魂",
+    "sourceDir": "模组/盐沼幽魂",
+    "creatureSize": 2,
+    "creatureType": "humanoid"
+  },
+  {
+    "campaignId": null,
+    "templateId": "saltmarsh-基什",
+    "name": "基什",
+    "cr": "1",
+    "xp": 200,
+    "proficiencyBonus": 2,
+    "size": "中型",
+    "type": "类人（梭螺鱼人）",
+    "alignment": "守序善良",
+    "ac": 13,
+    "maxHp": 27,
+    "hpDice": "5d8+5",
+    "speed": 30,
+    "speedNotes": "，游泳30尺",
+    "strength": 14,
+    "dexterity": 16,
+    "constitution": 12,
+    "intelligence": 10,
+    "wisdom": 13,
+    "charisma": 14,
+    "savingThrows": [],
+    "skills": [
+      {
+        "name": "游说",
+        "bonus": 4
+      },
+      {
+        "name": "生存",
+        "bonus": 3
+      }
+    ],
+    "senses": "黑暗视觉60尺，被动察觉",
+    "languages": "通用语，原初语",
+    "traits": [
+      {
+        "name": "水陆两栖Amphibious",
+        "text": "基什可以在空气和水中呼吸。 海之使者Emissary of the Sea。基什可以与水陆两栖的野兽交流简单的想法。它们可以明白他话语之中的意思，但他无法明白它们的意思。 天生施法Innate Spel/casting。基什的施法关键属性为魅力（法术豁免DC12，法术攻击命中+4）。他可以施展下列法术，仅需要言语成分。 1次/日：云雾术Fog Cloud"
+      }
+    ],
+    "attacks": [
+      {
+        "name": "————————————————",
+        "attackBonus": "",
+        "damage": "",
+        "damageType": "",
+        "range": "",
+        "properties": []
+      },
+      {
+        "name": "矛",
+        "attackBonus": "+4",
+        "damage": "1d6+2",
+        "damageType": "穿刺",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5,
+        "note": "或使用双手发动近战攻击时6（1d8+2）的穿刺伤害。"
+      }
+    ],
+    "description": "基什Kysh（梭螺鱼人Triton） Kysh是最终宿敌The Final Enemy中鲨华鱼人的一名囚犯，他是深海领域的捍卫者，准备加入他们的战斗的行列。梭螺鱼人是水元素位面的成员，他们前往物质位面，观察海洋深处黑暗的地方。他们守卫着传送门，深海的裂缝，以及其他可能出现邪恶怪物的地方。当这类威胁出现时，梭螺鱼人们就会拿起武器将它们驱逐出这个世界。",
+    "source": "盐沼幽魂",
+    "sourceDir": "模组/盐沼幽魂",
+    "creatureSize": 2,
+    "creatureType": "humanoid"
+  },
+  {
+    "campaignId": null,
+    "templateId": "saltmarsh-桑巴莱特",
+    "name": "桑巴莱特",
+    "cr": "1",
+    "xp": 200,
+    "proficiencyBonus": 2,
+    "size": "中型",
+    "type": "类人（人类）",
+    "alignment": "中立邪恶",
+    "ac": 11,
+    "maxHp": 27,
+    "hpDice": "6d8",
+    "speed": 30,
+    "strength": 10,
+    "dexterity": 12,
+    "constitution": 11,
+    "intelligence": 16,
+    "wisdom": 13,
+    "charisma": 14,
+    "savingThrows": [],
+    "skills": [
+      {
+        "name": "奥秘",
+        "bonus": 5
+      }
+    ],
+    "senses": "被动察觉11",
+    "languages": "通用语",
+    "traits": [
+      {
+        "name": "施法Spellcasting",
+        "text": "桑巴莱特是一个3级施法者。其施法能力基于智力（法术豁免DC13，法术攻击命中+5）。他准备了以下法师法术： 戏法（任意）：舞光术dancing light，次级幻影minor illusion，冷冻射线ray of frost 1环（4法术位）：魅惑类人charm person，七彩喷射color spray，魔法飞弹magic missile，无声幻影silent image 2环（2法术位）：魔嘴术magic mouth，灼热射线scorching ray"
+      }
+    ],
+    "attacks": [
+      {
+        "name": "匕首",
+        "attackBonus": "+3",
+        "damage": "1d4+1",
+        "damageType": "穿刺",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5
+      }
+    ],
+    "description": "在The Sinister Secret of Saltmarsh中，Sanbalet是一个半陆上走私集团的领导者。他是一个醉心于幻象和精神控制的狡猾的自恋狂。他看护着藏匿在鬼屋下的洞穴里的违禁品。",
+    "source": "盐沼幽魂",
+    "sourceDir": "模组/盐沼幽魂",
+    "creatureSize": 2,
+    "creatureType": "humanoid"
+  },
+  {
+    "campaignId": null,
+    "templateId": "saltmarsh-洛卡鱼人",
+    "name": "洛卡鱼人",
+    "cr": "1/2",
+    "xp": 100,
+    "proficiencyBonus": 2,
+    "size": "中型",
+    "type": "类人（洛卡鱼人）",
+    "alignment": "绝对中立",
+    "ac": 13,
+    "acNote": "（天生护甲）",
+    "maxHp": 22,
+    "hpDice": "4d8+4",
+    "speed": 30,
+    "speedNotes": "，游泳30尺",
+    "strength": 13,
+    "dexterity": 12,
+    "constitution": 12,
+    "intelligence": 11,
+    "wisdom": 10,
+    "charisma": 11,
+    "savingThrows": [
+      "dexterity"
+    ],
+    "skills": [
+      {
+        "name": "运动",
+        "bonus": 3
+      },
+      {
+        "name": "察觉",
+        "bonus": 2
+      }
+    ],
+    "senses": "被动察觉 12",
+    "languages": "水族语，通用语",
+    "traits": [],
+    "attacks": [
+      {
+        "name": "————————————————",
+        "attackBonus": "",
+        "damage": "",
+        "damageType": "",
+        "range": "",
+        "properties": []
+      },
+      {
+        "name": "矛",
+        "attackBonus": "+3",
+        "damage": "1d6+1",
+        "damageType": "穿刺",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5,
+        "note": "或使用双手发动近战攻击时5（1d8+1）穿刺伤害。"
+      }
+    ],
+    "description": "在灰水河危机Danger at Dunwater之中，这些坚强骄傲的鱼人们忍受了战争、奴役和其他水生生物带来的危机。他们住在海岸边被淹没的社群之中，并在水上和水面下捕猎。",
+    "source": "盐沼幽魂",
+    "sourceDir": "模组/盐沼幽魂",
+    "creatureSize": 2,
+    "creatureType": "humanoid"
+  },
+  {
+    "campaignId": null,
+    "templateId": "saltmarsh-洛卡鱼人猎手",
+    "name": "洛卡鱼人猎手",
+    "cr": "2",
+    "xp": 450,
+    "proficiencyBonus": 2,
+    "size": "中型",
+    "type": "类人（洛卡鱼人）",
+    "alignment": "绝对中立",
+    "ac": 14,
+    "acNote": "（天生护甲）",
+    "maxHp": 33,
+    "hpDice": "6d8+6",
+    "speed": 30,
+    "speedNotes": "，游泳30尺",
+    "strength": 13,
+    "dexterity": 14,
+    "constitution": 12,
+    "intelligence": 11,
+    "wisdom": 14,
+    "charisma": 11,
+    "savingThrows": [
+      "dexterity",
+      "wisdom"
+    ],
+    "skills": [
+      {
+        "name": "运动",
+        "bonus": 3
+      },
+      {
+        "name": "察觉",
+        "bonus": 4
+      }
+    ],
+    "senses": "被动察觉 14",
+    "languages": "水族语，通用语",
+    "traits": [],
+    "attacks": [
+      {
+        "name": "————————————————",
+        "attackBonus": "",
+        "damage": "",
+        "damageType": "",
+        "range": "",
+        "properties": []
+      },
+      {
+        "name": "毒弩",
+        "attackBonus": "+4",
+        "damage": "2d8+2",
+        "damageType": "穿刺",
+        "range": "射程80/320尺",
+        "properties": [],
+        "normalRange": 80,
+        "maxRange": 320,
+        "note": "目标需通过一次DC12的体质豁免，否则陷入中毒状态直至目标其下回合结束。"
+      },
+      {
+        "name": "短棒",
+        "attackBonus": "+3",
+        "damage": "1d6+1",
+        "damageType": "钝击",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5
+      }
+    ],
+    "description": "这名捕猎者受过在陆地和水中追踪猎物的训练。他们经常充当当地小团体的领袖或他们族群的使者（比如在Danger at Dunwatcr之中发现的猎手）。他们五彩斑斓、带有巨毒的弩很少会射偏目标。",
+    "source": "盐沼幽魂",
+    "sourceDir": "模组/盐沼幽魂",
+    "creatureSize": 2,
+    "creatureType": "humanoid"
+  },
+  {
+    "campaignId": null,
+    "templateId": "saltmarsh-测深者",
+    "name": "测深者",
+    "cr": "2",
+    "xp": 450,
+    "proficiencyBonus": 2,
+    "size": "中型",
+    "type": "类人（人类）",
+    "alignment": "中立邪恶",
+    "ac": 10,
+    "acNote": "（法师护甲时13）",
+    "maxHp": 52,
+    "hpDice": "8d8+16",
+    "speed": 30,
+    "strength": 14,
+    "dexterity": 11,
+    "constitution": 14,
+    "intelligence": 11,
+    "wisdom": 11,
+    "charisma": 15,
+    "savingThrows": [],
+    "skills": [
+      {
+        "name": "奥秘",
+        "bonus": 2
+      },
+      {
+        "name": "察觉",
+        "bonus": 4
+      },
+      {
+        "name": "隐匿",
+        "bonus": 4
+      }
+    ],
+    "senses": "被动察觉 14",
+    "languages": "水族语、通用语",
+    "traits": [],
+    "attacks": [
+      {
+        "name": "绞缠",
+        "attackBonus": "+4",
+        "damage": "2d6+2",
+        "damageType": "钝击",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5,
+        "note": "若目标为中体型或更小，则目标被擒抱（挣脱DC12），直到擒抱结束为止，该生物陷入束缚状态，且测深者不能绞缠另一个目标。"
+      },
+      {
+        "name": "匕首",
+        "attackBonus": "+4",
+        "damage": "1d4+2",
+        "damageType": "穿刺",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5
+      }
+    ],
+    "description": "测深者是与邪恶的水元素公主奥莉德拉达成协议的信徒。除了他们的施法能力，测深者还能把他们的身体变成水体的蛇一样的形态。在水蛇形态中，测深者可以获得许多元素生物所拥有的抗性，以及用它们的液态身体抓住和粉碎敌人的能力。",
+    "source": "盐沼幽魂",
+    "sourceDir": "模组/盐沼幽魂",
+    "creatureSize": 2,
+    "creatureType": "humanoid"
+  },
+  {
+    "campaignId": null,
+    "templateId": "saltmarsh-海地精",
+    "name": "海地精",
+    "cr": "1/2",
+    "xp": 100,
+    "proficiencyBonus": 2,
+    "size": "中型",
+    "type": "类人（地精亚种）",
+    "alignment": "守序邪恶",
+    "ac": 14,
+    "maxHp": 16,
+    "hpDice": "3d8+3",
+    "speed": 30,
+    "speedNotes": "，游泳20尺",
+    "strength": 13,
+    "dexterity": 11,
+    "constitution": 12,
+    "intelligence": 11,
+    "wisdom": 10,
+    "charisma": 11,
+    "savingThrows": [
+      "dexterity"
+    ],
+    "skills": [
+      {
+        "name": "运动",
+        "bonus": 3
+      },
+      {
+        "name": "察觉",
+        "bonus": 2
+      }
+    ],
+    "senses": "黑暗视觉60尺，被动察觉",
+    "languages": "通用语，地精语",
+    "traits": [
+      {
+        "name": "水陆两栖Amphibious",
+        "text": "海地精可以在空气或水中呼吸 成军优势Martial Advantage。海地精每回合有一次机会在命中目标时造成额外7（2d6）的伤害，此时该海地精必须至少有一个未处于失能状态的盟友在该目标生物5"
+      },
+      {
+        "name": "尺距离内",
+        "text": ""
+      }
+    ],
+    "attacks": [
+      {
+        "name": "三叉戟",
+        "attackBonus": "+3",
+        "damage": "1d6+1",
+        "damageType": "穿刺",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5,
+        "note": "或使用双手发动近战攻击时5（1d8+1）穿刺伤害。"
+      }
+    ],
+    "description": "在Danger at Dunwater中的海地精有鲜艳的肤色和性能优良的鳃，他们是一种极其具有攻击性的大地精。 他们以其凶猛和对精灵的仇恨而闻名。",
+    "source": "盐沼幽魂",
+    "sourceDir": "模组/盐沼幽魂",
+    "creatureSize": 2,
+    "creatureType": "humanoid"
+  },
+  {
+    "campaignId": null,
+    "templateId": "saltmarsh-海地精军士",
+    "name": "海地精军士",
+    "cr": "2",
+    "xp": 450,
+    "proficiencyBonus": 2,
+    "size": "中型",
+    "type": "类人（地精亚种）",
+    "alignment": "守序邪恶",
+    "ac": 14,
+    "acNote": "（鳞甲）",
+    "maxHp": 33,
+    "hpDice": "6d8+6",
+    "speed": 30,
+    "speedNotes": "，游泳30尺",
+    "strength": 14,
+    "dexterity": 11,
+    "constitution": 12,
+    "intelligence": 11,
+    "wisdom": 10,
+    "charisma": 12,
+    "savingThrows": [
+      "dexterity",
+      "wisdom"
+    ],
+    "skills": [
+      {
+        "name": "运动",
+        "bonus": 4
+      },
+      {
+        "name": "察觉",
+        "bonus": 2
+      }
+    ],
+    "senses": "黑暗视觉60尺，被动察觉",
+    "languages": "通用语，地精语",
+    "traits": [
+      {
+        "name": "水陆两栖Amphibious",
+        "text": "海地精可以在空气和水中呼吸。 成军优势Martial Advantage。海地精每回合有一次机会在命中目标时造成额外7（2d6）的伤害，此时该海地精必须至少有一个未处于失能状态的盟友在该目标生物5"
+      },
+      {
+        "name": "尺距离内",
+        "text": ""
+      }
+    ],
+    "attacks": [
+      {
+        "name": "————————————————",
+        "attackBonus": "",
+        "damage": "",
+        "damageType": "",
+        "range": "",
+        "properties": []
+      },
+      {
+        "name": "三叉戟",
+        "attackBonus": "+4",
+        "damage": "1d6+2",
+        "damageType": "穿刺",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5,
+        "note": "或使用双手发动近战攻击时6（1d8+2）穿刺伤害。"
+      },
+      {
+        "name": "钩网",
+        "attackBonus": "+4",
+        "damage": "1d4+2",
+        "damageType": "穿刺",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5,
+        "note": "目标陷入束缚。该生物可以使用其动作进行一次DC12的力量检定以挣脱束缚状态。对该网（AC12）造成5点挥砍伤害，能在不伤害到其中生物的情况下摧毁网。"
+      }
+    ],
+    "description": "这些凶猛的海地精带领他们的族人执行特别任务，譬如在灰水河危机Danger at Dunwater之中遇到外交使节，一名海地精军士将怒火集中在战场上最重要的威胁之上。然后一个接一个地消除它们。",
+    "source": "盐沼幽魂",
+    "sourceDir": "模组/盐沼幽魂",
+    "creatureSize": 2,
+    "creatureType": "humanoid"
+  },
+  {
+    "campaignId": null,
+    "templateId": "saltmarsh-海盗大副",
+    "name": "海盗大副",
+    "cr": "1",
+    "xp": 200,
+    "proficiencyBonus": 2,
+    "size": "中型",
+    "type": "类人（任意种族）",
+    "alignment": "任意阵营",
+    "ac": 16,
+    "acNote": "（链甲）",
+    "maxHp": 26,
+    "hpDice": "4d8+8",
+    "speed": 30,
+    "strength": 14,
+    "dexterity": 11,
+    "constitution": 14,
+    "intelligence": 11,
+    "wisdom": 10,
+    "charisma": 13,
+    "savingThrows": [],
+    "skills": [
+      {
+        "name": "运动",
+        "bonus": 4
+      },
+      {
+        "name": "威吓",
+        "bonus": 3
+      }
+    ],
+    "senses": "被动察觉 10",
+    "languages": "任意一门语言（通常是通用语）",
+    "traits": [
+      {
+        "name": "海腿子 Sea Legs",
+        "text": "大副在对抗被击倒的技能检定或者豁免检定时有优势。 ———————————————————————————————————"
+      }
+    ],
+    "attacks": [
+      {
+        "name": "长剑",
+        "attackBonus": "+4",
+        "damage": "1d8+2",
+        "damageType": "挥砍",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5,
+        "note": "或使用双手攻击时的7（1d10+2）挥砍伤害。如果目标是一个生物，那么大副可以选择不造成伤害而缴械该目标。该目标必须通过一个DC14的力量豁免否则将其持有的一个物品扔到地上。"
+      }
+    ],
+    "description": "海盗大副Pirate First 这些毫不废话的水手是海盗船长值得信赖的盟友。前士兵和训练有素的雇佣兵常常担任海盗船上的大副。在《盐沼的不祥秘闻》中，血腥比约恩是海鬼号上的大副。",
+    "source": "盐沼幽魂",
+    "sourceDir": "模组/盐沼幽魂",
+    "creatureSize": 2,
+    "creatureType": "humanoid"
+  },
+  {
+    "campaignId": null,
+    "templateId": "saltmarsh-海盗水手长",
+    "name": "海盗水手长",
+    "cr": "1/2",
+    "xp": 100,
+    "proficiencyBonus": 2,
+    "size": "中型",
+    "type": "类人（任意种族）",
+    "alignment": "任意阵营",
+    "ac": 12,
+    "acNote": "（镶钉皮甲）",
+    "maxHp": 27,
+    "hpDice": "5d8+5",
+    "speed": 30,
+    "strength": 16,
+    "dexterity": 11,
+    "constitution": 13,
+    "intelligence": 11,
+    "wisdom": 10,
+    "charisma": 13,
+    "savingThrows": [],
+    "skills": [
+      {
+        "name": "运动",
+        "bonus": 5
+      },
+      {
+        "name": "威吓",
+        "bonus": 3
+      }
+    ],
+    "senses": "被动察觉 10",
+    "languages": "任意一门语言（通常是通用语）",
+    "traits": [],
+    "attacks": [
+      {
+        "name": "轻锤",
+        "attackBonus": "+5",
+        "damage": "1d4+3",
+        "damageType": "钝击",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5
+      },
+      {
+        "name": "铁钩",
+        "attackBonus": "+5",
+        "damage": "1d8+3",
+        "damageType": "穿刺",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5,
+        "note": "同时目标被擒抱（逃脱DC13）"
+      }
+    ],
+    "description": "水手长的任务是管理船上的货物和船员。水手长是有力的战士，他们搬运货物和斗殴的经验让他们成为强力的对手。在《盐沼的不祥秘闻》中，“肮脏的” 福睿斯奥夫就是保护走私船上货物的水手长，在一次严重的事故之后，他就用一只手臂末端的钩子来代替手掌。",
+    "source": "盐沼幽魂",
+    "sourceDir": "模组/盐沼幽魂",
+    "creatureSize": 2,
+    "creatureType": "humanoid"
+  },
+  {
+    "campaignId": null,
+    "templateId": "saltmarsh-海盗甲板法师",
+    "name": "海盗甲板法师",
+    "cr": "1",
+    "xp": 200,
+    "proficiencyBonus": 2,
+    "size": "中型",
+    "type": "类人（任意种族）",
+    "alignment": "任意阵营",
+    "ac": 12,
+    "acNote": "（法师护甲时15）",
+    "maxHp": 32,
+    "hpDice": "5d8+10",
+    "speed": 30,
+    "strength": 10,
+    "dexterity": 14,
+    "constitution": 14,
+    "intelligence": 16,
+    "wisdom": 13,
+    "charisma": 11,
+    "savingThrows": [],
+    "skills": [
+      {
+        "name": "奥秘",
+        "bonus": 5
+      },
+      {
+        "name": "察觉",
+        "bonus": 3
+      }
+    ],
+    "senses": "被动察觉 13",
+    "languages": "任意一门语言（通常是通用语）",
+    "traits": [],
+    "attacks": [
+      {
+        "name": "长棍",
+        "attackBonus": "+2",
+        "damage": "1d6",
+        "damageType": "钝击",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5,
+        "note": "*意外没有写双手"
+      }
+    ],
+    "description": "海盗甲板法师Pirate Deck 这些散发着盐味的魔法实践者兼具博学和迷信。海盗船的船员们通常会在他们的甲板法师从一处跳到另一处，并释放他们海盐风味的法术对付袭击者时远远地避开。《盐沼的不祥秘闻》中的海鬼号是一位甲板法师庞克塔的家。",
+    "source": "盐沼幽魂",
+    "sourceDir": "模组/盐沼幽魂",
+    "creatureSize": 2,
+    "creatureType": "humanoid"
+  },
+  {
+    "campaignId": null,
+    "templateId": "saltmarsh-海盗船长",
+    "name": "海盗船长",
+    "cr": "2",
+    "xp": 450,
+    "proficiencyBonus": 2,
+    "size": "中型",
+    "type": "类人（任意种族）",
+    "alignment": "任意阵营",
+    "ac": 14,
+    "acNote": "（镶钉皮甲）",
+    "maxHp": 45,
+    "hpDice": "7d8+14",
+    "speed": 30,
+    "strength": 16,
+    "dexterity": 14,
+    "constitution": 14,
+    "intelligence": 11,
+    "wisdom": 10,
+    "charisma": 14,
+    "savingThrows": [],
+    "skills": [
+      {
+        "name": "运动",
+        "bonus": 5
+      },
+      {
+        "name": "威吓",
+        "bonus": 4
+      }
+    ],
+    "senses": "被动观察 10",
+    "languages": "任意一门语言（通常是通用语）",
+    "traits": [],
+    "attacks": [
+      {
+        "name": "手弩",
+        "attackBonus": "+4",
+        "damage": "1d6+2",
+        "damageType": "穿刺",
+        "range": "射程30/120尺",
+        "properties": [],
+        "normalRange": 30,
+        "maxRange": 120
+      },
+      {
+        "name": "长剑",
+        "attackBonus": "+5",
+        "damage": "1d8+5",
+        "damageType": "挥砍",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5,
+        "note": "或使用双手攻击时的10（1d10+5）挥砍伤害。"
+      }
+    ],
+    "description": "海盗船长的一生都在海上摸爬滚打，靠鲜血和勇气赢得并维持指挥权。船长令人印象深刻的剑术和尖刻的言语会激起船员们的信心与恐惧。在《盐沼的不祥秘闻》中一伙走私犯的首领，西格尔德“蛇眼”就是一位海盗船长。",
+    "source": "盐沼幽魂",
+    "sourceDir": "模组/盐沼幽魂",
+    "creatureSize": 2,
+    "creatureType": "humanoid"
+  },
+  {
+    "campaignId": null,
+    "templateId": "saltmarsh-蜥蜴人副头领",
+    "name": "蜥蜴人副头领",
+    "cr": "3",
+    "xp": 700,
+    "proficiencyBonus": 2,
+    "size": "中型",
+    "type": "类人（蜥蜴人）",
+    "alignment": "绝对中立",
+    "ac": 14,
+    "acNote": "（天生护甲）",
+    "maxHp": 52,
+    "hpDice": "8d8+16",
+    "speed": 30,
+    "speedNotes": "，游泳30尺",
+    "strength": 14,
+    "dexterity": 12,
+    "constitution": 14,
+    "intelligence": 10,
+    "wisdom": 16,
+    "charisma": 12,
+    "savingThrows": [
+      "wisdom"
+    ],
+    "skills": [
+      {
+        "name": "运动",
+        "bonus": 4
+      },
+      {
+        "name": "察觉",
+        "bonus": 5
+      },
+      {
+        "name": "求生",
+        "bonus": 5
+      }
+    ],
+    "senses": "被动察觉 15",
+    "languages": "龙语",
+    "traits": [
+      {
+        "name": "屏息Hold Breath",
+        "text": "蜥蜴人可以憋气 15 分钟。"
+      },
+      {
+        "name": "施法Spellcasting",
+        "text": "副头领是一位5级施法者。其施法关键属性是感知（法术豁免DC13，法术命中+5）。它准备了如下牧师法术。 戏法（任意）光亮术light , 圣火术sacred flame, 维生术spare the dying,奇术thaumaturgy 一环（4法术位）：命令术command, 光导箭guiding bolt, 净化饮食purify food and drink 二环（3法术位）：定身类人hold person, 次等复原术 lesser restoration, 沉默术silence 三环（2法术位）：降咒bestow curse, 解除魔法 dispel magic ———————————————————————————————————"
+      }
+    ],
+    "attacks": [
+      {
+        "name": "牙匕",
+        "attackBonus": "+4",
+        "damage": "1d4+2",
+        "damageType": "穿刺",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5,
+        "note": "塞缪安亚之口Jaws of Semuanya（充能5-6）副头领引导塞缪安亚的原初魔法，在60尺内其可见的一个目标身边召唤出一张灵体的大嘴。目标必须进行一次DC13的敏捷豁免，豁免失败则受到22（5d8）穿刺伤害，成功则受到一半伤害。豁免失败的生物还会直到其下个回合结束陷入恐慌。"
+      }
+    ],
+    "description": "蜥蜴人副头领Lizardfolk 蜥蜴人副头领（见《灰水河危机》）是塞缪安亚的虔诚祭司，用与牧师类似的方式崇拜着其神灵。它挥舞着由巨大鳄鱼牙齿制成、塞缪安亚祝福的匕首，其代表着副头领在战斗与虔诚两方面的造诣。",
+    "source": "盐沼幽魂",
+    "sourceDir": "模组/盐沼幽魂",
+    "creatureSize": 2,
+    "creatureType": "humanoid"
+  },
+  {
+    "campaignId": null,
+    "templateId": "saltmarsh-蜥蜴人平民",
+    "name": "蜥蜴人平民",
+    "cr": "1/4",
+    "xp": 50,
+    "proficiencyBonus": 2,
+    "size": "中型",
+    "type": "类人（蜥蜴人）",
+    "alignment": "绝对中立",
+    "ac": 13,
+    "acNote": "（天生护甲）",
+    "maxHp": 16,
+    "hpDice": "3d8+3",
+    "speed": 30,
+    "speedNotes": "，游泳30尺",
+    "strength": 15,
+    "dexterity": 10,
+    "constitution": 12,
+    "intelligence": 7,
+    "wisdom": 12,
+    "charisma": 7,
+    "savingThrows": [],
+    "skills": [
+      {
+        "name": "察觉",
+        "bonus": 3
+      },
+      {
+        "name": "隐匿",
+        "bonus": 2
+      },
+      {
+        "name": "求生",
+        "bonus": 3
+      }
+    ],
+    "senses": "被动察觉 13",
+    "languages": "龙语",
+    "traits": [
+      {
+        "name": "屏息Hold Breath",
+        "text": "蜥蜴人可以憋气 15 分钟。 ———————————————————————————————————"
+      }
+    ],
+    "attacks": [
+      {
+        "name": "啃咬",
+        "attackBonus": "+4",
+        "damage": "1d6+2",
+        "damageType": "穿刺",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5
+      }
+    ],
+    "description": "这些被发现在《灰水河危机》的大厅里游荡的蜥蜴人们和他们武装的亲属一样凶猛，如果可以的话，他们也能装备武器和盾牌。",
+    "source": "盐沼幽魂",
+    "sourceDir": "模组/盐沼幽魂",
+    "creatureSize": 2,
+    "creatureType": "humanoid"
+  },
+  {
+    "campaignId": null,
+    "templateId": "saltmarsh-蜥蜴人撕裂者",
+    "name": "蜥蜴人撕裂者",
+    "cr": "3",
+    "xp": 700,
+    "proficiencyBonus": 2,
+    "size": "大型",
+    "type": "类人（蜥蜴人）",
+    "alignment": "绝对中立",
+    "ac": 15,
+    "acNote": "（天生护甲）",
+    "maxHp": 52,
+    "hpDice": "7d10+14",
+    "speed": 30,
+    "speedNotes": "，游泳30尺",
+    "strength": 16,
+    "dexterity": 10,
+    "constitution": 14,
+    "intelligence": 7,
+    "wisdom": 12,
+    "charisma": 7,
+    "savingThrows": [],
+    "skills": [
+      {
+        "name": "运动",
+        "bonus": 5
+      },
+      {
+        "name": "察觉",
+        "bonus": 3
+      },
+      {
+        "name": "求生",
+        "bonus": 5
+      }
+    ],
+    "senses": "被动察觉 13",
+    "languages": "龙语",
+    "traits": [
+      {
+        "name": "嗜血狂怒Blood Frenzy",
+        "text": "撕裂者对生命值没有全满的生物发动近战攻击时，其攻击检定具有优势。"
+      },
+      {
+        "name": "屏息Hold Breath",
+        "text": "蜥蜴人可以憋气 15 分钟。 ———————————————————————————————————"
+      }
+    ],
+    "attacks": [
+      {
+        "name": "爪击",
+        "attackBonus": "+5",
+        "damage": "2d8+3",
+        "damageType": "穿刺",
+        "range": "触及10尺",
+        "properties": [],
+        "normalRange": 10,
+        "maxRange": 10
+      },
+      {
+        "name": "啃咬",
+        "attackBonus": "+5",
+        "damage": "1d10+3",
+        "damageType": "穿刺",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5,
+        "note": "裂地Rend the Field（充能5~6）。撕裂者对其十尺内选择的每个生物进行一次爪击攻击。一个被该攻击命中的生物必须成功通过DC13力量豁免否则应击倒地。"
+      }
+    ],
+    "description": "蜥蜴人撕裂者Lizardfolk 这些蜥蜴人撕裂者浑身充满着塞缪安亚的原初魔法，在由萨满进行的长达一天的仪式下经历了可怕的变化。 如同在《灰水河危机》中见到的那样，撕裂者的爪子长得修长，并如钢铁一般坚硬，其骨骼变得更加巨大，而性情也变得更加凶猛。",
+    "source": "盐沼幽魂",
+    "sourceDir": "模组/盐沼幽魂",
+    "creatureSize": 3,
+    "creatureType": "humanoid"
+  },
+  {
+    "campaignId": null,
+    "templateId": "saltmarsh-蜥蜴人鳞盾武士",
+    "name": "蜥蜴人鳞盾武士",
+    "cr": "1",
+    "xp": 200,
+    "proficiencyBonus": 2,
+    "size": "中型",
+    "type": "类人（蜥蜴人）",
+    "alignment": "绝对中立",
+    "ac": 15,
+    "acNote": "（鳞甲，盾牌）",
+    "maxHp": 32,
+    "hpDice": "5d8+10",
+    "speed": 30,
+    "speedNotes": "，游泳30尺",
+    "strength": 15,
+    "dexterity": 10,
+    "constitution": 14,
+    "intelligence": 7,
+    "wisdom": 12,
+    "charisma": 7,
+    "savingThrows": [],
+    "skills": [
+      {
+        "name": "运动",
+        "bonus": 4
+      },
+      {
+        "name": "察觉",
+        "bonus": 3
+      },
+      {
+        "name": "求生",
+        "bonus": 5
+      }
+    ],
+    "senses": "被动察觉 13",
+    "languages": "龙语",
+    "traits": [
+      {
+        "name": "屏息Hold Breath",
+        "text": "蜥蜴人可以憋气 15 分钟。 ———————————————————————————————————"
+      }
+    ],
+    "attacks": [
+      {
+        "name": "钉头锤",
+        "attackBonus": "+4",
+        "damage": "1d8+2",
+        "damageType": "穿刺",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5
+      },
+      {
+        "name": "啃咬",
+        "attackBonus": "+4",
+        "damage": "1d6+2",
+        "damageType": "穿刺",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5
+      },
+      {
+        "name": "刺盾",
+        "attackBonus": "+4",
+        "damage": "1d6+2",
+        "damageType": "穿刺",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5
+      }
+    ],
+    "description": "蜥蜴人鳞盾武士Lizardfolk 作为蜥蜴人部族的精锐战士和军官，这些强壮的生物穿着由鳄鱼鳞片和金属制成的厚甲。这些在《灰水河危机》中一个危险的蜥蜴人巢穴中发现的鳞片盾武士们受过军用武器和先进作战技术的训练。",
+    "source": "盐沼幽魂",
+    "sourceDir": "模组/盐沼幽魂",
+    "creatureSize": 2,
+    "creatureType": "humanoid"
+  },
+  {
+    "campaignId": null,
+    "templateId": "saltmarsh-裂潮祭司",
+    "name": "裂潮祭司",
+    "cr": "2",
+    "xp": 450,
+    "proficiencyBonus": 2,
+    "size": "中型",
+    "type": "类人（人类）",
+    "alignment": "中立邪恶",
+    "ac": 13,
+    "acNote": "（链甲衫）",
+    "maxHp": 52,
+    "hpDice": "8d8+16",
+    "speed": 30,
+    "strength": 15,
+    "dexterity": 11,
+    "constitution": 14,
+    "intelligence": 10,
+    "wisdom": 11,
+    "charisma": 16,
+    "savingThrows": [],
+    "skills": [
+      {
+        "name": "欺瞒",
+        "bonus": 5
+      },
+      {
+        "name": "宗教",
+        "bonus": 2
+      },
+      {
+        "name": "隐匿",
+        "bonus": 2
+      }
+    ],
+    "senses": "被动察觉 10",
+    "languages": "水族语，通用语",
+    "traits": [
+      {
+        "name": "施法Spellcasting",
+        "text": "祭司作为5 级施法者，其施法关键属性为魅力（法术豁免DC 13，法术攻击命中+5）。它知晓下列术士法术： 戏法（随意）：颤栗之触Chill Touch、法师之手Mage Hand、次级幻象Minor Illusion、魔法伎俩Prestidigitation、冷冻射线Ray of Frost 1 环（4 法术位）：脚底抹油Expeditious Retreat、魔法飞弹Magic Missile、护盾术shield 2 环（3 法术位）：朦胧术Blur、定身类人Hold Person 3 环（2 法术位）：雪雨暴Sleet Storm"
+      }
+    ],
+    "attacks": [
+      {
+        "name": "长棍",
+        "attackBonus": "+4",
+        "damage": "1d8+2",
+        "damageType": "钝击",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5
+      }
+    ],
+    "description": "裂潮祭司们聚集在其秘密结社里，进行着赞颂水元素之邪恶亲王奥莉德拉Olhydra的黑暗仪式。他们相信通过用水干掉敌人（譬如进行把人淹死的祭祀）可以得到奥莉德拉的青睐。",
+    "source": "盐沼幽魂",
+    "sourceDir": "模组/盐沼幽魂",
+    "creatureSize": 2,
+    "creatureType": "humanoid"
+  },
+  {
+    "campaignId": null,
+    "templateId": "saltmarsh-鲨华勇士",
+    "name": "鲨华勇士",
+    "cr": "3",
+    "xp": 700,
+    "proficiencyBonus": 2,
+    "size": "中型",
+    "type": "类人（鲨华鱼人）",
+    "alignment": "守序邪恶",
+    "ac": 16,
+    "acNote": "（天生护甲）",
+    "maxHp": 71,
+    "hpDice": "13d8+13",
+    "speed": 30,
+    "speedNotes": "，游泳40尺",
+    "strength": 16,
+    "dexterity": 14,
+    "constitution": 12,
+    "intelligence": 12,
+    "wisdom": 13,
+    "charisma": 9,
+    "savingThrows": [],
+    "skills": [
+      {
+        "name": "威吓",
+        "bonus": 5
+      }
+    ],
+    "senses": "黑暗视觉120尺，被动察觉",
+    "languages": "鲨华鱼人语",
+    "traits": [
+      {
+        "name": "嗜血狂怒Blood Frenzy",
+        "text": "勇士对生命值没有全满的生物发动近战攻击时，其攻击检定具有优势。 有限两栖Limited"
+      },
+      {
+        "name": "Amphibiousness",
+        "text": "勇士可以在空气中与水里呼吸，但至少每4小时要回到水里，以避免窒息。 鲨心感应Shark Telepathy。勇士可以用魔法进行有限的心灵感应，以命令其周边120 尺内的鲨鱼。"
+      }
+    ],
+    "attacks": [
+      {
+        "name": "矛",
+        "attackBonus": "+5",
+        "damage": "1d6+3",
+        "damageType": "穿刺",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5,
+        "note": "或7（1d8+3）双手近战穿刺伤害。"
+      },
+      {
+        "name": "啃咬",
+        "attackBonus": "+5",
+        "damage": "1d4+3",
+        "damageType": "穿刺",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5
+      },
+      {
+        "name": "爪击",
+        "attackBonus": "+5",
+        "damage": "1d6+3",
+        "damageType": "挥砍",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5
+      }
+    ],
+    "description": "那些以英勇行为证明自己的鲨华战士们被授予头衔和地位。鲨华勇士们经常在鲨华鱼人的部队中担任副官，就像他们在最后的宿敌The Final Enemy中所展示的那样。",
+    "source": "盐沼幽魂",
+    "sourceDir": "模组/盐沼幽魂",
+    "creatureSize": 2,
+    "creatureType": "humanoid"
+  },
+  {
+    "campaignId": null,
+    "templateId": "saltmarsh-鲨华大剑师",
+    "name": "鲨华大剑师",
+    "cr": "6",
+    "xp": 300,
+    "proficiencyBonus": 3,
+    "size": "中型",
+    "type": "类人（鲨华鱼人）",
+    "alignment": "守序邪恶",
+    "ac": 20,
+    "acNote": "（板甲+盾牌）",
+    "maxHp": 97,
+    "hpDice": "15d8+30",
+    "speed": 30,
+    "speedNotes": "，游泳40尺",
+    "strength": 16,
+    "dexterity": 12,
+    "constitution": 14,
+    "intelligence": 12,
+    "wisdom": 11,
+    "charisma": 12,
+    "savingThrows": [
+      "strength",
+      "constitution"
+    ],
+    "skills": [
+      {
+        "name": "运动",
+        "bonus": 6
+      },
+      {
+        "name": "威吓",
+        "bonus": 4
+      }
+    ],
+    "senses": "黑暗视觉120尺，被动察觉",
+    "languages": "鲨华鱼人语",
+    "traits": [
+      {
+        "name": "嗜血狂怒Blood Frenzy",
+        "text": "大剑师对生命值没有全满的生物发动近战攻击时，其攻击检定具有优势。 有限两栖Limited Amphibiousness。大剑师可以在空气中与水里呼吸，但至少每4小时要回到水里，以避免窒息。 鲨心感应Shark Telepathy。大剑师可以用魔法进行有限的心灵感应，以命令其周边120 尺内的鲨鱼。"
+      }
+    ],
+    "attacks": [
+      {
+        "name": "破浪剑",
+        "attackBonus": "+6",
+        "damage": "2d8+3",
+        "damageType": "挥砍",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5
+      },
+      {
+        "name": "啃咬",
+        "attackBonus": "+6",
+        "damage": "1d10+3",
+        "damageType": "穿刺",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5
+      },
+      {
+        "name": "爪击",
+        "attackBonus": "+6",
+        "damage": "1d8+3",
+        "damageType": "挥砍",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5
+      }
+    ],
+    "description": "这名狡猾的老兵参加过无数战役。鲨华人鱼大剑师用被它击败的敌人们的骨头装饰它的盔甲。正如在最后的宿敌The Final Enemy中所展示的，鲨华大剑师经常在鲨华鱼人的部队中担任军官。",
+    "source": "盐沼幽魂",
+    "sourceDir": "模组/盐沼幽魂",
+    "creatureSize": 2,
+    "creatureType": "humanoid"
+  },
+  {
+    "campaignId": null,
+    "templateId": "saltmarsh-鲨华深潜者",
+    "name": "鲨华深潜者",
+    "cr": "4",
+    "xp": 1100,
+    "proficiencyBonus": 2,
+    "size": "中型",
+    "type": "类人（鲨华鱼人）",
+    "alignment": "守序邪恶",
+    "ac": 15,
+    "acNote": "（天生护甲）",
+    "maxHp": 91,
+    "hpDice": "14d8+28",
+    "speed": 30,
+    "speedNotes": "，游泳40尺",
+    "strength": 14,
+    "dexterity": 16,
+    "constitution": 15,
+    "intelligence": 12,
+    "wisdom": 13,
+    "charisma": 9,
+    "savingThrows": [
+      "constitution",
+      "wisdom"
+    ],
+    "skills": [
+      {
+        "name": "察觉",
+        "bonus": 5
+      },
+      {
+        "name": "隐匿",
+        "bonus": 5
+      }
+    ],
+    "senses": "黑暗视觉120尺，被动察觉",
+    "languages": "鲨华鱼人语",
+    "traits": [
+      {
+        "name": "嗜血狂怒Blood Frenzy",
+        "text": "深潜者对生命值没有全满的生物发动近战攻击时，其攻击检定具有优势。 盐水潜伏者Brine Lurker. 深潜者在潜入水中时的敏捷（隐匿）检定上具有优势。 有限两栖Limited"
+      },
+      {
+        "name": "Amphibiousness",
+        "text": "深潜者可以在空气中与水里呼吸，但至少每4小时要回到水里，以避免窒息。 引诱Lure.深潜者可以随意使它的诱饵变亮或变暗。当诱饵被点亮时，深潜者在以自身为中心的30英尺半径内发出明亮的光，而在另外20英尺范围内发出昏暗的光。 鲨心感应Shark Telepathy。深潜者可以用魔法进行有限的心灵感应，以命令其周边120 尺内的鲨鱼。"
+      }
+    ],
+    "attacks": [
+      {
+        "name": "长柄刀",
+        "attackBonus": "+4",
+        "damage": "2d10+2",
+        "damageType": "挥砍",
+        "range": "触及10尺",
+        "properties": [],
+        "normalRange": 10,
+        "maxRange": 10
+      },
+      {
+        "name": "啃咬",
+        "attackBonus": "+4",
+        "damage": "1d10+2",
+        "damageType": "穿刺",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5
+      },
+      {
+        "name": "爪击",
+        "attackBonus": "+4",
+        "damage": "1d8+2",
+        "damageType": "挥砍",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5,
+        "note": "瑟寇拉之光Light of Sekolah.深潜者使诱饵散发出魔法的光芒。任何离深潜者30英尺以内的生物，只要能看见光，就必须通过一次DC 11的感知豁免，否则将被魅惑直到该生物的下一个回合结束。以这种方式被魅惑的生物在凝视光的时候处于失能的状态。"
+      }
+    ],
+    "description": "鲨华深潜者Sahuagin Deep Final Enemy中，这些强大的鲨华鱼人被瑟寇拉的魔法所改变，使他们能够更好地探索最黑暗的海洋深处。当离开水时，他们依附于阴影，充当猎人和刺客。每一个深潜者的前额都会伸出一个长长的、可以被点亮的鳞片诱饵。",
+    "source": "盐沼幽魂",
+    "sourceDir": "模组/盐沼幽魂",
+    "creatureSize": 2,
+    "creatureType": "humanoid"
+  }
+]

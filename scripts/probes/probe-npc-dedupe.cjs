@@ -1,5 +1,5 @@
 // 图鉴去重探针：旧版「整库上云」快照行（id=种子 uuid、无 seedId、templateId=slug）
-// 不得让怪物图鉴翻倍（424 → 842），且覆盖/自建/墓碑语义保持。
+// 不得让怪物图鉴翻倍（474 → 842），且覆盖/自建/墓碑语义保持。
 // 运行：NODE_PATH=$(npm root -g) QUIET=1 node scripts/probes/probe-npc-dedupe.cjs
 const { chromium } = require('playwright');
 const BASE = process.env.BASE_URL || 'http://localhost:5174';
@@ -102,9 +102,9 @@ async function main() {
     return result;
   });
 
-  const expected = 424;
-  check('旧快照行不产生重复（raw 424）', out.legacyRaw === expected, out.legacyRaw);
-  check('旧快照行不产生重复（视图 424）', out.legacyVisible === expected, out.legacyVisible);
+  const expected = 474;
+  check('旧快照行不产生重复（raw 474）', out.legacyRaw === expected, out.legacyRaw);
+  check('旧快照行不产生重复（视图 474）', out.legacyVisible === expected, out.legacyVisible);
   check('无重名条目', out.legacyDupNames === 0, out.legacyDupNames);
   check('展示用种子 id（templateId）', out.legacyFirstId === out.seedId, { id: out.legacyFirstId, slug: out.seedId });
   check('旧快照行从持久化副本剔除', out.prunedCloudLen === 0, out.prunedCloudLen);

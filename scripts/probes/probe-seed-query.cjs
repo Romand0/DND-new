@@ -23,7 +23,7 @@ async function main() {
   const monsters = seed.loadMonsters();
   const options = seed.loadOptions();
   const spells = seed.loadSpells();
-  check('怪物库 424 条（含模组书）', monsters.length === 424, monsters.length);
+  check('怪物库 474 条（含模组书）', monsters.length === 474, monsters.length);
   check('选项库三分类', options.classes.length === 12 && options.races.length === 9 && options.backgrounds.length === 13, { c: options.classes.length, r: options.races.length, b: options.backgrounds.length });
   check('法术库 17 条', spells.length === 17, spells.length);
 
@@ -36,7 +36,7 @@ async function main() {
 
   // ---- searchMonsters：子串 / 组合筛选 / has / 投影 ----
   const goblins = seed.searchMonsters({ name: '地精' });
-  check('名称子串 7 条（地精家族）', goblins.length === 7, goblins.length);
+  check('名称子串 9 条（地精家族，含海地精）', goblins.length === 9, goblins.length);
   const lowCr = seed.searchMonsters({ cr: '1/2', size: '小型' });
   check('CR+体型组合筛选全命中', lowCr.length === 7 && lowCr.every(m => m.cr === '1/2' && m.size === '小型'), lowCr.length);
   const elements = seed.searchMonsters({ type: '元素生物' });
@@ -66,7 +66,7 @@ async function main() {
 
   // ---- stats ----
   const stats = seed.seedStats();
-  check('统计概览总数一致', stats.monsters.total === 424 && stats.monsters.withMultiattack === 199 && stats.options.classes === 12, stats.monsters);
+  check('统计概览总数一致', stats.monsters.total === 474 && stats.monsters.withMultiattack === 199 && stats.options.classes === 12, stats.monsters);
 
   // ---- 多重攻击解析漏斗（特质 → 结构化回填）----
   const traitMA = monsters.filter(m => (m.traits || []).some(t => /^多重攻击/.test(t.name || '')));

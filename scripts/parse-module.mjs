@@ -36,6 +36,14 @@ const MODULES = {
     statDirs: ['图鉴'],
     defaultCreatureType: 'humanoid',
   },
+  saltmarsh: {
+    slug: 'saltmarsh',
+    label: '盐沼幽魂',
+    source: '盐沼幽魂',
+    dir: '模组/盐沼幽魂',
+    statDirs: ['怪物与NPC'],
+    defaultCreatureType: 'humanoid',
+  },
 };
 
 const SIZE_WORDS = ['超巨型', '超大型', '微型', '小型', '中型', '中形', '大型', '巨型'];const SIZE_ENUM = { 微型: 0, 小型: 1, 中型: 2, 中形: 2, 大型: 3, 巨型: 4, 超巨型: 5, 超大型: 5 };
@@ -54,6 +62,8 @@ const CREATURE_TYPE_CN = {
 };
 const ABILITY_CN = { 力量: 'strength', 敏捷: 'dexterity', 体质: 'constitution', 智力: 'intelligence', 感知: 'wisdom', 魅力: 'charisma' };
 const ABILITY_KEYS = ['strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma'];
+// 攻击行判据（容忍「近战 武器 攻击」「近战攻击」「法术攻击」「近战或远程武器攻击」等变体）
+const ATK_RE = /(?:(?:近战或远程|近战|远程)\s*(?:武器|法术)?|武器|法术)\s*攻击/;
 const CR_PB_TABLE = {
   '0': 2, '1/8': 2, '1/4': 2, '1/2': 2, '1': 2, '2': 2, '3': 2, '4': 2,
   '5': 3, '6': 3, '7': 3, '8': 3, '9': 4, '10': 4, '11': 4, '12': 4,
@@ -85,6 +95,10 @@ function stripHtml(raw) {
     .replace(/&gt;/gi, '>')
     .replace(/&quot;/gi, '"')
     .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(parseInt(d, 10)))
+    // 全角运算符归一：属性/伤害骰里常见「＋」「－」，不归一会被 [+\-] 漏掉
+    .replace(/＋/g, '+')
+    .replace(/－/g, '-')
+    .replace(/．/g, '.')
     .split('\n')
     .map((l) => l.replace(/[ \t\u3000]+/g, ' ').trim())
     .filter(Boolean);
@@ -118,9 +132,10 @@ function resolveCreatureType(typePart, fallback) {
 function parseAc(lines, startIdx) {
   for (let i = startIdx; i < lines.length; i++) {
     const line = lines[i];
-    let m = line.match(/^AC[:：]?\s*(\d{1,2})\s*(.*)$/i);
+    // 标签变体：「AC」「护甲等级」；冒号可省、可与空格混排（「AC ： 16」）
+    let m = line.match(/^(?:AC|护甲等级)\s*[:：]?\s*(\d{1,2})\s*(.*)$/i);
     if (m) return { ac: parseInt(m[1], 10), acNote: m[2].trim(), end: i };
-    if (/^AC[:：]?$/i.test(line)) {
+    if (/^(?:AC|护甲等级)\s*[:：]?\s*$/i.test(line)) {
       const nx = lines[i + 1] || '';
       const mm = nx.match(/^(\d{1,2})\s*(.*)$/);
       if (mm) return { ac: parseInt(mm[1], 10), acNote: mm[2].trim(), end: i + 1 };
@@ -168,6 +183,31 @@ function parseAbilities(lines, from, to) {
       const key = ABILITY_CN[m[1]];
       if (key && vals[key] === undefined) vals[key] = parseInt(m[2], 10);
     }
+    // 折行：标签在行尾、数值落到下一行行首（如「… 智力」/「5 （-3）」）
+    const tail = l.match(/(力量|敏捷|体质|智力|感知|魅力)\s*$/);
+    if (tail) {
+      const key = ABILITY_CN[tail[1]];
+      const nx = (lines[i + 1] || '').match(/^\s*(\d{1,2})(?:\s*[（(]|$)/);
+      if (key && vals[key] === undefined && nx) vals[key] = parseInt(nx[1], 10);
+    }
+  }
+  // 表格排版：六维标签各占一行，数值在紧随其后的行（如 幼体克拉肯/骸骨巨像）
+  const LABELS = ['力量', '敏捷', '体质', '智力', '感知', '魅力'];
+  for (let i = from; i < to; i++) {
+    if (lines[i].trim() !== LABELS[0]) continue;
+    let j = i, k = 0;
+    while (k < LABELS.length && j < to && lines[j].trim() === LABELS[k]) { j++; k++; }
+    if (k < 2) continue;
+    const nums = [];
+    for (let p = j; p < to && nums.length < k; p++) {
+      const mm = lines[p].trim().match(/^(\d{1,2})(?:\s*[（(]|$)/);
+      if (mm) nums.push(parseInt(mm[1], 10));
+    }
+    for (let q = 0; q < k; q++) {
+      const key = ABILITY_CN[LABELS[q]];
+      if (key && vals[key] === undefined && nums[q] !== undefined) vals[key] = nums[q];
+    }
+    break;
   }
   ABILITY_KEYS.forEach((k) => {
     if (vals[k] === undefined) { vals[k] = 10; issue('', `ability.${k}`, '缺失，按 10 兜底'); }
@@ -201,8 +241,9 @@ function parseSkills(line) {
 
 function parseCr(lines, startIdx) {
   for (let i = startIdx; i < lines.length; i++) {
-    if (!/^挑战等级[:：]?/.test(lines[i])) continue;
-    let text = lines[i].replace(/^挑战等级[:：]?\s*/, '');
+    // 标签变体：「挑战等级」「CR」（模组书早期译本常用缩写）
+    if (!/^(?:挑战等级|CR)\s*[:：]?\s*/i.test(lines[i])) continue;
+    let text = lines[i].replace(/^(?:挑战等级|CR)\s*[:：]?\s*/i, '');
     let end = i;
     if (!/XP/i.test(text)) { text += ' ' + (lines[i + 1] || ''); end = i + 1; }
     const cr = (text.match(/([0-9]+(?:\/[0-9]+)?)/) || [])[1];
@@ -235,7 +276,9 @@ function groupEntries(lines, startName) {
 function parseAttack(entry) {
   const name = entry.name.replace(/[。.]+$/, '').trim();
   const text = entry.text;
-  const ab = (text.match(/命中\s*([+\-]\d{1,2})/) || [])[1] || '';
+  // 命中加值顺序不定：「命中 +5」或「+6 命中」
+  const abm = text.match(/命中\s*([+\-]\s*\d{1,2})/) || text.match(/([+\-]\s*\d{1,2})\s*命中/);
+  const ab = abm ? abm[1].replace(/\s+/g, '') : '';
   let normalRange, maxRange, range = '';
   let rm = text.match(/触及\s*(\d{1,3})\s*尺/) || text.match(/(\d{1,3})\s*尺\s*触及/);
   if (rm) { normalRange = maxRange = parseInt(rm[1], 10); range = `触及${rm[1]}尺`; }
@@ -244,19 +287,20 @@ function parseAttack(entry) {
     maxRange = rm[2] ? parseInt(rm[2], 10) : normalRange;
     range = rm[2] ? `射程${rm[1]}/${rm[2]}尺` : `射程${rm[1]}尺`;
   }
-  // 命中：3（1d8 -1）钝击伤害，外加…
+  // 伤害骰：命中：3（1d8 -1）…；伤害类型单列已知词表捕获（「的穿刺」等前缀不误判）
   let damage = '', damageType = '', note = '';
-  const dm = text.match(/命中[:：]\s*(\d+)\s*[（(]\s*(\d+d\d+(?:\s*[+\-]\s*\d+)?)\s*[）)]\s*([\u4e00-\u9fa5]{2})?伤害?/i);
+  const dm = text.match(/命中[:：]\s*(\d+)\s*[（(]\s*(\d+d\d+(?:\s*[+\-]\s*\d+)?)\s*[）)]/i);
   if (dm) {
     damage = dm[2].replace(/\s+/g, '').toLowerCase();
-    damageType = dm[3] || '';
-    const tail = text.slice(text.indexOf(dm[0]) + dm[0].length).replace(/^[，,。\s]+/, '').trim();
-    note = tail || '';
+    note = text.slice(text.indexOf(dm[0]) + dm[0].length).trim();
   } else {
     const simple = text.match(/命中[:：]\s*(\d+)/);
     if (simple) note = `命中 ${simple[1]}`;
-    const dt = text.match(/[）)]\s*([\u4e00-\u9fa5]{2})伤害/);
-    if (dt) damageType = dt[1];
+  }
+  const dts = text.match(/(穿刺|挥砍|钝击|火焰|冷冻|寒冷|闪电|强酸|毒素|黯蚀|暗蚀|光耀|雷鸣|力场|心灵)伤害/);
+  if (dts) damageType = dts[1];
+  if (note && damageType) {
+    note = note.replace(new RegExp('^的?' + damageType + '伤害'), '').replace(/^[，,。；;\s]+/, '').trim();
   }
   return {
     name,
@@ -271,7 +315,51 @@ function parseAttack(entry) {
   };
 }
 
-function parseCard(lines, cardLines, name, module) {
+/**
+ * 动作区 → 攻击条目。兼容两种排版：
+ *   A（LMoP）：名称与「…武器攻击」同一行，中文句号分隔；
+ *   B（盐沼）：名称独占一行（中/英混排），下一行才是「…武器攻击：…」。
+ * 判据：本行或下一行出现「武器攻击/法术攻击」即视为新攻击入口；多重攻击行跳过。
+ */
+function actionAttackEntries(sectionLines) {
+  const nameOf = (line) => {
+    const m = line.match(/^[\u4e00-\u9fa5·]{1,12}/);
+    return m ? m[0] : line.split(/[（(。.]/)[0].trim();
+  };
+  // 布局 B 的「名称行」是裸名（无数字/命中/伤害/攻击），其下一行才是攻击描述行
+  const isBareName = (line) => line.length <= 30 && !/命中|伤害|攻击|\d|尺/.test(line);
+
+  const starts = [];
+  const names = [];
+  for (let i = 0; i < sectionLines.length; i++) {
+    const line = sectionLines[i];
+    if (/多重攻击|多次攻击|Multiattack/i.test(line)) continue;
+    // 伤害/命中续行（「命中：5（1d6+2）…发动近战攻击时…」）里的「近战攻击」不是攻击入口
+    const self = ATK_RE.test(line) && !/^\s*(命中|伤害|\d)/.test(line);
+    const viaNext = isBareName(line) && ATK_RE.test(sectionLines[i + 1] || '');
+    if (!self && !viaNext) continue;
+    const nm = nameOf(line);
+    // 无名称锚点（整行就是「近战武器攻击：…」）→ 不作入口，并入上一块，避免截断与幻影攻击
+    if (!nm || /攻击/.test(nm)) continue;
+    starts.push(i);
+    names.push(nm);
+  }
+
+  const out = [];
+  for (let s = 0; s < starts.length; s++) {
+    const from = starts[s];
+    const to = s + 1 < starts.length ? starts[s + 1] : sectionLines.length;
+    const block = sectionLines.slice(from, to);
+    const first = block[0];
+    const atkPos = first.search(ATK_RE);
+    const head = atkPos > 0 ? first.slice(atkPos) : '';
+    const text = [head, ...block.slice(1)].join(' ').trim();
+    out.push({ name: names[s], text });
+  }
+  return out;
+}
+
+function parseCard(lines, cardLines, name, module, nameIndex) {
   const typeLine = cardLines[0];
   const typeInfo = parseTypeLine(typeLine);
   const ac = parseAc(cardLines, 1);
@@ -286,8 +374,14 @@ function parseCard(lines, cardLines, name, module) {
   const sensesIdx = findLine(cardLines, /^(感官|观察|察觉)[:：]?/);
   const langIdx = findLine(cardLines, /^语言[:：]?/);
   const cr = parseCr(cardLines, 1);
-  const actIdx = findLine(cardLines, /^动作[:：]?$/);
+  const actIdx = findLine(cardLines, /^动作\s*(?:[（(]?\s*Actions?\s*[）)]?)?\s*[.。:：]?\s*$/i);
   if (!cr) { issue(name, 'cr', '未解析'); return null; }
+  // 动作区终点：遇到 反应/附赠动作/传奇动作/额外动作 即截止，避免把反应段并入最后一击
+  let actionEnd = cardLines.length;
+  if (actIdx >= 0) {
+    const after = findLine(cardLines, /^(?:反应|附赠动作|传奇动作|额外动作)/, actIdx + 1);
+    if (after >= 0) actionEnd = after;
+  }
 
   const abilities = parseAbilities(cardLines, 1, Math.min(...[savesIdx, skillsIdx, sensesIdx, langIdx, cr.end + 1].filter((x) => x > 0)));
   let savesLine = savesIdx >= 0 ? cardLines[savesIdx] : '';
@@ -308,18 +402,11 @@ function parseCard(lines, cardLines, name, module) {
     const m = line.match(/^([^。，,]{1,16})。/);
     return m ? m[1] : null;
   }).filter((t) => t.name);
-  const attackLines = actIdx >= 0 ? cardLines.slice(actIdx + 1) : [];
-  // 攻击条目：同行含「武器攻击」的「名称。」行开始的入口，续行（含「单一目标。」等）并入
-  const attackEntries = groupEntries(attackLines, (line) => {
-    if (!/武器攻击/.test(line)) return null;
-    const m = line.match(/^([^。]{1,24})。/);
-    return m ? m[1] : null;
-  }).filter((a) => /武器攻击|命中/.test(a.text) || /武器攻击/.test(a.name));
-  const attacks = attackEntries.map(parseAttack);
+  const attackLines = actIdx >= 0 ? cardLines.slice(actIdx + 1, actionEnd) : [];
+  const attacks = actionAttackEntries(attackLines).map(parseAttack);
 
-  // 描述：卡标题之前的段落（长度过滤，剔除重复名称行）
-  const descLines = lines
-    .slice(0, lines.indexOf(name))
+  // 描述：卡标题之前的段落（用传入的标题行下标定位，剔除短标题/字体噪声）
+  const descLines = (typeof nameIndex === 'number' ? lines.slice(0, nameIndex) : [])
     .filter((l) => l !== name && l.length > 15 && !/font-family|Arial|Helvetica/.test(l));
   const description = descLines.join(' ').slice(0, 300) || undefined;
 
@@ -371,10 +458,13 @@ function parseFile(filePath, module) {
   for (let k = 0; k < anchors.length; k++) {
     const aIdx = anchors[k];
     const end = k + 1 < anchors.length ? anchors[k + 1] : lines.length;
-    const name = (lines[aIdx - 1] || '').trim();
+    const nameIndex = aIdx - 1;
+    const nameRaw = (lines[nameIndex] || '').trim();
+    // 标题行常是「中文 English」混排（有时无空格，如「多利先生Mr.Dory」），剥掉尾部英文得纯中文名
+    const name = nameRaw.replace(/[A-Za-z][A-Za-z\s'’.\-]*$/, '').trim() || nameRaw;
     const cardLines = lines.slice(aIdx, end);
     report.cards++;
-    const card = parseCard(lines, cardLines, name, module);
+    const card = parseCard(lines, cardLines, name, module, nameIndex);
     if (card) { out.push(card); report.ok++; }
     else report.failed++;
   }

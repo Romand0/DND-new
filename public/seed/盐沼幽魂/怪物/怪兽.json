@@ -1,0 +1,396 @@
+[
+  {
+    "campaignId": null,
+    "templateId": "saltmarsh-千齿",
+    "name": "千齿",
+    "cr": "6",
+    "xp": 2300,
+    "proficiencyBonus": 3,
+    "size": "大型",
+    "type": "怪兽",
+    "alignment": "中立邪恶",
+    "ac": 12,
+    "acNote": "（天生护甲）",
+    "maxHp": 93,
+    "hpDice": "11d10+33",
+    "speed": 30,
+    "speedNotes": "，游泳50尺",
+    "strength": 19,
+    "dexterity": 10,
+    "constitution": 17,
+    "intelligence": 2,
+    "wisdom": 10,
+    "charisma": 7,
+    "savingThrows": [
+      "strength",
+      "constitution"
+    ],
+    "skills": [
+      {
+        "name": "运动",
+        "bonus": 7
+      },
+      {
+        "name": "隐匿",
+        "bonus": 3
+      }
+    ],
+    "senses": "被动察觉 10",
+    "languages": "-",
+    "traits": [
+      {
+        "name": "屏息Hold Breath",
+        "text": "千齿可以憋气30分钟。 传奇抗性Legendary Resistance（2/日）。当千齿豁免失败时，它可以将其替换为成功。"
+      }
+    ],
+    "attacks": [
+      {
+        "name": "啃咬",
+        "attackBonus": "+7",
+        "damage": "2d10+4",
+        "damageType": "穿刺",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5
+      },
+      {
+        "name": "尾击",
+        "attackBonus": "+7",
+        "damage": "1d8+4",
+        "damageType": "钝击",
+        "range": "触及10尺",
+        "properties": [],
+        "normalRange": 10,
+        "maxRange": 10,
+        "note": "若目标是一个生物，则需进行一次DC15的力量豁免，失败则被击倒在地。"
+      }
+    ],
+    "description": "吞噬者千齿Thousand Teeth The 盐沼附近的顶级掠食者千齿是一条古老的鳄鱼，也是任何人记忆中的噩梦。最近这头怪兽和许多蜥蜴人进行过搏斗，并且失去了一颗牙齿。它饥饿而愤怒地盘踞在巢穴里，迷失在破裂的原始梦境之中。在Danger at Dunwater的沼泽深处可以发现它。",
+    "source": "盐沼幽魂",
+    "sourceDir": "模组/盐沼幽魂",
+    "creatureSize": 3,
+    "creatureType": "monstrosity"
+  },
+  {
+    "campaignId": null,
+    "templateId": "saltmarsh-壳中鲨",
+    "name": "壳中鲨",
+    "cr": "2",
+    "xp": 450,
+    "proficiencyBonus": 2,
+    "size": "中型",
+    "type": "怪兽",
+    "alignment": "无阵营",
+    "ac": 18,
+    "acNote": "（板甲外壳）",
+    "maxHp": 32,
+    "hpDice": "5d8+10",
+    "speed": 0,
+    "speedNotes": "，游泳40尺",
+    "strength": 15,
+    "dexterity": 12,
+    "constitution": 14,
+    "intelligence": 3,
+    "wisdom": 10,
+    "charisma": 7,
+    "savingThrows": [
+      "strength"
+    ],
+    "skills": [
+      {
+        "name": "运动",
+        "bonus": 6
+      }
+    ],
+    "senses": "黑暗视觉120ft，被动察觉",
+    "languages": "-",
+    "traits": [
+      {
+        "name": "嗜血狂怒Blood Frenzy",
+        "text": "鲨鱼对生命值没有全满的生物发动近战攻击时，其攻击检定具有优势。 魔法抗性Magic Resistance。鲨鱼为抵抗法术和其他魔法效应所作的豁免检定具有优势。 水下呼吸Water Breathing。鲨鱼只能在水下呼吸。"
+      }
+    ],
+    "attacks": [
+      {
+        "name": "啃咬",
+        "attackBonus": "+4",
+        "damage": "2d10+2",
+        "damageType": "穿刺",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5
+      }
+    ],
+    "description": "这些在最终宿敌The Final Enemy中，游过鲨华鱼人据点的鲨鱼们，被瑟寇拉Sekolah选为守护者和信使。这些鲨鱼在一项仪式中受到祝福，成片的贝壳和珊瑚永久固定在了它们的身上。",
+    "source": "盐沼幽魂",
+    "sourceDir": "模组/盐沼幽魂",
+    "creatureSize": 2,
+    "creatureType": "monstrosity"
+  },
+  {
+    "campaignId": null,
+    "templateId": "saltmarsh-妖鸟女族长",
+    "name": "妖鸟女族长",
+    "cr": "5",
+    "xp": 800,
+    "proficiencyBonus": 3,
+    "size": "中型",
+    "type": "怪兽",
+    "alignment": "混乱邪恶",
+    "ac": 14,
+    "acNote": "（天生护甲）",
+    "maxHp": 88,
+    "hpDice": "16d8+16",
+    "speed": 20,
+    "speedNotes": "，飞行40尺",
+    "strength": 13,
+    "dexterity": 16,
+    "constitution": 12,
+    "intelligence": 9,
+    "wisdom": 10,
+    "charisma": 16,
+    "savingThrows": [
+      "dexterity",
+      "charisma"
+    ],
+    "skills": [
+      {
+        "name": "察觉",
+        "bonus": 3
+      }
+    ],
+    "senses": "黑暗视觉60尺，被动察觉",
+    "languages": "通用语",
+    "traits": [
+      {
+        "name": "Song豁免检定具有劣势",
+        "text": "魔法抗性Magic Resistance。鸟妖女族长在抵抗法术及其他魔法效应时进行的豁免检定具有优势。"
+      }
+    ],
+    "attacks": [
+      {
+        "name": "爪击",
+        "attackBonus": "+6",
+        "damage": "3d6+3",
+        "damageType": "挥砍",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5,
+        "note": "转瞬化形Fleeting Form. 女族长可以魔法般地将自身伪装成为一个与类人生物差不多体型及外表的模样，该形态最多可以持续一个小时。它可以用一个附赠动作恢复到它的真实形态。这种幻象经不住近距离的仔细观察。 诱惑之歌Luring Song。女族长唱出一段魔法的乐章。在其周边300尺范围内所有能够听到它歌声的类人生物和巨人，必须分别进行一次DC 14的感知豁免，豁免失败者将被女族长魅惑直至歌声终止。该女族长必须在随后每个其自己的回合中执行一个附赠动作来维持演唱。而她也可以随时停止演唱。女族长失能时，歌声也随之终止。 被女族长魅惑后，该目标将陷入失能并无视其他鸟妖的歌声。如果被魅惑目标距离该女族长超过5 尺，则该目标必须在其自己回合里并以最短路径向靠近该女族长的方向移动。目标此时无法避开借机攻击，但在进入危险地形前（比如熔岩或陷坑），以及受到除该女族长外的任何来源所造成的伤害时，其可以再进行一次该豁免。该生物也可以在每个其自己回合结束时再进行一次该豁免。如果该生物的豁免成功，则终止其身上的该效应。豁免成功的目标将在随后的24小时里对女族长的歌声免疫。 欲望之容Visage of Desire（1/天）。女族长向距离它30英尺以内的非构装或亡灵生物的心灵投射了一种幻象，向每一个生物展示它最渴望的东西。受影响的生物必须成功于DC 14感知豁免，否则将会丢下手中的任何物品，并陷入麻痹持续直至它的下一轮结束。"
+      }
+    ],
+    "description": "在塔默拉特的命运Tammeraut's Fate之中，鸟妖看着它的族群为抢夺腐肉而争吵。这只灰羽鸟妖的周身环绕着一团骷髅海鸟一般的魔法精魂云雾。",
+    "source": "盐沼幽魂",
+    "sourceDir": "模组/盐沼幽魂",
+    "creatureSize": 2,
+    "creatureType": "monstrosity"
+  },
+  {
+    "campaignId": null,
+    "templateId": "saltmarsh-幼体克拉肯",
+    "name": "幼体克拉肯",
+    "cr": "14",
+    "xp": 11500,
+    "proficiencyBonus": 5,
+    "size": "巨型",
+    "type": "怪兽（泰坦）",
+    "alignment": "混乱邪恶",
+    "ac": 16,
+    "acNote": "（天生护甲）",
+    "maxHp": 207,
+    "hpDice": "18d12+90",
+    "speed": 20,
+    "speedNotes": "，游泳50尺",
+    "charisma": 24,
+    "strength": 24,
+    "dexterity": 11,
+    "constitution": 20,
+    "intelligence": 19,
+    "wisdom": 15,
+    "savingThrows": [
+      "strength",
+      "dexterity",
+      "constitution",
+      "intelligence",
+      "wisdom"
+    ],
+    "skills": [],
+    "senses": "真实视觉 120 尺，被动察觉 12",
+    "languages": "懂得深渊语、天界语、炼狱语和原初语但不会说；心灵感应60尺。",
+    "traits": [
+      {
+        "name": "水陆两栖Amphibious",
+        "text": "克拉肯可以在水中和空气里呼吸。 行动无踪Freedom of Movement 。 克拉肯无视困难地形和魔法效应造成的降低速度或陷入束缚的效应。它可以花费 5 尺移动力从任何非魔法的被束缚或被受擒状态中解脱。"
+      }
+    ],
+    "attacks": [
+      {
+        "name": "啃咬",
+        "attackBonus": "+12",
+        "damage": "3d8+7",
+        "damageType": "穿刺",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5,
+        "note": "如果目标是一个被克拉肯擒抱的体型不超过中型的生物，则该生物被吞下并终止其被受擒状态。被吞下的生物陷入目盲与被束缚状态，其对来自克拉肯体外的攻击与其他效应处于全身掩护，并在每个克拉肯的回合开始时受 21（6d6）的强酸伤害。一个中型或两个小型生物能够被一次吞下。 如果克拉肯在一回合中从其体内受到 35 或更高数值的伤害，则它在该回合结束时必须成功通过一次 DC 23的体质豁免否则将吐出所有已吞下的生物，而每个吐出的生物将在克拉肯周边 10 尺范围内摔出并陷入倒地。如果克拉肯死亡，则被吞下的生物不再处于束缚状态且可以花费 10 尺移动力爬出来，并陷入倒地状态。"
+      },
+      {
+        "name": "触须",
+        "attackBonus": "+12",
+        "damage": "3d6+7",
+        "damageType": "钝击",
+        "range": "触及20尺",
+        "properties": [],
+        "normalRange": 20,
+        "maxRange": 20,
+        "note": "且目标被擒抱（逃脱DC 20）。直至擒抱终止前，该生物陷入束缚。克拉肯拥有十条触须，每条触须都可以擒抱一个目标。 抛掷 Fling。克拉肯将自己持握的一件体型不大于大型的物件或一个受其擒抱的生物向一个随机的方向甩出至多 40 尺并使之应击倒地。如果被甩目标撞到固态表面上，则该目标每抛出 10 尺原受一份 3（1d6）的钝击伤害。如果该目标被丢向另一个生物，则被丢中的生物必须成功通过一次 DC 13 的敏捷豁免否则将承受同样的伤害且应击倒地。 闪电打击 Lightning Strike 。 克拉肯以魔法创造出一支闪电束，并打击其周边 90 尺内一个它能看见的目标。目标必须进行一次 DC 18 的敏捷豁免，豁免失败者将受 22（4d10）的闪电伤害，豁免成功则伤害减半。"
+      }
+    ],
+    "description": "幼体克拉肯 Juvenile Kraken 藏在斯戴亚斯附近幽深，黑暗的水下深坑之中的这只生物承受了黑暗神灵萨瑞兹顿Tharizdun之疯狂的印记。在变得日益独立的同时，它梦想着将自己从底栖魔鱼看管者者手里解放出来，并在大海上释放它自己邪恶的意志。",
+    "source": "盐沼幽魂",
+    "sourceDir": "模组/盐沼幽魂",
+    "creatureSize": 4,
+    "creatureType": "monstrosity"
+  },
+  {
+    "campaignId": null,
+    "templateId": "saltmarsh-庞巨鹿鹰兽",
+    "name": "庞巨鹿鹰兽",
+    "cr": "11",
+    "xp": 200,
+    "proficiencyBonus": 4,
+    "size": "大型",
+    "type": "怪兽",
+    "alignment": "混乱邪恶",
+    "ac": 14,
+    "acNote": "（天生护甲）",
+    "maxHp": 144,
+    "hpDice": "17d10+51",
+    "speed": 20,
+    "speedNotes": "，飞行60尺",
+    "strength": 19,
+    "dexterity": 14,
+    "constitution": 16,
+    "intelligence": 9,
+    "wisdom": 14,
+    "charisma": 10,
+    "savingThrows": [
+      "strength",
+      "dexterity",
+      "wisdom"
+    ],
+    "skills": [
+      {
+        "name": "察觉",
+        "bonus": 6
+      }
+    ],
+    "senses": "黑暗视觉60尺，被动察觉",
+    "languages": "理解通用语和精灵语但不会说",
+    "traits": [
+      {
+        "name": "飞掠Flyby",
+        "text": "鹿鹰兽飞出敌人触及范围时不会触发借机攻击。 敏锐视嗅觉Keen Sight and Smell。鹿鹰兽依赖视觉和嗅觉进行的感知（察觉）检定具有优势。 传奇抗性Legendary Resistance（3/日）。若鹿鹰兽豁免失败时，可以自行将其改为豁免成功。"
+      }
+    ],
+    "attacks": [
+      {
+        "name": "顶撞",
+        "attackBonus": "+9",
+        "damage": "2d6+5",
+        "damageType": "穿刺",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5
+      },
+      {
+        "name": "禽爪",
+        "attackBonus": "+9",
+        "damage": "2d10+5",
+        "damageType": "挥砍",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5,
+        "note": "扭曲阴影Warp Shadow。鹿鹰兽选择它所能看到的、距离它60英尺以内的三个生物。每个生物必须在DC14的感知豁免中成功，否则将受到诅咒。当被诅咒时，每当该生物进行攻击检定、技能检定或豁免检定时，它必须掷出一个d4，并从骰值中减去该次d4的结果。被诅咒的生物可以在自己的每回合结束时重复这项豁免，成功则结束对自身的效果。一个豁免成功的生物将在接下来的24小时内免疫该鹿鹰兽的扭曲阴影。"
+      }
+    ],
+    "description": "这只袭击附近一带沿海船只和村舍的庞巨鹿鹰兽，是近来海岸的恐怖和《塔默拉特的命运Tammeraut's Fate》之中火哨岛的灾星。鹿鹰兽筑了许多巢穴，以此标明它的领地。",
+    "source": "盐沼幽魂",
+    "sourceDir": "模组/盐沼幽魂",
+    "creatureSize": 3,
+    "creatureType": "monstrosity"
+  },
+  {
+    "campaignId": null,
+    "templateId": "saltmarsh-瑟寇拉之喉",
+    "name": "瑟寇拉之喉",
+    "cr": "7",
+    "xp": 900,
+    "proficiencyBonus": 3,
+    "size": "巨型",
+    "type": "怪兽",
+    "alignment": "中立邪恶",
+    "ac": 12,
+    "acNote": "（天生护甲）",
+    "maxHp": 114,
+    "hpDice": "12d12+36",
+    "speed": 0,
+    "speedNotes": "，游泳50尺",
+    "strength": 21,
+    "dexterity": 12,
+    "constitution": 17,
+    "intelligence": 2,
+    "wisdom": 14,
+    "charisma": 7,
+    "savingThrows": [
+      "strength",
+      "constitution"
+    ],
+    "skills": [
+      {
+        "name": "运动",
+        "bonus": 8
+      },
+      {
+        "name": "察觉",
+        "bonus": 5
+      }
+    ],
+    "senses": "黑暗视觉120尺，被动察觉",
+    "languages": "鲨华鱼人语，心灵感应100尺",
+    "traits": [],
+    "attacks": [
+      {
+        "name": "啃咬",
+        "attackBonus": "+8",
+        "damage": "2d10+5",
+        "damageType": "穿刺",
+        "range": "触及10尺",
+        "properties": [],
+        "normalRange": 10,
+        "maxRange": 10
+      },
+      {
+        "name": "粉碎尾击",
+        "attackBonus": "+8",
+        "damage": "1d8+5",
+        "damageType": "钝击",
+        "range": "触及10尺",
+        "properties": [],
+        "normalRange": 10,
+        "maxRange": 10
+      }
+    ],
+    "description": "通过仪式和潮汐的魔法，自幽暗的大洋深处召唤而来的瑟寇拉之喉作为鲨华鱼人神灵饥渴的化身出现在最终宿敌The Final Enemy中。这只巨大的双头鲨鱼不断吞食着被鲨华鱼人捕获并作为贡品献上的有知觉的生物。鲨华女祭司们以宝石镶嵌的环与抛光的颅骨装饰着瑟寇拉之喉的鱼鳍。",
+    "source": "盐沼幽魂",
+    "sourceDir": "模组/盐沼幽魂",
+    "creatureSize": 4,
+    "creatureType": "monstrosity"
+  }
+]
