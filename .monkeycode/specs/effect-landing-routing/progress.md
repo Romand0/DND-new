@@ -31,6 +31,7 @@
 
 ## 验证方式
 - 本功能探针：`NODE_PATH=$(npm root -g) QUIET=1 node scripts/probes/probe-effect-landing.cjs`（20/20）
+- 人工复核：`manual-verify.md`（Track A 控制台三态断言 / Track B 双开 UI 审核卡）
 - 构建：`npx tsc -p tsconfig.app.json --noEmit && sh scripts/qbuild.sh /tmp/qbuild.log`
 - 全量基线：`sh scripts/probes/run.sh`（存在存量失败项，见上）
 
