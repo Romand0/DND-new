@@ -16,6 +16,9 @@ import { executeFeatureChannel } from '@/data/featureChannelRunner';
 import { resolveFeatureCapability } from '@/data/featureCapabilities';
 import { planHealAmount } from '@/data/engines/healEngine';
 import { applyAttackRiders } from '@/data/attackRiders';
+import { getNextHitDamageBuffs, consumeNextHitBuff } from '@/data/weaponBuffRules';
+import { getCombatantAffinities, getCombatRoundCtx } from '@/data/combatAffinities';
+import { resolveManualDamage } from '@/data/manualDamage';
 import { planAoeSave, applyAoeSave, saveBonusFor } from '@/data/aoeSaveEngine';
 import { GRID_PRESETS } from '@/types/battleground';
 import type { Bearing } from '@/data/battleGeometry';
@@ -107,6 +110,40 @@ export function applyTurnCommit(deps: TurnCommitApplyDeps): TurnCommitApplyResul
         if (result) {
           appliedDamages.push(`${op.targetName} -${result.damage}`);
           opCtx.damage = { amount: result.damage, oldHp: result.oldHp, newHp: result.newHp };
+        }
+      }
+      // 时效强化：DM 中途注入的「下次命中」固定伤害，批处理入账时折入首个命中攻击（经抗性），随后按 charges 消费。
+      // 玩家端投影不含增益配置，无法自行结算；此处由 DM 端以权威状态统一结算，避免双算。
+      if (op.hit) {
+        const buffs = getNextHitDamageBuffs(actor.id, op.targetId, op.ranged === true ? 'ranged' : 'melee', getCombatRoundCtx(record.id));
+        for (const b of buffs) {
+          const live = combatStore.get(record.id) ?? record;
+          const tgt = live.combatants.find((c) => c.id === op.targetId);
+          const affinities = tgt ? getCombatantAffinities(tgt) : null;
+          const preview = resolveManualDamage({
+            amount: b.amount,
+            damageType: b.damageType || (op.damage?.type ?? ''),
+            source: 'effect',
+            affinities,
+          });
+          if (preview.final > 0) {
+            const res = applyDamage({
+              targetId: op.targetId,
+              amount: preview.final,
+              sourceId: actor.id,
+              sourceName: actor.name,
+              damageType: b.damageType || op.damage?.type || '未分类',
+            });
+            if (res) {
+              appliedDamages.push(`${op.targetName} -${res.damage}（${b.label}）`);
+              const note = `「${b.label}」额外 ${res.damage} 点`;
+              opCtx.featureNote = opCtx.featureNote ? `${opCtx.featureNote}；${note}` : note;
+            }
+          } else {
+            const note = `「${b.label}」被免疫/抵消`;
+            opCtx.featureNote = opCtx.featureNote ? `${opCtx.featureNote}；${note}` : note;
+          }
+          consumeNextHitBuff(b.instanceId);
         }
       }
       // 命中触发 rider（玩家伤害弹窗勾选随 op 提交）：入账时刻统一扣池/法术位 + 豁免失败挂状态。
