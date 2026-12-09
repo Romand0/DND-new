@@ -1,0 +1,31 @@
+[
+  {
+    "id": "lmop-magic-法术卷轴",
+    "name": "法术卷轴",
+    "nameEn": "Spell Scroll",
+    "category": "卷轴",
+    "subtype": "卷轴",
+    "weight": 0,
+    "price": {
+      "amount": 0,
+      "unit": "gp"
+    },
+    "description": "每张法术卷轴\n都以神秘暗语记录了一道法术。如果该法术属于你的职业法术列表，则你可以阅读该卷轴并施展其法术且无需提供任何材料成分，否则你将无法理解该卷轴。通过阅读卷轴施展的法术同样需要遵循相应法术正常的施法时间。\n假如卷轴记载的法术在你职业的法术列表内，但其环阶超过了你目前能施展的水平，则你必须以你的施法关键属性\n通过一次\nDC 为\n10+法术环阶的属性检定。如果检定失败，则卷轴上记载的法术将消失而不生效。\n法术施展过后，卷轴上的文字将随之消散，卷轴本身也将化作尘土。施法被打断时，卷轴并不会因此消失。\n卷轴上的法术一经施展即消失。卷轴本身则化为尘埃。",
+    "properties": [],
+    "isCustom": false,
+    "tags": [],
+    "source": "凡达林的失落矿坑",
+    "dataResource": "5E不全书",
+    "campaignId": null,
+    "magicCategory": "魔法物品",
+    "tradeCategory": "冒险物品",
+    "rarity": null,
+    "attunement": false,
+    "attunePrereq": "",
+    "magicBonus": 0,
+    "charges": 0,
+    "chargeRegen": "",
+    "cursed": false,
+    "activation": ""
+  }
+]
