@@ -1,12 +1,28 @@
 // 玩家回合提交审核卡（DM 端）：ops 可读 diff + 伤害金额可改 → 应用落库或拒绝回执。
 // 绑定校验（boundOk）与回合校验（roundOk）由父组件算好传入；应用失败原因走回执广播。
 import { useState } from 'react';
-import { Swords, ShieldAlert, ShieldCheck, ShieldQuestion, Send, Ban, Zap } from 'lucide-react';
-import type { PlayerActionRequest, TurnCommitOp } from '@/types/realtime';
-import type { NextHitInjection } from '@/types/combat';
+import { Swords, ShieldAlert, ShieldCheck, ShieldQuestion, Send, Ban, Zap, Sparkles, Wand2 } from 'lucide-react';
+import type { PlayerActionRequest, TurnCommitEffectDraft, TurnCommitOp } from '@/types/realtime';
+import type { EffectLanding, NextHitInjection } from '@/types/combat';
+import { resolveFeatureCapability } from '@/data/featureCapabilities';
+import { resolveSpellEffectLanding } from '@/data/spellFlowBindingResolver';
 
 /** next-hit 强化可选伤害类型 */
 const INJECT_TYPES = ['火焰', '光耀', '雷鸣', '心灵', '力场', '寒冷', '闪电', '酸液', '毒素', '黯蚀', '挥砍', '穿刺', '钝击', '未分类'];
+
+/** 效果落地编辑：逐 op 覆盖玩家的 dry-run 草稿（仅 hybrid/dm 呈现） */
+interface DraftEdit {
+  effectType?: 'damage' | 'heal' | 'status' | 'none';
+  amount?: string;
+  damageType?: string;
+}
+
+/** 解析单个 op 的落地路由；返回 null 表示该 op 无 effect 落地概念（攻击自行结算） */
+function opLanding(op: TurnCommitOp): EffectLanding | null {
+  if (op.kind === 'cast') return resolveSpellEffectLanding(op.spellId);
+  if (op.kind === 'feature-use') return resolveFeatureCapability(op.featureName).effectLanding ?? 'dm';
+  return null;
+}
 
 /** aoe_save op 朝向中文标签（与 PlayerSpectate BEARING_LABELS 同口径） */
 const BEARING_LABELS: Record<string, string> = {
@@ -88,6 +104,8 @@ export default function PlayerActionReviewCard({ request, fromName, actorName, b
   const ops = request.action?.ops ?? [];
   // 伤害金额可编辑：按 op 下标存编辑值（未编辑的 op 用原始 amount）
   const [damageEdits, setDamageEdits] = useState<Record<number, number>>({});
+  // 效果落地编辑：hybrid/dm 路由的 cast/feature-use op 在此补全/改写草稿
+  const [draftEdits, setDraftEdits] = useState<Record<number, DraftEdit>>({});
   const [rejectReason, setRejectReason] = useState('');
   const [showRejectInput, setShowRejectInput] = useState(false);
   // 中途注入「下次命中」伤害强化（审批闸门内临时武器增益，入账时折入首个命中并消费）
@@ -101,6 +119,26 @@ export default function PlayerActionReviewCard({ request, fromName, actorName, b
     const edited = ops.map((op, i) => {
       if (op.kind === 'attack' && op.damage && damageEdits[i] !== undefined) {
         return { ...op, damage: { ...op.damage, amount: damageEdits[i] } };
+      }
+      if (op.kind === 'cast' || op.kind === 'feature-use') {
+        const landing = opLanding(op);
+        // auto 路由保持玩家 dry-run 草稿原样（P4 直接落）；hybrid/dm 由 DM 确认后标记 finalizedBy
+        if (landing === 'hybrid' || landing === 'dm') {
+          const base = op.effectDraft;
+          const edit = draftEdits[i];
+          const effectType = edit?.effectType ?? base?.effectType ?? (op.kind === 'cast' ? 'damage' : 'none');
+          const amountStr = edit?.amount;
+          const amount = amountStr !== undefined ? Math.trunc(Number(amountStr) || 0) : (base?.amount ?? 0);
+          const damageType = edit?.damageType ?? base?.damageType;
+          const effectDraft: TurnCommitEffectDraft = {
+            ...base,
+            effectType,
+            amount,
+            ...(damageType ? { damageType } : {}),
+            finalizedBy: 'dm',
+          };
+          return { ...op, effectDraft };
+        }
       }
       return op;
     });
@@ -153,6 +191,64 @@ export default function PlayerActionReviewCard({ request, fromName, actorName, b
                 <span className="dark:text-text-dark-muted light:text-text-light-muted">点{op.damage.type}（可在此做抗性减免）</span>
               </div>
             )}
+            {(op.kind === 'cast' || op.kind === 'feature-use') && opLanding(op) !== null && (() => {
+              const landing = opLanding(op)!;
+              const base = op.effectDraft;
+              if (landing === 'auto') {
+                return (
+                  <div className="flex items-center gap-1 text-[11px] opacity-70">
+                    <Sparkles className="w-3 h-3" /> 引擎结算（无需干预）
+                  </div>
+                );
+              }
+              const eff = draftEdits[i]?.effectType ?? base?.effectType ?? (op.kind === 'cast' ? 'damage' : 'none');
+              const amt = draftEdits[i]?.amount ?? (base?.amount != null ? String(base.amount) : '');
+              const dtype = draftEdits[i]?.damageType ?? base?.damageType ?? (op.kind === 'cast' ? '未分类' : '');
+              const tgtNames = base?.targets?.map((t) => t.name).join('、') || (op.kind === 'cast' ? op.targetName : '') || '';
+              const set = (patch: DraftEdit) => setDraftEdits((prev) => ({ ...prev, [i]: { ...prev[i], ...patch } }));
+              return (
+                <div className="rounded-lg border px-2 py-1.5 space-y-1 dark:border-border-dark light:border-border-light">
+                  <div className="flex items-center gap-1 text-[11px] font-bold dark:text-text-dark light:text-text-light">
+                    {landing === 'hybrid' ? <Sparkles className="w-3 h-3 text-primary" /> : <Wand2 className="w-3 h-3 text-amber-500" />}
+                    {landing === 'hybrid' ? '引擎草稿 · 可改' : '待落地（DM 结算）'}
+                  </div>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <select
+                      value={eff}
+                      onChange={(e) => set({ effectType: e.target.value as DraftEdit['effectType'] })}
+                      className="px-1.5 py-0.5 rounded border text-xs dark:bg-card-dark dark:border-border-dark dark:text-text-dark light:bg-card-light light:border-border-light light:text-text-light"
+                    >
+                      <option value="damage">伤害</option>
+                      <option value="heal">治疗</option>
+                      <option value="status">状态</option>
+                      <option value="none">仅记录</option>
+                    </select>
+                    {(eff === 'damage' || eff === 'heal') && (
+                      <input
+                        type="number"
+                        value={amt}
+                        placeholder="0"
+                        onChange={(e) => set({ amount: e.target.value })}
+                        className="w-16 px-1.5 py-0.5 rounded border text-xs font-mono dark:bg-card-dark dark:border-border-dark dark:text-text-dark light:bg-card-light light:border-border-light light:text-text-light"
+                      />
+                    )}
+                    {eff === 'damage' && (
+                      <select
+                        value={dtype}
+                        onChange={(e) => set({ damageType: e.target.value })}
+                        className="px-1.5 py-0.5 rounded border text-xs dark:bg-card-dark dark:border-border-dark dark:text-text-dark light:bg-card-light light:border-border-light light:text-text-light"
+                      >
+                        {INJECT_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+                      </select>
+                    )}
+                    {tgtNames && <span className="text-[11px] dark:text-text-dark-muted light:text-text-light-muted">→ {tgtNames}</span>}
+                  </div>
+                  {landing === 'dm' && (
+                    <div className="text-[11px] opacity-60">DM 填写后点「应用并广播」，按此数值落地并标记来源。</div>
+                  )}
+                </div>
+              );
+            })()}
           </div>
         ))}
         {ops.length === 0 && <div className="text-xs opacity-60">（无操作，仅结束回合）</div>}

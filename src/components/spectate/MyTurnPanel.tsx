@@ -18,7 +18,7 @@ import { rosterEntryToCombatant, rosterInventoryToEquipmentList, applyPendingHan
 import type { Character, Attack } from '@/types/character';
 import type { NpcAttack } from '@/types/combat';
 import type { AttackRiderSelection } from '@/data/attackRiders';
-import type { BoardProjection, CombatRosterEntry, PlayerActionRequest, PlayerActionResult, RosterInventoryItem, TurnCommitOp, TurnCommitPayload } from '@/types/realtime';
+import type { BoardProjection, CombatRosterEntry, PlayerActionRequest, PlayerActionResult, RosterInventoryItem, TurnCommitEffectDraft, TurnCommitOp, TurnCommitPayload } from '@/types/realtime';
 
 const fieldCls = 'w-full px-2 py-1.5 rounded-lg border text-sm dark:bg-card-dark dark:border-border-dark dark:text-text-dark light:bg-card-light light:border-border-light light:text-text-light';
 
@@ -327,12 +327,18 @@ export default function MyTurnPanel({ actor, roster, round, baseSeq, send, resul
 
   /** 施法完成：落成施法 op（法术位消耗由 DM 端按 slotLevel 应用） */
   const handleCastResolved = (info: {
+    spellId?: string;
     spellName: string;
     castingTime?: string;
     success: boolean;
     effectType: 'damage' | 'heal';
     amount: number;
+    baseAmount?: number;
     damageType?: string;
+    affinityDetail?: string;
+    newHp?: number;
+    status?: 'unconscious' | 'dead';
+    checkType?: 'ac' | 'save' | 'none';
     concentration?: boolean;
   }) => {
     const spell = spellStore.getAll().find((s) => s.name === info.spellName) ?? null;
@@ -349,6 +355,20 @@ export default function MyTurnPanel({ actor, roster, round, baseSeq, send, resul
     const roundText = `施放 ${info.spellName}${targetName ? `（目标 ${targetName}）` : ''}${
       slotLevel > 0 ? `，消耗 ${slotLevel} 环法术位` : '（戏法）'
     }${info.concentration || spell?.concentration ? '，需要专注' : ''}${effectText}`;
+    const draftTargets = target
+      ? [{ id: target.id, name: target.name }]
+      : info.effectType === 'heal'
+        ? [{ id: actor.id, name: actor.name }]
+        : undefined;
+    const effectDraft: TurnCommitEffectDraft = {
+      effectType: info.success ? info.effectType : 'none',
+      // 伤害存抗性前意图值（baseAmount），由 DM 端漏斗统一按目标抗性结算一次，
+      // 与 attack op「玩家出数字、DM 抗性裁决」同口径；治疗无抗性直接用 amount。
+      amount: info.success ? (info.effectType === 'damage' ? (info.baseAmount ?? info.amount) : info.amount) : 0,
+      ...(info.damageType ? { damageType: info.damageType } : {}),
+      ...(info.affinityDetail ? { affinityDetail: info.affinityDetail } : {}),
+      ...(draftTargets ? { targets: draftTargets } : {}),
+    };
     onOpsChange((prev) => [
       ...prev,
       {
@@ -359,6 +379,7 @@ export default function MyTurnPanel({ actor, roster, round, baseSeq, send, resul
         ...(target && (info.effectType !== 'heal' || info.success) ? { targetId: target.id, targetName: target.name } : {}),
         ...(info.concentration || spell?.concentration ? { concentration: true } : {}),
         actionCost,
+        effectDraft,
         roundText,
       },
     ]);

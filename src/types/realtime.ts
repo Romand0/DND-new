@@ -47,6 +47,27 @@ export interface TurnCommitAttackDamage {
   diceText?: string;
 }
 
+/**
+ * 结构化效果草稿：玩家 dry-run 预估或 DM 落地后写入，随 cast/feature-use op 走
+ * 同一条 applyTurnCommit 漏斗落账（攻击 op 已有 damage，保持不动）。
+ */
+export interface TurnCommitEffectDraft {
+  effectType: 'damage' | 'heal' | 'status' | 'none';
+  /** 目标（施法/AOE/治疗对象） */
+  targets?: { id: string; name: string }[];
+  /** 伤害/治疗量（玩家 dry-run 或 DM 填写；伤害为抗性前意图值） */
+  amount?: number;
+  damageType?: string;
+  /** 逐目标豁免结果（DM 采集/AOE）；缺省按各引擎兜底 */
+  saveResults?: Record<string, 'success' | 'fail'>;
+  /** 要挂载的标准状态 definitionId */
+  statusIds?: string[];
+  /** 抗性/亲和明细文本（展示用） */
+  affinityDetail?: string;
+  /** 落地来源标记：engine = 引擎/玩家预估；dm = DM 已裁定落地。缺省 = 未 finalize */
+  finalizedBy?: 'engine' | 'dm';
+}
+
 export type TurnCommitOp =
   | {
       kind: 'attack';
@@ -93,6 +114,8 @@ export type TurnCommitOp =
       concentration?: boolean;
       /** 施法时间动作消耗（玩家端按 castingTime 预判；null = 长施法/仪式，不扣动作） */
       actionCost: 'action' | 'bonus' | null;
+      /** 结构化效果草稿（伤害/治疗/状态）；DM 审核窗口可补全或改写，unfinalized 时不落效果 */
+      effectDraft?: TurnCommitEffectDraft;
       roundText: string;
     }
   | {
@@ -148,6 +171,8 @@ export type TurnCommitOp =
       convertTarget?: string;
       /** 施法形态：DM 端按此扣动作 */
       activation: 'action' | 'bonus' | 'reaction' | 'free';
+      /** 结构化效果草稿（manual 特性由 DM 落地；现有 healAmount/aoeDamage 等字段语义保留不变） */
+      effectDraft?: TurnCommitEffectDraft;
       roundText: string;
     }
   | {
