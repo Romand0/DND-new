@@ -1,6 +1,6 @@
 # 进度：module-seed-import（模组书怪物/NPC 接入种子库）
 
-> 试点：一个经典模组《凡达林的失落矿坑》（数据源 `data/DND5e_chm/模组/矿坑`）。
+> 试点：经典模组《凡达林的失落矿坑》（`模组/矿坑`，3 张卡）与《盐沼幽魂》（`模组/盐沼幽魂/怪物与NPC`，50 张卡）。
 > 数据源为 GBK Word 导出 HTML，只读；`skills/不全书搜索` 技能描述其检索方式。
 
 ## 阶段状态
@@ -8,24 +8,26 @@
 | 阶段 | 状态 | 说明 |
 |------|------|------|
 | P0 数据勘察 | [x] | `模组/` 39 本仅含附录型数据（怪物/NPC 属性块、魔法物品、宝藏、种族/法术/背景），无章节叙事/场景正文；不能自动生成剧情树 |
-| P1 解析器试点 | [x] | `scripts/parse-module.mjs` 模块感知解析器，跑通《凡达林的失落矿坑》3 张卡（信徒/邪恶法师/黑蜘蛛那兹纳尔） |
+| P1 解析器试点 | [x] | `scripts/parse-module.mjs` 模块感知解析器，跑通《凡达林的失落矿坑》3 张卡 |
 | P2 并入种子 | [x] | `--apply` 合并进 `src/data/npcTemplates.json`（幂等按 source）；`--seed` 写 `public/seed/<书>/怪物/<类> .json` 并外科式更新 `索引.json`；`npm run validate-seed` 通过 |
-| P3 生产化（未做） | [ ] | 全量纳入导出快照后走 `build-seed.mjs` 正式重建；魔法物品 → 装备库；种族/法术/背景 → 选项库；圆桌搜索 provider（M-R6） |
+| P3 覆盖率压测 | [x] | 《盐沼幽魂》50/50 全解析（0 字段提示），解析器泛化：`护甲等级`/`AC`、全角 `＋－`、`动作Actions`、表格六维、折行标签、`近战/远程/武器/法术攻击` 多排版、`CR` 缩写、反向 `+6 命中`、伤害类型已知词表 |
+| P4 生产化（未做） | [ ] | 全量纳入导出快照后走 `build-seed.mjs` 正式重建；魔法物品 → 装备库；种族/法术/背景 → 选项库；圆桌搜索 provider（M-R6） |
 
 ## 关键决策
 
-- 解析器独立于 `parse-monsters.mjs`：模组卡字段标签是 `AC/HP/生命/技能熟练/观察` 等变体、且“单文件单卡”，MM 解析器锚点（护甲等级/生命值）对不上；不改动已验证的 MM 解析器。
+- 解析器独立于 `parse-monsters.mjs`：模组卡字段标签是 `AC/护甲等级`、`HP/生命值` 等变体、且“单文件单卡”，MM 解析器锚点对不上；不改动已验证的 MM 解析器。
 - `parse-monsters.mjs` 仅加一处保护：重生成时保留 `source !== '怪物图鉴 2014'` 的条目，避免覆盖模块数据。
-- 模块怪物 `campaignId: null`（出版物行）、`source: '凡达林的失落矿坑'`、`sourceDir: '模组/矿坑'`、`templateId: 'lmop-<名>'`；种类枚举来自类型行（类人→humanoid）。
-- 运行后怪物库 421 → 424，故同步 2 个探针计数（`probe-seed-query` / `probe-npc-dedupe`）。
+- 模块怪物 `campaignId: null`（出版物行）、`source: '<书名>'`、`sourceDir: '模组/<目录>'`、`templateId: '<slug>-<名>'`；种类枚举来自类型行。
+- 书名与团组：种子层存出版物（campaignId 恒空），团组层在「设置 → 规则书集」勾选出版物即纳入该团组图鉴；`listPublications()` 从四库 source 自动汇总，故新模组无需改核心代码即出现在选集里。
+- 运行后怪物库 421 → 424（LMoP）→ 474（+盐沼 50），故同步 2 个探针计数（`probe-seed-query` / `probe-npc-dedupe`）；地精家族子串断言 7 → 9（含海地精）。
 
 ## 运行方式
 
 ```bash
 node scripts/parse-module.mjs --list          # 列出已配置模组
-node scripts/parse-module.mjs lmop            # 解析 + 报告 + 写 scripts/out/module-lmop.json
-node scripts/parse-module.mjs lmop --apply    # 追加进 src/data/npcTemplates.json（幂等）
-node scripts/parse-module.mjs lmop --seed     # 写 public/seed 分片 + 更新索引（应用即时可见）
+node scripts/parse-module.mjs saltmarsh       # 解析 + 报告 + 写 scripts/out/module-saltmarsh.json
+node scripts/parse-module.mjs saltmarsh --apply   # 追加进 src/data/npcTemplates.json（幂等）
+node scripts/parse-module.mjs saltmarsh --seed    # 写 public/seed 分片 + 更新索引（应用即时可见）
 node scripts/validate-seed.cjs                # 构建门禁
 ```
 
@@ -33,6 +35,6 @@ node scripts/validate-seed.cjs                # 构建门禁
 
 ## 下一步
 
-1. 用 `盐沼幽魂`（生物最全）等更大模组验证解析覆盖率，补充字段标签变体（远程攻击、法术攻击、抗性/免疫行）。
+1. 剩余模组抽查，重点补：远程攻击 `射程/触及` 变体、法术攻击入口（「施法」内的攻击项）、抗性/免疫结构化（现仅存 traits 文本）。
 2. 若需长期存在于种子：在导出快照中包含模块怪物后统一跑 `build-seed.mjs`，使手工补索引成为历史。
 3. 魔法物品解析 → 装备库（`parse-magic-items.mjs` 已有同类逻辑可借鉴）。

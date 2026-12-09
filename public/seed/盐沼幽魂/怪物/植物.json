@@ -1,0 +1,47 @@
+[
+  {
+    "campaignId": null,
+    "templateId": "saltmarsh-杀手藤",
+    "name": "杀手藤",
+    "cr": "3",
+    "xp": 700,
+    "proficiencyBonus": 2,
+    "size": "大型",
+    "type": "植物 无阵营",
+    "alignment": "",
+    "ac": 13,
+    "acNote": "（天生护甲）",
+    "maxHp": 85,
+    "hpDice": "",
+    "speed": 5,
+    "speedNotes": "爬行 5尺",
+    "strength": 18,
+    "dexterity": 10,
+    "constitution": 16,
+    "intelligence": 1,
+    "wisdom": 10,
+    "charisma": 1,
+    "savingThrows": [],
+    "skills": [],
+    "senses": "盲视30尺 被动察觉10",
+    "languages": "无",
+    "traits": [],
+    "attacks": [
+      {
+        "name": "绞缠",
+        "attackBonus": "+6",
+        "damage": "",
+        "damageType": "钝击",
+        "range": "触及20尺",
+        "properties": [],
+        "normalRange": 20,
+        "maxRange": 20
+      }
+    ],
+    "description": "杀手藤 Assassin Vine 杀手藤是一种可以移动的植物，它通过抓住并压碎猎物将猎物的尸体放到自己根部附近来作为肥料。除非需要捕捉猎物不然它通常都保持一动不动。一颗成熟的杀手藤由一根长约20英尺的主藤蔓组成。从主藤上每隔6英尺生长着5英尺长的小藤蔓。在夏末，次藤上会结出一串串类似野生葡萄的小果实。这种果实很坚硬，有一种爽口而且苦涩的味道。 杀手藤有一种地下变种生长在温泉，火山口或者其他热源附近。一颗生长在地下的杀手藤通常能产生足够的食物残渣来支持蘑菇和其他真菌的繁殖，这些真菌会在杀手藤周围生长并帮助隐藏它。",
+    "source": "盐沼幽魂",
+    "sourceDir": "模组/盐沼幽魂",
+    "creatureSize": 3,
+    "creatureType": "plant"
+  }
+]

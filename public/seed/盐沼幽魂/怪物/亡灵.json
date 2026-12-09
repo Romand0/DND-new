@@ -1,0 +1,427 @@
+[
+  {
+    "campaignId": null,
+    "templateId": "saltmarsh-Assassin",
+    "name": "Assassin",
+    "cr": "4",
+    "xp": 1100,
+    "proficiencyBonus": 2,
+    "size": "中型",
+    "type": "亡灵",
+    "alignment": "混乱邪恶",
+    "ac": 14,
+    "acNote": "（皮甲）",
+    "maxHp": 67,
+    "hpDice": "9d8+27",
+    "speed": 30,
+    "strength": 15,
+    "dexterity": 16,
+    "constitution": 16,
+    "intelligence": 9,
+    "wisdom": 9,
+    "charisma": 16,
+    "savingThrows": [
+      "dexterity",
+      "constitution"
+    ],
+    "skills": [
+      {
+        "name": "威吓",
+        "bonus": 5
+      },
+      {
+        "name": "隐匿",
+        "bonus": 5
+      }
+    ],
+    "senses": "黑暗视觉60尺，被动察觉 9",
+    "languages": "理解生前所掌握的语言但不会说",
+    "traits": [
+      {
+        "name": "Treader",
+        "text": "溺亡者刺客不会游泳，它会沉到任何水体的底部。它在水底的移动和攻击不受惩罚，且免疫在水深100英尺底下的影响。 共有链接Bound"
+      },
+      {
+        "name": "Together",
+        "text": "溺亡者刺客与他周围1英里的其他溺亡者共享思维，并且可以不受限制地将他的思想和所观察到的事物立即传递给他们。 不死坚韧Undead Fortitude。当溺亡者因受非光耀或重击伤害而使其生命值减至0时，它必须进行一次DC为5+所受伤害值的体质豁免，豁免成功则其生命值降至1。"
+      }
+    ],
+    "attacks": [
+      {
+        "name": "Crossbow",
+        "attackBonus": "+5",
+        "damage": "1d6+3",
+        "damageType": "穿刺",
+        "range": "射程30/120尺",
+        "properties": [],
+        "normalRange": 30,
+        "maxRange": 120,
+        "note": "外加3（1d6）毒素伤害。目标须成功于一次DC12的体质豁免，否则陷入蓝腐病（见边栏“Bluerot”）。"
+      },
+      {
+        "name": "匕首",
+        "attackBonus": "+5",
+        "damage": "1d4+3",
+        "damageType": "穿刺",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5,
+        "note": "外加9（2d8）毒素伤害。目标须成功于一次DC12的体质豁免，否则陷入蓝腐病（见边栏“Bluerot”）。 揭示Reveal （1/天）。溺亡者刺客摘下面具，露出腐烂的脸。刺客选择距离他30尺内的每一个由他选择且能看见他的目标，都必须在DC 13感知豁免中成功，否则直到下一个回合结束都将陷入恐慌frightened状态。"
+      }
+    ],
+    "description": "溺亡者刺客在可怕的沉默中进行跟踪并实施杀戮。在塔默劳特的命运Tammeraut's Fate的不死族的攻击中，它从一个阴影潜行到另一个阴影，并以布满盾壳的手弩进行精确而致命的瞄准。这个生物的脸隐藏在一个朴素的浮木面具之后，一旦暴露，会引发人类心中的恐惧。",
+    "source": "盐沼幽魂",
+    "sourceDir": "模组/盐沼幽魂",
+    "creatureSize": 2,
+    "creatureType": "undead"
+  },
+  {
+    "campaignId": null,
+    "templateId": "saltmarsh-溺亡者之刃",
+    "name": "溺亡者之刃",
+    "cr": "2",
+    "xp": 450,
+    "proficiencyBonus": 2,
+    "size": "中型",
+    "type": "亡灵",
+    "alignment": "混乱邪恶",
+    "ac": 10,
+    "acNote": "（皮甲）",
+    "maxHp": 45,
+    "hpDice": "6d8+18",
+    "speed": 30,
+    "strength": 16,
+    "dexterity": 8,
+    "constitution": 16,
+    "intelligence": 3,
+    "wisdom": 9,
+    "charisma": 5,
+    "savingThrows": [],
+    "skills": [],
+    "senses": "黑暗视觉60尺，被动察觉 9",
+    "languages": "理解生前所掌握的语言但不会说",
+    "traits": [
+      {
+        "name": "Treader",
+        "text": "溺亡者之刃不会游泳，它会沉到任何水体的底部。它在水底的移动和攻击不受惩罚，且免疫在水深100英尺底下的影响。 共有链接Bound"
+      },
+      {
+        "name": "Together",
+        "text": "溺亡者之刃与他周围1英里的其他溺亡者之刃共享思维，并且可以不受限制地将他的思想和所观察到的事物立即传递给他们。 不死坚韧Undead Fortitude。当溺亡者因受非光耀或重击伤害而使其生命值减至0时，它必须进行一次DC为5+所受伤害值的体质豁免，豁免成功则其生命值降至1。"
+      }
+    ],
+    "attacks": [
+      {
+        "name": "Longsword",
+        "attackBonus": "+5",
+        "damage": "1d8+3",
+        "damageType": "挥砍",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5,
+        "note": "目标须成功于一次DC12的体质豁免，否则陷入蓝腐病（见边栏“Bluerot”）。"
+      }
+    ],
+    "description": "在塔默劳特的命运Tammeraut's Fate中，这名身披铠甲的亡灵战士袭击了隐修院，并以惊人的狡猾与之战斗。它那稀疏的胡须上紧紧攀附着海星，它那肿胀的灰色眼睛里透出它那邪恶的愤怒。",
+    "source": "盐沼幽魂",
+    "sourceDir": "模组/盐沼幽魂",
+    "creatureSize": 2,
+    "creatureType": "undead"
+  },
+  {
+    "campaignId": null,
+    "templateId": "saltmarsh-溺亡者修行僧",
+    "name": "溺亡者修行僧",
+    "cr": "3",
+    "xp": 700,
+    "proficiencyBonus": 2,
+    "size": "中型",
+    "type": "亡灵",
+    "alignment": "混乱邪恶",
+    "ac": 13,
+    "maxHp": 75,
+    "hpDice": "10d8+30",
+    "speed": 30,
+    "strength": 12,
+    "dexterity": 16,
+    "constitution": 16,
+    "intelligence": 3,
+    "wisdom": 9,
+    "charisma": 5,
+    "savingThrows": [
+      "dexterity"
+    ],
+    "skills": [],
+    "senses": "黑暗视觉60尺，被动察觉 9",
+    "languages": "理解生前所掌握的语言但不会说",
+    "traits": [
+      {
+        "name": "Treader",
+        "text": "溺亡者修行僧不会游泳，它会沉到任何水体的底部。它在水底的移动和攻击不受惩罚，且免疫在水深100英尺底下的影响。 共有链接Bound"
+      },
+      {
+        "name": "Together",
+        "text": "溺亡者修行僧与他周围1英里的其他溺亡者共享思维，并且可以不受限制地将他的思想和所观察到的事物立即传递给他们。 不死坚韧Undead Fortitude。当溺亡者因受非光耀或重击伤害而使其生命值减至0时，它必须进行一次DC为5+所受伤害值的体质豁免，豁免成功则其生命值降至1。"
+      }
+    ],
+    "attacks": [
+      {
+        "name": "徒手打击",
+        "attackBonus": "+5",
+        "damage": "1d8+3",
+        "damageType": "钝击",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5,
+        "note": "目标须成功于一次DC12的体质豁免，否则陷入蓝腐病（见边栏“Bluerot”）。"
+      }
+    ],
+    "description": "溺亡者修行僧身穿破烂的长袍，拳头上包裹着破烂的长布带，对于一名亡灵来说，他的行动速度是惊人的。在塔默劳特的命运Tammeraut's Fate篇之中，这些武术家们从海洋之中爬起，尽管其肉身腐朽，但仍旧保持着战斗的本能。",
+    "source": "盐沼幽魂",
+    "sourceDir": "模组/盐沼幽魂",
+    "creatureSize": 2,
+    "creatureType": "undead"
+  },
+  {
+    "campaignId": null,
+    "templateId": "saltmarsh-溺亡者领主",
+    "name": "溺亡者领主",
+    "cr": "9",
+    "xp": 0,
+    "proficiencyBonus": 4,
+    "size": "中型",
+    "type": "亡灵",
+    "alignment": "混乱邪恶",
+    "ac": 14,
+    "acNote": "（天生护甲）",
+    "maxHp": 157,
+    "hpDice": "21d8+63",
+    "speed": 30,
+    "strength": 17,
+    "dexterity": 12,
+    "constitution": 16,
+    "intelligence": 9,
+    "wisdom": 14,
+    "charisma": 12,
+    "savingThrows": [
+      "constitution",
+      "wisdom"
+    ],
+    "skills": [
+      {
+        "name": "察觉",
+        "bonus": 10
+      }
+    ],
+    "senses": "黑暗视觉60尺，被动察觉 20",
+    "languages": "理解生前所掌握的语言但不会说",
+    "traits": [
+      {
+        "name": "Together",
+        "text": "溺亡者领主与他周围1英里的其他溺亡者共享思维，并且可以不受限制地将他的思想和所观察到的事物立即传递给他们。 寒冷气息Cold"
+      },
+      {
+        "name": "Aura",
+        "text": "在每一个溺亡者领主开始其回合时，离他5英尺以内的每一个生物都将受到5"
+      },
+      {
+        "name": "（1d10）点寒冷伤害",
+        "text": "当一个生物接近溺亡者领主5英尺范围内、或以近战攻击命中领主时，该生物受到5（1d10）点寒冷伤害。 不死坚韧Undead Fortitude。当溺亡者领主其生命值减至0 时，它必须进行一次DC 为5+所受伤害值的体质豁免，若豁免成功则其生命值降至1。"
+      }
+    ],
+    "attacks": [
+      {
+        "name": "巨剑",
+        "attackBonus": "+7",
+        "damage": "2d6+3",
+        "damageType": "挥砍",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5,
+        "note": "以及14（4d6）寒冷伤害。目标须成功于一次DC12体质豁免，否则感染蓝腐病（见边栏“Bluerot”）。 饮命触角Life-Draining"
+      },
+      {
+        "name": "Tentacle",
+        "attackBonus": "+7",
+        "damage": "2d6+3",
+        "damageType": "暗蚀",
+        "range": "触及15尺",
+        "properties": [],
+        "normalRange": 15,
+        "maxRange": 15,
+        "note": "目标须成功于一次DC15体质豁免，否则其生命值上限将承受等于该伤害数值的减损。减损效应持续至该目标完成一次长休。如果该效应将目标的生命值上限降至0，则目标死亡。豁免失败的目标还将感染蓝腐病（见边栏“Bluerot”）。 暗蚀喷墨Necrotic Ink（充能5-6）。溺亡者领主向前方喷发出一道30英尺锥形的污浊墨水。每一个在该墨水范围内的生物必须进行一次DC 15的体质豁免，失败将受到27（6d8）点暗蚀伤害，成功则受到一半伤害。豁免失败的生物还将陷入目盲，持续至其下个回合结束，并在该效应结束时感染蓝腐病（见边栏“Bluerot”）。"
+      }
+    ],
+    "description": "这是个浸满着水的亡灵。在塔默劳特的命运中坠入憎恶之渊Pit of Hatred，险恶地盘踞在受害者的尸骨之上。它的躯干、手臂和头部保持着原来的形状，但它的腿已经分裂成阴影般的触须。溺亡者领主被维系在一个强大的魔法源上，阻止了它的远行。它向其他溺亡者们下达命令，迫使他们在它黑暗的阴谋中充当代理人。",
+    "source": "盐沼幽魂",
+    "sourceDir": "模组/盐沼幽魂",
+    "creatureSize": 2,
+    "creatureType": "undead"
+  },
+  {
+    "campaignId": null,
+    "templateId": "saltmarsh-骸骨巨像",
+    "name": "骸骨巨像",
+    "cr": "5",
+    "xp": 18000,
+    "proficiencyBonus": 3,
+    "size": "大型",
+    "type": "亡灵",
+    "alignment": "守序邪恶",
+    "ac": 13,
+    "acNote": "（护甲碎片）",
+    "maxHp": 142,
+    "hpDice": "19d10+38",
+    "speed": 30,
+    "charisma": 16,
+    "strength": 16,
+    "dexterity": 14,
+    "constitution": 15,
+    "intelligence": 6,
+    "wisdom": 8,
+    "savingThrows": [],
+    "skills": [],
+    "senses": "黑暗视觉60尺，被动察觉9",
+    "languages": "—",
+    "traits": [
+      {
+        "name": "解体Disassemble",
+        "text": "若巨像的生命值降低到0，12个骷髅会从它的残骸里站起来。 分崩离析Falling"
+      },
+      {
+        "name": "Apart",
+        "text": "若巨像在其回合开始时生命值不满，其失去10生命值。"
+      }
+    ],
+    "attacks": [
+      {
+        "name": "爪击",
+        "attackBonus": "+6",
+        "damage": "2d8+3",
+        "damageType": "挥砍",
+        "range": "触及10尺",
+        "properties": [],
+        "normalRange": 10,
+        "maxRange": 10,
+        "note": "骸崩Avalanche of Bones（充能5~6）。 巨像坍塌成一大堆骸骨然后快速重塑。每一个在10尺内的生物都必须进行一个DC14的敏捷豁免检定，失败则受到18（4d8）钝击伤害，成功则只受到一半伤害。在豁免检定中失败的生物同时也应击倒地。"
+      }
+    ],
+    "description": "这个由骷髅组成，过于巨大的两足骸骨巨像，被目睹到蹒跚地穿过圣堂岛的沙滩，每走一步就会失去一部分骨头。在分解成单独的亡灵之前，这些骸骨守卫只能维持很短的时间。",
+    "source": "盐沼幽魂",
+    "sourceDir": "模组/盐沼幽魂",
+    "creatureSize": 3,
+    "creatureType": "undead"
+  },
+  {
+    "campaignId": null,
+    "templateId": "saltmarsh-骸骨炼金术师",
+    "name": "骸骨炼金术师",
+    "cr": "1/2",
+    "xp": 100,
+    "proficiencyBonus": 2,
+    "size": "中型",
+    "type": "亡灵",
+    "alignment": "守序邪恶",
+    "ac": 11,
+    "maxHp": 32,
+    "hpDice": "5d8+10",
+    "speed": 30,
+    "charisma": 9,
+    "strength": 9,
+    "dexterity": 13,
+    "constitution": 15,
+    "intelligence": 14,
+    "wisdom": 10,
+    "savingThrows": [],
+    "skills": [
+      {
+        "name": "奥秘",
+        "bonus": 4
+      }
+    ],
+    "senses": "黑暗视觉60尺，被动察觉10",
+    "languages": "理解所有生前掌握的语言，但不会说",
+    "traits": [],
+    "attacks": [
+      {
+        "name": "爪击",
+        "attackBonus": "+3",
+        "damage": "1d6+1",
+        "damageType": "挥砍",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5
+      },
+      {
+        "name": "投掷强酸",
+        "attackBonus": "+3",
+        "damage": "1d8+1",
+        "damageType": "强酸",
+        "range": "射程30/120尺",
+        "properties": [],
+        "normalRange": 30,
+        "maxRange": 120
+      }
+    ],
+    "description": "骸骨炼金术师 Skeletal Alchemist 通常是为了亡灵法师或其他邪恶雇主，这个亡灵留存着足够的自我意识以维持他的炼金工作。它在黑暗的实验室中工作（就像在盐沼诡秘The Sinister Secret of Saltmarsh里发现的那样），经常长时间处于休眠状态。",
+    "source": "盐沼幽魂",
+    "sourceDir": "模组/盐沼幽魂",
+    "creatureSize": 2,
+    "creatureType": "undead"
+  },
+  {
+    "campaignId": null,
+    "templateId": "saltmarsh-骸骨集群",
+    "name": "骸骨集群",
+    "cr": "2",
+    "xp": 450,
+    "proficiencyBonus": 2,
+    "size": "中型",
+    "type": "亡灵的大型集群",
+    "alignment": "守序邪恶",
+    "ac": 13,
+    "acNote": "（护甲碎片）",
+    "maxHp": 60,
+    "hpDice": "8d10+16",
+    "speed": 30,
+    "charisma": 12,
+    "strength": 12,
+    "dexterity": 14,
+    "constitution": 15,
+    "intelligence": 6,
+    "wisdom": 8,
+    "savingThrows": [],
+    "skills": [],
+    "senses": "黑暗视觉60尺，被动察觉9",
+    "languages": "—",
+    "traits": [
+      {
+        "name": "集群Swarm",
+        "text": "集群可以进驻另一生物身处的空间位置，反之亦然。而且集群可以通过任何足够一条小型类人通过的通道。集群不能恢复生命值也不能获得临时生命值。"
+      }
+    ],
+    "attacks": [
+      {
+        "name": "挥砍",
+        "attackBonus": "+4",
+        "damage": "2d8+2",
+        "damageType": "挥砍",
+        "range": "触及0尺",
+        "properties": [],
+        "normalRange": 0,
+        "maxRange": 0,
+        "note": "或者当集群生命值不高于一半时6（1d8+2）挥砍伤害。"
+      }
+    ],
+    "description": "骸骨集群 Skeletal Swarm 这一从圣堂岛Isle of the Abbey的沙滩上发现的集群由许多活化骸骨组成。骸骨集群交替呈现出人形和混乱的旋转骸骨堆的形状。",
+    "source": "盐沼幽魂",
+    "sourceDir": "模组/盐沼幽魂",
+    "creatureSize": 2,
+    "creatureType": "undead"
+  }
+]

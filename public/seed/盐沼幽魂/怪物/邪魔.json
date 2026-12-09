@@ -1,0 +1,54 @@
+[
+  {
+    "campaignId": null,
+    "templateId": "saltmarsh-胃袋魔",
+    "name": "胃袋魔",
+    "cr": "1",
+    "xp": 200,
+    "proficiencyBonus": 2,
+    "size": "中型",
+    "type": "邪魔（恶魔）",
+    "alignment": "混乱邪恶",
+    "ac": 13,
+    "acNote": "（天生护甲）",
+    "maxHp": 33,
+    "hpDice": "6d8+6",
+    "speed": 30,
+    "strength": 14,
+    "dexterity": 9,
+    "constitution": 13,
+    "intelligence": 5,
+    "wisdom": 8,
+    "charisma": 5,
+    "savingThrows": [],
+    "skills": [],
+    "senses": "黑暗视觉60尺，被动察觉9",
+    "languages": "懂得深渊语但不会说",
+    "traits": [],
+    "attacks": [
+      {
+        "name": "————————————————",
+        "attackBonus": "",
+        "damage": "",
+        "damageType": "",
+        "range": "",
+        "properties": []
+      },
+      {
+        "name": "啃咬",
+        "attackBonus": "+4",
+        "damage": "2d8+2",
+        "damageType": "穿刺",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5
+      }
+    ],
+    "description": "四个矮胖的恶魔——全都着巨大的嘴和恶毒的内在——在抢救行动Salvage Operation中从无尽的饥渴转变为罗丝的仆从。这些邪魔因为它们对屠杀和凡人血肉无尽的渴求，和吞噬它们行进道路上的一切而声名狼藉。在一个胃袋魔休息8小时之后，它所吞噬的一切都会被传送到无底深渊Abyss之中,以便进一步消化不同种类的食物。",
+    "source": "盐沼幽魂",
+    "sourceDir": "模组/盐沼幽魂",
+    "creatureSize": 2,
+    "creatureType": "fiend"
+  }
+]

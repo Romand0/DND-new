@@ -1,0 +1,124 @@
+[
+  {
+    "campaignId": null,
+    "templateId": "saltmarsh-多利先生",
+    "name": "多利先生",
+    "cr": "10",
+    "xp": 900,
+    "proficiencyBonus": 4,
+    "size": "中型",
+    "type": "异怪",
+    "alignment": "混乱邪恶",
+    "ac": 18,
+    "acNote": "（皮甲和盾牌）",
+    "maxHp": 170,
+    "hpDice": "20d8+80",
+    "speed": 30,
+    "strength": 13,
+    "dexterity": 20,
+    "constitution": 19,
+    "intelligence": 14,
+    "wisdom": 14,
+    "charisma": 16,
+    "savingThrows": [
+      "constitution",
+      "wisdom"
+    ],
+    "skills": [
+      {
+        "name": "运动",
+        "bonus": 5
+      },
+      {
+        "name": "察觉",
+        "bonus": 6
+      },
+      {
+        "name": "隐匿",
+        "bonus": 9
+      }
+    ],
+    "senses": "黑暗视觉60尺 被动察觉 16",
+    "languages": "深渊语，通用语，深潜语，心灵感应60尺",
+    "traits": [],
+    "attacks": [
+      {
+        "name": "刺剑",
+        "attackBonus": "+9",
+        "damage": "1d8+5",
+        "damageType": "挥砍",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5,
+        "note": "和7（2d6）暗蚀伤害。 腐败之眼Eye of Corruption（充能5 - 6）. 多利先生凝视一个他能看到的30英尺内的生物。目标必须进行DC 15体质豁免。若豁免失败将受到27 （5d10）点暗蚀伤害和27 （5d10）点毒素伤害，并在1分钟内同时获得暗蚀伤害和毒素伤害的易伤。若豁免成功则受上述一半的伤害，并不会获得易伤。"
+      }
+    ],
+    "description": "作为四位管理斯戴亚斯的议员之一，多利先生将他被诅咒的本质藏在朴素的外表之下。与创造出鱼魔怪的方式相同，他罕见的，液体过敏的“皮肤症状”实际上也来自于底栖魔鱼的折磨，虽然多利先生的症状并不那么严重，而且他设法保留了自己的自由意志。",
+    "source": "盐沼幽魂",
+    "sourceDir": "模组/盐沼幽魂",
+    "creatureSize": 2,
+    "creatureType": "aberration"
+  },
+  {
+    "campaignId": null,
+    "templateId": "saltmarsh-鱼魔怪",
+    "name": "鱼魔怪",
+    "cr": "5",
+    "xp": 800,
+    "proficiencyBonus": 3,
+    "size": "中型",
+    "type": "异怪",
+    "alignment": "守序邪恶",
+    "ac": 14,
+    "acNote": "（天生护甲）",
+    "maxHp": 93,
+    "hpDice": "11d8+44",
+    "speed": 20,
+    "speedNotes": "，游泳40尺",
+    "strength": 19,
+    "dexterity": 11,
+    "constitution": 18,
+    "intelligence": 7,
+    "wisdom": 12,
+    "charisma": 9,
+    "savingThrows": [],
+    "skills": [
+      {
+        "name": "察觉",
+        "bonus": 4
+      }
+    ],
+    "senses": "黑暗视觉120尺，被动察觉",
+    "languages": "通用语，深潜语，心灵感应60尺",
+    "traits": [],
+    "attacks": [
+      {
+        "name": "三叉戟",
+        "attackBonus": "+7",
+        "damage": "1d6+4",
+        "damageType": "穿刺",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5
+      },
+      {
+        "name": "粉碎心灵之触",
+        "attackBonus": "+7",
+        "damage": "4d8",
+        "damageType": "心灵",
+        "range": "触及5尺",
+        "properties": [],
+        "normalRange": 5,
+        "maxRange": 5,
+        "note": "目标在下一回合结束前在感知豁免上具有劣势。"
+      }
+    ],
+    "description": "斯提亚斯周围有一些接触了带有底栖魔鱼魔力的可怜家伙们都患上了一种病，被转化成了一种叫做鱼魔怪的生物。他们完全不似他们被转换之前的模样，皮肤变得粘稠而透明，四肢弯曲犹如深海中的怪物。这一转变使它们依赖于水，必须经常把自身浸泡在水里，以免经历痛苦的——甚至可能致命的——皮疹。鱼魔怪不仅被诅咒的状态所束缚，还被一种驱使他们为其邪恶的念头服务的精神所束缚。",
+    "source": "盐沼幽魂",
+    "sourceDir": "模组/盐沼幽魂",
+    "creatureSize": 2,
+    "creatureType": "aberration"
+  }
+]
