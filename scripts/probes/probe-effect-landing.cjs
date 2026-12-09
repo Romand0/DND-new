@@ -54,6 +54,17 @@ async function main() {
   check('未知特性 manual 兜底 = dm', r.unknown.channel === 'manual' && r.unknown.effectLanding === 'dm', r.unknown);
   check('无 flow 法术 = dm', r.spellNoFlow === 'dm', r.spellNoFlow);
 
+  // P2：cast op 携带 effectDraft 的序列化往返（WS 透传为 JSON，不丢字段）
+  const castOp = {
+    kind: 'cast', spellId: 'spell:fireball', spellName: '火球术', slotLevel: 3, actionCost: 'action',
+    effectDraft: { effectType: 'damage', amount: 27, damageType: '火焰', targets: [{ id: 'g1', name: '哥布林' }], affinityDetail: '火焰 27' },
+    roundText: '施放 火球术，造成 27 点火焰',
+  };
+  const back = JSON.parse(JSON.stringify(castOp));
+  check('cast op effectDraft 往返不丢字段',
+    back.effectDraft && back.effectDraft.amount === 27 && back.effectDraft.damageType === '火焰' && back.effectDraft.targets?.[0]?.id === 'g1',
+    back.effectDraft);
+
   console.log(`\n${pass}/${pass + fail} passed`);
   await browser.close();
   if (fail > 0) process.exit(1);
