@@ -2135,7 +2135,7 @@ if (character) {
         </button>
       </div>
 
-      {/* 基础信息：种族▸亚种 / 职业▸子职业 / 阵营 / 体型 / 等级经验 —— 成型卡核心配置。
+      {/* 基础信息：种族▸亚种 / 职业▸子职业 / 阵营 / 体型 —— 成型卡核心配置。
           默认只读展示，需显式进入编辑态；身份类变更每次先弹影响确认，避免误改 */}
       <div className="rounded-xl border overflow-hidden dark:bg-card-dark dark:border-border-dark light:bg-card-light light:border-border-light">
         {/* 卡片头 */}
@@ -2147,7 +2147,7 @@ if (character) {
             <div className="min-w-0">
               <div className="font-semibold dark:text-text-dark light:text-text-light">基础信息</div>
               <div className="text-xs truncate dark:text-text-dark-muted light:text-text-light-muted">
-                种族 · 职业 · 阵营 · 体型 · 等级
+                种族 · 职业 · 阵营 · 体型
               </div>
             </div>
           </div>
@@ -2186,7 +2186,7 @@ if (character) {
           </div>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 px-3 sm:px-4 pb-4">
+        <div className="grid grid-cols-2 gap-x-4 sm:gap-x-6 gap-y-3 px-3 sm:px-4 pb-4">
           {/* 种族 / 亚种 */}
           <div>
             <InfoLabel>种族</InfoLabel>
@@ -2322,57 +2322,6 @@ if (character) {
             )}
           </div>
 
-          {/* 等级 / 经验值 */}
-          <div className="sm:col-span-2">
-            <div className="flex items-center justify-between text-xs mb-1">
-              <span className="inline-flex items-center gap-1 dark:text-text-dark-muted light:text-text-light-muted">
-                <Star className="w-3.5 h-3.5 text-accent" />
-                等级
-                <span className="font-bold dark:text-text-dark light:text-text-light">{charDisplayLevel(character)}</span>
-                <span className="ml-1">· 经验值 {character.experience}</span>
-              </span>
-              <span className="dark:text-text-dark-muted light:text-text-light-muted">
-                {nextLevelInfo.currentLevel >= 20 ? '已满级' : `距下一级还需 ${nextLevelInfo.expRemaining} XP`}
-              </span>
-            </div>
-            <div className="h-1.5 rounded-full overflow-hidden dark:bg-bg-dark light:bg-bg-light-2">
-              <div
-                className="h-full rounded-full bg-accent transition-all"
-                style={{ width: `${nextLevelInfo.expProgress * 100}%` }}
-              />
-            </div>
-            {baseInfoEditing && !readOnly && (
-              <input
-                type="number"
-                min={0}
-                value={character.experience === 0 ? '' : character.experience}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  if (val === '') return;
-                  const exp = parseInt(val);
-                  if (!isNaN(exp)) {
-                    // 只写经验值；level/proficiencyBonus 在保存流程按有效等级同步
-                    characterStore.update(id!, { experience: exp });
-                    reloadChar();
-                  }
-                }}
-                onBlur={(e) => {
-                  if (e.target.value === '') {
-                    characterStore.update(id!, { experience: 0 });
-                    reloadChar();
-                  }
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && (e.target as HTMLInputElement).value === '') {
-                    characterStore.update(id!, { experience: 0 });
-                    reloadChar();
-                  }
-                }}
-                className="mt-2 w-full px-3 py-1.5 text-sm rounded-lg border outline-none transition-colors dark:border-border-dark dark:bg-bg-dark dark:text-text-dark light:border-border-light light:bg-bg-light light:text-text-light focus:border-primary"
-                placeholder="输入经验值…"
-              />
-            )}
-          </div>
         </div>
 
         {/* 阵营 / 体型预设建议（仍允许自由输入） */}
@@ -2382,6 +2331,58 @@ if (character) {
         <datalist id="base-info-size">
           {SIZE_SUGGESTIONS.map((s) => <option key={s} value={s} />)}
         </datalist>
+      </div>
+
+      {/* 等级 / 经验值：独立于基础配置，属于成长进度，单独呈现 */}
+      <div className="rounded-xl border p-3 sm:p-4 dark:bg-card-dark dark:border-border-dark light:bg-card-light light:border-border-light">
+        <div className="flex items-center justify-between text-xs mb-1.5">
+          <span className="inline-flex items-center gap-1 dark:text-text-dark-muted light:text-text-light-muted">
+            <Star className="w-3.5 h-3.5 text-accent" />
+            等级
+            <span className="font-bold dark:text-text-dark light:text-text-light">{charDisplayLevel(character)}</span>
+            <span className="ml-2">经验值 {character.experience}</span>
+          </span>
+          <span className="dark:text-text-dark-muted light:text-text-light-muted">
+            {nextLevelInfo.currentLevel >= 20 ? '已满级' : `距下一级还需 ${nextLevelInfo.expRemaining} XP`}
+          </span>
+        </div>
+        <div className="h-1.5 rounded-full overflow-hidden dark:bg-bg-dark light:bg-bg-light-2">
+          <div
+            className="h-full rounded-full bg-accent transition-all"
+            style={{ width: `${nextLevelInfo.expProgress * 100}%` }}
+          />
+        </div>
+        {!readOnly && (
+          <input
+            type="number"
+            min={0}
+            value={character.experience === 0 ? '' : character.experience}
+            onChange={(e) => {
+              const val = e.target.value;
+              if (val === '') return;
+              const exp = parseInt(val);
+              if (!isNaN(exp)) {
+                // 只写经验值；level/proficiencyBonus 在保存流程按有效等级同步
+                characterStore.update(id!, { experience: exp });
+                reloadChar();
+              }
+            }}
+            onBlur={(e) => {
+              if (e.target.value === '') {
+                characterStore.update(id!, { experience: 0 });
+                reloadChar();
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && (e.target as HTMLInputElement).value === '') {
+                characterStore.update(id!, { experience: 0 });
+                reloadChar();
+              }
+            }}
+            className="mt-2 w-full px-3 py-1.5 text-sm rounded-lg border outline-none transition-colors dark:border-border-dark dark:bg-bg-dark dark:text-text-dark light:border-border-light light:bg-bg-light light:text-text-light focus:border-primary"
+            placeholder="输入经验值…"
+          />
+        )}
       </div>
 
       <div className="relative">
