@@ -1,0 +1,31 @@
+[
+  {
+    "id": "lmop-magic-+1武器",
+    "name": "+1 武器",
+    "nameEn": "Weapon",
+    "category": "武器",
+    "subtype": "武器",
+    "weight": 0,
+    "price": {
+      "amount": 0,
+      "unit": "gp"
+    },
+    "description": "魔法武器质量优质，使之比普通武器使用时更加精准。你使用该武器攻击时其攻击检定和伤害掷骰获得+1\n加值。\n某些+1 武器（尤其是剑）还有额外的属性，比如散发光亮。",
+    "properties": [],
+    "isCustom": false,
+    "tags": [],
+    "source": "凡达林的失落矿坑",
+    "dataResource": "5E不全书",
+    "campaignId": null,
+    "magicCategory": "魔法物品",
+    "tradeCategory": "冒险物品",
+    "rarity": null,
+    "attunement": false,
+    "attunePrereq": "",
+    "magicBonus": 1,
+    "charges": 0,
+    "chargeRegen": "",
+    "cursed": false,
+    "activation": ""
+  }
+]

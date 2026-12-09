@@ -39,6 +39,25 @@ function loadSpellShards() {
 }
 const SPELLS = loadSpellShards();
 
+// 装备种子分片散落在各书 public/seed/<书>/装备/<分类>.json，扫全部分片合并。
+const SEED_DIR = path.join(__dirname, '../../public/seed');
+function loadEquipmentShards() {
+  const out = [];
+  try {
+    for (const book of fs.readdirSync(SEED_DIR)) {
+      const dir = path.join(SEED_DIR, book, '装备');
+      if (!fs.existsSync(dir)) continue;
+      for (const f of fs.readdirSync(dir)) {
+        if (!f.endsWith('.json')) continue;
+        const data = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+        if (Array.isArray(data)) out.push(...data);
+      }
+    }
+  } catch {}
+  return out;
+}
+const EQUIPMENTS = loadEquipmentShards();
+
 /** 怪物体型值域（与 CombatSession validSizes 对齐） */
 const SIZE_VALUES = ['微型', '小型', '中型', '大型', '巨型', '超巨型'];
 
@@ -127,6 +146,7 @@ function seedStats() {
       backgrounds: OPTIONS.backgrounds.length,
     },
     spells: SPELLS.length,
+    equipments: EQUIPMENTS.length,
   };
 }
 
@@ -135,6 +155,7 @@ module.exports = {
   loadMonsters: () => MONSTERS,
   loadOptions: () => OPTIONS,
   loadSpells: () => SPELLS,
+  loadEquipments: () => EQUIPMENTS,
   findMonster,
   findSpell,
   findOne,

@@ -34,6 +34,7 @@ const MODULES = {
     source: '凡达林的失落矿坑',
     dir: '模组/矿坑',
     statDirs: ['图鉴'],
+    itemFiles: ['魔法物品.htm'],
     defaultCreatureType: 'humanoid',
   },
   saltmarsh: {
@@ -42,6 +43,7 @@ const MODULES = {
     source: '盐沼幽魂',
     dir: '模组/盐沼幽魂',
     statDirs: ['怪物与NPC'],
+    itemFiles: ['魔法物品.htm'],
     defaultCreatureType: 'humanoid',
   },
 };
@@ -487,6 +489,244 @@ function collectFiles(module) {
   return files.sort();
 }
 
+// ===================== 魔法物品（装备库）解析 =====================
+// 复用 parse-magic-items.mjs 的类别/稀有度/同调判定，但 id 加书前缀防跨书撞名，
+// 并对 LMoP「名称+描述」清单模式（无类型行）按名称后缀兜底推断类别/子类。
+const ITEM_CATEGORY_MAP = {
+  '武器': '武器', '护甲': '护甲', '药水': '药水', '卷轴': '卷轴',
+  '权杖': '法器', '法杖': '法器', '魔杖': '法器',
+  '戒指': '杂物', '奇物': '杂物',
+};
+const ITEM_CATS = '(武器|护甲|药水|戒指|权杖|卷轴|法杖|魔杖|奇物)';
+const ITEM_TYPE_FULL = new RegExp(`^${ITEM_CATS}(（[^（）]*）)?，(.+)$`);
+const ITEM_TYPE_SPACE = new RegExp(`^${ITEM_CATS}(（[^（）]*）)?\\s+(.+)$`);
+const ITEM_RARITY_WORDS = ['多种稀有度', '非普通', '极珍稀', '普通', '珍稀', '传说', '特殊'];
+
+function extractItemRarities(rest) {
+  const found = [];
+  let s = rest;
+  for (const w of ITEM_RARITY_WORDS) {
+    if (s.includes(w)) { found.push(w); s = s.split(w).join(''); }
+  }
+  return found;
+}
+
+function parseItemPrereq(attGroup) {
+  if (!attGroup) return null;
+  const inner = attGroup.slice(2, -3);
+  return inner === '' ? '' : inner;
+}
+
+// 类型行 → { type, subtype, rarity, attune, prereq }；容忍「类别，稀有度」与「类别 稀有度」两种排版
+function parseItemTypeLine(line) {
+  if (!line || line.length > 48 || line.includes('。')) return null;
+  let m = line.match(ITEM_TYPE_FULL);
+  if (!m) {
+    const sp = line.match(ITEM_TYPE_SPACE);
+    if (sp && extractItemRarities(sp[3]).length > 0) m = sp;
+  }
+  if (!m) return null;
+  let rest = m[3];
+  const attMatch = rest.match(/（需[^（）]*同调）/);
+  const attune = !!attMatch;
+  const prereq = attMatch ? parseItemPrereq(attMatch[0]) : null;
+  if (attMatch) rest = rest.replace(attMatch[0], '');
+  if (/（\+\d）/.test(rest)) return { type: m[1], subtype: m[2] ? m[2].slice(1, -1) : null, rarity: null, attune, prereq };
+  const rarities = extractItemRarities(rest);
+  const rarity = rarities.length === 0
+    ? (/依.*而不同/.test(rest) ? '多种稀有度' : null)
+    : rarities.length === 1 ? rarities[0] : '多种稀有度';
+  return { type: m[1], subtype: m[2] ? m[2].slice(1, -1) : null, rarity, attune, prereq };
+}
+
+// 名称行 → { zh, en }（同 parse-magic-items）
+function splitItemName(nameLines) {
+  const joined = nameLines.join(' ').replace(/\s+/g, ' ').trim();
+  if (!joined) return { zh: '', en: '' };
+  const m = joined.match(/^(.*?[\u4e00-\u9fff）)])\s*([A-Za-z].*)$/);
+  if (m) return { zh: m[1].trim(), en: m[2].trim() };
+  return { zh: joined, en: '' };
+}
+
+// 名称清单兜底：无类型行时按后缀推类别/子类（LMoP 精简格式）
+function inferItemCategory(zh) {
+  const rules = [
+    [/药水/, '药水', '药水'], [/卷轴/, '卷轴', '卷轴'],
+    [/法杖/, '法器', '法杖'], [/魔杖/, '法器', '魔杖'], [/权杖/, '法器', '权杖'],
+    [/护甲/, '护甲', '护甲'], [/武器/, '武器', '武器'],
+    [/戒指/, '杂物', '戒指'],
+    [/靴|护手|手套|斗篷|披风|头盔|护符|腰带|护腕|项链/, '杂物', '奇物'],
+  ];
+  for (const [re, category, subtype] of rules) if (re.test(zh)) return { category, subtype };
+  return { category: '杂物', subtype: '奇物' };
+}
+
+function extractItemMagicBonus(desc, category) {
+  if (!['武器', '护甲', '法器'].includes(category)) return 0;
+  // Word 导出常把「护甲等级获得+1」与「加值」拆到两行，先拼回整段再按句匹配
+  const norm = desc.replace(/\n+/g, '');
+  if (category === '护甲') {
+    const m = norm.match(/(?:AC|护甲等级)[^。]{0,20}?[+＋+](\d)\s*加值/);
+    if (m && !/对抗|针对|若|如果/.test(m[0])) return parseInt(m[1], 10);
+    return 0;
+  }
+  const atk = norm.match(/攻击检定[^。]{0,40}?[+＋+](\d)/);
+  const dmg = norm.match(/伤害[^。]{0,40}?[+＋+](\d)/);
+  if (atk && dmg && atk[1] === dmg[1]) return parseInt(atk[1], 10);
+  return 0;
+}
+
+function buildEquipmentItem(parsed, module) {
+  const { zh, en } = splitItemName(parsed.nameLines);
+  if (!zh) return null;
+  const inferred = parsed.type ? null : inferItemCategory(zh);
+  const category = inferred ? inferred.category : ITEM_CATEGORY_MAP[parsed.type];
+  const subtype = inferred ? inferred.subtype : (parsed.subtype || parsed.type);
+  const rarity = parsed.rarity ?? null;
+  const desc = parsed.desc.join('\n').trim();
+  if (!desc) { issue(zh, 'description', '空描述，已跳过'); return null; }
+  const chargeMatch = desc.match(/(\d+)\s*发充能/);
+  const regenMatch = desc.match(/(每天黎明|每[\u4e00-\u9fff]{1,4}黎明|每周|[\d]+天)[^\n]{0,30}?充能/);
+  const idBase = zh.replace(/[·、，。！？：；\s()（）]/g, '');
+  return {
+    id: `${module.slug}-magic-${idBase}`,
+    name: zh,
+    nameEn: en || undefined,
+    category,
+    subtype,
+    weight: 0,
+    price: { amount: 0, unit: 'gp' },
+    description: desc,
+    properties: [],
+    isCustom: false,
+    tags: [],
+    source: module.source,
+    dataResource: '5E不全书',
+    campaignId: null,
+    magicCategory: '魔法物品',
+    tradeCategory: rarity === '传说' || rarity === '极珍稀' ? '贵重物品' : '冒险物品',
+    rarity,
+    attunement: parsed.attune,
+    attunePrereq: parsed.prereq || '',
+    magicBonus: extractItemMagicBonus(desc, category),
+    charges: chargeMatch ? parseInt(chargeMatch[1], 10) : 0,
+    chargeRegen: regenMatch ? regenMatch[0] : '',
+    cursed: /诅咒\s*Curse/.test(desc),
+    activation: '',
+  };
+}
+
+// 单个条目的正文 HTML → { nameLines, type..., desc }
+function parseItemBody(bodyHtml, nameLines) {
+  const bodyLines = stripHtml(bodyHtml);
+  let tp = null;
+  let typeIdx = -1;
+  // 类型行可能跨两行（如「奇物」+「普通」），逐行及相邻两行合并尝试匹配
+  for (let i = 0; i < bodyLines.length && i < 4; i++) {
+    let p = parseItemTypeLine(bodyLines[i]);
+    if (!p && i + 1 < bodyLines.length) {
+      p = parseItemTypeLine(`${bodyLines[i]} ${bodyLines[i + 1]}`);
+      if (p) { tp = p; typeIdx = i + 1; break; }
+    }
+    if (p) { tp = p; typeIdx = i; break; }
+  }
+  if (!tp) {
+    const em = bodyHtml.match(/<EM>([\s\S]*?)<\/EM>/i);
+    if (em) {
+      const emLine = stripHtml(em[1]).join(' ');
+      const p = parseItemTypeLine(emLine);
+      if (p) {
+        tp = p;
+        typeIdx = bodyLines.findIndex((l) => l === emLine || emLine.includes(l) || l.includes(emLine));
+        if (typeIdx < 0) typeIdx = 0;
+      }
+    }
+  }
+  const desc = tp ? bodyLines.slice(typeIdx + 1) : bodyLines;
+  return { nameLines, type: tp?.type ?? null, subtype: tp?.subtype ?? null, rarity: tp?.rarity ?? null, attune: tp?.attune ?? false, prereq: tp?.prereq ?? null, desc };
+}
+
+function parseItemFile(filePath) {
+  const html = decodeFile(filePath);
+  const parsed = [];
+  // 标题式：<h6>名称</h6>（盐沼幽魂等城主指南式排版）
+  const h6 = [...html.matchAll(/<h6[^>]*>([\s\S]*?)<\/h6>/gi)];
+  if (h6.length) {
+    for (let i = 0; i < h6.length; i++) {
+      const start = h6[i].index + h6[i][0].length;
+      const end = i + 1 < h6.length ? h6[i + 1].index : html.length;
+      parsed.push(parseItemBody(html.slice(start, end), stripHtml(h6[i][1])));
+    }
+    return parsed;
+  }
+  // 段落式：<P><STRONG><FONT color=#800000>名称</FONT></STRONG>...（LMoP 精简清单）
+  const parts = html.split(/<P>\s*<STRONG>\s*<FONT[^>]*>([\s\S]*?)<\/FONT>\s*<\/STRONG>/i);
+  for (let i = 1; i < parts.length; i += 2) {
+    const nameLines = stripHtml(parts[i]);
+    const bodyHtml = parts[i + 1] ?? '';
+    parsed.push(parseItemBody(bodyHtml, nameLines));
+  }
+  return parsed;
+}
+
+function collectItemFiles(module) {
+  if (!module.itemFiles || module.itemFiles.length === 0) return [];
+  const base = path.join(CHM, module.dir);
+  return module.itemFiles
+    .map((rel) => path.join(base, rel))
+    .filter((p) => {
+      if (!fs.existsSync(p)) { issue(module.slug, 'itemDir', `物品文件不存在: ${path.relative(ROOT, p)}`); return false; }
+      return true;
+    });
+}
+
+/** 把模块装备写成 public/seed 分片，并外科式更新索引 kinds.equipments（只动本模块分片与计数）。 */
+function applyItemSeed(module, items) {
+  const SEED_DIR = path.join(ROOT, 'public/seed');
+  const INDEX = path.join(SEED_DIR, '索引.json');
+  const KIND_DIR = '装备';
+  const book = module.source;
+
+  const groups = new Map();
+  for (const it of items) {
+    const group = it.category || '未分类';
+    if (!groups.has(group)) groups.set(group, []);
+    groups.get(group).push(it);
+  }
+
+  const newShards = [];
+  for (const [group, list] of groups) {
+    list.sort((a, b) => String(a.id).localeCompare(String(b.id)));
+    const rel = path.posix.join(book, KIND_DIR, `${group}.json`);
+    const abs = path.join(SEED_DIR, rel);
+    const json = JSON.stringify(list, null, 2) + '\n';
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    fs.writeFileSync(abs, json, 'utf8');
+    newShards.push({
+      book, group, path: rel, count: list.length,
+      bytes: Buffer.byteLength(json), gzip: zlib.gzipSync(Buffer.from(json)).length,
+    });
+  }
+
+  const index = JSON.parse(fs.readFileSync(INDEX, 'utf8'));
+  const meta = index.kinds.equipments;
+  const kept = meta.shards.filter((s) => s.book !== book);
+  meta.shards = [...kept, ...newShards].sort(
+    (a, b) => a.book.localeCompare(b.book, 'zh') || a.group.localeCompare(b.group, 'zh'),
+  );
+  meta.count = meta.shards.reduce((n, s) => n + (s.count || 0), 0);
+
+  const sources = new Set(index.sources || []);
+  sources.add(book);
+  index.sources = [...sources].sort((a, b) => a.localeCompare(b, 'zh'));
+  index.version = `${new Date().toISOString().slice(0, 10)}.1`;
+  index.versionNote = `${index.versionNote ? index.versionNote + '；' : ''}接入模组装备：${book}`;
+
+  fs.writeFileSync(INDEX, JSON.stringify(index, null, 2) + '\n', 'utf8');
+  console.log(`已写入装备分片：${newShards.map((s) => `${s.path}(${s.count})`).join(', ')}`);
+  console.log(`索引装备分片：${meta.shards.length}，总数：${meta.count}，version=${index.version}`);
+}
+
 function main() {
   const args = process.argv.slice(2);
   if (args.includes('--list') || args.length === 0) {
@@ -524,6 +764,24 @@ function main() {
   }
   console.log(`产出：${path.relative(ROOT, outFile)}`);
 
+  // 魔法物品（装备库）
+  const items = [];
+  for (const file of collectItemFiles(module)) {
+    try {
+      for (const parsed of parseItemFile(file)) {
+        const item = buildEquipmentItem(parsed, module);
+        if (item) items.push(item);
+      }
+    } catch (e) { report.failed++; issue(path.basename(file), 'item-exception', e.message); }
+  }
+  items.sort((a, b) => a.id.localeCompare(b.id));
+  const itemOutFile = path.join(OUT_DIR, `module-${module.slug}-items.json`);
+  fs.writeFileSync(itemOutFile, JSON.stringify(items, null, 2) + '\n', 'utf8');
+  console.log(`装备条目：${items.length}，产出：${path.relative(ROOT, itemOutFile)}`);
+  for (const it of items) {
+    console.log(`  + ${it.name}  [${it.category}${it.subtype && it.subtype !== it.category ? '/' + it.subtype : ''}] ${it.rarity || '(无稀有度)'}${it.attunement ? ' 同调' : ''}${it.charges ? ' 充能' + it.charges : ''}`);
+  }
+
   if (args.includes('--apply')) {
     const existing = JSON.parse(fs.readFileSync(SEED_JSON, 'utf8'));
     const kept = existing.filter((m) => m.source !== module.source);
@@ -532,7 +790,7 @@ function main() {
     console.log(`已合并进 ${path.relative(ROOT, SEED_JSON)}：${existing.length} → ${merged.length}（+${all.length} 模块条目）`);
   }
 
-  if (args.includes('--seed')) applySeed(module, all);
+  if (args.includes('--seed')) { applySeed(module, all); applyItemSeed(module, items); }
 }
 
 /**

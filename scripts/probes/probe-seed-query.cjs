@@ -27,6 +27,16 @@ async function main() {
   check('选项库三分类', options.classes.length === 12 && options.races.length === 9 && options.backgrounds.length === 13, { c: options.classes.length, r: options.races.length, b: options.backgrounds.length });
   check('法术库 17 条', spells.length === 17, spells.length);
 
+  // ---- 装备库（含模组书出版物） ----
+  const equipments = seed.loadEquipments();
+  check('装备库 454 条（含模组书）', equipments.length === 454, equipments.length);
+  const saltItems = equipments.filter(e => e.source === '盐沼幽魂');
+  const lmopItems = equipments.filter(e => e.source === '凡达林的失落矿坑');
+  check('盐沼幽魂装备 6 条', saltItems.length === 6, saltItems.length);
+  check('凡达林装备 13 条', lmopItems.length === 13, lmopItems.length);
+  check('模组装备 id 均带书前缀（防跨书撞名）', [...saltItems, ...lmopItems].every(e => e.id.startsWith('saltmarsh-magic-') || e.id.startsWith('lmop-magic-')), [...saltItems, ...lmopItems].map(e => e.id));
+  check('模组装备 id 全局唯一', new Set(equipments.map(e => e.id)).size === equipments.length, equipments.length);
+
   // ---- findMonster：ID / 中文名 / 未知 ----
   const byId = seed.findMonster('werewolf');
   check('按 templateId 精确查怪', byId && byId.name === '狼人', byId && byId.name);

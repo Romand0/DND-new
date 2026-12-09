@@ -1,0 +1,31 @@
+[
+  {
+    "id": "lmop-magic-+1护甲",
+    "name": "+1 护甲",
+    "nameEn": "Armor",
+    "category": "护甲",
+    "subtype": "护甲",
+    "weight": 0,
+    "price": {
+      "amount": 0,
+      "unit": "gp"
+    },
+    "description": "最基础的魔法护甲也都是物理与魔法工艺最好的产品。\n着装该护甲时，你的护甲等级获得+1\n加值。\n一套+1 护甲永远不会生锈或损坏，它还会自动适应其着装者的体型。",
+    "properties": [],
+    "isCustom": false,
+    "tags": [],
+    "source": "凡达林的失落矿坑",
+    "dataResource": "5E不全书",
+    "campaignId": null,
+    "magicCategory": "魔法物品",
+    "tradeCategory": "冒险物品",
+    "rarity": null,
+    "attunement": false,
+    "attunePrereq": "",
+    "magicBonus": 1,
+    "charges": 0,
+    "chargeRegen": "",
+    "cursed": false,
+    "activation": ""
+  }
+]
