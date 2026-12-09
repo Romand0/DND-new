@@ -132,10 +132,18 @@ export function countSpellBindings(spellId: string): number {
 
 /**
  * 法术的默认效果落地路由：
+ *  - 本地显式覆盖优先（SPELL_LANDING_OVERRIDES）
  *  - 有可用绑定（云端/种子）→ 绑定显式 effectLanding 优先，否则 auto
  *  - 无绑定 → dm（无 flow 只能由 DM 落地）
  */
+const SPELL_LANDING_OVERRIDES: Record<string, EffectLanding> = {
+  // v1 试点：圣火（有 flow，伤害）→ 引擎草稿 + DM 确认
+  'sacred-flame': 'hybrid',
+};
+
 export function resolveSpellEffectLanding(spellId: string): EffectLanding {
+  const override = SPELL_LANDING_OVERRIDES[spellId];
+  if (override) return override;
   const bindings = resolveSpellBindings(spellId);
   if (bindings.length === 0) return 'dm';
   const explicit = bindings.map((b) => b.effectLanding).find((v): v is EffectLanding => Boolean(v));

@@ -16,7 +16,7 @@ import { useThrownDrop } from '@/hooks/combat/useThrownDrop';
 import { useForcedMove } from '@/hooks/combat/useForcedMove';
 import { useZoneEffects } from '@/hooks/combat/useZoneEffects';
 import { useStatusTurnEffects } from '@/hooks/combat/useStatusTurnEffects';
-import { applyTurnCommit } from '@/lib/turnCommitApply';
+import { applyTurnCommit, requestNeedsDmLanding } from '@/lib/turnCommitApply';
 import { fetchBoundCharacters } from '@/lib/api';
 import InitiativeTable from '@/components/combat/InitiativeTable';
 import OperationLogPanel from '@/components/OperationLogPanel';
@@ -817,6 +817,8 @@ export default function CombatSession() {
     combatBroadcast.client,
     autoAcceptTurns
       ? (item) => {
+          // 路由感知：含需 DM 落地的 op（dm/hybrid 未 finalize）强制转人工审核，避免绕过落地
+          if (requestNeedsDmLanding(item.request)) return null;
           const outcome = applyPlayerCommit(item.request);
           return { accepted: outcome.ok, reason: outcome.reason };
         }

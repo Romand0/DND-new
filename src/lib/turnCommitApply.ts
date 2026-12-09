@@ -11,7 +11,7 @@ import { detectReactions } from '@/data/reactionRules';
 import { globalStatusManager } from '@/data/statusManager';
 import { collectHideObservers, contestHide } from '@/data/hiddenRules';
 import type { DamageApplication, DamageApplyResult } from '@/types/damage';
-import type { PlayerActionRequest, TurnCommitOp } from '@/types/realtime';
+import type { PlayerActionRequest, TurnCommitEffectDraft, TurnCommitOp } from '@/types/realtime';
 import { executeFeatureChannel } from '@/data/featureChannelRunner';
 import { resolveFeatureCapability } from '@/data/featureCapabilities';
 import { planHealAmount } from '@/data/engines/healEngine';
@@ -19,6 +19,7 @@ import { applyAttackRiders } from '@/data/attackRiders';
 import { getNextHitDamageBuffs, consumeNextHitBuff } from '@/data/weaponBuffRules';
 import { getCombatantAffinities, getCombatRoundCtx } from '@/data/combatAffinities';
 import { resolveManualDamage } from '@/data/manualDamage';
+import { resolveSpellEffectLanding } from '@/data/spellFlowBindingResolver';
 import { planAoeSave, applyAoeSave, saveBonusFor } from '@/data/aoeSaveEngine';
 import { GRID_PRESETS } from '@/types/battleground';
 import type { Bearing } from '@/data/battleGeometry';
@@ -41,6 +42,119 @@ export interface TurnCommitApplyDeps {
 }
 
 export type TurnCommitApplyResult = { ok: true; reactions?: ReactionPrompt[] } | { ok: false; reason: string };
+
+/**
+ * 该 op 是否必须交 DM 落地（auto-accept 前置过滤用）：
+ *  - cast：dm 且带未 finalize 的草稿 → 需 DM；hybrid 无草稿 → 需 DM；其余可自动
+ *  - feature-use：dm/hybrid 未 finalize → 需 DM（容器形态无法从 op 判断，保守转人工）；auto 放行
+ *  - 其它 op 无效果落地概念 → 否
+ */
+export function opNeedsDmLanding(op: TurnCommitOp): boolean {
+  if (op.kind === 'cast') {
+    const landing = resolveSpellEffectLanding(op.spellId);
+    if (landing === 'auto') return false;
+    if (op.effectDraft?.finalizedBy === 'dm') return false;
+    if (landing === 'hybrid') return !op.effectDraft;
+    return !!op.effectDraft;
+  }
+  if (op.kind === 'feature-use') {
+    const landing = resolveFeatureCapability(op.featureName).effectLanding ?? 'dm';
+    if (landing === 'auto') return false;
+    if (op.effectDraft?.finalizedBy === 'dm') return false;
+    return true;
+  }
+  return false;
+}
+
+/** 请求批次是否含需 DM 落地的 op */
+export function requestNeedsDmLanding(request: PlayerActionRequest): boolean {
+  return (request.action?.ops ?? []).some(opNeedsDmLanding);
+}
+
+/**
+ * 按结构化效果草稿落地（damage/heal/status）。返回用于回合记录的备注与伤害摘要。
+ * 抗性经 resolveManualDamage + getCombatantAffinities 结算；治疗复用调用方注入钩子。
+ */
+function landEffectDraft(params: {
+  record: CombatRecord;
+  actorId: string;
+  actorName: string;
+  draft: TurnCommitEffectDraft;
+  fallbackTargetId?: string;
+  applyDamage: TurnCommitApplyDeps['applyDamage'];
+  applyHealing?: TurnCommitApplyDeps['applyHealing'];
+}): { notes: string[]; damages: string[] } {
+  const { record, actorId, actorName, draft, fallbackTargetId, applyDamage, applyHealing } = params;
+  const notes: string[] = [];
+  const damages: string[] = [];
+  const targetIds = (draft.targets?.map((t) => t.id).filter(Boolean) ?? []) as string[];
+  if (targetIds.length === 0 && fallbackTargetId) targetIds.push(fallbackTargetId);
+
+  if (draft.effectType === 'heal') {
+    const amount = Math.max(0, Math.trunc(draft.amount ?? 0));
+    if (amount <= 0) return { notes, damages };
+    const ids = targetIds.length > 0 ? targetIds : [actorId];
+    for (const id of ids) {
+      const name = record.combatants.find((c) => c.id === id)?.name ?? id;
+      if (!applyHealing) { notes.push(`${name} 治疗 ${amount} 点（DM 端未注入治疗钩子）`); continue; }
+      const hr = applyHealing(id, amount);
+      notes.push(hr ? `${name} 恢复【${hr.healed}】点生命` : `治疗未生效（${name} 不在场）`);
+    }
+    return { notes, damages };
+  }
+
+  if (draft.effectType === 'damage') {
+    const amount = Math.max(0, Math.trunc(draft.amount ?? 0));
+    if (amount <= 0) return { notes, damages };
+    if (targetIds.length === 0) { notes.push(`伤害【${amount}】点（无目标，未结算）`); return { notes, damages }; }
+    for (const id of targetIds) {
+      const live = combatStore.get(record.id) ?? record;
+      const tgt = live.combatants.find((c) => c.id === id);
+      if (!tgt) { notes.push(`目标不存在（${id}）`); continue; }
+      const preview = resolveManualDamage({
+        amount,
+        damageType: draft.damageType || '未分类',
+        source: 'effect',
+        affinities: getCombatantAffinities(tgt),
+      });
+      if (preview.final <= 0) { notes.push(`${tgt.name} 免疫/抵消`); continue; }
+      const res = applyDamage({
+        targetId: id,
+        amount: preview.final,
+        sourceId: actorId,
+        sourceName: actorName,
+        sourceKind: 'effect',
+        damageType: draft.damageType || '未分类',
+      });
+      if (res) {
+        damages.push(`${tgt.name} -${res.damage}`);
+        notes.push(`${tgt.name} -${res.damage}${draft.damageType ? ` ${draft.damageType}` : ''}`);
+      }
+    }
+    return { notes, damages };
+  }
+
+  if (draft.effectType === 'status' && draft.statusIds && draft.statusIds.length > 0) {
+    const ids = targetIds.length > 0 ? targetIds : [actorId];
+    for (const id of ids) {
+      for (const defId of draft.statusIds) {
+        globalStatusManager.applyEffect(id, defId, 'combat', record.id, {
+          combatMode: record.mode === 'playback' ? 'playback' : 'simulation',
+          ...(record.mode === 'playback' ? { startRound: 0 } : {}),
+        });
+      }
+    }
+    notes.push(`挂载状态：${draft.statusIds.join('、')}`);
+  }
+  return { notes, damages };
+}
+
+/** 组合落地备注：标注来源（engine/dm） */
+function effectDraftNote(draft: TurnCommitEffectDraft, notes: string[]): string {
+  if (notes.length === 0) return '';
+  const tag = draft.finalizedBy === 'dm' ? 'DM 落地' : '引擎';
+  return `[${tag}] ${notes.join('；')}`;
+}
 
 /** 一攻揭晓：躲藏者发起攻击（命中/未命中均算）结算后移除 hidden（与 DM 端 CombatSession.breakHidden 同口径） */
 function breakHidden(combatantId: string) {
@@ -259,6 +373,10 @@ export function applyTurnCommit(deps: TurnCommitApplyDeps): TurnCommitApplyResul
         text: op.roundText,
       });
     } else if (op.kind === 'cast') {
+      const castLanding = resolveSpellEffectLanding(op.spellId);
+      if (op.effectDraft && castLanding === 'dm' && op.effectDraft.finalizedBy !== 'dm') {
+        return { ok: false, reason: `「${op.spellName}」需 DM 落地效果，未被 DM 结算前不能直接入账` };
+      }
       if (op.slotLevel > 0) {
         const levelKey = `level${op.slotLevel}` as SpellSlotLevel;
         if (!combatStore.consumeSpellSlot(record.id, actor.id, levelKey)) {
@@ -283,6 +401,20 @@ export function applyTurnCommit(deps: TurnCommitApplyDeps): TurnCommitApplyResul
       if (op.actionCost === 'bonus' && !consumedBonus) {
         consumeBonusAction(actor.id);
         consumedBonus = true;
+      }
+      if (op.effectDraft) {
+        const landed = landEffectDraft({
+          record,
+          actorId: actor.id,
+          actorName: actor.name,
+          draft: op.effectDraft,
+          fallbackTargetId: op.targetId,
+          applyDamage,
+          applyHealing: deps.applyHealing,
+        });
+        for (const d of landed.damages) appliedDamages.push(d);
+        const note = effectDraftNote(op.effectDraft, landed.notes);
+        if (note) opCtx.featureNote = opCtx.featureNote ? `${opCtx.featureNote}；${note}` : note;
       }
     } else if (op.kind === 'ready-item') {
       if (op.childId) {
@@ -425,6 +557,12 @@ export function applyTurnCommit(deps: TurnCommitApplyDeps): TurnCommitApplyResul
       // 动作消耗按 activation；通道执行与 DM 端共用 executeFeatureChannel（status/advantage 落地）。
       // attack_rider（命中触发类）为声明 op：资源在命中时刻由伤害结算弹窗扣，此处不扣池。
       const capability = resolveFeatureCapability(op.featureName);
+      if (op.effectDraft) {
+        const landing = capability.effectLanding ?? 'dm';
+        if (landing === 'dm' && op.effectDraft.finalizedBy !== 'dm') {
+          return { ok: false, reason: `「${op.featureName}」需 DM 落地效果，未被 DM 结算前不能直接入账` };
+        }
+      }
       // attack_rider（命中触发类）为声明 op：资源在命中时刻由伤害结算弹窗扣，此处不扣池。
       // 例外：攻击检定加值型（精准攻击）在攻击确认即消耗，随 op 一并扣池。
       const riderPaysAtAttack = capability.channel === 'attack_rider' && !!capability.attackRider?.attackRollBonus;
@@ -536,6 +674,21 @@ export function applyTurnCommit(deps: TurnCommitApplyDeps): TurnCommitApplyResul
             ? plan.error
             : `${plan.shapeLabel} @ (${originToken.col},${originToken.row})，${aoeSpec.damage.damageType}${diceMissing ? '（伤害骰未填，请手动结算）' : `【${damageAmount}】点`}；${resultText}`;
         }
+      }
+      // 结构化效果草稿（hybrid/dm 已 finalize）：manual 特性由 DM 审核窗口补全后在此落地
+      if (op.effectDraft) {
+        const landed = landEffectDraft({
+          record,
+          actorId: actor.id,
+          actorName: actor.name,
+          draft: op.effectDraft,
+          fallbackTargetId: op.targetId,
+          applyDamage,
+          applyHealing: deps.applyHealing,
+        });
+        for (const d of landed.damages) appliedDamages.push(d);
+        const note = effectDraftNote(op.effectDraft, landed.notes);
+        if (note) opCtx.featureNote = opCtx.featureNote ? `${opCtx.featureNote}；${note}` : note;
       }
       // 技能结算事件（§5.2 特殊文本记录）：先攻表走 summarizeOp/rounds，事件流在此补一条，
       // 玩家端回合摘要面板（RoundNarrativeBoard）据此展示；文本与先攻表同源同标记语言

@@ -51,8 +51,11 @@ export function summarizeOp(op: TurnCommitOp, ctx: SummaryContext = {}): string[
       if (ctx.featureNote) lines.push(ctx.featureNote);
       return lines;
     }
-    case 'cast':
-      return [op.targetName ? `《${op.spellName}》→ ${op.targetName}` : `《${op.spellName}》`];
+    case 'cast': {
+      const lines = [op.targetName ? `《${op.spellName}》→ ${op.targetName}` : `《${op.spellName}》`];
+      if (ctx.featureNote) lines.push(`《${op.spellName}》→ ${ctx.featureNote}`);
+      return lines;
+    }
     case 'move':
       return [`移动至（第 ${op.to.col + 1} 列，第 ${op.to.row + 1} 行）`];
     case 'dash':

@@ -362,7 +362,9 @@ export default function MyTurnPanel({ actor, roster, round, baseSeq, send, resul
         : undefined;
     const effectDraft: TurnCommitEffectDraft = {
       effectType: info.success ? info.effectType : 'none',
-      amount: info.success ? info.amount : 0,
+      // 伤害存抗性前意图值（baseAmount），由 DM 端漏斗统一按目标抗性结算一次，
+      // 与 attack op「玩家出数字、DM 抗性裁决」同口径；治疗无抗性直接用 amount。
+      amount: info.success ? (info.effectType === 'damage' ? (info.baseAmount ?? info.amount) : info.amount) : 0,
       ...(info.damageType ? { damageType: info.damageType } : {}),
       ...(info.affinityDetail ? { affinityDetail: info.affinityDetail } : {}),
       ...(draftTargets ? { targets: draftTargets } : {}),

@@ -22,7 +22,9 @@ async function main() {
   const page = await ctx.newPage();
   page.on('pageerror', e => console.error('PAGE ERROR:', e.message));
   await page.goto(BASE + '/combat', { waitUntil: 'networkidle' });
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(500);
+  await page.click('button[title*="沙盒试验场"]');
+  await page.waitForTimeout(700);
 
   const r = await page.evaluate(async () => {
     const { resolveFeatureCapability } = await import('/src/data/featureCapabilities.ts');
@@ -64,6 +66,88 @@ async function main() {
   check('cast op effectDraft 往返不丢字段',
     back.effectDraft && back.effectDraft.amount === 27 && back.effectDraft.damageType === '火焰' && back.effectDraft.targets?.[0]?.id === 'g1',
     back.effectDraft);
+
+  // ===== P4：漏斗统一落账（dm 未 finalize 拒绝 / dm finalize 落账 / hybrid 落账 / auto 落账 / 来源标记）=====
+  const setup = await page.evaluate(async () => {
+    const combatStore = (await import('/src/data/combatStore.ts')).default;
+    const rec = combatStore.getAll().find(r => r.isProvingGround);
+    if (!rec) return { ok: false };
+    combatStore.update(rec.id, {
+      mode: 'simulation',
+      combatants: [
+        { id: 'el-pc', name: '施法者', isPc: true, initiative: 10, actions: 1, bonusActions: 1, reactions: 0, currentHp: 30, maxHp: 30, movementUsed: 0, heldLeft: null, heldRight: null, status: '', pendingAdvantageSources: [], pendingCheckModifiers: [] },
+        { id: 'el-npc', name: '目标木桩', isPc: false, initiative: 5, actions: 1, bonusActions: 1, reactions: 0, currentHp: 40, maxHp: 40, movementUsed: 0, heldLeft: null, heldRight: null, status: '', pendingAdvantageSources: [], pendingCheckModifiers: [] },
+      ],
+      rounds: [{}],
+      updatedAt: Date.now(),
+    });
+    window.__elRecId = rec.id;
+    return { ok: true };
+  });
+  check('4.0 漏斗测试场景搭建', setup.ok === true, setup);
+
+  const runOp = (op) => page.evaluate(async ({ op }) => {
+    const combatStore = (await import('/src/data/combatStore.ts')).default;
+    const { applyTurnCommit } = await import('/src/lib/turnCommitApply.ts');
+    const recId = window.__elRecId;
+    const calls = [];
+    const outcome = applyTurnCommit({
+      record: combatStore.get(recId),
+      request: { requestId: 'r-' + Math.random(), round: 1, combatantId: 'el-pc', baseSeq: 0, action: { ops: [op] } },
+      currentRound: 1,
+      applyDamage: (e) => { calls.push(e.amount); return { damage: e.amount, oldHp: 40, newHp: 40 - e.amount }; },
+      applyHealing: (id, amount) => ({ healed: amount }),
+      consumeAction: () => {}, consumeBonusAction: () => {}, advanceTurn: () => {}, beginConcentration: () => {},
+    });
+    const row = (combatStore.get(recId).rounds?.[0] || {})['el-pc'] || '';
+    return { ok: outcome.ok, reason: outcome.reason, calls, row };
+  }, { op });
+
+  const dmDraft = { effectType: 'damage', amount: 15, damageType: '火焰', targets: [{ id: 'el-npc', name: '目标木桩' }] };
+  const dmCastFinalized = await runOp({
+    kind: 'cast', spellId: '__no_such_spell__', spellName: '无流程法术', slotLevel: 0, actionCost: null,
+    targetId: 'el-npc', targetName: '目标木桩', effectDraft: { ...dmDraft, finalizedBy: 'dm' }, roundText: '施放无流程法术',
+  });
+  check('4.1 dm 已 finalize → 落账成功并伤害 15', dmCastFinalized.ok === true && dmCastFinalized.calls[0] === 15, dmCastFinalized);
+  check('4.2 回合记录标注「DM 落地」', String(dmCastFinalized.row).includes('DM 落地'), dmCastFinalized.row);
+
+  const dmCastUnfinalized = await runOp({
+    kind: 'cast', spellId: '__no_such_spell__', spellName: '无流程法术', slotLevel: 0, actionCost: null,
+    targetId: 'el-npc', targetName: '目标木桩', effectDraft: { ...dmDraft }, roundText: '施放无流程法术',
+  });
+  check('4.3 dm 未 finalize → 拒绝且不落伤害', dmCastUnfinalized.ok === false && dmCastUnfinalized.calls.length === 0, dmCastUnfinalized);
+
+  const hybridRuns = await page.evaluate(async () => {
+    const { resolveSpellEffectLanding } = await import('/src/data/spellFlowBindingResolver.ts');
+    return { sacred: resolveSpellEffectLanding('sacred-flame') };
+  });
+  check('4.4 试点法术 sacred-flame 路由 = hybrid', hybridRuns.sacred === 'hybrid', hybridRuns);
+  const hybridCast = await runOp({
+    kind: 'cast', spellId: 'sacred-flame', spellName: '圣火', slotLevel: 0, actionCost: null,
+    targetId: 'el-npc', targetName: '目标木桩',
+    effectDraft: { effectType: 'damage', amount: 9, damageType: '光耀', targets: [{ id: 'el-npc', name: '目标木桩' }], finalizedBy: 'dm' },
+    roundText: '施放圣火',
+  });
+  check('4.5 hybrid 改写值 9 → 落账 9', hybridCast.ok === true && hybridCast.calls[0] === 9, hybridCast);
+
+  const auto = await page.evaluate(async () => {
+    const { resolveSpellEffectLanding } = await import('/src/data/spellFlowBindingResolver.ts');
+    const cands = ['fireball', 'burning-hands', 'sacred-flame'];
+    const pick = cands.find((id) => resolveSpellEffectLanding(id) === 'auto');
+    return { pick, landing: pick ? resolveSpellEffectLanding(pick) : null };
+  });
+  if (auto.pick) {
+    const autoCast = await runOp({
+      kind: 'cast', spellId: auto.pick, spellName: auto.pick, slotLevel: 0, actionCost: null,
+      targetId: 'el-npc', targetName: '目标木桩',
+      effectDraft: { effectType: 'damage', amount: 20, damageType: '火焰', targets: [{ id: 'el-npc', name: '目标木桩' }] },
+      roundText: '施放 ' + auto.pick,
+    });
+    check('4.6 auto cast 引擎落账 20', autoCast.ok === true && autoCast.calls[0] === 20, autoCast);
+    check('4.7 回合记录标注「引擎」', String(autoCast.row).includes('引擎'), autoCast.row);
+  } else {
+    check('4.6 auto cast 引擎落账（无可用 auto 法术，跳过）', true);
+  }
 
   console.log(`\n${pass}/${pass + fail} passed`);
   await browser.close();
