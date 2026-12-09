@@ -253,3 +253,63 @@ export function applyWeaponBuffRiderEffects(
   }
   return lines;
 }
+
+/** 一次性（下次命中）固定伤害强化条目 */
+export interface NextHitDamageBuff {
+  instanceId: string;
+  amount: number;
+  damageType: string;
+  label: string;
+}
+
+/**
+ * 汇总「下次命中生效」的固定伤害强化：consumeOnNextHit 或 charges>0 的 weapon_buff。
+ * 仅近战/远程按 appliesTo 过滤；targetId 命中过滤同其他分量。
+ * 供 DM 端 applyTurnCommit 在批处理入账时折入首个命中的攻击（玩家端投影不含增益配置，无法自行结算）。
+ */
+export function getNextHitDamageBuffs(
+  attackerId: string,
+  targetId: string | undefined,
+  attackType: WeaponBuffAttackType,
+  roundCtx?: StatusRoundCtx,
+): NextHitDamageBuff[] {
+  const out: NextHitDamageBuff[] = [];
+  for (const { instanceId, cfg } of collectEntries(attackerId, roundCtx)) {
+    const timed = cfg.consumeOnNextHit === true || (cfg.charges ?? 0) > 0;
+    if (!timed) continue;
+    if (!attackTypeMatches(cfg, attackType)) continue;
+    if (cfg.targetId && cfg.targetId !== targetId) continue;
+    const amount = Number(cfg.flatDamage ?? 0);
+    if (!Number.isFinite(amount) || amount === 0) continue;
+    out.push({
+      instanceId,
+      amount,
+      damageType: cfg.flatDamageType ?? cfg.damageTypeOverride ?? '',
+      label: cfg.spellName ?? '伤害强化',
+    });
+  }
+  return out;
+}
+
+/**
+ * 消费一次 next-hit 强化：charges>1 递减（patchMetadata 重写实例 effects），否则整例解消。
+ * 返回是否已整理解消（供日志）。
+ */
+export function consumeNextHitBuff(instanceId: string): boolean {
+  const inst = globalStatusManager.getInstanceById(instanceId);
+  if (!inst) return true;
+  const effects = Array.isArray(inst.metadata?.effects) ? (inst.metadata!.effects as Effect[]) : [];
+  const cfg = (effects.find((e) => e.type === 'weapon_buff')?.config ?? {}) as WeaponBuffEffectConfig;
+  const charges = cfg.consumeOnNextHit && cfg.charges == null ? 1 : (cfg.charges ?? 1);
+  if (charges > 1) {
+    const nextEffects = effects.map((e) =>
+      e.type === 'weapon_buff'
+        ? { ...e, config: { ...((e.config ?? {}) as WeaponBuffEffectConfig), charges: charges - 1 } }
+        : e,
+    );
+    globalStatusManager.patchMetadata(instanceId, { effects: nextEffects });
+    return false;
+  }
+  globalStatusManager.declareEnd(instanceId);
+  return true;
+}

@@ -1065,6 +1065,32 @@ export interface WeaponBuffEffectConfig {
   oneShot?: boolean;
   /** 命中后的非状态残留效果待办（印记斩「发光/无法隐形」、放逐斩「≤50 HP 放逐」等） */
   residualTodo?: string;
+  /**
+   * 时效强化：作为「下一次命中」的一次性附加伤害（DM 中途注入的场景）。
+   * 命中时把 flatDamage（按 flatDamageType 结算抗性）额外叠加到目标，随后按 charges 递减、归零解消。
+   * 与 oneShot 的区别：oneShot 由斩击骑手选择触发（需玩家勾选）；consumeOnNextHit 无需勾选，
+   * 批处理入账时由 DM 端 applyTurnCommit 自动折入首个命中的攻击。
+   */
+  consumeOnNextHit?: boolean;
+  /** flatDamage 的伤害类型（consumeOnNextHit 场景结算抗性用）；缺省沿用武器/攻击伤害类型 */
+  flatDamageType?: string;
+  /** consumeOnNextHit 可用次数（缺省 1）；每命中一次减 1，归零解消 */
+  charges?: number;
+}
+
+/**
+ * DM 中途对玩家回合包注入的「下次命中」伤害强化（审批闸门内的临时武器增益）。
+ * 入账前临时挂一个 consumeOnNextHit 的 weapon_buff 状态，由 applyTurnCommit 折入首个命中并消费。
+ */
+export interface NextHitInjection {
+  /** 附加固定伤害（按 damageType 结算抗性） */
+  amount: number;
+  /** 伤害类型（火焰/光耀/雷鸣…；空 = 沿用武器伤害类型） */
+  damageType: string;
+  /** 可用次数（缺省 1，作用于下一次命中） */
+  charges?: number;
+  /** 展示/日志用名（缺省「DM强化」） */
+  label?: string;
 }
 
 /**

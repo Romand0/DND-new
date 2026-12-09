@@ -63,7 +63,7 @@ import battlegroundStore from '@/data/battlegroundStore';
 import { GRID_PRESETS } from '@/types/battleground';
 import type { Character, Attack, Feature, AbilityKey } from '@/types/character';
 import { ABILITY_LABEL_MAP } from '@/lib/saveBonus';
-import type { CombatRecord, Combatant, NpcTemplate, NpcAttack, EquipmentChanges, TurnSnapshot, ReactionPrompt, WildShapeState } from '@/types/combat';
+import type { CombatRecord, Combatant, NpcTemplate, NpcAttack, EquipmentChanges, TurnSnapshot, ReactionPrompt, WildShapeState, NextHitInjection } from '@/types/combat';
 import type { SpellSlotLevel } from '@/types/character';
 import { detectReactions } from '@/data/reactionRules';
 import { resolveReactionDefinition } from '@/data/reactionDefinitions';
@@ -767,8 +767,28 @@ export default function CombatSession() {
       // 隐私模式下 localStorage 不可写：仅本次会话生效
     }
   };
-  const applyPlayerCommit = (request: PlayerActionRequest): { ok: boolean; reason?: string } => {
+  const applyPlayerCommit = (request: PlayerActionRequest, injection?: NextHitInjection): { ok: boolean; reason?: string } => {
     if (!record) return { ok: false, reason: '战斗记录不可用' };
+    // DM 中途注入：入账前临时挂一个作用于「下次命中」的武器增益，由 applyTurnCommit 折入首个命中并消费；
+    // 入账失败（回合/绑定不符）则回滚该临时状态，避免残留。
+    let injectedId: string | null = null;
+    if (injection && injection.amount !== 0) {
+      const inst = globalStatusManager.applyEffect(request.combatantId, 'weapon_buff', 'combat', record.id, {
+        instanceEffects: [{
+          id: `inject-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          type: 'weapon_buff',
+          target: 'self',
+          config: {
+            flatDamage: injection.amount,
+            flatDamageType: injection.damageType || undefined,
+            consumeOnNextHit: true,
+            charges: injection.charges,
+            spellName: injection.label ?? 'DM强化',
+          },
+        }],
+      });
+      injectedId = inst?.instanceId ?? null;
+    }
     const outcome = applyTurnCommit({
       record,
       request,
@@ -787,7 +807,10 @@ export default function CombatSession() {
       setReactionQueue(prev => [...(prev || []), ...outcome.reactions!]);
     }
     // TS6 + strict:false 下 `!outcome.ok` 真值取反不触发判别式收窄，须用 === false 显式比较
-    if (outcome.ok === false) return { ok: false, reason: outcome.reason };
+    if (outcome.ok === false) {
+      if (injectedId) globalStatusManager.declareEnd(injectedId);
+      return { ok: false, reason: outcome.reason };
+    }
     return { ok: true };
   };
   const { pending: pendingPlayerActions, resolve: resolvePlayerAction } = usePlayerActionInbox(
@@ -2787,8 +2810,8 @@ export default function CombatSession() {
         currentRound={(currentTurn?.round ?? -1) + 1}
         autoAccept={autoAcceptTurns}
         onToggleAutoAccept={toggleAutoAcceptTurns}
-        onApply={(request, ops) => {
-          const outcome = applyPlayerCommit({ ...request, action: { ops } });
+        onApply={(request, ops, injection) => {
+          const outcome = applyPlayerCommit({ ...request, action: { ops } }, injection);
           resolvePlayerAction(request.requestId, outcome.ok, outcome.reason);
         }}
         onReject={(requestId, reason) => resolvePlayerAction(requestId, false, reason)}

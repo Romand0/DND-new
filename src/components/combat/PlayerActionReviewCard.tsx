@@ -1,8 +1,12 @@
 // 玩家回合提交审核卡（DM 端）：ops 可读 diff + 伤害金额可改 → 应用落库或拒绝回执。
 // 绑定校验（boundOk）与回合校验（roundOk）由父组件算好传入；应用失败原因走回执广播。
 import { useState } from 'react';
-import { Swords, ShieldAlert, ShieldCheck, ShieldQuestion, Send, Ban } from 'lucide-react';
+import { Swords, ShieldAlert, ShieldCheck, ShieldQuestion, Send, Ban, Zap } from 'lucide-react';
 import type { PlayerActionRequest, TurnCommitOp } from '@/types/realtime';
+import type { NextHitInjection } from '@/types/combat';
+
+/** next-hit 强化可选伤害类型 */
+const INJECT_TYPES = ['火焰', '光耀', '雷鸣', '心灵', '力场', '寒冷', '闪电', '酸液', '毒素', '黯蚀', '挥砍', '穿刺', '钝击', '未分类'];
 
 /** aoe_save op 朝向中文标签（与 PlayerSpectate BEARING_LABELS 同口径） */
 const BEARING_LABELS: Record<string, string> = {
@@ -19,7 +23,7 @@ interface Props {
   currentRound: number;
   /** 参战者 ID → 名称（op 中目标/受益人可读化） */
   combatantNames?: Record<string, string>;
-  onApply: (ops: TurnCommitOp[]) => void;
+  onApply: (ops: TurnCommitOp[], injection?: NextHitInjection) => void;
   onReject: (reason: string) => void;
 }
 
@@ -86,6 +90,12 @@ export default function PlayerActionReviewCard({ request, fromName, actorName, b
   const [damageEdits, setDamageEdits] = useState<Record<number, number>>({});
   const [rejectReason, setRejectReason] = useState('');
   const [showRejectInput, setShowRejectInput] = useState(false);
+  // 中途注入「下次命中」伤害强化（审批闸门内临时武器增益，入账时折入首个命中并消费）
+  const [injectOn, setInjectOn] = useState(false);
+  const [injectAmount, setInjectAmount] = useState('5');
+  const [injectType, setInjectType] = useState('火焰');
+  const [injectCharges, setInjectCharges] = useState('1');
+  const hasAttackOp = ops.some((op) => op.kind === 'attack');
 
   const applyEdits = () => {
     const edited = ops.map((op, i) => {
@@ -94,7 +104,13 @@ export default function PlayerActionReviewCard({ request, fromName, actorName, b
       }
       return op;
     });
-    onApply(edited);
+    let injection: NextHitInjection | undefined;
+    if (injectOn) {
+      const amount = Math.trunc(Number(injectAmount) || 0);
+      const charges = Math.max(1, Math.trunc(Number(injectCharges) || 1));
+      if (amount !== 0) injection = { amount, damageType: injectType, charges, label: 'DM 强化' };
+    }
+    onApply(edited, injection);
   };
 
   return (
@@ -141,6 +157,44 @@ export default function PlayerActionReviewCard({ request, fromName, actorName, b
         ))}
         {ops.length === 0 && <div className="text-xs opacity-60">（无操作，仅结束回合）</div>}
       </div>
+
+      {/* 中途注入：下一次命中的伤害强化（入账时折入首个命中攻击，经抗性结算后消费） */}
+      {hasAttackOp && (
+        <div className="rounded-lg px-2 py-1.5 text-xs space-y-1 border dark:border-border-dark light:border-border-light">
+          <label className="flex items-center gap-1.5 cursor-pointer select-none">
+            <input type="checkbox" checked={injectOn} onChange={(e) => setInjectOn(e.target.checked)} className="w-3.5 h-3.5 accent-primary" />
+            <Zap className="w-3.5 h-3.5 text-primary" />
+            <span className="dark:text-text-dark light:text-text-light">注入下次命中强化</span>
+          </label>
+          {injectOn && (
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <input
+                type="number"
+                value={injectAmount}
+                onChange={(e) => setInjectAmount(e.target.value)}
+                className="w-16 px-1.5 py-0.5 rounded border text-xs font-mono dark:bg-card-dark dark:border-border-dark dark:text-text-dark light:bg-card-light light:border-border-light light:text-text-light"
+              />
+              <span className="dark:text-text-dark-muted light:text-text-light-muted">点</span>
+              <select
+                value={injectType}
+                onChange={(e) => setInjectType(e.target.value)}
+                className="px-1.5 py-0.5 rounded border text-xs dark:bg-card-dark dark:border-border-dark dark:text-text-dark light:bg-card-light light:border-border-light light:text-text-light"
+              >
+                {INJECT_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+              </select>
+              <span className="dark:text-text-dark-muted light:text-text-light-muted">次数</span>
+              <input
+                type="number"
+                min={1}
+                value={injectCharges}
+                onChange={(e) => setInjectCharges(e.target.value)}
+                className="w-12 px-1.5 py-0.5 rounded border text-xs font-mono dark:bg-card-dark dark:border-border-dark dark:text-text-dark light:bg-card-light light:border-border-light light:text-text-light"
+              />
+              <span className="opacity-60 dark:text-text-dark-muted light:text-text-light-muted">作用于包内首个命中；无命中则留待下次</span>
+            </div>
+          )}
+        </div>
+      )}
 
       {showRejectInput ? (
         <div className="flex gap-1.5">

@@ -3,7 +3,7 @@
 // 「直接放行」开关从放映状态卡挪入此处，与审核动作同区管理。
 import { Inbox } from 'lucide-react';
 import PlayerActionReviewCard from '@/components/combat/PlayerActionReviewCard';
-import type { Combatant } from '@/types/combat';
+import type { Combatant, NextHitInjection } from '@/types/combat';
 import type { PlayerActionRequest, TurnCommitOp } from '@/types/realtime';
 
 interface PendingItem {
@@ -19,7 +19,7 @@ interface Props {
   currentRound: number;
   autoAccept: boolean;
   onToggleAutoAccept: (on: boolean) => void;
-  onApply: (request: PlayerActionRequest, ops: TurnCommitOp[]) => void;
+  onApply: (request: PlayerActionRequest, ops: TurnCommitOp[], injection?: NextHitInjection) => void;
   onReject: (requestId: string, reason: string) => void;
 }
 
@@ -82,7 +82,7 @@ export default function PlayerActionReviewPanel({
                 roundOk={roundOk}
                 currentRound={currentRound}
                 combatantNames={combatantNames}
-                onApply={(ops) => onApply(request, ops)}
+                onApply={(ops, injection) => onApply(request, ops, injection)}
                 onReject={(reason) => onReject(request.requestId, reason)}
               />
             );

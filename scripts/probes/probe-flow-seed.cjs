@@ -950,6 +950,55 @@ async function main() {
       .some((i) => i.instanceId === smiteInst);
     res.smiteLineLogged = Array.isArray(smiteLines) && smiteLines.length === 1 && /倒地/.test(smiteLines[0]);
 
+    // ── 时效强化（consumeOnNextHit）：下次命中固定伤害 + 消费（数据级）──
+    const idNext = applyTest(atk.id, { flatDamage: 5, flatDamageType: '火焰', consumeOnNextHit: true, spellName: '伤害强化' });
+    res.nextHitListed = wb.getNextHitDamageBuffs(atk.id, def.id, 'melee')
+      .some((b) => b.instanceId === idNext && b.amount === 5 && b.damageType === '火焰');
+    const endedOnce = wb.consumeNextHitBuff(idNext);
+    res.nextHitConsumed = endedOnce === true
+      && !sm.globalStatusManager.getActiveStatuses(atk.id, 'combat').some((i) => i.instanceId === idNext);
+    res.nextHitGone = wb.getNextHitDamageBuffs(atk.id, def.id, 'melee').length === 0;
+
+    const idCharges = applyTest(atk.id, { flatDamage: 3, consumeOnNextHit: true, charges: 2, spellName: '双次强化' });
+    const dec = wb.consumeNextHitBuff(idCharges);
+    res.chargesDecrement = dec === false && wb.getNextHitDamageBuffs(atk.id, def.id, 'melee').length === 1;
+    wb.consumeNextHitBuff(idCharges);
+    res.chargesExhausted = !sm.globalStatusManager.getActiveStatuses(atk.id, 'combat').some((i) => i.instanceId === idCharges);
+
+    // ── 时效强化端到端：批处理两连击，仅首个命中折入 +7 火焰，随后解消 ──
+    const { applyTurnCommit } = await import('/src/lib/turnCommitApply.ts');
+    const rec2 = combatStore.create('probe-next-hit', [
+      { name: 'PA', isPc: true, maxHp: 50, currentHp: 50, ac: 15, strength: 10, dexterity: 10, constitution: 10, intelligence: 10, wisdom: 10, charisma: 10, proficiencyBonus: 2, actions: 1 },
+      { name: 'PB', maxHp: 200, currentHp: 200, ac: 10, strength: 10, dexterity: 10, constitution: 10, intelligence: 10, wisdom: 10, charisma: 10, proficiencyBonus: 2, actions: 1 },
+    ]);
+    const [pa, pb] = rec2.combatants;
+    const applyDmg = ({ targetId, amount }) => {
+      const live = combatStore.get(rec2.id) ?? rec2;
+      const t = live.combatants.find((c) => c.id === targetId);
+      if (!t) return null;
+      const oldHp = t.currentHp;
+      const newHp = Math.max(0, oldHp - Math.max(0, Math.floor(amount)));
+      combatStore.update(rec2.id, {
+        combatants: live.combatants.map((c) => (c.id === targetId ? { ...c, currentHp: newHp, isDead: newHp <= 0 } : c)),
+        updatedAt: Date.now(),
+      });
+      return { damage: oldHp - newHp, oldHp, newHp };
+    };
+    const noop = () => {};
+    const nextBuff = applyTest(pa.id, { flatDamage: 7, flatDamageType: '火焰', consumeOnNextHit: true, spellName: 'DM强化' });
+    const req2 = {
+      requestId: 'probe-r1', round: 1, combatantId: pa.id, baseSeq: 0,
+      action: { ops: [
+        { kind: 'attack', weaponChildId: null, weaponName: '拳', targetId: pb.id, targetName: 'PB', d20: 15, bonus: 5, hit: true, critical: false, damage: { amount: 10, type: '钝击' }, roundText: '攻1' },
+        { kind: 'attack', weaponChildId: null, weaponName: '拳', targetId: pb.id, targetName: 'PB', d20: 15, bonus: 5, hit: true, critical: false, damage: { amount: 10, type: '钝击' }, roundText: '攻2' },
+      ] },
+    };
+    const r2 = applyTurnCommit({ record: rec2, request: req2, currentRound: 1, applyDamage: applyDmg, consumeAction: noop, consumeBonusAction: noop, advanceTurn: noop });
+    const pbNow = (combatStore.get(rec2.id) ?? rec2).combatants.find((c) => c.id === pb.id);
+    // 两击基础 10+10 + 首个命中折入 7（无抗性）=27；次击不再叠加 → 200-27=173
+    res.nextHitE2E = r2.ok === true && pbNow.currentHp === 173;
+    res.nextHitE2EConsumed = !sm.globalStatusManager.getActiveStatuses(pa.id, 'combat').some((i) => i.instanceId === nextBuff);
+
     return res;
   });
 
@@ -1016,6 +1065,10 @@ async function main() {
   check('smite apply: oneShot discharged after hit', run.smiteOneShotDischarged === true, run.smiteOneShotDischarged);
   check('smite apply: rider carries save', run.smiteRiderHasSave === true, run.smiteRiderHasSave);
   check('smite apply: turn log recorded', run.smiteLineLogged === true, run.smiteLineLogged);
+  check('next-hit: buff listed with flat+type', run.nextHitListed === true, run.nextHitListed);
+  check('next-hit: consumed once and gone', run.nextHitConsumed === true && run.nextHitGone === true, run.nextHitConsumed && run.nextHitGone);
+  check('next-hit: charges decrement then exhaust', run.chargesDecrement === true && run.chargesExhausted === true, run.chargesDecrement && run.chargesExhausted);
+  check('next-hit: batch folds only first hit (+7) and consumes', run.nextHitE2E === true && run.nextHitE2EConsumed === true, `${run.nextHitE2E}/${run.nextHitE2EConsumed}`);
 
   // ── P0 引擎：状态挂载/移除、持续结算规划、区域骰式+豁免 ──
   const p0 = await page.evaluate(async () => {
