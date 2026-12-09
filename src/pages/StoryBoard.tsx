@@ -262,7 +262,8 @@ export default function StoryBoard() {
 
 
       <div className="grid grid-cols-12 gap-4">
-        <aside className={`${panelCls} col-span-12 lg:col-span-3 space-y-3`}>
+        <div className="col-span-12 rounded-xl border border-border-dark bg-bg-dark/40 p-3 lg:col-span-8 lg:contents lg:border-0 lg:bg-transparent lg:p-0">
+          <aside className="space-y-3 lg:col-span-3 lg:rounded-xl lg:border lg:border-border-dark lg:bg-bg-dark/40 lg:p-3">
           <h2 className="text-xs font-semibold text-primary">剧情线</h2>
           <div className="space-y-1">
             {arcs.map(arc => (
@@ -321,9 +322,11 @@ export default function StoryBoard() {
               </div>
             </div>
           )}
-        </aside>
+          </aside>
 
-        <main className={`${panelCls} col-span-12 lg:col-span-5 space-y-4`}>
+          <div className="my-3 border-t border-border-dark lg:hidden" />
+
+          <main className="space-y-4 lg:col-span-5 lg:rounded-xl lg:border lg:border-border-dark lg:bg-bg-dark/40 lg:p-3">
           {!draft ? (
             <p className="text-sm text-gray-500">选择或新建一条剧情线</p>
           ) : (
@@ -359,12 +362,13 @@ export default function StoryBoard() {
                 {selectedScene ? (
                   <SceneEditor arc={draft} scene={selectedScene} characters={characters} onChange={patchScene} />
                 ) : (
-                  <p className="text-sm text-gray-500">从左侧选择一个场景开始编辑</p>
+                  <p className="text-sm text-gray-500">请先选择一个场景开始编辑</p>
                 )}
               </div>
             </>
           )}
-        </main>
+          </main>
+        </div>
 
         <aside className={`${panelCls} col-span-12 lg:col-span-4 space-y-4`}>
           {selectedScene ? (
