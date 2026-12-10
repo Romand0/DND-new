@@ -26,6 +26,7 @@ async function main() {
 
   const r = await page.evaluate(async () => {
     const L = await import('/src/data/summonLifecycle.ts');
+    const { flowCompiler } = await import('/src/lib/flowCompiler.ts');
 
     const template = {
       id: 'faerie', templateId: 'faerie', name: '林地妖精', cr: '1/4',
@@ -94,6 +95,26 @@ async function main() {
 
     const roundKeysAdded = one.rounds.every(round => Object.prototype.hasOwnProperty.call(round, c1.id));
 
+    // P1：编译器 summon 分支
+    const ctxBase = {
+      casterId: 'summoner-1',
+      targets: ['summoner-1'],
+      results: new Map(),
+      stateSnapshot: {},
+      log: [],
+      combatants: { 'summoner-1': summoner },
+      spellId: 'sp-compile',
+    };
+    const summonNode = {
+      id: 'n1', type: 'apply_effect',
+      config: { effectType: 'summon', summonTemplateId: 'faerie', summonCount: 2, summonDuration: 3, summonConcentration: 'true', summonController: 'dm', summonFaction: 'enemy' },
+    };
+    const compiled = await flowCompiler.executeNode(summonNode, { ...ctxBase, results: new Map(), log: [] });
+    const compiledOut = compiled.output;
+
+    const missingNode = { id: 'n2', type: 'apply_effect', config: { effectType: 'summon' } };
+    const compiledMissing = await flowCompiler.executeNode(missingNode, { ...ctxBase, results: new Map(), log: [] });
+
     return {
       c1: { summonedBy: c1.summonedBy, spawnExpires: c1.summonExpiresRound, started: c1.summonStartedRound, group: c1.summonGroupId, conc: c1.summonConcentrationLinked, controller: c1.controller, faction: c1.faction, spellId: c1.summonSpellId },
       oneCount: one.created.length,
@@ -118,6 +139,14 @@ async function main() {
       inlineName: inline.created[0]?.name,
       dismissRemoved: dismiss.removedIds.length,
       groupRemoveRemoved: groupRemove.removedIds.length,
+      compileStatus: compiled.status,
+      compileEffectType: compiledOut?.effectType,
+      compilePlan: compiledOut?.results?.[0]?.summon ?? null,
+      compileCount2: compiledOut?.results?.[0]?.summon?.count,
+      compileConcTrue: compiledOut?.results?.[0]?.summon?.concentration,
+      compileSpellId: compiledOut?.results?.[0]?.summon?.spellId,
+      compileMissingStatus: compiledMissing.status,
+      compileMissingError: compiledMissing.output?.error,
     };
   });
 
@@ -167,6 +196,15 @@ async function main() {
   // 手动遣散 / 组移除
   check('dismissSummon 单只移除', r.dismissRemoved === 1, r.dismissRemoved);
   check('removeSummonGroup 整组移除=3', r.groupRemoveRemoved === 3, r.groupRemoveRemoved);
+
+  // P1 编译器
+  check('P1 编译器 summon success', r.compileStatus === 'success', r.compileStatus);
+  check('P1 编译器 output.effectType=summon', r.compileEffectType === 'summon', r.compileEffectType);
+  check('P1 编译器数量透传=2', r.compileCount2 === 2, r.compileCount2);
+  check('P1 编译器 concentration 字符串归一=true', r.compileConcTrue === true, r.compileConcTrue);
+  check('P1 编译器 spellId 透传', r.compileSpellId === 'sp-compile', r.compileSpellId);
+  check('P1 缺模板编译 failure', r.compileMissingStatus === 'failure', r.compileMissingStatus);
+  check('P1 缺模板错误提示', typeof r.compileMissingError === 'string' && r.compileMissingError.includes('模板'), r.compileMissingError);
 
   await browser.close();
   console.log(`\n=== ${pass} passed, ${fail} failed ===`);

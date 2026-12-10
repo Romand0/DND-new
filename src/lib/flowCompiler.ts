@@ -18,7 +18,7 @@ import type {
   FlowDiceRequest
 } from '@/types/flow';
 import type { Character, AbilityKey } from '@/types/character';
-import type { Combatant, CheckScene, CheckSceneGroup, CheckModifierMode, CheckModifierDice, WeaponBuffEffectConfig } from '@/types/combat';
+import type { Combatant, CheckScene, CheckSceneGroup, CheckModifierMode, CheckModifierDice, WeaponBuffEffectConfig, SummonPlan } from '@/types/combat';
 import type { Spell } from '@/types/spell';
 import { characterStore } from '@/data/characterStore';
 import { spellStore } from '@/data/spellStore';
@@ -1166,6 +1166,87 @@ export class FlowCompiler {
     const value = config?.value || '0';
     const damageType = config?.damageType || '';
     const halfDamageOnSave = config?.halfDamageOnSave === true;
+
+    // 召唤（魔邓肯忠犬/之剑、conjure 系列 等）：编译器不落库，产出待落地规格 SummonPlan，
+    // 由 CombatSession.onFlowResolved 调 summonLifecycle.instantiateSummons 统一造兵+落位+重排。
+    // 落位锚点恒为施法者（targetId=casterId），召唤物数量/时长/专注/控制方/阵营全走节点参数。
+    if (effectType === 'summon') {
+      const templateId = String(config?.summonTemplateId ?? '').trim() || undefined;
+      let statBlock: Record<string, unknown> | undefined;
+      if (typeof config?.summonStatBlock === 'string' && config.summonStatBlock.trim()) {
+        try {
+          const parsed = JSON.parse(config.summonStatBlock);
+          if (parsed && typeof parsed === 'object') statBlock = parsed as Record<string, unknown>;
+        } catch {
+          return { status: 'failure', output: { error: '内联 statblock 不是合法 JSON' } };
+        }
+      } else if (config?.summonStatBlock && typeof config.summonStatBlock === 'object') {
+        statBlock = config.summonStatBlock as Record<string, unknown>;
+      }
+      if (!templateId && !statBlock) {
+        return {
+          status: 'failure',
+          output: { error: '召唤缺少模板或内联 statblock' },
+        };
+      }
+      const count = Math.max(1, Math.floor(Number(config?.summonCount ?? 1)) || 1);
+      const durationRounds = Math.max(0, Math.floor(Number(config?.summonDuration ?? 0)) || 0);
+      const controllerRaw = String(config?.summonController ?? '');
+      const controller = controllerRaw === 'player' || controllerRaw === 'dm' ? controllerRaw : undefined;
+      const factionRaw = String(config?.summonFaction ?? '');
+      const faction =
+        factionRaw === 'ally' || factionRaw === 'enemy' || factionRaw === 'neutral' ? factionRaw : undefined;
+      const placement = String(config?.summonPlacement ?? 'near_caster') === 'choose' ? 'choose' : 'near_caster';
+      const disposalRaw = String(config?.summonDisposal ?? '');
+      const disposal = disposalRaw === 'corpse' || disposalRaw === 'vanish' ? disposalRaw : undefined;
+      const plan: SummonPlan = {
+        templateId,
+        statBlock,
+        count,
+        durationRounds,
+        concentration: config?.summonConcentration === true || config?.summonConcentration === 'true',
+        controller,
+        faction,
+        placement,
+        disposal,
+        spellId: context.spellId,
+      };
+      const anchorId = context.casterId;
+      const caster = this.resolveCombatant(anchorId, context);
+      const casterChar = this.resolveCharacter(anchorId, context);
+      const currentHp = caster
+        ? (typeof caster.currentHp === 'number' ? caster.currentHp : (caster.maxHp ?? 0))
+        : (casterChar?.currentHp ?? 0);
+      const results = [{
+        targetId: anchorId,
+        targetName: caster?.name ?? casterChar?.name,
+        success: true,
+        effectApplied: true,
+        effectType: 'summon',
+        summon: plan,
+        effectValue: 0,
+        finalValue: 0,
+        oldHp: currentHp,
+        newHp: currentHp,
+        tempAbsorbed: 0,
+        notes: [] as string[],
+        message: `召唤 ${count} 只（${templateId ?? (statBlock as Record<string, unknown> | undefined)?.name ?? '自定义'}）`,
+      }];
+      return {
+        status: 'success',
+        output: {
+          effectType,
+          value: '0',
+          dice: null,
+          results,
+          totalFinal: 0,
+          anyResisted: false,
+          anyImmune: false,
+          anyVulnerable: false,
+          message: `召唤完成，共 ${count} 只`,
+        },
+      };
+    }
 
     // 检定奖惩（祝福术/灾祸术 等）：与状态附加同款「编译器不落库」原则。
     // 产出待落地记录（statusId 固定 check_modifier + 实例级 effects），由 CombatSession.onFlowResolved

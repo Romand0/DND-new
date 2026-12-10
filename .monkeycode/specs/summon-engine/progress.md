@@ -7,12 +7,12 @@
 
 ## 阶段状态
 - [x] P0 类型与纯函数：Combatant 扩展 + SummonPlan + combatantFactory + summonLifecycle + probe-summon（30/30）
-- [ ] P1 编译与搬运：flowCompiler summon 分支 + FlowRunStep 搬运
+- [x] P1 编译与搬运：flowCompiler summon 分支 + 节点 schema + FlowRunStep 搬运（probe-summon 37/37）
 - [ ] P2 落地接入：onFlowResolved/applyTurnCommit 造兵+落位+重排
 - [ ] P3 生命周期钩子：到期/专注联动/死亡/遣散/组移除/回溯
 - [ ] P4 控制权 + 试点：玩家端路由 + 3 条试点铺量
 
-当前：P0 完成（tsc 通过、probe-summon 30/30、qbuild 待确认）。
+当前：P1 完成（tsc 通过、probe-summon 37/37、qbuild 通过）。P2 未开始（首个改变实时战斗行为的阶段，建议单独会话/确认后开工）。
 
 ## 已决策
 - 召唤立为一等引擎：横切 B5 尾部（魔邓肯忠犬/之剑）、B8 conjure 系列、落位/造兵/生命周期；复用 `TokenPosition`/`ItemToken`/`handleCreateNpc`/`Concentration`/回合钩子。

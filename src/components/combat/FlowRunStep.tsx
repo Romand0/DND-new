@@ -479,7 +479,7 @@ export default function FlowRunStep({
           return {
           combatantId: r.targetId,
           name: r.targetName,
-          effectType: r.effectType as 'damage' | 'healing' | 'temp_hp' | 'status' | 'check_modifier' | 'advantage' | 'weapon_buff' | 'zone' | 'forced_move',
+          effectType: r.effectType as 'damage' | 'healing' | 'temp_hp' | 'status' | 'check_modifier' | 'advantage' | 'weapon_buff' | 'zone' | 'forced_move' | 'summon',
           effectValue: isPool ? alloc : r.effectValue as number,
           finalValue: isPool ? alloc : (r.finalValue ?? r.effectValue) as number,
           oldHp: typeof r.oldHp === 'number' ? r.oldHp : undefined,
@@ -501,6 +501,7 @@ export default function FlowRunStep({
           modifierUses: typeof r.modifierUses === 'number' ? r.modifierUses : undefined,
           zone: r.zone && typeof r.zone === 'object' ? (r.zone as FlowCastZoneSpec) : undefined,
           forcedMove: r.forcedMove && typeof r.forcedMove === 'object' ? (r.forcedMove as ForcedMovePlanDraft) : undefined,
+          summon: r.summon && typeof r.summon === 'object' ? (r.summon as SummonPlan) : undefined,
           };
         })
         .filter(tr => !(typeof tr.poolTotal === 'number' && tr.finalValue <= 0));
@@ -515,7 +516,7 @@ export default function FlowRunStep({
     const success = saveOutput
       ? (mainSave ? (!mainSave.success || mainHalfOnSave) : true)
       : !!mainEffect?.effectApplied;
-    const effectType: 'damage' | 'heal' | 'status' | 'check_modifier' | 'advantage' | 'zone' | 'forced_move' =
+    const effectType: 'damage' | 'heal' | 'status' | 'check_modifier' | 'advantage' | 'zone' | 'forced_move' | 'summon' =
       primaryOutput?.effectType === 'healing' ? 'heal' as const
       : primaryOutput?.effectType === 'healing_pool' ? 'heal' as const
       : primaryOutput?.effectType === 'temp_hp' ? 'heal' as const
@@ -525,6 +526,7 @@ export default function FlowRunStep({
       : primaryOutput?.effectType === 'weapon_buff' ? 'status' as const
       : primaryOutput?.effectType === 'zone' ? 'zone' as const
       : primaryOutput?.effectType === 'forced_move' ? 'forced_move' as const
+      : primaryOutput?.effectType === 'summon' ? 'summon' as const
       : 'damage' as const;
 
     // 摘要（先攻表格单元格宽度有限，保持一行紧凑；《》【】为渲染器标记：法术名/数值高亮）
@@ -567,6 +569,11 @@ export default function FlowRunStep({
       const desc = typeof mainEffect.message === 'string' && mainEffect.message
         ? mainEffect.message
         : '强制位移裁决';
+      parts.push(desc);
+    } else if (mainEffect && !mainEffect.error && !mainNegated && effectType === 'summon') {
+      const desc = typeof mainEffect.message === 'string' && mainEffect.message
+        ? mainEffect.message
+        : '召唤生物';
       parts.push(desc);
     } else if (mainEffect && !mainEffect.error && !mainNegated) {
       const finalValue = mainEffect.finalValue ?? mainEffect.effectValue;
