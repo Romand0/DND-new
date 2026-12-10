@@ -8,11 +8,12 @@
 ## 阶段状态
 - [x] P0 类型与纯函数：Combatant 扩展 + SummonPlan + combatantFactory + summonLifecycle + probe-summon（30/30）
 - [x] P1 编译与搬运：flowCompiler summon 分支 + 节点 schema + FlowRunStep 搬运（probe-summon 37/37）
-- [ ] P2 落地接入：onFlowResolved/applyTurnCommit 造兵+落位+重排
+- [x] P2 落地接入：CombatSession.onFlowResolved 造兵+落位+先攻重排（DM 施法路径；player 提交路径留 P4）
 - [ ] P3 生命周期钩子：到期/专注联动/死亡/遣散/组移除/回溯
 - [ ] P4 控制权 + 试点：玩家端路由 + 3 条试点铺量
 
-当前：P1 完成（tsc 通过、probe-summon 37/37、qbuild 通过）。P2 未开始（首个改变实时战斗行为的阶段，建议单独会话/确认后开工）。
+当前：P2 完成（DM 路径 tsc/qbuild 绿；player 端 applyTurnCommit 落地留 P4）。P3 未开始。
+落地决策：选 `CombatSession.onFlowResolved` 作为召唤造兵挂点（读 `combatStore.get` 最新记录再合并，避免与同批 HP 结算互相覆盖；落位锚点为施法者；先攻按 initiative 降序重排；token 走 `battlegroundStore.setTokens`）。
 
 ## 已决策
 - 召唤立为一等引擎：横切 B5 尾部（魔邓肯忠犬/之剑）、B8 conjure 系列、落位/造兵/生命周期；复用 `TokenPosition`/`ItemToken`/`handleCreateNpc`/`Concentration`/回合钩子。

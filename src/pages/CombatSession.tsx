@@ -39,6 +39,7 @@ import {
   getCombatInventory,
 } from '@/data/combatStore';
 import combatStore from '@/data/combatStore';
+import { instantiateSummons } from '@/data/summonLifecycle';
 import { globalStatusManager } from '@/data/statusManager';
 import { getCombatRoundCtx } from '@/data/combatAffinities';
 import { actionDeniedReason, applyConditionSpeed } from '@/data/statusRuntime';
@@ -3496,9 +3497,47 @@ export default function CombatSession() {
             const appliedStatusIds: string[] = [];
             // 条件免疫跳过的目标（摘要追加提示）
             const immunityNotes: string[] = [];
+            // 召唤落地告警（摘要追加提示）
+            const summonNotes: string[] = [];
             payload.targetResults.forEach(tr => {
               const c = record?.combatants.find(x => x.id === tr.combatantId);
               if (!c) return;
+              if (tr.effectType === 'summon') {
+                // 召唤落地：编译器只产出 SummonPlan，此处造兵+落位+先攻重排（summonLifecycle 纯函数）。
+                // 读最新记录再合并，避免与同批 HP 结算互相覆盖；落位锚点为施法者。
+                if (!tr.summon || !record) return;
+                const fresh = combatStore.get(record.id);
+                if (!fresh) return;
+                const summoner = fresh.combatants.find(x => x.id === tr.combatantId);
+                if (!summoner) return;
+                const isPlaybackSummon = fresh.mode === 'playback';
+                const castRound = isPlaybackSummon
+                  ? (currentTurn?.round ?? Math.max(0, fresh.rounds.length - 1))
+                  : 0;
+                const bg = battlegroundStore.get(record.id);
+                const res = instantiateSummons({
+                  combatants: fresh.combatants,
+                  rounds: fresh.rounds,
+                  summoner,
+                  plan: tr.summon,
+                  castRound,
+                  templateLookup: (id) => npcTemplateStore.get(id),
+                  ...(bg ? { battleground: { size: bg.size, tokens: bg.tokens } } : {}),
+                });
+                if (res.created.length === 0) {
+                  if (res.warnings.length > 0) summonNotes.push(...res.warnings);
+                  return;
+                }
+                const sorted = [...res.combatants].sort((a, b) => b.initiative - a.initiative);
+                combatStore.update(record.id, {
+                  combatants: sorted,
+                  rounds: res.rounds,
+                  updatedAt: Date.now(),
+                });
+                if (bg) battlegroundStore.setTokens(record.id, res.tokens);
+                if (res.warnings.length > 0) summonNotes.push(...res.warnings);
+                return;
+              }
               if (tr.effectType === 'zone') {
                 // 地形区域落地：编译器只产出格子与规格，回合边界在此按当前回合补齐。
                 // 模拟模式无回合概念 → createdRound=0 且不设 expireRound（手动移除）。
@@ -3641,6 +3680,7 @@ export default function CombatSession() {
             // 摘要文本（FlowRunStep 生成的单行紧凑文本）；专注替换/免疫拦截备注追加在末尾
             let flowSummary = payload.summary;
             if (immunityNotes.length > 0) flowSummary += `（${immunityNotes.join('；')}）`;
+            if (summonNotes.length > 0) flowSummary += `（召唤告警：${summonNotes.join('；')}）`;
             if (payload.concentration && payload.success) {
               const concNote = beginConcentration(spellModal.caster.id, payload.spellName, appliedStatusIds);
               if (concNote) flowSummary += concNote;
