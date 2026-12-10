@@ -11,7 +11,12 @@ import {
   normalizeManualAttackCount,
   resolveManualAttackRoll,
 } from '@/data/manualAttack';
+import { resolveManualSave } from '@/data/manualSave';
+import { manualRecordDefaults } from '@/components/combat/manualRecordTemplates';
+import { computeSaveBonus } from '@/lib/saveBonus';
+import { characterStore } from '@/data/characterStore';
 import type { CombatRecord, Combatant, ManualActionCost, ManualMode, ManualRecordType, OperationLogEntry } from '@/types/combat';
+import type { AbilityKey } from '@/types/character';
 import type { DamageApplication, DamageApplyResult, HealApplyResult } from '@/types/damage';
 
 // 手动攻击方式是自由文本，按关键词启发式判定远程（只影响观众端动画形态：飞矢 vs 冲刺）
@@ -48,7 +53,7 @@ export function useManualRecord(record: CombatRecord | null, props: UseManualRec
   } = props;
 
   const [manualRecordOpen, setManualRecordOpen] = useState(false);
-  const [manualRecordType, setManualRecordType] = useState<ManualRecordType | null>(null);
+  const [manualRecordType, setManualRecordTypeState] = useState<ManualRecordType | null>(null);
   const [manualTargetId, setManualTargetId] = useState('');
   const [manualAttackMethod, setManualAttackMethod] = useState('');
   const [manualDamage, setManualDamage] = useState('');
@@ -64,12 +69,48 @@ export function useManualRecord(record: CombatRecord | null, props: UseManualRec
   const [manualAttackCount, setManualAttackCount] = useState('1');
   const [manualDamageType, setManualDamageType] = useState('');
   const [manualAttackSource, setManualAttackSource] = useState<ManualAttackSource>('weapon');
+  // 豁免模板：目标豁免属性 / DC / 加值覆盖（空 = 按目标角色卡或属性快照自动算）/ 成功减半
+  const [manualSaveAbility, setManualSaveAbility] = useState<AbilityKey>('dexterity');
+  const [manualSaveDc, setManualSaveDc] = useState('');
+  const [manualSaveBonusOverride, setManualSaveBonusOverride] = useState('');
+  const [manualHalfOnSave, setManualHalfOnSave] = useState(true);
   // 高级选项：武器材质显式指定（null = 按攻击方式自动推断）
   const [manualWeaponTraits, setManualWeaponTraits] = useState<ManualWeaponTraits>({
     magical: null,
     silvered: null,
     adamantine: null,
   });
+
+  // 套用模板默认值（新增模板只需在 manualRecordTemplates 登记，即可被按钮行/切模板/关闭清空复用）
+  const applyDefaults = (type: ManualRecordType | null) => {
+    const d = manualRecordDefaults(type);
+    setManualTargetId(d.targetId);
+    setManualAttackMethod(d.attackMethod);
+    setManualDamage(d.damage);
+    setManualIsKill(d.isKill);
+    setManualHealMethod(d.healMethod);
+    setManualHealAmount(d.healAmount);
+    setManualD20(d.d20);
+    setManualD20Second(d.d20Second);
+    setManualAttackBonus(d.attackBonus);
+    setManualRollMode(d.rollMode);
+    setManualCrit(d.crit);
+    setManualActionCost(d.actionCost);
+    setManualAttackCount(d.attackCount);
+    setManualDamageType(d.damageType);
+    setManualAttackSource(d.attackSource);
+    setManualWeaponTraits({ ...d.weaponTraits });
+    setManualSaveAbility(d.saveAbility);
+    setManualSaveDc(d.saveDc);
+    setManualSaveBonusOverride(d.saveBonusOverride);
+    setManualHalfOnSave(d.halfOnSave);
+  };
+
+  // 切模板：写类型 + 套用该模板默认值（null=关闭，不清空字段，由 confirm/cancel 显式清）
+  const setManualRecordType = (type: ManualRecordType | null) => {
+    setManualRecordTypeState(type);
+    if (type) applyDefaults(type);
+  };
 
   // 手动伤害统一落账：抗性/易伤/免疫（含再生否定来源）+ 致命击倒 + HP/临时 HP 文案。
   // 攻击模板与「直接伤害」模板共用，避免两处结算漂移。
@@ -262,48 +303,74 @@ export function useManualRecord(record: CombatRecord | null, props: UseManualRec
       if (manualActionCost === 'action') consumeCombatantAction(combatantId);
       else if (manualActionCost === 'bonus') consumeCombatantBonusAction(combatantId);
       else if (manualActionCost === 'reaction') consumeCombatantReaction(combatantId);
+    } else if (manualRecordType === 'save') {
+      // 豁免判定：目标掷 d20 + 豁免加值 vs DC；失败全额、成功减半或免伤（与 aoe_save 同语义）
+      if (!target) { alert('请选择目标'); return; }
+      const dc = parseInt(manualSaveDc, 10);
+      if (isNaN(dc) || dc <= 0) { alert('请输入有效的豁免 DC（正整数）'); return; }
+      const dice = [parseInt(manualD20, 10)];
+      if (manualRollMode !== 'none') dice.push(parseInt(manualD20Second, 10));
+      if (dice.some(n => isNaN(n) || n < 1 || n > 20)) {
+        alert(manualRollMode === 'none' ? 'd20 骰值需为 1-20 的整数' : '请填写两颗 d20 骰值（均为 1-20）');
+        return;
+      }
+      const targetChar = target.characterId ? characterStore.get(target.characterId) : null;
+      const auto = computeSaveBonus(target, targetChar, manualSaveAbility);
+      let saveBonus = auto?.total ?? 0;
+      if (manualSaveBonusOverride.trim() !== '') {
+        const ov = parseInt(manualSaveBonusOverride, 10);
+        if (isNaN(ov)) { alert('豁免加值必须是整数'); return; }
+        saveBonus = ov;
+      }
+      const rawDmg = parseInt(manualDamage, 10);
+      if (isNaN(rawDmg) || rawDmg < 0) { alert('请输入有效的伤害值（非负整数）'); return; }
+      if (manualActionCost === 'action' && !canUseAction(combatantId)) { alert('该角色本回合已无可用动作'); return; }
+      if (manualActionCost === 'bonus' && !canUseBonusAction(combatantId)) { alert('该角色本回合已无可用附赠动作'); return; }
+      if (manualActionCost === 'reaction' && !canUseReaction(combatantId)) { alert('该角色本回合已无可用反应'); return; }
+      const method = manualAttackMethod.trim() || '效果';
+      const res = resolveManualSave({ d20: dice, saveBonus, dc, mode: manualRollMode, rawDamage: rawDmg, halfOnSave: manualHalfOnSave });
+      const rollDetail = formatManualRollSummary(
+        { d20: dice, bonus: saveBonus, mode: manualRollMode },
+        { d20: res.d20, total: res.total, isNatural1: false, isNatural20: false, hit: res.success, critical: false },
+      );
+      const costTag = manualActionCost === 'bonus' ? '（附赠动作）' : manualActionCost === 'reaction' ? '（反应）' : manualActionCost === 'action' ? '（动作）' : '';
+      let text = `《${method}》→ ${target.name}：豁免 ${rollDetail} vs DC【${dc}】→ ${res.success ? '成功' : '失败'}`;
+      if (res.damage > 0) {
+        const outcome = applyManualDamageOutcome({
+          target,
+          rawDmg: res.damage,
+          method,
+          source: manualAttackSource,
+          isKill: manualIsKill,
+          sourceId: attacker?.id,
+        });
+        if ('error' in outcome) { alert(outcome.error); return; }
+        const { preview, dmg } = outcome;
+        const typeLabel = preview.damageType ?? '';
+        text += `，受到【${dmg}】${typeLabel}伤害`;
+        if (preview.breakdown) text += `（${preview.breakdown}）`;
+        else if (!preview.damageType) text += '（未声明伤害类型，未应用抗性）';
+        text += outcome.hpFragment;
+      } else {
+        text += res.success ? '，未受伤' : '，受到 0 点伤害';
+      }
+      text += costTag;
+      recordOperation(combatantId, text, 'damage', undefined, selectedCell);
+      if (manualActionCost === 'action') consumeCombatantAction(combatantId);
+      else if (manualActionCost === 'bonus') consumeCombatantBonusAction(combatantId);
+      else if (manualActionCost === 'reaction') consumeCombatantReaction(combatantId);
     }
 
     setManualRecordOpen(false);
-    setManualRecordType(null);
-    setManualTargetId('');
-    setManualAttackMethod('');
-    setManualDamage('');
-    setManualIsKill(false);
-    setManualHealMethod('');
-    setManualHealAmount('');
-    setManualD20('');
-    setManualD20Second('');
-    setManualAttackBonus('0');
-    setManualRollMode('none');
-    setManualCrit(false);
-    setManualActionCost('action');
-    setManualAttackCount('1');
-    setManualDamageType('');
-    setManualAttackSource('weapon');
-    setManualWeaponTraits({ magical: null, silvered: null, adamantine: null });
+    setManualRecordTypeState(null);
+    applyDefaults(null);
     setSelectedCell(null);
   };
 
   const cancelManualRecord = () => {
     setManualRecordOpen(false);
-    setManualRecordType(null);
-    setManualTargetId('');
-    setManualAttackMethod('');
-    setManualDamage('');
-    setManualIsKill(false);
-    setManualHealMethod('');
-    setManualHealAmount('');
-    setManualD20('');
-    setManualD20Second('');
-    setManualAttackBonus('0');
-    setManualRollMode('none');
-    setManualCrit(false);
-    setManualActionCost('action');
-    setManualAttackCount('1');
-    setManualDamageType('');
-    setManualAttackSource('weapon');
-    setManualWeaponTraits({ magical: null, silvered: null, adamantine: null });
+    setManualRecordTypeState(null);
+    applyDefaults(null);
     setSelectedCell(null);
   };
 
@@ -344,6 +411,14 @@ export function useManualRecord(record: CombatRecord | null, props: UseManualRec
     setManualAttackSource,
     manualWeaponTraits,
     setManualWeaponTraits,
+    manualSaveAbility,
+    setManualSaveAbility,
+    manualSaveDc,
+    setManualSaveDc,
+    manualSaveBonusOverride,
+    setManualSaveBonusOverride,
+    manualHalfOnSave,
+    setManualHalfOnSave,
     confirmManualRecord,
     cancelManualRecord,
   };

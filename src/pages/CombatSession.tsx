@@ -983,6 +983,10 @@ export default function CombatSession() {
     manualDamageType, setManualDamageType,
     manualAttackSource, setManualAttackSource,
     manualWeaponTraits, setManualWeaponTraits,
+    manualSaveAbility, setManualSaveAbility,
+    manualSaveDc, setManualSaveDc,
+    manualSaveBonusOverride, setManualSaveBonusOverride,
+    manualHalfOnSave, setManualHalfOnSave,
     confirmManualRecord,
     cancelManualRecord,
   } = useManualRecord(record, {
@@ -1000,27 +1004,11 @@ export default function CombatSession() {
     recordOperation,
   });
 
-  // 手动记录入口：重置全部字段后打开弹窗（表格两处调用 + 沙盘共用同一重置序列）
+  // 手动记录入口：选主体后打开弹窗（模板默认值由 useManualRecord.setManualRecordType 统一套用）
   const openManualRecord = (round?: number, combatantId?: string) => {
     if (round !== undefined && combatantId) setSelectedCell({ round, combatantId });
     setManualRecordType('attack');
     setManualRecordOpen(true);
-    setManualTargetId('');
-    setManualAttackMethod('');
-    setManualDamage('');
-    setManualIsKill(false);
-    setManualHealMethod('');
-    setManualHealAmount('');
-    setManualD20('');
-    setManualD20Second('');
-    setManualAttackBonus('0');
-    setManualRollMode('none');
-    setManualCrit(false);
-    setManualActionCost('action');
-    setManualAttackCount('1');
-    setManualDamageType('');
-    setManualAttackSource('weapon');
-    setManualWeaponTraits({ magical: null, silvered: null, adamantine: null });
   };
 
   // 先攻全链路：由 hook 接管（投掷弹窗 / 平局拖拽 / 批量删除 / 圆形序号）。
@@ -4080,6 +4068,14 @@ export default function CombatSession() {
           onHealMethodChange={setManualHealMethod}
           healAmount={manualHealAmount}
           onHealAmountChange={setManualHealAmount}
+          saveAbility={manualSaveAbility}
+          onSaveAbilityChange={setManualSaveAbility}
+          saveDc={manualSaveDc}
+          onSaveDcChange={setManualSaveDc}
+          saveBonusOverride={manualSaveBonusOverride}
+          onSaveBonusOverrideChange={setManualSaveBonusOverride}
+          halfOnSave={manualHalfOnSave}
+          onHalfOnSaveChange={setManualHalfOnSave}
           getEffectiveAc={getEffectiveAc}
           getInitiativeCircle={getInitiativeCircle}
           onConfirm={confirmManualRecord}
