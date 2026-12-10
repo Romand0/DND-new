@@ -102,3 +102,35 @@ export function isSeedEditable(
   if (!seedIdSet.has(id)) return true;
   return cloudSeedIds.has(id);
 }
+
+/** 内容身份键：规范化英文名（退化中文名），用于跨书重印去重。 */
+export function contentIdentity(item: { nameEn?: string | null; name?: string | null }): string {
+  const raw = (item.nameEn && String(item.nameEn).trim()) || item.name || '';
+  return raw
+    .toString()
+    .toLowerCase()
+    .replace(/[\s\u3000]+/g, '')
+    .replace(/[，、]/g, ',');
+}
+
+// 重印折叠时优先保留核心规则书措辞（三宝书在前，模组书重印在后）
+const CORE_SOURCES = new Set(['玩家手册 2014', '城主指南 2014', '怪物图鉴 2014']);
+
+/**
+ * 展示层内容去重：同一内容身份（nameEn）跨书折叠为一条，优先核心规则书。
+ * 仅用于列表/选取视图——getById 仍读未去重全量，保证角色卡引用完整。
+ */
+export function dedupeByContentIdentity<T extends { name?: string | null; nameEn?: string | null; source?: string | null }>(
+  items: T[]
+): T[] {
+  const keys = items.map((it, i) => contentIdentity(it) || `\u0000${i}`);
+  const rank = (it: T) => (CORE_SOURCES.has(String(it.source ?? '')) ? 0 : 1);
+  const best = new Map<string, number>();
+  items.forEach((it, i) => {
+    const key = keys[i];
+    const prev = best.get(key);
+    if (prev === undefined) { best.set(key, i); return; }
+    if (rank(it) < rank(items[prev])) best.set(key, i);
+  });
+  return items.filter((_, i) => best.get(keys[i]) === i);
+}

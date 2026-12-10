@@ -5,7 +5,7 @@ import * as api from '@/lib/api';
 import { scopedKey, getCampaignId } from '@/data/campaignScope';
 import { filterByCampaignScope, subscribeLibraryScope } from '@/data/libraryScope';
 import { getCachedSeed, loadSeed, subscribeSeed } from '@/data/seedLoader';
-import { mergeBaseline } from '@/data/libraryMerge';
+import { mergeBaseline, dedupeByContentIdentity } from '@/data/libraryMerge';
 
 const STORAGE_KEY = 'DND-equipments';
 let listeners: (() => void)[] = [];
@@ -94,7 +94,8 @@ function overlayId(seedId: string): string {
 export const equipmentStore = {
   // 合并视图（种子 ∪ 云端），按团组过滤；默认隐藏工坊归档条目
   getAll(includeArchived = false): EquipmentItem[] {
-    const list = filterByCampaignScope(merged());
+    // 跨书重印（如 LMoP 的魔法飞弹魔杖 = 城主指南版）按 nameEn 折叠，优先核心书措辞
+    const list = dedupeByContentIdentity(filterByCampaignScope(merged()));
     return includeArchived ? list : list.filter((it) => (it as any).workshop?.archived !== true);
   },
 
