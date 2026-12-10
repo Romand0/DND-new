@@ -115,6 +115,49 @@ async function main() {
     const missingNode = { id: 'n2', type: 'apply_effect', config: { effectType: 'summon' } };
     const compiledMissing = await flowCompiler.executeNode(missingNode, { ...ctxBase, results: new Map(), log: [] });
 
+    // P3：store 级落账（到期整组移除 / 专注联动 / 单个遣散）
+    const { default: combatStore } = await import('/src/data/combatStore.ts');
+    const { default: battlegroundStore } = await import('/src/data/battlegroundStore.ts');
+    const setupSummonRecord = (linked) => {
+      const rec = combatStore.create('P3', [
+        { name: '召唤者', initiative: 15, isPc: true },
+        { name: '妖精A', initiative: 10 },
+        { name: '妖精B', initiative: 9 },
+      ]);
+      const freshRec = combatStore.get(rec.id);
+      const [summoner, sA, sB] = freshRec.combatants;
+      combatStore.update(rec.id, {
+        combatants: [
+          { ...summoner },
+          { ...sA, summonedBy: summoner.id, summonConcentrationLinked: linked, summonGroupId: 'gp3', summonExpiresRound: 3 },
+          { ...sB, summonedBy: summoner.id, summonConcentrationLinked: linked, summonGroupId: 'gp3', summonExpiresRound: 3 },
+        ],
+        rounds: [{ [summoner.id]: '', [sA.id]: '', [sB.id]: '' }],
+        updatedAt: Date.now(),
+      });
+      battlegroundStore.getOrCreate(rec.id);
+      battlegroundStore.setTokens(rec.id, [
+        { combatantId: summoner.id, col: 1, row: 1 },
+        { combatantId: sA.id, col: 2, row: 2 },
+        { combatantId: sB.id, col: 3, row: 3 },
+      ]);
+      return { id: rec.id, summonerId: summoner.id, sA: sA.id, sB: sB.id };
+    };
+
+    const eRec = setupSummonRecord(true);
+    const expiredCount = combatStore.expireSummons(eRec.id, 3);
+    const afterExpire = combatStore.get(eRec.id);
+    const eTokens = battlegroundStore.get(eRec.id)?.tokens ?? [];
+
+    const pRec = setupSummonRecord(true);
+    const purgedCount = combatStore.purgeSummonsBySummoner(pRec.id, pRec.summonerId);
+    const afterPurge = combatStore.get(pRec.id);
+
+    const dRec = setupSummonRecord(false);
+    const dismissed = combatStore.dismissSummonCombatant(dRec.id, dRec.sA);
+    const afterDismiss = combatStore.get(dRec.id);
+    const dTokens = battlegroundStore.get(dRec.id)?.tokens ?? [];
+
     return {
       c1: { summonedBy: c1.summonedBy, spawnExpires: c1.summonExpiresRound, started: c1.summonStartedRound, group: c1.summonGroupId, conc: c1.summonConcentrationLinked, controller: c1.controller, faction: c1.faction, spellId: c1.summonSpellId },
       oneCount: one.created.length,
@@ -147,6 +190,15 @@ async function main() {
       compileSpellId: compiledOut?.results?.[0]?.summon?.spellId,
       compileMissingStatus: compiledMissing.status,
       compileMissingError: compiledMissing.output?.error,
+      p3ExpiredCount: expiredCount,
+      p3ExpireCombatants: afterExpire ? afterExpire.combatants.length : -1,
+      p3ExpireRoundsHasSummonKey: afterExpire ? afterExpire.rounds.some(r => Object.prototype.hasOwnProperty.call(r, eRec.sA) || Object.prototype.hasOwnProperty.call(r, eRec.sB)) : true,
+      p3ExpireTokens: eTokens.length,
+      p3PurgedCount: purgedCount,
+      p3PurgeCombatants: afterPurge ? afterPurge.combatants.length : -1,
+      p3Dismissed: dismissed,
+      p3DismissCombatants: afterDismiss ? afterDismiss.combatants.length : -1,
+      p3DismissTokens: dTokens.length,
     };
   });
 
@@ -205,6 +257,17 @@ async function main() {
   check('P1 编译器 spellId 透传', r.compileSpellId === 'sp-compile', r.compileSpellId);
   check('P1 缺模板编译 failure', r.compileMissingStatus === 'failure', r.compileMissingStatus);
   check('P1 缺模板错误提示', typeof r.compileMissingError === 'string' && r.compileMissingError.includes('模板'), r.compileMissingError);
+
+  // P3 store 级落账
+  check('P3 expireSummons 整组移除=2', r.p3ExpiredCount === 2, r.p3ExpiredCount);
+  check('P3 expireSummons 后仅剩召唤者', r.p3ExpireCombatants === 1, r.p3ExpireCombatants);
+  check('P3 expireSummons 清 rounds 键', r.p3ExpireRoundsHasSummonKey === false, r.p3ExpireRoundsHasSummonKey);
+  check('P3 expireSummons 清 token', r.p3ExpireTokens === 1, r.p3ExpireTokens);
+  check('P3 purgeSummons 专注联动移除=2', r.p3PurgedCount === 2, r.p3PurgedCount);
+  check('P3 purgeSummons 后仅剩召唤者', r.p3PurgeCombatants === 1, r.p3PurgeCombatants);
+  check('P3 dismissSummon 单个遣散=true', r.p3Dismissed === true, r.p3Dismissed);
+  check('P3 dismissSummon 后剩 2 个', r.p3DismissCombatants === 2, r.p3DismissCombatants);
+  check('P3 dismissSummon 清 token', r.p3DismissTokens === 2, r.p3DismissTokens);
 
   await browser.close();
   console.log(`\n=== ${pass} passed, ${fail} failed ===`);

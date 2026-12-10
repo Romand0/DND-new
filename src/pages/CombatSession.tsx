@@ -864,8 +864,10 @@ export default function CombatSession() {
       ),
       updatedAt: Date.now(),
     });
-    // 专注维持待办：与 concentration 字段同生命周期。
-    // 替换/重施时先删旧再建新（endRound=-1 无限期，由 concludeConcentrationMaintain
+    // 替换/重施专注：旧专注维系的召唤物随之消散（先落盘新专注字段，再按 summonedBy 清理，
+    // 避免用更新前的 combatants 快照把已清理的召唤物写回）
+    if (prev) combatStore.purgeSummonsBySummoner(record.id, combatantId);
+    // 专注维持待办：与 concentration 字段同生命周期。替换/重施时先删旧再建新（endRound=-1 无限期，由 concludeConcentrationMaintain
     // 勾选结束、豁免失败/失能/死亡由 cleanup 自动移除）。
     // 模拟与放映模式都创建——试验场测试专注法术同样需要维持提醒。
     (combatStore.get(record.id)?.turnTodos ?? [])
