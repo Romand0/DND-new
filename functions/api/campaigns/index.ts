@@ -4,6 +4,9 @@
 
 import { authenticateRequest, errorResponse, jsonResponse, now, readJsonBody } from '../../_utils';
 
+// 新团组默认启用 5E 基础三宝书（基础规则书必选，5R 未开发）
+const DEFAULT_RULEBOOKS = ['玩家手册 2014', '城主指南 2014', '怪物图鉴 2014'];
+
 interface CampaignRow {
   id: string;
   name: string;
@@ -69,12 +72,12 @@ export async function onRequestPost(context: { request: Request; env: { DB: D1Da
       `INSERT INTO campaigns (id, name, description, invite_code, rulebooks, created_by, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?)`
     )
-    .bind(id, name, body?.description?.trim() || '', inviteCode, '[]', auth.sub, now())
+    .bind(id, name, body?.description?.trim() || '', inviteCode, JSON.stringify(DEFAULT_RULEBOOKS), auth.sub, now())
     .run();
   await env.DB
     .prepare(`INSERT INTO campaign_members (campaign_id, user_id, role, joined_at) VALUES (?, ?, 'dm', ?)`)
     .bind(id, auth.sub, now())
     .run();
 
-  return jsonResponse({ id, name, description: body?.description?.trim() || '', rulebooks: [], myRole: 'dm' }, 201);
+  return jsonResponse({ id, name, description: body?.description?.trim() || '', rulebooks: DEFAULT_RULEBOOKS, myRole: 'dm' }, 201);
 }
