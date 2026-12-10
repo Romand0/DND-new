@@ -61,6 +61,17 @@ interface Props {
   canUseBonusAction?: boolean;
   /** 试验场模式：法术列表开放全库（不限于角色卡已学），支持名称搜索 */
   isProvingGround?: boolean;
+  /**
+   * 预选法术（DM 审核卡「用完整法术结算」入口）：挂载后直接进入该法术的施放管线，
+   * 免去从列表手动挑选。解析不到时回落列表。
+   */
+  initialSpellId?: string;
+  /**
+   * 预览结算模式（DM 审核卡二次结算）：跳过法术位/材料/卷轴消耗与 castLogs 写入，
+   * 仅走检定→效果→收尾，把结果通过 onCastResolved / onFlowResolved 回传宿主回写草稿。
+   * 真实落账仍由审核卡「应用并广播」经 applyTurnCommit 完成，避免双扣。
+   */
+  previewOnly?: boolean;
   /** 目标确认步骤内更换目标时同步回宿主（HP 应用与先攻表格按新目标结算） */
   onTargetChange?: (c: Combatant) => void;
   /**
@@ -138,6 +149,7 @@ export default function CombatSpellModal({
   caster, target, onClose, onCastResolved, targetCharacter: propTargetCharacter, targetCombatInventory,
   recordId, currentRound, combatantPositions, bounds, canUseAction = true, canUseBonusAction, onTargetChange, onFlowResolved,
   isProvingGround = false, casterCombatInventory, onConsumeMaterials, characterOverride,
+  initialSpellId, previewOnly = false,
 }: Props) {
   // 资源消耗模式：试验场内按正式规则消耗法术位（材料门禁仍豁免——影子卡无材料包，避免阻塞测试）
   const resourceConsumption = !!combatStore.get(recordId ?? '')?.resourceConsumption;
@@ -212,6 +224,8 @@ export default function CombatSpellModal({
   // 材料成分评估（直接材料 / 材料包替代 / 对应卷轴）
   const materialEvaluation = useMemo<MaterialEvaluation | null>(() => {
     if (!selectedSpell) return null;
+    // 预览结算模式：材料已在玩家端处理，DM 复核不再做材料门禁
+    if (previewOnly) return null;
     // NPC 无角色卡背包、试验场无限资源：不做材料门禁（交由 DM 裁决）
     if (!character || isProvingGround) return null;
     if (!selectedSpell.components?.material) return null;
@@ -221,7 +235,7 @@ export default function CombatSpellModal({
       character,
       heldIds: getHeldEquipmentIds(caster),
     });
-  }, [selectedSpell, casterCombatInventory, craftedMaterials, character, isProvingGround, caster]);
+  }, [selectedSpell, casterCombatInventory, craftedMaterials, character, isProvingGround, caster, previewOnly]);
 
   // 快捷补货：把法术材料 / 卷轴加入施法者背包（PC 限定；角色卡来自 override 时不写本地 store）
   const handleCraftMaterial = (req: MaterialRequirement) => {
@@ -439,8 +453,8 @@ export default function CombatSpellModal({
       resolvedMechanics?.check === 'save' ? 'save'
       : resolvedMechanics?.check === 'none' ? 'none'
       : 'ac';
-    // 资源消耗步骤：PC + 非无限资源 + 非戏法时插入（NPC 无角色卡法术位、戏法免位）
-    cast.begin(defaultCheck, selfCast, !!character && !unlimitedResources && spell.level > 0);
+    // 资源消耗步骤：PC + 非无限资源 + 非戏法时插入（NPC 无角色卡法术位、戏法免位）；预览结算模式跳过
+    cast.begin(defaultCheck, selfCast, !previewOnly && !!character && !unlimitedResources && spell.level > 0);
     setCheckOutcome(null);
     setResolvedAmount(0);
     setEffectType('damage');
@@ -454,6 +468,20 @@ export default function CombatSpellModal({
     setEffectDiceValues([]);
     setCalculated(null);
   };
+
+  // 预选法术（审核卡二次结算入口）：缓存就绪后自动进入该法术的施放管线，只触发一次
+  const autoPickedRef = useRef(false);
+  useEffect(() => {
+    if (previewOnly && initialSpellId && !autoPickedRef.current) {
+      const sp = spellStore.getById(initialSpellId);
+      if (sp) {
+        autoPickedRef.current = true;
+        void handlePickSpell(sp);
+      }
+    }
+    // handlePickSpell 非 memo 化，仅依赖预选 id 与缓存 tick，避免每次渲染重进管线
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialSpellId, spellCacheTick, previewOnly]);
 
   // 升环/卷轴环级确定后，按实际消耗环位重算伤害骰（机械表法术）
   const applyMechanicsDiceForSlot = (slotLevel?: number) => {
@@ -575,10 +603,10 @@ export default function CombatSpellModal({
   const handleFinishConfirm = ({ newHp, status }: { newHp: number; status?: 'unconscious' | 'dead' }) => {
     if (!selectedSpell) return;
     const logs = cast.collectLogs();
-    if (recordId && logs.length > 0) {
+    if (recordId && !previewOnly && logs.length > 0) {
       combatStore.appendCastLogs(recordId, logs);
     }
-    if (recordId) {
+    if (recordId && !previewOnly) {
       combatStore.recordSpellCast(recordId, caster.id, selectedSpell.id);
     }
 
@@ -587,15 +615,15 @@ export default function CombatSpellModal({
     const consumeData = cast.steps.find(s => s.type === 'consume_slot' && s.data)?.data as
       | { method?: string; slotLevel?: number; scrollChildId?: string; scrollName?: string }
       | undefined;
-    if (consumeData?.method === 'slot' && recordId && typeof consumeData.slotLevel === 'number') {
+    if (!previewOnly && consumeData?.method === 'slot' && recordId && typeof consumeData.slotLevel === 'number') {
       combatStore.consumeSpellSlot(recordId, caster.id, `level${consumeData.slotLevel}` as SpellSlotLevel);
     }
     let consumptions = [...(materialEvaluation?.consumption ?? [])];
-    if (consumeData?.method === 'scroll' && consumeData.scrollChildId
+    if (!previewOnly && consumeData?.method === 'scroll' && consumeData.scrollChildId
       && !consumptions.some(c => c.childId === consumeData.scrollChildId)) {
       consumptions.push({ childId: consumeData.scrollChildId, name: consumeData.scrollName || '法术卷轴', quantity: 1 });
     }
-    if (consumptions.length > 0) {
+    if (!previewOnly && consumptions.length > 0) {
       onConsumeMaterials?.(consumptions);
     }
 
@@ -824,18 +852,18 @@ export default function CombatSpellModal({
                 onApplied={(payload) => {
                   // 流程施放的资源消耗落地（延迟原则：流程确认应用时才写）
                   // 法术位走战斗临时副本漏斗：只记 delta，角色卡源不被触碰
-                  if (flowConsume?.method === 'slot' && recordId && typeof flowConsume.slotLevel === 'number') {
+                  if (!previewOnly && flowConsume?.method === 'slot' && recordId && typeof flowConsume.slotLevel === 'number') {
                     combatStore.consumeSpellSlot(recordId, caster.id, `level${flowConsume.slotLevel}` as SpellSlotLevel);
                   }
                   let consumptions = [...(materialEvaluation?.consumption ?? [])];
-                  if (flowConsume?.method === 'scroll' && flowConsume.scrollChildId
+                  if (!previewOnly && flowConsume?.method === 'scroll' && flowConsume.scrollChildId
                     && !consumptions.some(c => c.childId === flowConsume.scrollChildId)) {
                     consumptions.push({ childId: flowConsume.scrollChildId, name: flowConsume.scrollName || '法术卷轴', quantity: 1 });
                   }
-                  if (consumptions.length > 0) {
+                  if (!previewOnly && consumptions.length > 0) {
                     onConsumeMaterials?.(consumptions);
                   }
-                  if (recordId) {
+                  if (recordId && !previewOnly) {
                     combatStore.recordSpellCast(recordId, caster.id, selectedSpell.id);
                   }
                   onFlowResolved?.(payload);
