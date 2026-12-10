@@ -96,14 +96,16 @@ export function useRoundTurn(record: CombatRecord | null, props: UseRoundTurnPro
   const findNextValidTurn = (
     fromRound: number,
     fromCol: number,
-    roundsOverride?: RoundAction[]
+    roundsOverride?: RoundAction[],
+    combatantsOverride?: Combatant[]
   ): { round: number; combatantId: string } | null => {
     if (!record) return null;
     const rounds = roundsOverride ?? record.rounds;
+    const combatants = combatantsOverride ?? record.combatants;
     for (let r = fromRound; r < rounds.length; r++) {
       const startCol = r === fromRound ? fromCol : 0;
-      for (let i = startCol; i < record.combatants.length; i++) {
-        const c = record.combatants[i];
+      for (let i = startCol; i < combatants.length; i++) {
+        const c = combatants[i];
         const v = rounds[r][c.id];
         if (v === '被突袭' || v === '死亡') continue;
         // 昏迷中，无法行动：不再跳过，保证视觉可见性
@@ -185,7 +187,22 @@ export function useRoundTurn(record: CombatRecord | null, props: UseRoundTurnPro
     resolveEndTurnZone?.(currentTurn.combatantId, currentTurn.round);
     resolveStatusTurn?.(currentTurn.combatantId, currentTurn.round, 'turn_end');
     const currentIdx = record.combatants.findIndex(c => c.id === currentTurn.combatantId);
-    const next = findNextValidTurn(currentTurn.round, currentIdx + 1);
+    let next = findNextValidTurn(currentTurn.round, currentIdx + 1);
+    // 跨回合：进入新一轮前先清理到期召唤物，再用最新 combatants 重新定位，
+    // 避免 next 指向刚好到期的召唤物
+    if (next && next.round > currentTurn.round) {
+      combatStore.expireSummons(record.id, next.round);
+      const fresh = combatStore.get(record.id);
+      if (fresh) {
+        const freshIdx = fresh.combatants.findIndex(c => c.id === currentTurn.combatantId);
+        next = findNextValidTurn(
+          currentTurn.round,
+          freshIdx === -1 ? 0 : freshIdx + 1,
+          fresh.rounds,
+          fresh.combatants,
+        );
+      }
+    }
     if (next) {
       if (next.round > currentTurn.round) {
         combatStore.resetTurnTodosForRound(record.id, next.round);
@@ -224,18 +241,21 @@ export function useRoundTurn(record: CombatRecord | null, props: UseRoundTurnPro
     globalStatusManager.advanceRound(record.id, { currentRound: nextRound });
     // 地形区域按回合计时到期（油瓶 2 轮等），并清理上回合的受伤登记
     expireZonesForRound?.(nextRound);
-    if (nextRound >= record.rounds.length) {
+    // 到期召唤物：进入新一轮前移除，再用最新记录推进（combatants/rounds 可能已变化）
+    combatStore.expireSummons(record.id, nextRound);
+    const advanceRecord = combatStore.get(record.id) ?? record;
+    if (nextRound >= advanceRecord.rounds.length) {
       const newRound: RoundAction = {};
-      record.combatants.forEach(c => {
+      advanceRecord.combatants.forEach(c => {
         if (c.isDead) newRound[c.id] = '死亡';
         else if (c.isUnconscious) newRound[c.id] = '昏迷中，无法行动';
         else newRound[c.id] = '';
       });
-      const updatedRounds = [...record.rounds, newRound];
+      const updatedRounds = [...advanceRecord.rounds, newRound];
       combatStore.update(record.id, { rounds: updatedRounds, updatedAt: Date.now() });
       combatStore.resetTurnTodosForRound(record.id, nextRound);
       combatStore.clearExpiredReactions(record.id, nextRound);
-      const firstInNew = findNextValidTurn(nextRound, 0, updatedRounds);
+      const firstInNew = findNextValidTurn(nextRound, 0, updatedRounds, advanceRecord.combatants);
       if (firstInNew) {
         combatStore.clearExpiredAdvantage(record.id, firstInNew.combatantId, firstInNew.round);
         combatStore.clearExpiredCheckModifiers(record.id, firstInNew.combatantId, firstInNew.round);
@@ -252,7 +272,7 @@ export function useRoundTurn(record: CombatRecord | null, props: UseRoundTurnPro
       }
     } else {
       combatStore.resetTurnTodosForRound(record.id, nextRound);
-      const firstInNext = findNextValidTurn(nextRound, 0);
+      const firstInNext = findNextValidTurn(nextRound, 0, advanceRecord.rounds, advanceRecord.combatants);
       if (firstInNext) {
         combatStore.clearExpiredAdvantage(record.id, firstInNext.combatantId, firstInNext.round);
         combatStore.clearExpiredCheckModifiers(record.id, firstInNext.combatantId, firstInNext.round);

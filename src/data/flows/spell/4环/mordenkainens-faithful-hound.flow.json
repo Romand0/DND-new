@@ -1,0 +1,56 @@
+{
+  "id": "spell:mordenkainen's-faithful-hound",
+  "name": "魔邓肯忠犬",
+  "category": "spell",
+  "spellId": "mordenkainen's-faithful-hound",
+  "description": "召唤一只隐形忠犬守卫：AC 20、30 生命；对 5 尺内敌人啃咬（2d6+2 穿刺）。简化：以参战者形式落盘，0 回合=手动遣散。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择自身",
+        "config": {
+          "mode": "self",
+          "maxCount": 1
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "apply_effect",
+        "id": "summon",
+        "label": "召唤落地",
+        "config": {
+          "effectType": "summon",
+          "summonCount": 1,
+          "summonDuration": 0,
+          "summonConcentration": "false",
+          "summonController": "player",
+          "summonFaction": "ally",
+          "summonDisposal": "vanish",
+          "summonStatBlock": "{\"name\":\"魔邓肯忠犬\",\"ac\":20,\"maxHp\":30,\"speed\":30,\"strength\":14,\"dexterity\":14,\"constitution\":14,\"creatureType\":\"construct\",\"attacks\":[{\"name\":\"啃咬\",\"attackBonus\":\"+6\",\"damage\":\"2d6+2\",\"damageType\":\"piercing\",\"range\":\"5\",\"properties\":[]}]}"
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}

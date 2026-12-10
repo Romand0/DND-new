@@ -16,6 +16,8 @@ import type { StatusInstance } from '@/types/status';
 import statusLibrary from './statusLibrary';
 import { resolveUnarmoredAc } from './passiveCombatRules';
 import { featurePoolKey, getPoolMax, getPoolUsed, findPoolOwner } from './featurePool';
+import battlegroundStore from './battlegroundStore';
+import { expireSummonsForRound, removeSummonsForConcentration, dismissSummon, type SummonRecordFragment, type SummonRemovalResult } from './summonRemoval';
 
 const storageKey = () => scopedKey('dnd-combat-records');
 type Listener = () => void;
@@ -2005,7 +2007,10 @@ const combatStore = {
       record.combatants[idx] = next;
       record.updatedAt = Date.now();
       save(records);
-      if (concNeedsClear) this.cleanupConcentrationMaintainTodos(recordId);
+      if (concNeedsClear) {
+        this.cleanupConcentrationMaintainTodos(recordId);
+        this.purgeSummonsBySummoner(recordId, combatantId);
+      }
     } finally {
       statusFlagSyncing.delete(key);
     }
@@ -2498,6 +2503,7 @@ const combatStore = {
     }
     record.updatedAt = Date.now();
     save(records);
+    if (!maintained) this.purgeSummonsBySummoner(recordId, c.id);
     return {
       maintained,
       d20: roll,
@@ -2518,10 +2524,12 @@ const combatStore = {
     const record = records.find(r => r.id === recordId);
     if (!record) return;
     let changed = false;
+    const brokenSummoners: string[] = [];
     // 失能/昏迷/死亡的参战者：先联动移除各自专注挂载的状态实例，再清字段
     record.combatants.forEach(c => {
       if (c.concentration && (c.isDead || c.isUnconscious || c.isIncapacitated)) {
         this.removeConcentrationStatuses(c.concentration);
+        brokenSummoners.push(c.id);
       }
     });
     record.combatants = record.combatants.map(c => {
@@ -2537,6 +2545,7 @@ const combatStore = {
     }
     // 专注字段消失后，「维持专注」待办同步清扫（与字段同生命周期）
     this.cleanupConcentrationMaintainTodos(recordId);
+    for (const summonerId of brokenSummoners) this.purgeSummonsBySummoner(recordId, summonerId);
   },
 
   /**
@@ -2558,6 +2567,69 @@ const combatStore = {
     );
     record.updatedAt = Date.now();
     save(records);
+    this.purgeSummonsBySummoner(recordId, todo.combatantId);
+  },
+
+  /**
+   * 召唤移除落账（回合到期 / 专注联动 / 手动遣散共用）：只读当前记录重建片段再合并，
+   * 与单一漏斗一致，不改历史、不建补丁表。
+   */
+  _commitSummonRemoval(recordId: string, result: SummonRemovalResult): void {
+    if (result.removedIds.length === 0) return;
+    const records = load();
+    const record = records.find(r => r.id === recordId);
+    if (!record) return;
+    record.combatants = result.combatants;
+    record.rounds = result.rounds;
+    // 当前回合指向被移除的召唤物时清空，交由调用方重新定位
+    if (record.playbackState?.currentTurn && result.removedIds.includes(record.playbackState.currentTurn.combatantId)) {
+      record.playbackState.currentTurn = null;
+    }
+    record.updatedAt = Date.now();
+    save(records);
+    if (result.tokens) battlegroundStore.setTokens(recordId, result.tokens);
+  },
+
+  /** 回合推进到期：移除 summonExpiresRound <= newRound 的召唤物（整组同生共死） */
+  expireSummons(recordId: string, newRound: number): number {
+    const record = load().find(r => r.id === recordId);
+    if (!record) return 0;
+    const fragment: SummonRecordFragment = {
+      combatants: record.combatants,
+      rounds: record.rounds,
+      tokens: battlegroundStore.get(recordId)?.tokens,
+    };
+    const result = expireSummonsForRound(fragment, newRound);
+    this._commitSummonRemoval(recordId, result);
+    return result.removedIds.length;
+  },
+
+  /** 专注联动：召唤者失去专注时移除其专注维系的召唤物（整组同生共死） */
+  purgeSummonsBySummoner(recordId: string, summonerId: string): number {
+    const record = load().find(r => r.id === recordId);
+    if (!record) return 0;
+    const fragment: SummonRecordFragment = {
+      combatants: record.combatants,
+      rounds: record.rounds,
+      tokens: battlegroundStore.get(recordId)?.tokens,
+    };
+    const result = removeSummonsForConcentration(fragment, summonerId);
+    this._commitSummonRemoval(recordId, result);
+    return result.removedIds.length;
+  },
+
+  /** DM 手动遣散单只召唤物 */
+  dismissSummonCombatant(recordId: string, combatantId: string): boolean {
+    const record = load().find(r => r.id === recordId);
+    if (!record) return false;
+    const fragment: SummonRecordFragment = {
+      combatants: record.combatants,
+      rounds: record.rounds,
+      tokens: battlegroundStore.get(recordId)?.tokens,
+    };
+    const result = dismissSummon(fragment, combatantId);
+    this._commitSummonRemoval(recordId, result);
+    return result.removedIds.length > 0;
   },
 
   /** 专注维持待办清扫：专注字段已消失（被打断/替换/失能/参战者删除）的待办同步移除 */

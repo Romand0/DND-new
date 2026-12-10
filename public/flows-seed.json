@@ -3063,6 +3063,148 @@
     ]
   },
   {
+    "id": "spell:conjure-woodland-beings",
+    "name": "召唤林地妖精",
+    "description": "召唤 2 只林地妖精为你作战：AC 13、7 生命；短剑攻击（1d6+2 穿刺）。持续至多 1 小时（600 回合），随专注消失。",
+    "category": "spell",
+    "spellId": "conjure-woodland-beings",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择自身",
+          "config": {
+            "mode": "self",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "summon",
+          "label": "召唤落地",
+          "config": {
+            "effectType": "summon",
+            "summonCount": 2,
+            "summonDuration": 600,
+            "summonConcentration": "true",
+            "summonController": "player",
+            "summonFaction": "ally",
+            "summonDisposal": "vanish",
+            "summonStatBlock": "{\"name\":\"林地妖精\",\"ac\":13,\"maxHp\":7,\"speed\":30,\"strength\":8,\"dexterity\":16,\"constitution\":10,\"creatureType\":\"fey\",\"attacks\":[{\"name\":\"短剑\",\"attackBonus\":\"+4\",\"damage\":\"1d6+2\",\"damageType\":\"piercing\",\"range\":\"5\",\"properties\":[]}]}"
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择自身",
+        "config": {
+          "mode": "self",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "summon",
+        "type": "apply_effect",
+        "label": "召唤落地",
+        "config": {
+          "effectType": "summon",
+          "summonCount": 2,
+          "summonDuration": 600,
+          "summonConcentration": "true",
+          "summonController": "player",
+          "summonFaction": "ally",
+          "summonDisposal": "vanish",
+          "summonStatBlock": "{\"name\":\"林地妖精\",\"ac\":13,\"maxHp\":7,\"speed\":30,\"strength\":8,\"dexterity\":16,\"constitution\":10,\"creatureType\":\"fey\",\"attacks\":[{\"name\":\"短剑\",\"attackBonus\":\"+4\",\"damage\":\"1d6+2\",\"damageType\":\"piercing\",\"range\":\"5\",\"properties\":[]}]}"
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_summon",
+        "from": "target",
+        "to": "summon",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_summon_end",
+        "from": "summon",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
     "id": "spell:control-water",
     "name": "操控水体",
     "description": "控制一片边长 100 尺的水体，可选择洪流、分水、改向或漩涡等效应。漩涡：生物一回合内首次进入或在其中开始回合时力量豁免，失败受 2d8 钝击并被拖入漩涡中心、成功减半且不被拖入。简化：仅建模「漩涡」模式为 5 尺区域（2d8 钝击力量半伤 + 失败附加束缚），其余模式与持续 10 分钟由 DM 裁定。",
@@ -9429,6 +9571,290 @@
       {
         "id": "edge_1_zone_end",
         "from": "zone",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:mordenkainen's-faithful-hound",
+    "name": "魔邓肯忠犬",
+    "description": "召唤一只隐形忠犬守卫：AC 20、30 生命；对 5 尺内敌人啃咬（2d6+2 穿刺）。简化：以参战者形式落盘，0 回合=手动遣散。",
+    "category": "spell",
+    "spellId": "mordenkainen's-faithful-hound",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择自身",
+          "config": {
+            "mode": "self",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "summon",
+          "label": "召唤落地",
+          "config": {
+            "effectType": "summon",
+            "summonCount": 1,
+            "summonDuration": 0,
+            "summonConcentration": "false",
+            "summonController": "player",
+            "summonFaction": "ally",
+            "summonDisposal": "vanish",
+            "summonStatBlock": "{\"name\":\"魔邓肯忠犬\",\"ac\":20,\"maxHp\":30,\"speed\":30,\"strength\":14,\"dexterity\":14,\"constitution\":14,\"creatureType\":\"construct\",\"attacks\":[{\"name\":\"啃咬\",\"attackBonus\":\"+6\",\"damage\":\"2d6+2\",\"damageType\":\"piercing\",\"range\":\"5\",\"properties\":[]}]}"
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择自身",
+        "config": {
+          "mode": "self",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "summon",
+        "type": "apply_effect",
+        "label": "召唤落地",
+        "config": {
+          "effectType": "summon",
+          "summonCount": 1,
+          "summonDuration": 0,
+          "summonConcentration": "false",
+          "summonController": "player",
+          "summonFaction": "ally",
+          "summonDisposal": "vanish",
+          "summonStatBlock": "{\"name\":\"魔邓肯忠犬\",\"ac\":20,\"maxHp\":30,\"speed\":30,\"strength\":14,\"dexterity\":14,\"constitution\":14,\"creatureType\":\"construct\",\"attacks\":[{\"name\":\"啃咬\",\"attackBonus\":\"+6\",\"damage\":\"2d6+2\",\"damageType\":\"piercing\",\"range\":\"5\",\"properties\":[]}]}"
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_summon",
+        "from": "target",
+        "to": "summon",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_summon_end",
+        "from": "summon",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:mordenkainen's-sword",
+    "name": "魔邓肯之剑",
+    "description": "召唤一柄悬浮力场剑：AC 17、26 生命；力场剑攻击（3d10 力场）。持续 1 分钟（10 回合），随专注消失。",
+    "category": "spell",
+    "spellId": "mordenkainen's-sword",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择自身",
+          "config": {
+            "mode": "self",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "summon",
+          "label": "召唤落地",
+          "config": {
+            "effectType": "summon",
+            "summonCount": 1,
+            "summonDuration": 10,
+            "summonConcentration": "true",
+            "summonController": "player",
+            "summonFaction": "ally",
+            "summonDisposal": "vanish",
+            "summonStatBlock": "{\"name\":\"魔邓肯之剑\",\"ac\":17,\"maxHp\":26,\"speed\":60,\"strength\":10,\"dexterity\":12,\"constitution\":10,\"creatureType\":\"construct\",\"attacks\":[{\"name\":\"力场剑\",\"attackBonus\":\"+9\",\"damage\":\"3d10\",\"damageType\":\"force\",\"range\":\"5\",\"properties\":[]}]}"
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择自身",
+        "config": {
+          "mode": "self",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "summon",
+        "type": "apply_effect",
+        "label": "召唤落地",
+        "config": {
+          "effectType": "summon",
+          "summonCount": 1,
+          "summonDuration": 10,
+          "summonConcentration": "true",
+          "summonController": "player",
+          "summonFaction": "ally",
+          "summonDisposal": "vanish",
+          "summonStatBlock": "{\"name\":\"魔邓肯之剑\",\"ac\":17,\"maxHp\":26,\"speed\":60,\"strength\":10,\"dexterity\":12,\"constitution\":10,\"creatureType\":\"construct\",\"attacks\":[{\"name\":\"力场剑\",\"attackBonus\":\"+9\",\"damage\":\"3d10\",\"damageType\":\"force\",\"range\":\"5\",\"properties\":[]}]}"
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_summon",
+        "from": "target",
+        "to": "summon",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_summon_end",
+        "from": "summon",
         "to": "end",
         "trigger": "on_complete"
       },
