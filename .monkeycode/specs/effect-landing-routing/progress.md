@@ -8,7 +8,7 @@
 ## 阶段状态
 - [x] P1 注册与路由：`effectLanding` 字段 + 默认推导 + 法术绑定带出（零行为变更）
 - [x] P2 op 结构化效果草稿：`TurnCommitEffectDraft` + 玩家弹窗填充
-- [x] P3 审核窗口落地编辑器：三态呈现 + dm 落地入口
+- [x] P3 审核窗口落地编辑器：三态呈现 + dm 落地入口 + dm 二次结算弹窗（用完整法术结算）
 - [x] P4 漏斗统一落账：`applyTurnCommit` 分支 + auto-accept 路由感知 + 试点注册
 - [ ] P5（未来，另立 spec）：回合内实时 step / `player.move` 流式 / 反应打断联锁
 
@@ -21,13 +21,13 @@
 - **反应仍走独立通路**：反应常为另一个 actor，塞不进玩家单 actor 漏斗，维持 `reaction-engine` 现状。
 - **纯 manual 不追求自动化**：`dm` 路由只给合规落地窗口与时序，不减少 DM 规则工作量。
 - **伤害草稿存抗性前意图值**：`cast` 的 `effectDraft.amount` 取 `onCastResolved.baseAmount`（抗性前），由漏斗 `resolveManualDamage` 按目标抗性结算一次，避免玩家弹窗已抗性 + 漏斗二次抗性的双算；治疗无抗性直接用终值。
-- **P3 落地入口用数值编辑器（简化）**：`dm`/`hybrid` op 在审核卡内提供 效果类型/数值/伤害类型 三件套填写，DM 确认即 `finalizedBy='dm'`；「复用带 `recordId` 的 `CombatSpellModal` 二次结算」留作后续增强（v1 试点全部可用数值编辑器覆盖）。
+- **P3 落地入口用数值编辑器（简化）**：`dm`/`hybrid` op 在审核卡内提供 效果类型/数值/伤害类型 三件套填写，DM 确认即 `finalizedBy='dm'`。
+- **dm 二次结算弹窗复用 `CombatSpellModal`（`previewOnly` 模式）**：审核卡「用完整法术结算」按钮以 `initialSpellId` 预选、`previewOnly` 跳过法术位/材料/castLogs 与 HP 落账，只走检定→伤害→收尾，把结果回填 `effectDraft`（`finalizedBy='dm'`）；最终仍由「应用并广播」经 `applyTurnCommit` 落一次，避免双扣。弹窗内改换目标会覆盖草稿目标。
 - 放弃方案：v1 直接上「回合内每步往返（player.move 流式）」—— 玩家回合碎裂、DM 成瓶颈，且协议改动过大，延后到 P5。
 
 ## 下一步
-1. （可选增强）P3 的 dm 有 flow 入口：在审核卡内直接拉起带 `recordId` 的 `CombatSpellModal`，用 DM 即时路径结算并回写 `effectDraft`。
-2. 扩展试点注册面：更多 `hybrid` 法术；`dm` 纯 manual 特性的状态/豁免结构化落地（当前状态落地仅支持 `statusIds`，编辑器未采集）。
-3. 回 B5 尾 2 条（`alter-self`/`bestow-curse`）。
+1. 扩展试点注册面：更多 `hybrid` 法术；`dm` 纯 manual 特性的状态/豁免结构化落地（当前状态落地仅支持 `statusIds`，编辑器未采集）。
+2. 回 B5 尾 2 条（`alter-self`/`bestow-curse`）。
 
 ## 验证方式
 - 本功能探针：`NODE_PATH=$(npm root -g) QUIET=1 node scripts/probes/probe-effect-landing.cjs`（20/20）

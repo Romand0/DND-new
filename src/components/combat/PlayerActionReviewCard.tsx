@@ -1,11 +1,12 @@
 // 玩家回合提交审核卡（DM 端）：ops 可读 diff + 伤害金额可改 → 应用落库或拒绝回执。
 // 绑定校验（boundOk）与回合校验（roundOk）由父组件算好传入；应用失败原因走回执广播。
 import { useState } from 'react';
-import { Swords, ShieldAlert, ShieldCheck, ShieldQuestion, Send, Ban, Zap, Sparkles, Wand2 } from 'lucide-react';
+import { Swords, ShieldAlert, ShieldCheck, ShieldQuestion, Send, Ban, Zap, Sparkles, Wand2, Dices } from 'lucide-react';
 import type { PlayerActionRequest, TurnCommitEffectDraft, TurnCommitOp } from '@/types/realtime';
-import type { EffectLanding, NextHitInjection } from '@/types/combat';
+import type { Combatant, EffectLanding, NextHitInjection } from '@/types/combat';
 import { resolveFeatureCapability } from '@/data/featureCapabilities';
 import { resolveSpellEffectLanding } from '@/data/spellFlowBindingResolver';
+import CombatSpellModal from '@/components/CombatSpellModal';
 
 /** next-hit 强化可选伤害类型 */
 const INJECT_TYPES = ['火焰', '光耀', '雷鸣', '心灵', '力场', '寒冷', '闪电', '酸液', '毒素', '黯蚀', '挥砍', '穿刺', '钝击', '未分类'];
@@ -39,6 +40,8 @@ interface Props {
   currentRound: number;
   /** 参战者 ID → 名称（op 中目标/受益人可读化） */
   combatantNames?: Record<string, string>;
+  /** 参战者列表（dm 二次结算弹窗解析施法者/目标 Combatant 用） */
+  combatants?: Combatant[];
   onApply: (ops: TurnCommitOp[], injection?: NextHitInjection) => void;
   onReject: (reason: string) => void;
 }
@@ -100,12 +103,15 @@ function opText(op: TurnCommitOp, combatantNames?: Record<string, string>): stri
   return `攻击：${op.weaponName} → ${op.targetName}（${roll} vs AC）${verdict}${dmg}${ammo}${riders}`;
 }
 
-export default function PlayerActionReviewCard({ request, fromName, actorName, boundOk, roundOk, currentRound, combatantNames, onApply, onReject }: Props) {
+export default function PlayerActionReviewCard({ request, fromName, actorName, boundOk, roundOk, currentRound, combatantNames, combatants, onApply, onReject }: Props) {
   const ops = request.action?.ops ?? [];
   // 伤害金额可编辑：按 op 下标存编辑值（未编辑的 op 用原始 amount）
   const [damageEdits, setDamageEdits] = useState<Record<number, number>>({});
   // 效果落地编辑：hybrid/dm 路由的 cast/feature-use op 在此补全/改写草稿
   const [draftEdits, setDraftEdits] = useState<Record<number, DraftEdit>>({});
+  // dm 二次结算弹窗：当前正在用完整法术弹窗重算的 op 下标 + 弹窗内改换的目标
+  const [resolveIndex, setResolveIndex] = useState<number | null>(null);
+  const [resolvedTargets, setResolvedTargets] = useState<Record<number, { id: string; name: string }>>({});
   const [rejectReason, setRejectReason] = useState('');
   const [showRejectInput, setShowRejectInput] = useState(false);
   // 中途注入「下次命中」伤害强化（审批闸门内临时武器增益，入账时折入首个命中并消费）
@@ -130,13 +136,20 @@ export default function PlayerActionReviewCard({ request, fromName, actorName, b
           const amountStr = edit?.amount;
           const amount = amountStr !== undefined ? Math.trunc(Number(amountStr) || 0) : (base?.amount ?? 0);
           const damageType = edit?.damageType ?? base?.damageType;
+          // dm 二次结算弹窗内可能改换了目标：以弹窗目标为准覆盖草稿目标（cast 目标字段）
+          const retarget = op.kind === 'cast' ? resolvedTargets[i] : undefined;
+          const targets = retarget ? [retarget] : base?.targets;
           const effectDraft: TurnCommitEffectDraft = {
             ...base,
             effectType,
             amount,
             ...(damageType ? { damageType } : {}),
+            ...(targets ? { targets } : {}),
             finalizedBy: 'dm',
           };
+          if (op.kind === 'cast' && retarget) {
+            return { ...op, targetId: retarget.id, targetName: retarget.name, effectDraft };
+          }
           return { ...op, effectDraft };
         }
       }
@@ -242,6 +255,16 @@ export default function PlayerActionReviewCard({ request, fromName, actorName, b
                       </select>
                     )}
                     {tgtNames && <span className="text-[11px] dark:text-text-dark-muted light:text-text-light-muted">→ {tgtNames}</span>}
+                    {op.kind === 'cast' && (
+                      <button
+                        onClick={() => setResolveIndex(i)}
+                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[11px] dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-primary/10 hover:text-primary transition-colors"
+                        title="用完整法术弹窗重跑检定/伤害/抗性，结果回填上方数值"
+                      >
+                        <Dices className="w-3 h-3" />
+                        用完整法术结算
+                      </button>
+                    )}
                   </div>
                   {landing === 'dm' && (
                     <div className="text-[11px] opacity-60">DM 填写后点「应用并广播」，按此数值落地并标记来源。</div>
@@ -332,6 +355,44 @@ export default function PlayerActionReviewCard({ request, fromName, actorName, b
           </button>
         </div>
       )}
+
+      {/* dm 二次结算弹窗：用完整法术弹窗重跑检定/伤害/抗性，结果回填草稿（不落 HP，最终仍走「应用并广播」） */}
+      {resolveIndex !== null && (() => {
+        const rOp = ops[resolveIndex];
+        if (!rOp || rOp.kind !== 'cast') return null;
+        const actorCombatant = combatants?.find((c) => c.id === request.combatantId);
+        const targetCombatant = combatants?.find((c) => c.id === rOp.targetId) ?? actorCombatant;
+        if (!actorCombatant || !targetCombatant) return null;
+        const idx = resolveIndex;
+        const writeDraft = (effectType: DraftEdit['effectType'], amount: number, damageType?: string) => {
+          setDraftEdits((prev) => ({
+            ...prev,
+            [idx]: { effectType, amount: String(amount), ...(damageType ? { damageType } : {}) },
+          }));
+        };
+        return (
+          <CombatSpellModal
+            caster={actorCombatant}
+            target={targetCombatant}
+            initialSpellId={rOp.spellId}
+            previewOnly
+            currentRound={currentRound}
+            onTargetChange={(c) => setResolvedTargets((prev) => ({ ...prev, [idx]: { id: c.id, name: c.name } }))}
+            onCastResolved={(info) => {
+              writeDraft(info.effectType, info.baseAmount ?? info.amount, info.damageType);
+              setResolveIndex(null);
+            }}
+            onFlowResolved={(payload) => {
+              const eff = payload.effectType === 'damage' || payload.effectType === 'heal' || payload.effectType === 'status'
+                ? payload.effectType
+                : 'none';
+              writeDraft(eff, payload.amount);
+              setResolveIndex(null);
+            }}
+            onClose={() => setResolveIndex(null)}
+          />
+        );
+      })()}
     </div>
   );
 }

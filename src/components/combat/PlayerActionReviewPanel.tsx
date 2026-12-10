@@ -82,6 +82,7 @@ export default function PlayerActionReviewPanel({
                 roundOk={roundOk}
                 currentRound={currentRound}
                 combatantNames={combatantNames}
+                combatants={combatants}
                 onApply={(ops, injection) => onApply(request, ops, injection)}
                 onReject={(reason) => onReject(request.requestId, reason)}
               />
