@@ -1,8 +1,8 @@
-// 团组管理页：信息编辑、规则书集（三宝书分组勾选）、成员管理、邀请码。
+// 团组管理页：信息编辑、规则书集（基础/拓展/模组分区按钮式选择）、成员管理、邀请码。
 // DM 或站点管理员可改设置与成员；成员只读。角色移入移出团组在角色列表页操作。
 
-import { useCallback, useEffect, useState } from 'react';
-import { Users, RefreshCw, Link2, Check, X, Shield, User } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Users, RefreshCw, Link2, Check, X, Shield, User, AlertTriangle } from 'lucide-react';
 import { useCampaign } from '@/contexts/CampaignContext';
 import {
   fetchCampaign,
@@ -13,15 +13,25 @@ import {
   resetCampaignInviteCode,
 } from '@/lib/api';
 import type { Campaign, CampaignMember } from '@/types/campaign';
-import { PUBLICATION_GROUPS, listPublications } from '@/data/publications';
+import {
+  BASE_5E_BOOKS,
+  BASE_SYSTEMS,
+  listPublicationsByCategory,
+  type BaseSystem,
+  type Publication,
+} from '@/data/publications';
 
 export default function CampaignSettings() {
   const { current, campaignRole, refresh: refreshContext } = useCampaign();
   const [campaign, setCampaign] = useState<Campaign | null>(null);
   const [members, setMembers] = useState<CampaignMember[]>([]);
   const [inviteCode, setInviteCode] = useState('');
-  const [publications, setPublications] = useState<string[]>([]);
+  const [expansion, setExpansion] = useState<Publication[]>([]);
+  const [modules, setModules] = useState<Publication[]>([]);
+  const [confirmDeselect, setConfirmDeselect] = useState<{ name: string; books: string[] } | null>(null);
   const [copied, setCopied] = useState(false);
+  // 基础规则书必选（5R 未开发时默认 5E）：每个团组首次进入时补齐一次，避免老团组基础为空
+  const baseInitRef = useRef<string | null>(null);
 
   const isDM = campaignRole === 'dm';
 
@@ -35,7 +45,9 @@ export default function CampaignSettings() {
       setCampaign(detail);
       setInviteCode(detail.inviteCode || '');
       setMembers(memberList);
-      setPublications(listPublications());
+      const cats = listPublicationsByCategory();
+      setExpansion(cats.expansion);
+      setModules(cats.module);
     } catch (e) {
       console.error('[CampaignSettings] 加载失败:', e);
     }
@@ -44,6 +56,20 @@ export default function CampaignSettings() {
   useEffect(() => {
     load();
   }, [load]);
+
+  // 基础规则书必选：老团组无基础书时默认补 5E 三宝书（每团组仅一次，5R 未开发不可选）
+  useEffect(() => {
+    if (!campaign || !isDM) return;
+    if (baseInitRef.current === campaign.id) return;
+    baseInitRef.current = campaign.id;
+    if (!BASE_5E_BOOKS.every((b) => campaign.rulebooks.includes(b))) {
+      const next = [...new Set([...BASE_5E_BOOKS, ...campaign.rulebooks])];
+      updateCampaign(current!.id, { rulebooks: next })
+        .then(() => refreshContext())
+        .catch((e) => console.error('[CampaignSettings] 默认 5E 基础补齐失败:', e));
+      setCampaign({ ...campaign, rulebooks: next });
+    }
+  }, [campaign, isDM, current, refreshContext]);
 
   const handleSaveInfo = async () => {
     if (!current || !campaign) return;
@@ -56,35 +82,53 @@ export default function CampaignSettings() {
     }
   };
 
-  const toggleRulebook = async (book: string) => {
+  const applyRulebooks = async (next: string[]) => {
     if (!current || !campaign) return;
-    const next = campaign.rulebooks.includes(book)
-      ? campaign.rulebooks.filter((b) => b !== book)
-      : [...campaign.rulebooks, book];
+    const prev = campaign.rulebooks;
     setCampaign({ ...campaign, rulebooks: next });
     try {
       await updateCampaign(current.id, { rulebooks: next });
       await refreshContext();
     } catch (e) {
       alert(`规则书集更新失败：${e instanceof Error ? e.message : String(e)}`);
-      setCampaign({ ...campaign, rulebooks: campaign.rulebooks });
+      setCampaign({ ...campaign, rulebooks: prev });
     }
   };
 
-  const toggleGroup = async (books: string[]) => {
-    if (!current || !campaign) return;
-    const allIn = books.every((b) => campaign.rulebooks.includes(b));
-    const next = allIn
-      ? campaign.rulebooks.filter((b) => !books.includes(b))
-      : [...new Set([...campaign.rulebooks, ...books])];
-    setCampaign({ ...campaign, rulebooks: next });
-    try {
-      await updateCampaign(current.id, { rulebooks: next });
-      await refreshContext();
-    } catch (e) {
-      alert(`规则书集更新失败：${e instanceof Error ? e.message : String(e)}`);
-      setCampaign({ ...campaign, rulebooks: campaign.rulebooks });
-    }
+  const baseSelected = (sys: BaseSystem) =>
+    sys.books.length > 0 && sys.books.every((b) => campaign?.rulebooks.includes(b));
+
+  // 基础必选：选中态即补齐全组；取消不开放（5R 未开发时基础恒为 5E）
+  const selectSystem = async (sys: BaseSystem) => {
+    if (!isDM || !campaign || !sys.developed || baseSelected(sys)) return;
+    await applyRulebooks([...new Set([...campaign.rulebooks, ...sys.books])]);
+  };
+
+  const requestRemove = (name: string, books: string[]) => setConfirmDeselect({ name, books });
+
+  const togglePublication = async (pub: Publication) => {
+    if (!isDM || !campaign) return;
+    const selected = campaign.rulebooks.includes(pub.source);
+    if (selected) { requestRemove(pub.name, [pub.source]); return; }
+    await applyRulebooks([...new Set([...campaign.rulebooks, pub.source])]);
+  };
+
+  const confirmRemove = async () => {
+    if (!confirmDeselect || !campaign) return;
+    const drop = new Set(confirmDeselect.books);
+    setConfirmDeselect(null);
+    await applyRulebooks(campaign.rulebooks.filter((b) => !drop.has(b)));
+  };
+
+  // 统一按钮式：选中 / 可点 / 锁定（未开发）/ 只读（非 DM）四态
+  const bookButtonClass = (selected: boolean, locked = false) => {
+    const base = 'px-3 py-1.5 rounded-lg border text-sm flex items-center gap-2 transition-colors ';
+    if (selected) return base + 'border-primary bg-primary/10 text-primary';
+    if (locked)
+      return base + 'opacity-50 cursor-not-allowed dark:border-border-dark light:border-border-light dark:text-text-dark-muted light:text-text-light-muted';
+    if (!isDM)
+      return base + 'opacity-60 cursor-not-allowed dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light';
+    return base + 'dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:border-primary/50';
   };
 
   const handleRoleChange = async (userId: string, role: 'dm' | 'player') => {
@@ -171,52 +215,102 @@ export default function CampaignSettings() {
         </div>
       </section>
 
-      <section className="p-4 rounded-xl border dark:border-border-dark light:border-border-light space-y-3">
+      <section className="p-4 rounded-xl border dark:border-border-dark light:border-border-light space-y-4">
         <h2 className="text-sm font-semibold dark:text-text-dark light:text-text-light">规则书集</h2>
         <p className="text-xs dark:text-text-dark-muted light:text-text-light-muted">
           团组内查询装备库/法术库/角色选项/怪物图鉴时，只显示所选出版物的条目加上本团组自建条目；出版物数据保持全局，此处仅是筛选配置
         </p>
+
+        {/* 基础：规则系统二选一，默认 5E；5R 未开发 */}
         <div className="space-y-2">
-          {PUBLICATION_GROUPS.map((g) => {
-            const allIn = g.books.every((b) => campaign?.rulebooks.includes(b));
-            return (
-              <button
-                key={g.name}
-                disabled={!isDM}
-                onClick={() => toggleGroup(g.books)}
-                className={`w-full px-3 py-2 rounded-lg border text-sm flex items-center justify-between transition-colors disabled:opacity-60 ${
-                  allIn
-                    ? 'border-primary bg-primary/10 text-primary'
-                    : 'dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:border-primary/50'
-                }`}
-              >
-                <span>{g.name}</span>
-                <span className="text-xs opacity-70">{g.books.join(' · ')}</span>
-              </button>
-            );
-          })}
-          <div className="flex flex-wrap gap-1.5 pt-1">
-            {publications
-              .filter((b) => !PUBLICATION_GROUPS.some((g) => g.books.includes(b)))
-              .map((book) => {
-                const inSet = campaign?.rulebooks.includes(book);
+          <div className="flex items-baseline gap-2">
+            <span className="text-xs font-semibold dark:text-text-dark light:text-text-light">基础</span>
+            <span className="text-[11px] dark:text-text-dark-muted light:text-text-light-muted">规则系统，二选一（默认 5E）</span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {BASE_SYSTEMS.map((sys) => {
+              const selected = baseSelected(sys);
+              return (
+                <button
+                  key={sys.system}
+                  type="button"
+                  disabled={!isDM || !sys.developed || selected}
+                  onClick={() => selectSystem(sys)}
+                  className={bookButtonClass(selected, !sys.developed)}
+                  title={selected ? '基础规则书为必选项' : undefined}
+                >
+                  {selected && <Check className="w-3.5 h-3.5" />}
+                  <span>{sys.name}</span>
+                  {!sys.developed && (
+                    <span className="ml-1 px-1.5 py-0.5 rounded text-[10px] bg-white/10">未开发</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          {baseSelected(BASE_SYSTEMS[0]) && (
+            <p className="text-[11px] dark:text-text-dark-muted light:text-text-light-muted">
+              含：{BASE_5E_BOOKS.join(' · ')}
+            </p>
+          )}
+        </div>
+
+        {/* 拓展：扩展规则书与增补（暂无则提示） */}
+        <div className="space-y-2">
+          <div className="flex items-baseline gap-2">
+            <span className="text-xs font-semibold dark:text-text-dark light:text-text-light">拓展</span>
+            <span className="text-[11px] dark:text-text-dark-muted light:text-text-light-muted">扩展规则书与增补</span>
+          </div>
+          {expansion.length === 0 ? (
+            <p className="text-xs dark:text-text-dark-muted light:text-text-light-muted">暂无拓展出版物（后续接入扩展书后自动出现）</p>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {expansion.map((pub) => {
+                const selected = campaign?.rulebooks.includes(pub.source) ?? false;
                 return (
                   <button
-                    key={book}
+                    key={pub.source}
+                    type="button"
                     disabled={!isDM}
-                    onClick={() => toggleRulebook(book)}
-                    className={`px-2 py-1 rounded-full text-xs border transition-colors disabled:opacity-60 ${
-                      inSet
-                        ? 'border-primary bg-primary/10 text-primary'
-                        : 'dark:border-border-dark dark:text-text-dark-muted light:border-border-light light:text-text-light-muted'
-                    }`}
+                    onClick={() => togglePublication(pub)}
+                    className={bookButtonClass(selected)}
                   >
-                    {inSet && <Check className="w-3 h-3 inline mr-1" />}
-                    {book}
+                    {selected && <Check className="w-3.5 h-3.5" />}
+                    <span>{pub.name}</span>
                   </button>
                 );
               })}
+            </div>
+          )}
+        </div>
+
+        {/* 模组：冒险模组出版物 */}
+        <div className="space-y-2">
+          <div className="flex items-baseline gap-2">
+            <span className="text-xs font-semibold dark:text-text-dark light:text-text-light">模组</span>
+            <span className="text-[11px] dark:text-text-dark-muted light:text-text-light-muted">冒险模组，取消选中会隐藏其内容</span>
           </div>
+          {modules.length === 0 ? (
+            <p className="text-xs dark:text-text-dark-muted light:text-text-light-muted">暂无模组出版物</p>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {modules.map((pub) => {
+                const selected = campaign?.rulebooks.includes(pub.source) ?? false;
+                return (
+                  <button
+                    key={pub.source}
+                    type="button"
+                    disabled={!isDM}
+                    onClick={() => togglePublication(pub)}
+                    className={bookButtonClass(selected)}
+                  >
+                    {selected && <Check className="w-3.5 h-3.5" />}
+                    <span>{pub.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
       </section>
 
@@ -286,6 +380,42 @@ export default function CampaignSettings() {
           ))}
         </div>
       </section>
+
+      {confirmDeselect && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={() => setConfirmDeselect(null)}
+        >
+          <div
+            className="w-full max-w-sm rounded-xl border shadow-2xl p-4 space-y-3 dark:bg-card-dark light:bg-card-light dark:border-border-dark light:border-border-light"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-2 text-danger">
+              <AlertTriangle className="w-4 h-4 flex-shrink-0" />
+              <h3 className="text-sm font-semibold dark:text-text-dark light:text-text-light">
+                取消选中「{confirmDeselect.name}」？
+              </h3>
+            </div>
+            <p className="text-xs dark:text-text-dark-muted light:text-text-light-muted">
+              取消后，该出版物的装备 / 法术 / 角色选项 / 怪物将不再在本团组内显示；角色卡上已有的引用不受影响。
+            </p>
+            <div className="flex justify-end gap-2">
+              <button
+                onClick={() => setConfirmDeselect(null)}
+                className="px-3 py-1.5 rounded-lg text-xs border dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:border-primary/50 transition-colors"
+              >
+                保留
+              </button>
+              <button
+                onClick={confirmRemove}
+                className="px-3 py-1.5 rounded-lg text-xs bg-danger text-white hover:bg-danger/90 transition-colors"
+              >
+                确认取消
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
