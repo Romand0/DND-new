@@ -107,6 +107,10 @@ export interface FeatureCapability {
     untilNextTurn?: boolean;
     /** 把本次消费的卓越骰骰值作为实例级 ac_modifier 加值（灵巧步法） */
     acFromDie?: boolean;
+    /** 把施用者某属性调整值作为实例级 ac_modifier 加值（剑歌：智力调整值） */
+    acFromAbility?: AbilityKey;
+    /** acFromAbility 的下限（剑歌「至少为 +1」） */
+    acMin?: number;
     /** TurnTodo 提醒文案；缺省不建待办 */
     todo?: string;
     /** 实例级优劣势效果（随状态实例生效/过期，经 advantageRules condition 检测器生效） */
@@ -564,6 +568,20 @@ register('灵巧步法', {
   hint: '移动时消耗 1 粒卓越骰：把骰值加入 AC 直至本次移动结束（本项目按至你的下一回合开始锚定）',
 });
 
+// 拓展书示例（塔莎的万事坩埚 · 法师剑咏）：剑歌——附赠动作激活，AC 加智力调整值（至少 +1）。
+// 只把 AC 落进引擎（实例 ac_modifier，属性调整值在施用者角色卡上推导）；
+// 步行速度 +10、特技检定优势、专注体质豁免加值属同一状态但交 TurnTodo 提醒 DM 手动结算。
+register('剑歌', {
+  channel: 'status',
+  status: {
+    statusKey: 'bladesong',
+    durationRounds: 10,
+    acFromAbility: 'intelligence',
+    acMin: 1,
+    todo: '剑歌持续中：AC 加智力调整值（至少 +1）、步行速度 +10 尺、敏捷（特技）检定优势、专注体质豁免加值；穿上中甲/重甲或持盾时结束',
+  },
+  hint: '附赠动作进入剑歌：AC 加智力调整值（至少 +1）；移动速度/特技优势/专注豁免请按描述手动结算',
+});
 
 // P6-2 注册表：散打技巧（武僧散打宗 3 级）——疾风连击命中时三选一，无资源消耗。
 // 弹窗内勾选后单选效应；倒地/推动带豁免（DC 8+熟练+感调），封锁反应直挂状态。

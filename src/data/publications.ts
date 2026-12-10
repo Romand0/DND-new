@@ -38,7 +38,7 @@ export const BASE_SYSTEMS: BaseSystem[] = [
   { system: '5r', name: 'D&D 5R', books: [], developed: false },
 ];
 
-/** 已知出版物目录（结构化属性）。拓展类暂空，接入扩展书时在此加 expansion 条目。 */
+/** 已知出版物目录（结构化属性）。接入扩展书时在此加 expansion 条目。 */
 export const PUBLICATION_CATALOG: Publication[] = [
   ...BASE_5E_BOOKS.map((b) => ({
     source: b,
@@ -47,6 +47,7 @@ export const PUBLICATION_CATALOG: Publication[] = [
     system: '5e' as const,
     developed: true,
   })),
+  { source: '塔莎的万事坩埚', name: '塔莎的万事坩埚', category: 'expansion', system: '5e', developed: true },
   { source: '凡达林的失落矿坑', name: '凡达林的失落矿坑', category: 'module', system: '5e', developed: true },
   { source: '盐沼幽魂', name: '盐沼幽魂', category: 'module', system: '5e', developed: true },
 ];
