@@ -12,7 +12,7 @@ import { getCombatRoundCtx } from '@/data/combatAffinities';
 import combatStore from '@/data/combatStore';
 import type { ForcedMovePlanDraft } from '@/data/battleGeometry';
 import type { FlowDefinition, FlowExecutionContext, FlowLogEntry, FlowDiceRequest, FlowAreaInput } from '@/types/flow';
-import type { Combatant } from '@/types/combat';
+import type { Combatant, SummonPlan } from '@/types/combat';
 import type { Spell } from '@/types/spell';
 import type { Effect, StatusFlowSpec } from '@/types/status';
 import SpellMaterialPanel from './SpellMaterialPanel';
@@ -42,7 +42,7 @@ export interface FlowCastZoneSpec {
 export interface FlowCastTargetResult {
   combatantId: string;
   name: string;
-  effectType: 'damage' | 'healing' | 'temp_hp' | 'status' | 'check_modifier' | 'advantage' | 'weapon_buff' | 'zone' | 'forced_move';
+  effectType: 'damage' | 'healing' | 'temp_hp' | 'status' | 'check_modifier' | 'advantage' | 'weapon_buff' | 'zone' | 'forced_move' | 'summon';
   /** 抗性前原始值（保留用于日志/审计） */
   effectValue: number;
   /** 抗性结算后的最终值（HP 扣减依据；status 恒 0） */
@@ -78,6 +78,8 @@ export interface FlowCastTargetResult {
   zone?: FlowCastZoneSpec;
   /** effectType='forced_move' 时：待落地的位移计划（宿主调 useForcedMove.executeForcedMove） */
   forcedMove?: ForcedMovePlanDraft;
+  /** effectType='summon' 时：待落地的召唤规格（宿主调 summonLifecycle.instantiateSummons） */
+  summon?: SummonPlan;
 }
 
 /** 流程施放完成回传（契约：CombatSession.onFlowResolved 消费） */
@@ -88,7 +90,7 @@ export interface FlowCastPayload {
   castingTime?: string;
   /** 主目标受影响（豁免失败/被命中）；豁免成功或无效果节点时 false */
   success: boolean;
-  effectType: 'damage' | 'heal' | 'status' | 'check_modifier' | 'advantage' | 'zone' | 'forced_move';
+  effectType: 'damage' | 'heal' | 'status' | 'check_modifier' | 'advantage' | 'zone' | 'forced_move' | 'summon';
   /** 主目标数值（无效果时 0） */
   amount: number;
   targetResults: FlowCastTargetResult[];

@@ -308,6 +308,53 @@ export interface Combatant {
    * - 导致失能的状态：擒抱、麻痹、石化、震慑、昏迷
    * - DM 手动覆盖 */
   canGesticulate?: boolean;
+  // ---- 召唤物专用（全部可选；任一缺失即按普通参战者处理，兼容旧记录）----
+  /** 召唤者参战者 id（召唤物专用；undefined = 非召唤物） */
+  summonedBy?: string;
+  /** 召唤来源法术 id（日志/回溯识别） */
+  summonSpellId?: string;
+  /** 同一次施法产出的整组标识（多只共享；用于整组到期/移除） */
+  summonGroupId?: string;
+  /** 施法发生回合（放映轮次；回溯与时长锚点） */
+  summonStartedRound?: number;
+  /** 到期回合（绝对轮次 = summonStartedRound + duration；undefined = 无到期/手动或模拟） */
+  summonExpiresRound?: number;
+  /** 配置时长（轮；0 = 永久，仅展示用） */
+  summonDurationRounds?: number;
+  /** 随召唤者专注中断而消失 */
+  summonConcentrationLinked?: boolean;
+  /** 控制方：玩家 / DM（缺省按召唤者 isPc 推导） */
+  controller?: 'player' | 'dm';
+  /** 阵营：用于目标筛选与敌我判定（缺省继承召唤者） */
+  faction?: 'ally' | 'enemy' | 'neutral';
+  /** 召唤物消亡策略（0 HP 时）：'vanish' 消散 | 'corpse' 留尸 */
+  summonDisposal?: 'vanish' | 'corpse';
+}
+
+/** 召唤计划：流程 apply_effect(effectType='summon') 产出的待落地规格 */
+export interface SummonPlan {
+  /** 模板 id（npcTemplateStore）；与 statBlock 二选一 */
+  templateId?: string;
+  /** 内联 statblock（无模板时兜底） */
+  statBlock?: Record<string, unknown>;
+  /** 实例数（>=1） */
+  count: number;
+  /** 时长（轮）；0/undefined = 无到期 */
+  durationRounds?: number;
+  /** 是否随专注中断消失 */
+  concentration?: boolean;
+  /** 控制方 */
+  controller?: 'player' | 'dm';
+  /** 阵营 */
+  faction?: 'ally' | 'enemy' | 'neutral';
+  /** 落位方式（v1 只实现 near_caster） */
+  placement?: 'near_caster' | 'choose';
+  /** 消亡策略 */
+  disposal?: 'vanish' | 'corpse';
+  /** 来源法术 id（写入召唤物 summonSpellId） */
+  spellId?: string;
+  /** 组标识（缺省由生命周期生成） */
+  groupId?: string;
 }
 
 export interface NpcTemplate {
