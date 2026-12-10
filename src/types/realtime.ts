@@ -304,6 +304,12 @@ export interface CombatRosterEntry {
   statuses?: RosterStatusEntry[];
   /** 未决反应机会（仅未消费）：玩家端按本人参战者过滤后渲染反应弹窗 */
   pendingReactions?: ReactionPrompt[];
+  /** 召唤物：召唤者参战者 id（非召唤物缺省） */
+  summonedBy?: string;
+  /** 召唤物控制方：player=玩家施法者驱动，dm=DM 驱动 */
+  controller?: 'player' | 'dm';
+  /** 召唤物整组 id（一次施法共享） */
+  summonGroupId?: string;
 }
 
 /** 主动技能投影条目（玩家端主动技能按钮所需最小集，含池量与动作成本） */

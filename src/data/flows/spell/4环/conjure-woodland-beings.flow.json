@@ -1,0 +1,56 @@
+{
+  "id": "spell:conjure-woodland-beings",
+  "name": "召唤林地妖精",
+  "category": "spell",
+  "spellId": "conjure-woodland-beings",
+  "description": "召唤 2 只林地妖精为你作战：AC 13、7 生命；短剑攻击（1d6+2 穿刺）。持续至多 1 小时（600 回合），随专注消失。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择自身",
+        "config": {
+          "mode": "self",
+          "maxCount": 1
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "apply_effect",
+        "id": "summon",
+        "label": "召唤落地",
+        "config": {
+          "effectType": "summon",
+          "summonCount": 2,
+          "summonDuration": 600,
+          "summonConcentration": "true",
+          "summonController": "player",
+          "summonFaction": "ally",
+          "summonDisposal": "vanish",
+          "summonStatBlock": "{\"name\":\"林地妖精\",\"ac\":13,\"maxHp\":7,\"speed\":30,\"strength\":8,\"dexterity\":16,\"constitution\":10,\"creatureType\":\"fey\",\"attacks\":[{\"name\":\"短剑\",\"attackBonus\":\"+4\",\"damage\":\"1d6+2\",\"damageType\":\"piercing\",\"range\":\"5\",\"properties\":[]}]}"
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}

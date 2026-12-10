@@ -1,0 +1,56 @@
+{
+  "id": "spell:mordenkainen's-sword",
+  "name": "魔邓肯之剑",
+  "category": "spell",
+  "spellId": "mordenkainen's-sword",
+  "description": "召唤一柄悬浮力场剑：AC 17、26 生命；力场剑攻击（3d10 力场）。持续 1 分钟（10 回合），随专注消失。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择自身",
+        "config": {
+          "mode": "self",
+          "maxCount": 1
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "apply_effect",
+        "id": "summon",
+        "label": "召唤落地",
+        "config": {
+          "effectType": "summon",
+          "summonCount": 1,
+          "summonDuration": 10,
+          "summonConcentration": "true",
+          "summonController": "player",
+          "summonFaction": "ally",
+          "summonDisposal": "vanish",
+          "summonStatBlock": "{\"name\":\"魔邓肯之剑\",\"ac\":17,\"maxHp\":26,\"speed\":60,\"strength\":10,\"dexterity\":12,\"constitution\":10,\"creatureType\":\"construct\",\"attacks\":[{\"name\":\"力场剑\",\"attackBonus\":\"+9\",\"damage\":\"3d10\",\"damageType\":\"force\",\"range\":\"5\",\"properties\":[]}]}"
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}

@@ -336,8 +336,18 @@ export default function PlayerSpectate() {
   };
 
   // 我的参战者：当前回合且绑定自身角色 —— 沙盘仅它可移动（与 DM 端 playbackOnlyMovableId 同语义）
+  // 玩家控制的召唤物（controller=player 且召唤师是我方角色）同样进入可操作集
   const myTurnActor = spectate?.turn?.combatantId
-    ? roster.find((r) => r.id === spectate.turn?.combatantId && r.characterId && myCharacterIds.has(r.characterId)) ?? null
+    ? (() => {
+        const actor = roster.find((r) => r.id === spectate.turn?.combatantId);
+        if (!actor) return null;
+        if (actor.characterId && myCharacterIds.has(actor.characterId)) return actor;
+        if (actor.controller === 'player' && actor.summonedBy) {
+          const summoner = roster.find((r) => r.id === actor.summonedBy);
+          if (summoner?.characterId && myCharacterIds.has(summoner.characterId)) return actor;
+        }
+        return null;
+      })()
     : null;
   // 我的未决反应机会：绑定角色对应参战者身上的未消费机会（非本人回合也可能出现）。
   // 玩家端只做只读提示，实际结算仍由 DM 端驱动。

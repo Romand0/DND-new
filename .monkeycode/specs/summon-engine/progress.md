@@ -10,10 +10,12 @@
 - [x] P1 编译与搬运：flowCompiler summon 分支 + 节点 schema + FlowRunStep 搬运（probe-summon 37/37）
 - [x] P2 落地接入：CombatSession.onFlowResolved 造兵+落位+先攻重排（DM 施法路径；player 提交路径留 P4）
 - [x] P3 生命周期钩子：回合到期 / 专注联动 / 手动遣散（store 级落账 + useRoundTurn 钩子）；probe-summon 46/46
-- [ ] P4 控制权 + 试点：玩家端路由 + 3 条试点铺量
+- [x] P4 控制权 + 试点：玩家端 myTurnActor 纳入玩家控制的召唤物；3 条试点 flow（忠犬/之剑/林地妖精）已入种；flows v23 90 条 hash `71cb02480ae1d4d6`
 - [ ] P3b 死亡消散 / 死亡留尸（`summonDisposal`）：随 P4 伤害入口接线；回溯已随 `buildTurnSnapshot` 自动对齐
 
-当前：P3 完成（tsc/qbuild 绿，probe-summon 46/46）。下一步 P4。
+当前：P4 完成（tsc/qbuild 绿，probe-summon 46/46，validate-flow-seed 通过）。剩余 P3b（死亡处置）为可选收尾。
+P4 落账决策：`CombatRosterEntry` 增加 `summonedBy/controller/summonGroupId` 投影；`myTurnActor` 在「自身角色」之外追加「controller=player 且召唤师属于我方角色」的召唤物，从而进入玩家可移动/操作集。三条试点用内联 statblock（无合适图鉴模板）：忠犬 0 回合=手动遣散、之剑 10 回合随专注、林地妖精 2 只 600 回合随专注；配置固化在 `.monkeycode/specs/spell-flow-seed/simplify-list.md`。
+已知限制：玩家端召唤物面板可移动/结束回合；召唤物「攻击」暂未走玩家端攻击 UI（roster 无 attacks 投影，攻击加值来自角色卡），由 DM 端结算或后续补投影。
 P3 落账决策：新增 `src/data/summonRemoval.ts`（无运行时依赖）承载移除纯函数，`summonLifecycle` 再导出以保持 API；`combatStore` 新增 `expireSummons/purgeSummonsBySummoner/dismissSummonCombatant`（读当前记录重建片段→合并→`save`+`battlegroundStore.setTokens`，与单一漏斗一致）。到期钩子挂在 `useRoundTurn.advanceTurn` 的两条「进入新一轮」分支（先 `expireSummons` 再读最新记录重排）；专注联动挂在 `syncCombatantStatusFlags`/`applyConcentrationSaveResult`/`cleanupBrokenConcentration`/`concludeConcentrationMaintain` + `CombatSession.beginConcentration` 替换时（落盘新专注后按 `summonedBy` 清，避免旧快照写回）。
 落地决策：选 `CombatSession.onFlowResolved` 作为召唤造兵挂点（读 `combatStore.get` 最新记录再合并，避免与同批 HP 结算互相覆盖；落位锚点为施法者；先攻按 initiative 降序重排；token 走 `battlegroundStore.setTokens`）。
 
@@ -26,9 +28,9 @@ P3 落账决策：新增 `src/data/summonRemoval.ts`（无运行时依赖）承�
 - 放弃方案：v1 回合内每步流式往返 —— 延后 P5。
 
 ## 下一步
-1. P4：`PlayerSpectate` myTurnActor 纳入玩家拥有的召唤物；`MyTurnPanel` 操作入口；召唤物 `controller=dm` 仍由 DM 操作。
-2. P4：flow-seed 绑定 3 条试点（缺 catalog 的「召唤林地妖精」退回「寻获座骑」）+ `npm run validate-flow-seed`；simplify-list 归档；manual-verify 追加召唤步骤。
-3. P3b：伤害入口（`useDamageAndHp.handleApplyDamage`）对 `summon*` 且 HP 归零按 `summonDisposal`（vanish 消散 corpse 留尸）处理。
+1. P3b（可选收尾）：伤害入口（`useDamageAndHp.handleApplyDamage`）对 `summon*` 且 HP 归零按 `summonDisposal`（vanish 消散 / corpse 留尸）处理。
+2. 召唤物玩家端攻击：为 `CombatRosterEntry` 补 attacks 投影，接入 `MyTurnPanel`/攻击弹窗（当前仅 DM 端结算）。
+3. 之后 B5 尾 2 条（变身术形态、降咒多选一）拆 spec。
 
 ## 验证方式
 - 基线：`sh scripts/probes/run.sh`（期望末行 `ALL PROBES OK`；注意存量 `probe-active-skills`16 / `probe-reaction`9 失败与本功能无关）
