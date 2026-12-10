@@ -6,9 +6,9 @@ import combatStore from '@/data/combatStore';
 import { globalStatusManager } from '@/data/statusManager';
 import { immunityLabelFor } from '@/data/conditionImmunity';
 import { resolveFeatureCapability, type FeatureCapability } from '@/data/featureCapabilities';
-import { planHealAmount } from '@/data/engines/healEngine';
-import { applyConvTarget, CONV_TARGET_LABELS } from '@/data/engines/resourceConvEngine';
+import { planHealAmount } from '@/data/engines/healEngine';import { applyConvTarget, CONV_TARGET_LABELS } from '@/data/engines/resourceConvEngine';
 import { characterStore } from '@/data/characterStore';
+import { abilityAcBonus } from '@/data/featureAcBonus';
 import type { AdvantageSourceKind, CombatRecord, Combatant } from '@/types/combat';
 import type { Effect } from '@/types/status';
 
@@ -72,7 +72,7 @@ export function executeFeatureChannel(
   }
 
   if (capability.channel === 'status' && capability.status) {
-    const { statusKey, durationRounds, untilNextTurn, acFromDie, todo, effects } = capability.status;
+    const { statusKey, durationRounds, untilNextTurn, acFromDie, acFromAbility, acMin, todo, effects } = capability.status;
     // 条件免疫：免疫的状态不附加（也不建待办）
     const immuneLabel = immunityLabelFor(combatant, statusKey);
     if (immuneLabel) return { note: `「${combatant.name}」免疫${immuneLabel}，状态未附加` };
@@ -97,13 +97,30 @@ export function executeFeatureChannel(
         description: `${featureName}：AC +${typeof dieValue === 'number' ? dieValue : 0}`,
       });
     }
+    // 属性型 AC 加值（剑歌：AC 加智力调整值，至少 +1）：在施用者角色卡上推导后写入实例 ac_modifier
+    let abilityBonus: number | null = null;
+    if (acFromAbility) {
+      const baseChar = combatant.isPc && combatant.characterId ? characterStore.get(combatant.characterId) : null;
+      abilityBonus = abilityAcBonus(baseChar, acFromAbility, acMin ?? 0);
+      instanceEffects.push({
+        id: `${statusKey}.ac`,
+        type: 'ac_modifier' as const,
+        target: 'self' as const,
+        config: { amount: abilityBonus },
+        description: `${featureName}：AC +${abilityBonus}`,
+      });
+    }
     const playback = record.mode === 'playback';
     const needDuration = (durationRounds && durationRounds > 0) || untilNextTurn;
     const instance = globalStatusManager.applyEffect(combatant.id, statusKey, 'combat', record.id, {
       metadata: {
         sourceId: combatant.id,
         sourceName: combatant.name,
-        ...(acFromDie && typeof dieValue === 'number' && Number.isFinite(dieValue) ? { acBonus: dieValue } : {}),
+        ...(acFromDie && typeof dieValue === 'number' && Number.isFinite(dieValue)
+          ? { acBonus: dieValue }
+          : abilityBonus !== null
+            ? { acBonus: abilityBonus }
+            : {}),
       },
       ...(instanceEffects.length > 0 ? { instanceEffects } : {}),
       ...(needDuration ? { durationRounds: durationRounds && durationRounds > 0 ? durationRounds : 1 } : {}),

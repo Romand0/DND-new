@@ -740,6 +740,39 @@ class StatusLibraryImpl implements StatusLibrary {
       },
     });
 
+    // 剑歌（塔莎的万事坩埚 · 法师剑咏）：AC 加智力调整值（至少 +1），持续 1 分钟。
+    // 加值读实例 metadata.acBonus（施用者智力调整值，由 featureChannelRunner 推导后写入）；
+    // 步行速度/特技优势/专注豁免同属此状态，交 TurnTodo 手动结算。AC 结算见 combatStore.getStatusAcBonus。
+    this.register({
+      id: 'bladesong',
+      kind: 'effect',
+      name: '剑歌',
+      description: '你进入剑歌：AC 获得等于智力调整值（至少 +1）的加值，步行速度增加 10 尺，敏捷（特技）检定有优势，为维持专注而作的体质豁免获得等于智力调整值（至少 +1）的加值。',
+      shortDescription: '剑歌：AC +智力调整值（至少+1）',
+      startTrigger: {
+        type: 'manual',
+        description: '手动声明：附赠动作进入剑歌（未穿中甲/重甲、未持盾）。',
+      },
+      endTrigger: {
+        type: 'manual',
+        description: '持续至多 1 分钟；或主动结束、失能、穿上中甲/重甲、持盾时解除。',
+      },
+      duration: { type: 'permanent' },
+      effects: [
+        {
+          id: 'bladesong.ac',
+          type: 'ac_modifier',
+          target: 'self',
+          config: { amount: 0 },
+          description: 'AC 加值 = 智力调整值（至少 +1，实例 metadata.acBonus 覆盖）',
+        },
+      ],
+      ui: {
+        badgeColor: 'violet',
+        icon: 'music',
+      },
+    });
+
 
     this.register({
       id: 'hidden',
