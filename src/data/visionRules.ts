@@ -3,6 +3,7 @@
 // 全部函数无副作用，可被探针直调；几何判定结果仅作 DM 提示，最终裁定在弹窗完成。
 import type { Battleground, BattlegroundZone, LightTier } from '@/types/battleground';
 import type { CoverTier, CombatantSenses } from '@/types/combat';
+import { isRuleVariantEnabled } from '@/data/ruleVariantScope';
 
 export type { LightTier };
 
@@ -191,7 +192,9 @@ export function getLightTierAt(
   else if (lc && lc.bright.includes(key)) { tier = 'bright'; source = 'zone'; }
   else { tier = getAmbientLightTier(bg); source = 'ambient'; }
 
-  const fireTier = (fireMap ?? buildFireLightMap(bg?.zones)).get(key);
+  const fireTier = isRuleVariantEnabled('homebrew-fire-lighting')
+    ? (fireMap ?? buildFireLightMap(bg?.zones)).get(key)
+    : undefined;
   if (fireTier && TIER_RANK[fireTier] > TIER_RANK[tier]) return { tier: fireTier, source: 'zone' };
   return { tier, source };
 }

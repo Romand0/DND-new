@@ -40,4 +40,6 @@ export interface RuleVariant {
   codeRef?: string;
   /** 备注/待核对项（如来源口径不一致） */
   note?: string;
+  /** 是否为团组层可挂载开关：true 才在「特殊规则」显示勾选并写入 campaign.ruleVariants */
+  mountable?: boolean;
 }
