@@ -97,6 +97,11 @@ export function useManualRecord(record: CombatRecord | null, props: UseManualRec
   const [manualStatusMode, setManualStatusMode] = useState<ManualStatusMode>('apply');
   const [manualStatusKey, setManualStatusKey] = useState('');
   const [manualStatusDurationRounds, setManualStatusDurationRounds] = useState('0');
+  // 内联豁免门（伤害/状态模板）：先掷豁免，再按成功/失败决定后果
+  const [manualGateEnabled, setManualGateEnabled] = useState(false);
+  const [manualGateD20, setManualGateD20] = useState('');
+  const [manualGateD20Second, setManualGateD20Second] = useState('');
+  const [manualGateRollMode, setManualGateRollMode] = useState<ManualMode>('none');
   // 声明会话：同一技能可连续叠加多个模板步骤，立即生效并保持弹窗；仅「结束声明」时收尾。
   // 资源在首个落账步骤扣除，后续步骤强制不消耗，避免同一技能重复扣费。
   const [manualDeclarationSteps, setManualDeclarationSteps] = useState(0);
@@ -145,6 +150,10 @@ export function useManualRecord(record: CombatRecord | null, props: UseManualRec
     setManualStatusMode(d.statusMode);
     setManualStatusKey(d.statusKey);
     setManualStatusDurationRounds(d.statusDurationRounds);
+    setManualGateEnabled(d.gateEnabled);
+    setManualGateD20(d.gateD20);
+    setManualGateD20Second(d.gateD20Second);
+    setManualGateRollMode(d.gateRollMode);
   };
 
   // 切模板：写类型 + 套用该模板默认值（null=关闭，不清空字段，由 confirm/cancel 显式清）
@@ -206,6 +215,41 @@ export function useManualRecord(record: CombatRecord | null, props: UseManualRec
     if (lethal) hpFragment += target.isPc ? '，击昏' : '，杀死';
     else if (isKill) hpFragment += '，免疫该伤害，击倒未生效';
     return { ok: true, preview, dmg, hpFragment };
+  };
+
+  // 内联豁免门：目标 d20（可优/劣）+ 豁免加值 vs DC → 成败与豁免后伤害。
+  // 伤害模板用真实 rawDamage + 半伤策略；状态模板传 0（只取成败）。
+  const resolveGate = (
+    target: Combatant,
+    rawDamage: number,
+    halfOnSave: boolean,
+  ): { ok: true; success: boolean; damage: number; fragment: string } | { ok: false; error: string } => {
+    const dc = parseInt(manualSaveDc, 10);
+    if (isNaN(dc) || dc <= 0) return { ok: false, error: '请输入有效的豁免 DC（正整数）' };
+    const dice = [parseInt(manualGateD20, 10)];
+    if (manualGateRollMode !== 'none') dice.push(parseInt(manualGateD20Second, 10));
+    if (dice.some(n => isNaN(n) || n < 1 || n > 20)) {
+      return { ok: false, error: manualGateRollMode === 'none' ? 'd20 骰值需为 1-20 的整数' : '请填写两颗 d20 骰值（均为 1-20）' };
+    }
+    const tChar = target.characterId ? characterStore.get(target.characterId) : null;
+    const auto = computeSaveBonus(target, tChar, manualSaveAbility);
+    let saveBonus = auto?.total ?? 0;
+    if (manualSaveBonusOverride.trim() !== '') {
+      const ov = parseInt(manualSaveBonusOverride, 10);
+      if (isNaN(ov)) return { ok: false, error: '豁免加值必须是整数' };
+      saveBonus = ov;
+    }
+    const res = resolveManualSave({ d20: dice, saveBonus, dc, mode: manualGateRollMode, rawDamage, halfOnSave });
+    const rollDetail = formatManualRollSummary(
+      { d20: dice, bonus: saveBonus, mode: manualGateRollMode },
+      { d20: res.d20, total: res.total, isNatural1: false, isNatural20: false, hit: res.success, critical: false },
+    );
+    return {
+      ok: true,
+      success: res.success,
+      damage: res.damage,
+      fragment: `豁免 ${rollDetail} vs DC【${dc}】→ ${res.success ? '成功' : '失败'}`,
+    };
   };
 
   const confirmManualRecord = () => {
@@ -297,23 +341,37 @@ export function useManualRecord(record: CombatRecord | null, props: UseManualRec
       if (manualActionCost === 'bonus' && !canUseBonusAction(combatantId)) { alert('该角色本回合已无可用附赠动作'); return; }
       if (manualActionCost === 'reaction' && !canUseReaction(combatantId)) { alert('该角色本回合已无可用反应'); return; }
       const method = manualAttackMethod.trim() || '直接伤害';
-      const outcome = applyManualDamageOutcome({
-        target,
-        rawDmg,
-        method,
-        source: manualAttackSource,
-        isKill: manualIsKill,
-        sourceId: attacker?.id,
-      });
-      if ('error' in outcome) { alert(outcome.error); return; }
-      const { preview, dmg } = outcome;
-      const typeLabel = preview.damageType ?? '';
       const costTag = manualActionCost === 'bonus' ? '（附赠动作）' : manualActionCost === 'reaction' ? '（反应）' : manualActionCost === 'action' ? '（动作）' : '';
-      let text = `《${method}》→ ${target.name}：受到【${dmg}】${typeLabel}伤害${costTag}`;
-      if (preview.breakdown) text += `（${preview.breakdown}）`;
-      else if (!preview.damageType) text += '（未声明伤害类型，未应用抗性）';
-      text += outcome.hpFragment;
-      recordOperation(combatantId, text, 'damage', undefined, selectedCell);
+      // 内联豁免门：成功按「减半/免伤」取伤，失败全额
+      let effectiveRaw = rawDmg;
+      let gateFragment = '';
+      if (manualGateEnabled) {
+        const gate = resolveGate(target, rawDmg, manualHalfOnSave);
+        if ('error' in gate) { alert(gate.error); return; }
+        effectiveRaw = gate.damage;
+        gateFragment = `，${gate.fragment}`;
+      }
+      if (effectiveRaw <= 0) {
+        const text = `《${method}》→ ${target.name}${gateFragment}，未受伤${costTag}`;
+        recordOperation(combatantId, text, 'damage', undefined, selectedCell);
+      } else {
+        const outcome = applyManualDamageOutcome({
+          target,
+          rawDmg: effectiveRaw,
+          method,
+          source: manualAttackSource,
+          isKill: manualIsKill,
+          sourceId: attacker?.id,
+        });
+        if ('error' in outcome) { alert(outcome.error); return; }
+        const { preview, dmg } = outcome;
+        const typeLabel = preview.damageType ?? '';
+        let text = `《${method}》→ ${target.name}${gateFragment}：受到【${dmg}】${typeLabel}伤害${costTag}`;
+        if (preview.breakdown) text += `（${preview.breakdown}）`;
+        else if (!preview.damageType) text += '（未声明伤害类型，未应用抗性）';
+        text += outcome.hpFragment;
+        recordOperation(combatantId, text, 'damage', undefined, selectedCell);
+      }
       if (manualActionCost === 'action') consumeCombatantAction(combatantId);
       else if (manualActionCost === 'bonus') consumeCombatantBonusAction(combatantId);
       else if (manualActionCost === 'reaction') consumeCombatantReaction(combatantId);
@@ -516,23 +574,37 @@ export function useManualRecord(record: CombatRecord | null, props: UseManualRec
         const text = `《${source || '手动'}》→ 解除 ${target.name} 的「${def.name}」${costTag}`;
         recordOperation(combatantId, text, 'status', undefined, selectedCell);
       } else {
-        const rounds = Math.max(0, parseInt(manualStatusDurationRounds, 10) || 0);
-        const res = applyManualStatus(manualStatusKey, rounds, {
-          recordId: record.id,
-          targetId: target.id,
-          sourceId: combatantId,
-          sourceName: attacker?.name,
-          sourceLabel: source || undefined,
-          isPlayback: record.mode === 'playback',
-          startRound: round,
-        });
-        if (!res.ok) { alert(res.error ?? '附加失败'); return; }
-        const levelTag = manualStatusKey === 'exhaustion'
-          ? `（${typeof res.instance?.metadata?.level === 'number' ? res.instance.metadata.level : 1} 级）`
-          : '';
-        const durTag = rounds > 0 ? `，持续 ${rounds} 回合` : '，持续至手动解除';
-        const text = `《${source || '手动'}》→ ${target.name} 附加「${def.name}」${levelTag}${durTag}${costTag}`;
-        recordOperation(combatantId, text, 'status', undefined, selectedCell);
+        // 内联豁免门：成功则不附加（状态通常豁免失败才生效）
+        let gateFragment = '';
+        let skipApply = false;
+        if (manualGateEnabled) {
+          const gate = resolveGate(target, 0, false);
+          if ('error' in gate) { alert(gate.error); return; }
+          gateFragment = `，${gate.fragment}`;
+          skipApply = gate.success;
+        }
+        if (skipApply) {
+          const text = `《${source || '手动'}》→ ${target.name}${gateFragment}，状态未附加${costTag}`;
+          recordOperation(combatantId, text, 'status', undefined, selectedCell);
+        } else {
+          const rounds = Math.max(0, parseInt(manualStatusDurationRounds, 10) || 0);
+          const res = applyManualStatus(manualStatusKey, rounds, {
+            recordId: record.id,
+            targetId: target.id,
+            sourceId: combatantId,
+            sourceName: attacker?.name,
+            sourceLabel: source || undefined,
+            isPlayback: record.mode === 'playback',
+            startRound: round,
+          });
+          if (!res.ok) { alert(res.error ?? '附加失败'); return; }
+          const levelTag = manualStatusKey === 'exhaustion'
+            ? `（${typeof res.instance?.metadata?.level === 'number' ? res.instance.metadata.level : 1} 级）`
+            : '';
+          const durTag = rounds > 0 ? `，持续 ${rounds} 回合` : '，持续至手动解除';
+          const text = `《${source || '手动'}》→ ${target.name}${gateFragment} 附加「${def.name}」${levelTag}${durTag}${costTag}`;
+          recordOperation(combatantId, text, 'status', undefined, selectedCell);
+        }
       }
       if (manualActionCost === 'action') consumeCombatantAction(combatantId);
       else if (manualActionCost === 'bonus') consumeCombatantBonusAction(combatantId);
@@ -634,6 +706,14 @@ export function useManualRecord(record: CombatRecord | null, props: UseManualRec
     setManualStatusKey,
     manualStatusDurationRounds,
     setManualStatusDurationRounds,
+    manualGateEnabled,
+    setManualGateEnabled,
+    manualGateD20,
+    setManualGateD20,
+    manualGateD20Second,
+    setManualGateD20Second,
+    manualGateRollMode,
+    setManualGateRollMode,
     manualDeclarationSteps,
     manualFeatureContext,
     setManualFeatureContext,

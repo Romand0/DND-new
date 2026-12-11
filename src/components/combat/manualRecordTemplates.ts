@@ -45,6 +45,11 @@ export interface ManualRecordFormDefaults {
   statusMode: ManualStatusMode;
   statusKey: string;
   statusDurationRounds: string;
+  /** 内联豁免门（伤害/状态模板）：先掷豁免再决定后果 */
+  gateEnabled: boolean;
+  gateD20: string;
+  gateD20Second: string;
+  gateRollMode: ManualMode;
 }
 
 /** 基础默认（关闭/无模板）：各模板在此之上按需覆盖 */
@@ -81,6 +86,10 @@ const BASE_DEFAULTS: ManualRecordFormDefaults = {
   statusMode: 'apply',
   statusKey: '',
   statusDurationRounds: '0',
+  gateEnabled: false,
+  gateD20: '',
+  gateD20Second: '',
+  gateRollMode: 'none',
 };
 
 export interface ManualRecordTemplateMeta {
@@ -96,11 +105,11 @@ export interface ManualRecordTemplateMeta {
 
 export const MANUAL_RECORD_TEMPLATES: ManualRecordTemplateMeta[] = [
   { type: 'attack', label: '攻击模板', title: '攻击记录', icon: Swords, defaults: { actionCost: 'action', attackSource: 'weapon' } },
-  { type: 'damage', label: '伤害模板', title: '伤害记录', icon: Flame, defaults: { actionCost: 'free', attackSource: 'effect' } },
+  { type: 'damage', label: '伤害模板', title: '伤害记录', icon: Flame, defaults: { actionCost: 'free', attackSource: 'effect', gateEnabled: false, gateRollMode: 'none', halfOnSave: true } },
   { type: 'save', label: '豁免模板', title: '豁免记录', icon: Shield, defaults: { actionCost: 'free', attackSource: 'effect', halfOnSave: true } },
   { type: 'range', label: '范围施法', title: '范围施法记录', icon: Target, defaults: { actionCost: 'action', attackSource: 'spell', halfOnSave: true } },
   { type: 'zone', label: '区域施法', title: '区域施法记录', icon: Cloud, defaults: { actionCost: 'action', attackSource: 'spell', halfOnSave: true, zoneType: 'custom', zoneShape: 'sphere', zoneSizeFt: '20', zoneDirection: 'E', zoneDurationRounds: '0', zoneMovable: false, zoneMagical: true } },
-  { type: 'status', label: '状态模板', title: '状态/条件记录', icon: Sparkles, defaults: { actionCost: 'free', attackSource: 'effect', statusMode: 'apply', statusKey: '', statusDurationRounds: '0' } },
+  { type: 'status', label: '状态模板', title: '状态/条件记录', icon: Sparkles, defaults: { actionCost: 'free', attackSource: 'effect', statusMode: 'apply', statusKey: '', statusDurationRounds: '0', gateEnabled: false, gateRollMode: 'none' } },
   { type: 'recovery', label: '恢复模板', title: '恢复记录', icon: Heart, defaults: { actionCost: 'free' } },
 ];
 
