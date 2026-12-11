@@ -1,5 +1,5 @@
 import { X, Check } from 'lucide-react';
-import type { AdvantageReason, Combatant, ManualActionCost, ManualFeatureContext, ManualMode, ManualRecordType } from '@/types/combat';
+import type { AdvantageReason, Combatant, ManualActionCost, ManualFeatureContext, ManualMode, ManualRecordType, ManualStatusMode } from '@/types/combat';
 import type { AbilityKey } from '@/types/character';
 import AdvDisadvToggle from '@/components/AdvDisadvToggle';
 import { DAMAGE_TYPE_OPTIONS } from '@/types/damage';
@@ -18,6 +18,7 @@ import {
   type ManualWeaponTraits,
 } from '@/data/manualDamage';
 import { MANUAL_ACTION_COST_LABELS, resolveManualAttackRoll } from '@/data/manualAttack';
+import statusLibrary from '@/data/statusLibrary';
 
 const NO_REASONS: AdvantageReason[] = [];
 
@@ -114,6 +115,13 @@ interface Props {
   onZoneMovableChange: (v: boolean) => void;
   zoneMagical: boolean;
   onZoneMagicalChange: (v: boolean) => void;
+  /** 状态/条件：附加或解除 / 状态定义 ID / 持续回合（0=至手动解除） */
+  statusMode: ManualStatusMode;
+  onStatusModeChange: (v: ManualStatusMode) => void;
+  statusKey: string;
+  onStatusKeyChange: (v: string) => void;
+  statusDurationRounds: string;
+  onStatusDurationRoundsChange: (v: string) => void;
   getEffectiveAc: (c: Combatant) => number;
   getInitiativeCircle: (id: string) => string;
   onConfirm: () => void;
@@ -146,6 +154,8 @@ export default function ManualRecordDialog(props: Props) {
     zoneDirection, onZoneDirectionChange, zoneType, onZoneTypeChange,
     zoneDurationRounds, onZoneDurationRoundsChange, zoneMovable, onZoneMovableChange,
     zoneMagical, onZoneMagicalChange,
+    statusMode, onStatusModeChange, statusKey, onStatusKeyChange,
+    statusDurationRounds, onStatusDurationRoundsChange,
     getEffectiveAc, getInitiativeCircle,
     onConfirm, onCancel,
   } = props;
@@ -1535,6 +1545,157 @@ export default function ManualRecordDialog(props: Props) {
             </div>
           </div>
         )}
+
+        {recordType === 'status' && (() => {
+          const conditions = statusLibrary.listConditions();
+          const effects = statusLibrary.listEffects();
+          const selectedDef = statusKey ? statusLibrary.get(statusKey) : undefined;
+          const tgtName = selectedTarget?.name || '目标';
+          return (
+            <div className="space-y-4">
+              {/* 目标 */}
+              <div>
+                <label className="text-xs font-medium dark:text-text-dark-muted light:text-text-light-muted mb-1 block">
+                  状态目标
+                </label>
+                <select
+                  value={targetId}
+                  onChange={(e) => onTargetIdChange(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light text-sm outline-none focus:border-primary"
+                >
+                  <option value="">选择目标...</option>
+                  {combatants.map(c => {
+                    const circle = getInitiativeCircle(c.id);
+                    return (
+                      <option key={c.id} value={c.id}>
+                        {circle} {c.name}（先攻 {c.initiative}）
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+
+              {/* 附加 / 解除 */}
+              <div>
+                <label className="text-xs font-medium dark:text-text-dark-muted light:text-text-light-muted mb-1 block">
+                  操作方向
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  {(['apply', 'remove'] as const).map((m) => (
+                    <button
+                      key={m}
+                      onClick={() => onStatusModeChange(m)}
+                      className={`px-3 py-2 rounded-lg border text-sm transition-colors ${
+                        statusMode === m
+                          ? 'border-primary bg-primary/10 text-primary'
+                          : 'dark:border-border-dark light:border-border-light'
+                      }`}
+                    >
+                      {m === 'apply' ? '附加状态' : '解除状态'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* 状态定义 */}
+              <div>
+                <label className="text-xs font-medium dark:text-text-dark-muted light:text-text-light-muted mb-1 block">
+                  状态 / 条件
+                </label>
+                <select
+                  value={statusKey}
+                  onChange={(e) => onStatusKeyChange(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light text-sm outline-none focus:border-primary"
+                >
+                  <option value="">选择状态...</option>
+                  <optgroup label="标准条件">
+                    {conditions.map(d => (
+                      <option key={d.id} value={d.id}>{d.name}</option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="效果">
+                    {effects.map(d => (
+                      <option key={d.id} value={d.id}>{d.name}</option>
+                    ))}
+                  </optgroup>
+                </select>
+                {selectedDef && (
+                  <div className="mt-1 text-xs dark:text-text-dark-muted light:text-text-light-muted">
+                    {selectedDef.shortDescription || selectedDef.description}
+                  </div>
+                )}
+              </div>
+
+              {/* 来源描述 */}
+              <div>
+                <label className="text-xs font-medium dark:text-text-dark-muted light:text-text-light-muted mb-1 block">
+                  来源描述（可选）
+                </label>
+                <input
+                  type="text"
+                  value={attackMethod}
+                  onChange={(e) => onAttackMethodChange(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light text-sm outline-none focus:border-primary"
+                  placeholder="例如：纠缠术、毒液、恐惧术"
+                />
+              </div>
+
+              {/* 持续回合：仅附加可设 */}
+              {statusMode === 'apply' && (
+                <div>
+                  <label className="text-xs font-medium dark:text-text-dark-muted light:text-text-light-muted mb-1 block">
+                    持续回合（0 = 至手动解除）
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={statusDurationRounds}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      if (v === '' || parseInt(v, 10) >= 0) onStatusDurationRoundsChange(v);
+                    }}
+                    className="w-full px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light text-sm outline-none focus:border-primary"
+                  />
+                  <div className="mt-1 text-xs opacity-60 dark:text-text-dark-muted light:text-text-light-muted">
+                    放映模式按当前回合累计到期；模拟模式恒为手动解除
+                  </div>
+                </div>
+              )}
+
+              {/* 资源消耗 */}
+              <div>
+                <label className="text-xs font-medium dark:text-text-dark-muted light:text-text-light-muted mb-1 block">
+                  消耗
+                </label>
+                <select
+                  value={actionCost}
+                  onChange={(e) => onActionCostChange(e.target.value as ManualActionCost)}
+                  className="w-full px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light text-sm outline-none focus:border-primary"
+                >
+                  {(['free', 'action', 'bonus', 'reaction'] as const).map((k) => (
+                    <option key={k} value={k}>
+                      {MANUAL_ACTION_COST_LABELS[k]}
+                      {!actionAvailability[k] ? '（已用尽）' : ''}
+                    </option>
+                  ))}
+                </select>
+                {!actionAvailability[actionCost] && (
+                  <div className="mt-1 text-xs text-red-500">本回合该资源已用尽，确认时会被拦截</div>
+                )}
+              </div>
+
+              {/* 预览 */}
+              <div className="p-2 rounded-lg bg-bg-dark/50 border border-border-dark text-xs dark:text-text-dark-muted light:text-text-light-muted">
+                <span className="opacity-60">预览：</span>
+                {selectedDef
+                  ? statusMode === 'apply'
+                    ? `${tgtName} 附加「${selectedDef.name}」（${(parseInt(statusDurationRounds, 10) || 0) > 0 ? `持续 ${parseInt(statusDurationRounds, 10)} 回合` : '至手动解除'}）`
+                    : `解除 ${tgtName} 的「${selectedDef.name}」`
+                  : '请选择状态/条件'}
+              </div>
+            </div>
+          );
+        })()}
 
         {/* 切换模板：由 manualRecordTemplates 注册表驱动，新增模板无需改此处 */}
         <div className="grid grid-cols-2 gap-2 mt-4">

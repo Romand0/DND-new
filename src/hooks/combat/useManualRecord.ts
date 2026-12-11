@@ -18,10 +18,12 @@ import { characterStore } from '@/data/characterStore';
 import battlegroundStore from '@/data/battlegroundStore';
 import { findTokenPos } from '@/data/zoneRules';
 import { buildManualZone } from '@/data/manualZone';
+import statusLibrary from '@/data/statusLibrary';
+import { applyManualStatus, removeManualStatus } from '@/data/manualStatus';
 import type { AoeShape } from '@/data/aoeShapes';
 import type { Bearing } from '@/data/battleGeometry';
 import type { ZoneType } from '@/types/battleground';
-import type { CombatRecord, Combatant, ManualActionCost, ManualFeatureContext, ManualMode, ManualRecordType, OperationLogEntry } from '@/types/combat';
+import type { CombatRecord, Combatant, ManualActionCost, ManualFeatureContext, ManualMode, ManualRecordType, ManualStatusMode, OperationLogEntry } from '@/types/combat';
 import type { AbilityKey } from '@/types/character';
 import type { DamageApplication, DamageApplyResult, HealApplyResult } from '@/types/damage';
 
@@ -91,6 +93,10 @@ export function useManualRecord(record: CombatRecord | null, props: UseManualRec
   const [manualZoneDurationRounds, setManualZoneDurationRounds] = useState('0');
   const [manualZoneMovable, setManualZoneMovable] = useState(false);
   const [manualZoneMagical, setManualZoneMagical] = useState(true);
+  // 状态/条件：附加或解除 / 状态定义 ID / 持续回合（0=至手动解除）
+  const [manualStatusMode, setManualStatusMode] = useState<ManualStatusMode>('apply');
+  const [manualStatusKey, setManualStatusKey] = useState('');
+  const [manualStatusDurationRounds, setManualStatusDurationRounds] = useState('0');
   // 高级选项：武器材质显式指定（null = 按攻击方式自动推断）
   const [manualWeaponTraits, setManualWeaponTraits] = useState<ManualWeaponTraits>({
     magical: null,
@@ -133,6 +139,9 @@ export function useManualRecord(record: CombatRecord | null, props: UseManualRec
     setManualZoneDurationRounds(d.zoneDurationRounds);
     setManualZoneMovable(d.zoneMovable);
     setManualZoneMagical(d.zoneMagical);
+    setManualStatusMode(d.statusMode);
+    setManualStatusKey(d.statusKey);
+    setManualStatusDurationRounds(d.statusDurationRounds);
   };
 
   // 切模板：写类型 + 套用该模板默认值（null=关闭，不清空字段，由 confirm/cancel 显式清）
@@ -487,6 +496,44 @@ export function useManualRecord(record: CombatRecord | null, props: UseManualRec
       if (manualActionCost === 'action') consumeCombatantAction(combatantId);
       else if (manualActionCost === 'bonus') consumeCombatantBonusAction(combatantId);
       else if (manualActionCost === 'reaction') consumeCombatantReaction(combatantId);
+    } else if (manualRecordType === 'status') {
+      // 状态/条件：附加到目标或解除已有实例，走 statusManager 生命周期（放映按回合过期，模拟至手动解除）
+      if (!target) { alert('请选择目标'); return; }
+      if (!manualStatusKey) { alert('请选择状态/条件'); return; }
+      const def = statusLibrary.get(manualStatusKey);
+      if (!def) { alert('状态定义不存在'); return; }
+      if (manualActionCost === 'action' && !canUseAction(combatantId)) { alert('该角色本回合已无可用动作'); return; }
+      if (manualActionCost === 'bonus' && !canUseBonusAction(combatantId)) { alert('该角色本回合已无可用附赠动作'); return; }
+      if (manualActionCost === 'reaction' && !canUseReaction(combatantId)) { alert('该角色本回合已无可用反应'); return; }
+      const source = manualAttackMethod.trim();
+      const costTag = manualActionCost === 'bonus' ? '（附赠动作）' : manualActionCost === 'reaction' ? '（反应）' : manualActionCost === 'action' ? '（动作）' : '';
+      if (manualStatusMode === 'remove') {
+        const res = removeManualStatus(manualStatusKey, { recordId: record.id, targetId: target.id });
+        if (!res.ok) { alert(res.error ?? '解除失败'); return; }
+        const text = `《${source || '手动'}》→ 解除 ${target.name} 的「${def.name}」${costTag}`;
+        recordOperation(combatantId, text, 'status', undefined, selectedCell);
+      } else {
+        const rounds = Math.max(0, parseInt(manualStatusDurationRounds, 10) || 0);
+        const res = applyManualStatus(manualStatusKey, rounds, {
+          recordId: record.id,
+          targetId: target.id,
+          sourceId: combatantId,
+          sourceName: attacker?.name,
+          sourceLabel: source || undefined,
+          isPlayback: record.mode === 'playback',
+          startRound: round,
+        });
+        if (!res.ok) { alert(res.error ?? '附加失败'); return; }
+        const levelTag = manualStatusKey === 'exhaustion'
+          ? `（${typeof res.instance?.metadata?.level === 'number' ? res.instance.metadata.level : 1} 级）`
+          : '';
+        const durTag = rounds > 0 ? `，持续 ${rounds} 回合` : '，持续至手动解除';
+        const text = `《${source || '手动'}》→ ${target.name} 附加「${def.name}」${levelTag}${durTag}${costTag}`;
+        recordOperation(combatantId, text, 'status', undefined, selectedCell);
+      }
+      if (manualActionCost === 'action') consumeCombatantAction(combatantId);
+      else if (manualActionCost === 'bonus') consumeCombatantBonusAction(combatantId);
+      else if (manualActionCost === 'reaction') consumeCombatantReaction(combatantId);
     }
 
     setManualRecordOpen(false);
@@ -567,6 +614,12 @@ export function useManualRecord(record: CombatRecord | null, props: UseManualRec
     setManualZoneMovable,
     manualZoneMagical,
     setManualZoneMagical,
+    manualStatusMode,
+    setManualStatusMode,
+    manualStatusKey,
+    setManualStatusKey,
+    manualStatusDurationRounds,
+    setManualStatusDurationRounds,
     manualFeatureContext,
     setManualFeatureContext,
     confirmManualRecord,

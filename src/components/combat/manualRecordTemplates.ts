@@ -1,7 +1,7 @@
 // 手动记录模板注册表（单一事实源）：新增模板只需在此登记一条 + 在 ManualRecordDialog 补对应表单 + 在
 // useManualRecord.confirmManualRecord 补结算分支，其余（按钮行、标题、切模板时重置、关闭清空）全部由本表驱动。
-import { Swords, Flame, Heart, Shield, Target, Cloud, type LucideIcon } from 'lucide-react';
-import type { ManualActionCost, ManualMode, ManualRecordType } from '@/types/combat';
+import { Swords, Flame, Heart, Shield, Target, Cloud, Sparkles, type LucideIcon } from 'lucide-react';
+import type { ManualActionCost, ManualMode, ManualRecordType, ManualStatusMode } from '@/types/combat';
 import type { AbilityKey } from '@/types/character';
 import type { ManualAttackSource, ManualWeaponTraits } from '@/data/manualDamage';
 import type { AoeShape } from '@/data/aoeShapes';
@@ -41,6 +41,10 @@ export interface ManualRecordFormDefaults {
   zoneDurationRounds: string;
   zoneMovable: boolean;
   zoneMagical: boolean;
+  /** 状态/条件：附加或解除 / 状态定义 ID / 持续回合（0=至手动解除） */
+  statusMode: ManualStatusMode;
+  statusKey: string;
+  statusDurationRounds: string;
 }
 
 /** 基础默认（关闭/无模板）：各模板在此之上按需覆盖 */
@@ -74,6 +78,9 @@ const BASE_DEFAULTS: ManualRecordFormDefaults = {
   zoneDurationRounds: '0',
   zoneMovable: false,
   zoneMagical: true,
+  statusMode: 'apply',
+  statusKey: '',
+  statusDurationRounds: '0',
 };
 
 export interface ManualRecordTemplateMeta {
@@ -93,6 +100,7 @@ export const MANUAL_RECORD_TEMPLATES: ManualRecordTemplateMeta[] = [
   { type: 'save', label: '豁免模板', title: '豁免记录', icon: Shield, defaults: { actionCost: 'free', attackSource: 'effect', halfOnSave: true } },
   { type: 'range', label: '范围施法', title: '范围施法记录', icon: Target, defaults: { actionCost: 'action', attackSource: 'spell', halfOnSave: true } },
   { type: 'zone', label: '区域施法', title: '区域施法记录', icon: Cloud, defaults: { actionCost: 'action', attackSource: 'spell', halfOnSave: true, zoneType: 'custom', zoneShape: 'sphere', zoneSizeFt: '20', zoneDirection: 'E', zoneDurationRounds: '0', zoneMovable: false, zoneMagical: true } },
+  { type: 'status', label: '状态模板', title: '状态/条件记录', icon: Sparkles, defaults: { actionCost: 'free', attackSource: 'effect', statusMode: 'apply', statusKey: '', statusDurationRounds: '0' } },
   { type: 'recovery', label: '恢复模板', title: '恢复记录', icon: Heart, defaults: { actionCost: 'free' } },
 ];
 
