@@ -36,4 +36,8 @@ export interface RuleVariant {
   defaultEnabled: boolean;
   /** 依赖的其它规则 id（启用时校验） */
   requires?: string[];
+  /** 实现位置（file:line），便于标源回溯 */
+  codeRef?: string;
+  /** 备注/待核对项（如来源口径不一致） */
+  note?: string;
 }
