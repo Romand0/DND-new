@@ -487,7 +487,7 @@ export async function fetchCampaign<T = Campaign>(id: string): Promise<T> {
 
 export async function updateCampaign<T = any>(
   id: string,
-  patch: { name?: string; description?: string; rulebooks?: string[] }
+  patch: { name?: string; description?: string; rulebooks?: string[]; ruleVariants?: string[] }
 ): Promise<T> {
   return apiFetch<T>(`/campaigns/${id}`, {
     method: 'PATCH',

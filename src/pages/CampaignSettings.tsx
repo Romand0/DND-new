@@ -20,6 +20,15 @@ import {
   type BaseSystem,
   type Publication,
 } from '@/data/publications';
+import { listRuleVariantsBySource } from '@/data/ruleVariants';
+import type { RuleVariant } from '@/types/ruleVariant';
+
+const RULE_CATEGORY_LABEL: Record<RuleVariant['category'], string> = {
+  grafted: '嫁接',
+  optional: '可选',
+  variant: '变体',
+  subsystem: '子系统',
+};
 
 export default function CampaignSettings() {
   const { current, campaignRole, refresh: refreshContext } = useCampaign();
@@ -118,6 +127,36 @@ export default function CampaignSettings() {
     const drop = new Set(confirmDeselect.books);
     setConfirmDeselect(null);
     await applyRulebooks(campaign.rulebooks.filter((b) => !drop.has(b)));
+  };
+
+  // 拓展规则选集：只改 campaign.ruleVariants（引擎按 isRuleVariantEnabled 读取）
+  const applyRuleVariants = async (next: string[]) => {
+    if (!current || !campaign) return;
+    const prev = campaign.ruleVariants ?? [];
+    setCampaign({ ...campaign, ruleVariants: next });
+    try {
+      await updateCampaign(current.id, { ruleVariants: next });
+      await refreshContext();
+    } catch (e) {
+      alert(`特殊规则更新失败：${e instanceof Error ? e.message : String(e)}`);
+      setCampaign({ ...campaign, ruleVariants: prev });
+    }
+  };
+
+  const toggleRuleVariant = async (id: string) => {
+    if (!isDM || !campaign) return;
+    const cur = new Set(campaign.ruleVariants ?? []);
+    if (cur.has(id)) cur.delete(id);
+    else cur.add(id);
+    await applyRuleVariants([...cur]);
+  };
+
+  const ruleToggleClass = (on: boolean) => {
+    const base = 'px-2.5 py-1 rounded-lg text-xs border transition-colors flex-shrink-0 ';
+    const state = on
+      ? 'border-primary bg-primary/10 text-primary'
+      : 'dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:border-primary/50';
+    return base + state + (isDM ? '' : ' opacity-60 cursor-not-allowed');
   };
 
   // 统一按钮式：选中 / 可点 / 锁定（未开发）/ 只读（非 DM）四态
@@ -312,6 +351,84 @@ export default function CampaignSettings() {
             </div>
           )}
         </div>
+      </section>
+
+      {/* 特殊规则：拓展/可选规则的统一出处与团组层挂载 */}
+      <section className="p-4 rounded-xl border dark:border-border-dark light:border-border-light space-y-4">
+        <div className="flex items-baseline gap-2">
+          <h2 className="text-sm font-semibold dark:text-text-dark light:text-text-light">特殊规则</h2>
+          <span className="text-[11px] dark:text-text-dark-muted light:text-text-light-muted">
+            5E 默认之外的嫁接/可选/变体规则，按来源标注
+          </span>
+        </div>
+        <p className="text-xs dark:text-text-dark-muted light:text-text-light-muted">
+          内嵌规则随引擎自动生效；「可挂载」规则按本团组开启或关闭，选择结果写入团组设置
+        </p>
+        {[...listRuleVariantsBySource()].map(([source, rules]) => (
+          <div key={source} className="space-y-2">
+            <div className="flex items-baseline gap-2">
+              <span className="text-xs font-semibold dark:text-text-dark light:text-text-light">{source}</span>
+              <span className="text-[11px] dark:text-text-dark-muted light:text-text-light-muted">{rules.length} 条</span>
+            </div>
+            <div className="space-y-2">
+              {rules.map((r) => {
+                const active = (campaign?.ruleVariants ?? []).includes(r.id);
+                const mountable = !!r.mountable && r.implemented;
+                return (
+                  <div
+                    key={r.id}
+                    className="p-3 rounded-lg border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light-2"
+                  >
+                    <div className="flex items-start gap-3">
+                      <div className="flex-1 min-w-0 space-y-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-sm font-medium dark:text-text-dark light:text-text-light">{r.name}</span>
+                          <span className="text-[11px] dark:text-text-dark-muted light:text-text-light-muted">{r.nameEn}</span>
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/10 dark:text-text-dark light:text-text-light">
+                            {RULE_CATEGORY_LABEL[r.category]}
+                          </span>
+                          <span
+                            className={
+                              'text-[10px] px-1.5 py-0.5 rounded ' +
+                              (r.implemented ? 'bg-emerald-500/10 text-emerald-500' : 'bg-white/10 dark:text-text-dark-muted light:text-text-light-muted')
+                            }
+                          >
+                            {r.implemented ? '已接入' : '待接入引擎'}
+                          </span>
+                        </div>
+                        <p className="text-xs dark:text-text-dark light:text-text-light">{r.summary}</p>
+                        {r.overrides && (
+                          <p className="text-[11px] dark:text-text-dark-muted light:text-text-light-muted">覆盖：{r.overrides}</p>
+                        )}
+                        {r.note && (
+                          <p className="text-[11px] dark:text-text-dark-muted light:text-text-light-muted">※ {r.note}</p>
+                        )}
+                        {r.codeRef && (
+                          <p className="text-[10px] font-mono dark:text-text-dark-muted light:text-text-light-muted opacity-70">{r.codeRef}</p>
+                        )}
+                      </div>
+                      {mountable ? (
+                        <button
+                          type="button"
+                          disabled={!isDM}
+                          onClick={() => toggleRuleVariant(r.id)}
+                          className={ruleToggleClass(active)}
+                          title={isDM ? (active ? '点击关闭' : '点击挂载') : '仅团组 DM 可修改'}
+                        >
+                          {active ? '已挂载' : '挂载'}
+                        </button>
+                      ) : (
+                        <span className="text-[11px] flex-shrink-0 dark:text-text-dark-muted light:text-text-light-muted">
+                          {r.implemented ? '内嵌生效' : '未开放'}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ))}
       </section>
 
       <section className="p-4 rounded-xl border dark:border-border-dark light:border-border-light space-y-3">

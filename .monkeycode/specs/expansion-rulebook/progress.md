@@ -50,8 +50,9 @@
 
 ### 阶段状态
 - [x] R1 目录 + 分类 + provenance + 团组选集钩子 + CampaignContext 注入
-- [ ] R2 后端持久化：迁移新增 `campaigns.rule_variants`（JSON 文本，缺省 `[]`）+ `campaigns/index.ts` 透传 + PATCH 接口
-- [ ] R3「设置→特殊规则」UI：按来源书分区、按 domain 排序、启用子集勾选（复用规则书集按钮式风格）
+- [x] R2 后端持久化：迁移 `0022_campaign_rule_variants.sql` 新增 `campaigns.rule_variants`（默认 `["homebrew-fire-lighting"]`）；`campaigns/index.ts` 与 `[id].ts` 读写透传；`updateCampaign` patch 增 `ruleVariants`
+- [x] R3「设置→特殊规则」UI：按来源书分区、分类/接入徽记、来源覆盖说明、codeRef；`mountable` 规则（火焰照明）可挂载，其余显示内嵌/待接入
+- [x] R3b 引擎门控：`visionRules.getLightTierAt` 按 `isRuleVariantEnabled('homebrew-fire-lighting')` 决定火焰照明；未配置回落默认集，显式空集关闭
 - [ ] R4 首例接入引擎：夹击（需先给 `Combatant` 增 `side`/阵营，因 `advantageRules` 现无阵营字段）
 - [ ] R5 可选特性替换：`OptionTrait`/`Feature` 增 `optional`/`replaces` + 装配端按替换隐藏
 ### 关键缺口
@@ -61,9 +62,13 @@
 ## 嫁接规则 provenance 清单（已核对代码）
 用户确认的「已内嵌于基础规则」与勘查发现的嫁接规则，登记在 `data/ruleVariants.ts`（category=grafted/variant，implemented=true，带 codeRef）：
 - **火焰区域照明**（自创·社区经验，房规）：`src/data/visionRules.ts:132`，着火区以火把口径 明亮20尺/微光40尺（4/8 格切比雪夫）。原文注释明确「非 5e 标准」。
-- **法术卷轴价格**（用户称 XGE）：`src/data/spellScrolls.ts:22`，`SCROLL_PRICE_BY_LEVEL`。**核对不一致**：代码数值与 2024 DMG 卷轴价目一致、注释亦标 2024 DMG；若确为 XGE 口径需替换数值，待用户确认。
+- **法术卷轴价格**（城主指南 2024 / 5R）：`src/data/spellScrolls.ts:22`，`SCROLL_PRICE_BY_LEVEL`。用户确认采用 2024 DMG（5R）卷轴价目；部分团组规则按 5R 取值。
 - **哈普托斯历节日**（剑湾冒险者指南/SCAG）：`src/data/calendarData.ts:21`，12 月×30 天 + 月末节日 + 闰年盾会日。
 - **剑歌 AC 加值**（塔莎）：`src/data/featureCapabilities.ts:571`。
 - **效应范围转格子**（DMG 2014 + XGtE，勘查新增）：`src/data/aoeShapes.ts:3`，模板法（DMG/XGtE 几何覆盖）与标记物法（XGtE 离散格）二选一，XGtE 明言不混用。
 
 已核对为 **5e 基础规则（非嫁接）**：死亡豁免、力竭、休息、恐惧等状态、施法材料评估、黑暗视觉/被动检定派生——均为 PHB 基线，无需标拓展来源。
+
+### 部署注意（R2）
+- `0022_campaign_rule_variants.sql` 需**先手动 apply**再部署含 `SELECT ... rule_variants` 的 Functions，否则团组列表/详情会 500（列不存在）。
+- 默认子集 `["homebrew-fire-lighting"]`；刻意配置为 `[]` 时火焰照明关闭（区别于「未配置」回落默认）。

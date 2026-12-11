@@ -36,7 +36,7 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
     if (!isAuthenticated) {
       setCampaigns([]);
       setRulebookScope([]);
-      setRuleVariantScope([]);
+      setRuleVariantScope(undefined);
       setInitialized(true);
       return;
     }
@@ -58,12 +58,13 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
       // 团组视图过滤源：当前团组的规则书集（四库 getAll 实时读取）
       const cur = arr.find((c) => c.id === getCampaignId()) || arr[0] || null;
       setRulebookScope(cur?.rulebooks ?? []);
-      setRuleVariantScope(cur?.ruleVariants ?? []);
+      // 缺失（迁移前/接口未返回）→ undefined，让引擎回落到 Catalog 默认启用的拓展规则
+      setRuleVariantScope(cur?.ruleVariants);
     } catch {
       // 云端不可用时保持空列表：current 为 null，Navbar 显示离线状态；本地分桶数据仍可读写
       setCampaigns([]);
       setRulebookScope([]);
-      setRuleVariantScope([]);
+      setRuleVariantScope(undefined);
     } finally {
       setLoading(false);
       setInitialized(true);
