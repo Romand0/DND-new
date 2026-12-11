@@ -2820,7 +2820,15 @@ export default function CombatSession() {
       />
 
       {/* ✅ 放映中 NPC 回合：展示该参战者来源图鉴条目的「其他信息 > 特性」版块（沙盘下方、玩家操作审阅上方） */}
-      {activeTurnNpcTemplate && <CombatantTraitPanel template={activeTurnNpcTemplate} />}
+      {activeTurnNpcTemplate && (
+        <CombatantTraitPanel
+          template={activeTurnNpcTemplate}
+          onUse={(feature) => {
+            const c = record?.combatants.find(x => x.id === currentTurn?.combatantId);
+            if (c) handleFeatureUse(c, feature, { poolKey: null, available: null, max: null, cost: 1 });
+          }}
+        />
+      )}
 
       {/* ✅ 玩家操作审阅窗口：沙盘下方常驻区块（待审提交 diff + 通过/拒绝 + 直接放行开关） */}
       <PlayerActionReviewPanel

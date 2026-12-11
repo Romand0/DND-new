@@ -5,6 +5,7 @@ import { characterStore } from '@/data/characterStore';
 import { deriveFeatureRole } from '@/data/featureRole';
 import { resolvePoolKey, findPoolOwner } from '@/data/featurePool';
 import { resolveFeatureCapability } from '@/data/featureCapabilities';
+import { npcTemplateFeatures } from '@/data/npcFeatures';
 import { parseAoeSpec } from '@/data/aoeShapes';
 import { computeNetChanges, computeCombatantAc, type NetChangeEntry } from '@/data/combatStore';
 import npcTemplateStore from '@/data/npcTemplateStore';
@@ -130,6 +131,12 @@ export default function CombatantInfoPanel({ combatant, onClose, combatants = []
   const fallbackTemplate = useMemo(
     () => (combatant.templateId ? npcTemplateStore.getAll().find(t => t.templateId === combatant.templateId) ?? null : null),
     [combatant.templateId],
+  );
+  // 怪物特性：无角色卡（NPC/模板参战者）时从图鉴模板派生可点击使用的技能卡片。
+  // 点击复用 onFeatureClick → handleFeatureUse：已接引擎走引擎，其余 manual 通道跳转手动记录。
+  const npcFeatures = useMemo(
+    () => (character ? [] : npcTemplateFeatures(fallbackTemplate)),
+    [character, fallbackTemplate],
   );
   const displaySize = combatant.creatureSize ?? fallbackTemplate?.creatureSize;
   const displayType = combatant.creatureType ?? fallbackTemplate?.creatureType;
@@ -501,6 +508,71 @@ export default function CombatantInfoPanel({ combatant, onClose, combatants = []
   };
 
   const [selectedRangeIndex, setSelectedRangeIndex] = useState<number | null>(null);
+
+  // 单个特性卡片：PC 主动技能与 NPC 怪物特性共用同一渲染与路由链路。
+  const renderSkillCard = (f: Feature) => {
+    const capability = resolveFeatureCapability(f.name);
+    const poolKey = resolvePoolKey(f);
+    // 容器特性：卡片显示已选形态徽标（点击直走子形态渠道；未预选时 onFeatureClick 内拦截）
+    const containerForms = capability.channel === 'container' ? capability.container?.forms ?? [] : [];
+    const chosenFormLabel = containerForms.find(x => x.key === f.chosenForm)?.label;
+    // 池量信息：战斗池视图优先；无战斗记录（玩家端投影等）时 pool 置空
+    const poolEntry = poolKey && poolView ? poolView.find((p) => p.featureKey === poolKey) : undefined;
+    const cost = Math.max(1, Math.floor(f.cost ?? 1));
+    const poolInfo = {
+      poolKey: poolKey ?? null,
+      available: poolEntry ? poolEntry.available : null,
+      max: poolEntry ? poolEntry.max : null,
+      cost,
+    };
+    const exhausted = poolEntry != null && poolEntry.available < cost;
+    const activationLabel =
+      f.activation === 'bonus' ? '附赠动作'
+      : f.activation === 'reaction' ? '反应'
+      : f.activation === 'action' ? '动作'
+      : f.activation === 'free' ? '自由'
+      : null;
+    const restKind = f.poolFormula?.restKind
+      ?? (poolKey && character ? findPoolOwner(character, poolKey)?.poolFormula?.restKind : undefined);
+    const pool = poolEntry
+      ? { available: poolEntry.available, max: poolEntry.max, cost, restKind }
+      : null;
+    const disabledReason =
+      sealed && !playerMode ? '战斗记录已封存'
+      : actionsLocked ? '动作经济已锁定'
+      : combatant.isDead ? '已死亡'
+      : combatant.isUnconscious ? '已昏迷'
+      : combatant.isIncapacitated ? '已失能'
+      : exhausted ? '资源不足'
+      : null;
+    const containerUnchosenHint =
+      capability.channel === 'container' && !chosenFormLabel
+        ? capability.container?.unchosenHint ?? `「${f.name}」未预选形态，请回角色卡预选后使用`
+        : undefined;
+    const skillKey = f.id ?? f.name;
+    return (
+      <CombatantSkillCard
+        key={skillKey}
+        feature={f}
+        activationLabel={activationLabel}
+        capabilityHint={capability.hint}
+        containerFormLabel={chosenFormLabel}
+        containerUnchosenHint={containerUnchosenHint}
+        pool={pool}
+        hasPoolSemantics={!!poolKey}
+        expanded={expandedSkillId === skillKey}
+        disabledReason={disabledReason}
+        onToggle={() => setExpandedSkillId(prev => (prev === skillKey ? null : skillKey))}
+        onUse={() => {
+          if (onFeatureClick) {
+            onFeatureClick(f, poolInfo);
+          } else {
+            alert(`「${f.name}」暂未接入自动化流程，请按特性描述手动处理`);
+          }
+        }}
+      />
+    );
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -1539,69 +1611,19 @@ export default function CombatantInfoPanel({ combatant, onClose, combatants = []
                       主动技能
                     </div>
                     <div className="grid grid-cols-2 gap-1.5">
-                      {activeFeatures.map((f) => {
-                        const capability = resolveFeatureCapability(f.name);
-                        const poolKey = resolvePoolKey(f);
-                        // 容器特性：卡片显示已选形态徽标（点击直走子形态渠道；未预选时 onFeatureClick 内拦截）
-                        const containerForms = capability.channel === 'container' ? capability.container?.forms ?? [] : [];
-                        const chosenFormLabel = containerForms.find(x => x.key === f.chosenForm)?.label;
-                        // 池量信息：战斗池视图优先；无战斗记录（玩家端投影等）时 pool 置空
-                        const poolEntry = poolKey && poolView ? poolView.find((p) => p.featureKey === poolKey) : undefined;
-                        const cost = Math.max(1, Math.floor(f.cost ?? 1));
-                        const poolInfo = {
-                          poolKey: poolKey ?? null,
-                          available: poolEntry ? poolEntry.available : null,
-                          max: poolEntry ? poolEntry.max : null,
-                          cost,
-                        };
-                        const exhausted = poolEntry != null && poolEntry.available < cost;
-                        const activationLabel =
-                          f.activation === 'bonus' ? '附赠动作'
-                          : f.activation === 'reaction' ? '反应'
-                          : f.activation === 'action' ? '动作'
-                          : f.activation === 'free' ? '自由'
-                          : null;
-                        const restKind = f.poolFormula?.restKind
-                          ?? (poolKey && character ? findPoolOwner(character, poolKey)?.poolFormula?.restKind : undefined);
-                        const pool = poolEntry
-                          ? { available: poolEntry.available, max: poolEntry.max, cost, restKind }
-                          : null;
-                        const disabledReason =
-                          sealed && !playerMode ? '战斗记录已封存'
-                          : actionsLocked ? '动作经济已锁定'
-                          : combatant.isDead ? '已死亡'
-                          : combatant.isUnconscious ? '已昏迷'
-                          : combatant.isIncapacitated ? '已失能'
-                          : exhausted ? '资源不足'
-                          : null;
-                        const containerUnchosenHint =
-                          capability.channel === 'container' && !chosenFormLabel
-                            ? capability.container?.unchosenHint ?? `「${f.name}」未预选形态，请回角色卡预选后使用`
-                            : undefined;
-                        const skillKey = f.id ?? f.name;
-                        return (
-                          <CombatantSkillCard
-                            key={skillKey}
-                            feature={f}
-                            activationLabel={activationLabel}
-                            capabilityHint={capability.hint}
-                            containerFormLabel={chosenFormLabel}
-                            containerUnchosenHint={containerUnchosenHint}
-                            pool={pool}
-                            hasPoolSemantics={!!poolKey}
-                            expanded={expandedSkillId === skillKey}
-                            disabledReason={disabledReason}
-                            onToggle={() => setExpandedSkillId(prev => (prev === skillKey ? null : skillKey))}
-                            onUse={() => {
-                              if (onFeatureClick) {
-                                onFeatureClick(f, poolInfo);
-                              } else {
-                                alert(`「${f.name}」暂未接入自动化流程，请按特性描述手动处理`);
-                              }
-                            }}
-                          />
-                        );
-                      })}
+                      {activeFeatures.map(renderSkillCard)}
+                    </div>
+                  </div>
+                )}
+                {/* 怪物特性区：无角色卡（NPC/模板参战者）时由图鉴 traits 派生，点击跳转手动记录 */}
+                {npcFeatures.length > 0 && (
+                  <div className="mt-3">
+                    <div className="text-xs font-medium dark:text-text-dark light:text-text-light mb-2 flex items-center gap-1.5">
+                      怪物特性
+                      <span className="text-[10px] font-normal dark:text-text-dark-muted light:text-text-light-muted">（点击使用，未接引擎的跳转手动记录）</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {npcFeatures.map(renderSkillCard)}
                     </div>
                   </div>
                 )}
