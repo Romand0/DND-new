@@ -51,6 +51,10 @@ interface Props {
   attackerId: string;
   /** 来源技能上下文：未接入专用引擎的主动技能跳转而来时展示其描述 */
   featureContext?: ManualFeatureContext | null;
+  /** 本次声明已落账的步骤数（>0 时锁定消耗、隐藏取消、仅可结束声明） */
+  declarationSteps: number;
+  /** 结束本次声明（收尾关闭，不再消耗资源） */
+  onFinish: () => void;
   onSetType: (t: ManualRecordType | null) => void;
   targetId: string;
   onTargetIdChange: (v: string) => void;
@@ -132,6 +136,7 @@ export default function ManualRecordDialog(props: Props) {
   const {
     open, recordType, combatants, attackerId,
     featureContext,
+    declarationSteps, onFinish,
     onSetType,
     targetId, onTargetIdChange,
     attackMethod, onAttackMethodChange,
@@ -161,6 +166,8 @@ export default function ManualRecordDialog(props: Props) {
   } = props;
 
   if (!open || !recordType) return null;
+
+  const costLocked = declarationSteps > 0;
 
   const attacker = combatants.find(x => x.id === attackerId) || null;
   const selectedTarget = combatants.find(x => x.id === targetId) || null;
@@ -263,6 +270,12 @@ export default function ManualRecordDialog(props: Props) {
           </div>
         )}
 
+        {declarationSteps > 0 && (
+          <div className="mb-3 rounded-lg border border-emerald-500/40 bg-emerald-500/5 px-3 py-2 text-xs dark:text-text-dark light:text-text-light">
+            本次声明已应用 {declarationSteps} 项操作；资源已在首步计入，后续步骤不再消耗。确认无误后点「结束声明」。
+          </div>
+        )}
+
         {recordType === 'attack' && (
           <div className="space-y-4">
             {/* 目标选择 */}
@@ -277,7 +290,7 @@ export default function ManualRecordDialog(props: Props) {
                   onAttackD20Change('');
                   onAttackD20SecondChange('');
                   onCritChange(false);
-              onActionCostChange('action');
+              if (!costLocked) onActionCostChange('action');
               onAttackCountChange('1');
                 }}
                 className="w-full px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light text-sm outline-none focus:border-primary"
@@ -372,6 +385,7 @@ export default function ManualRecordDialog(props: Props) {
                 </label>
                 <select
                   value={actionCost}
+                  disabled={costLocked}
                   onChange={(e) => onActionCostChange(e.target.value as ManualActionCost)}
                   className="w-full px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light text-sm outline-none focus:border-primary"
                 >
@@ -630,6 +644,7 @@ export default function ManualRecordDialog(props: Props) {
               </label>
               <select
                 value={actionCost}
+                disabled={costLocked}
                 onChange={(e) => onActionCostChange(e.target.value as ManualActionCost)}
                 className="w-full px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light text-sm outline-none focus:border-primary"
               >
@@ -756,6 +771,7 @@ export default function ManualRecordDialog(props: Props) {
               </label>
               <select
                 value={actionCost}
+                disabled={costLocked}
                 onChange={(e) => onActionCostChange(e.target.value as ManualActionCost)}
                 className="w-full px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light text-sm outline-none focus:border-primary"
               >
@@ -992,6 +1008,7 @@ export default function ManualRecordDialog(props: Props) {
                 </label>
                 <select
                   value={actionCost}
+                  disabled={costLocked}
                   onChange={(e) => onActionCostChange(e.target.value as ManualActionCost)}
                   className="w-full px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light text-sm outline-none focus:border-primary"
                 >
@@ -1226,6 +1243,7 @@ export default function ManualRecordDialog(props: Props) {
                 </label>
                 <select
                   value={actionCost}
+                  disabled={costLocked}
                   onChange={(e) => onActionCostChange(e.target.value as ManualActionCost)}
                   className="w-full px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light text-sm outline-none focus:border-primary"
                 >
@@ -1493,6 +1511,7 @@ export default function ManualRecordDialog(props: Props) {
                 </label>
                 <select
                   value={actionCost}
+                  disabled={costLocked}
                   onChange={(e) => onActionCostChange(e.target.value as ManualActionCost)}
                   className="w-full px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light text-sm outline-none focus:border-primary"
                 >
@@ -1669,6 +1688,7 @@ export default function ManualRecordDialog(props: Props) {
                 </label>
                 <select
                   value={actionCost}
+                  disabled={costLocked}
                   onChange={(e) => onActionCostChange(e.target.value as ManualActionCost)}
                   className="w-full px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light text-sm outline-none focus:border-primary"
                 >
@@ -1714,20 +1734,34 @@ export default function ManualRecordDialog(props: Props) {
           ))}
         </div>
 
-        {/* 操作按钮 */}
+        {/* 操作按钮：首步可确认或取消；已有步骤则只能继续叠加或结束声明 */}
         <div className="flex gap-2 mt-4">
-          <button
-            onClick={onCancel}
-            className="flex-1 px-3 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light text-sm hover:bg-white/5 transition-colors"
-          >
-            取消
-          </button>
+          {declarationSteps === 0 && (
+            <button
+              onClick={onCancel}
+              className="flex-1 px-3 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light text-sm hover:bg-white/5 transition-colors"
+            >
+              取消
+            </button>
+          )}
           <button
             onClick={onConfirm}
-            className="flex-1 px-3 py-2 rounded-lg bg-primary text-white text-sm hover:bg-primary/90 transition-colors flex items-center justify-center gap-1"
+            className={`flex-1 px-3 py-2 rounded-lg text-sm transition-colors flex items-center justify-center gap-1 ${
+              declarationSteps === 0
+                ? 'bg-primary text-white hover:bg-primary/90'
+                : 'border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/5'
+            }`}
           >
-            <Check className="w-4 h-4" />确认
+            <Check className="w-4 h-4" />{declarationSteps === 0 ? '应用此步' : '继续添加'}
           </button>
+          {declarationSteps > 0 && (
+            <button
+              onClick={onFinish}
+              className="flex-1 px-3 py-2 rounded-lg bg-primary text-white text-sm hover:bg-primary/90 transition-colors"
+            >
+              结束声明
+            </button>
+          )}
         </div>
       </div>
     </div>

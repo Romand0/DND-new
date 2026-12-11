@@ -97,6 +97,9 @@ export function useManualRecord(record: CombatRecord | null, props: UseManualRec
   const [manualStatusMode, setManualStatusMode] = useState<ManualStatusMode>('apply');
   const [manualStatusKey, setManualStatusKey] = useState('');
   const [manualStatusDurationRounds, setManualStatusDurationRounds] = useState('0');
+  // 声明会话：同一技能可连续叠加多个模板步骤，立即生效并保持弹窗；仅「结束声明」时收尾。
+  // 资源在首个落账步骤扣除，后续步骤强制不消耗，避免同一技能重复扣费。
+  const [manualDeclarationSteps, setManualDeclarationSteps] = useState(0);
   // 高级选项：武器材质显式指定（null = 按攻击方式自动推断）
   const [manualWeaponTraits, setManualWeaponTraits] = useState<ManualWeaponTraits>({
     magical: null,
@@ -149,8 +152,8 @@ export function useManualRecord(record: CombatRecord | null, props: UseManualRec
     setManualRecordTypeState(type);
     if (type) {
       applyDefaults(type);
-      // 来源技能已扣过动作/资源：手动记录强制「不消耗动作」，避免切模板后再扣一次
-      if (manualFeatureContext) setManualActionCost('free');
+      // 来源技能已扣过动作/资源，或本声明已落账步骤：手动记录强制「不消耗动作」，避免重复扣费
+      if (manualFeatureContext || manualDeclarationSteps > 0) setManualActionCost('free');
     }
   };
 
@@ -536,14 +539,25 @@ export function useManualRecord(record: CombatRecord | null, props: UseManualRec
       else if (manualActionCost === 'reaction') consumeCombatantReaction(combatantId);
     }
 
+    // 同一技能可叠加多步：本步立即生效，保持弹窗等待 DM 继续叠加或点「结束声明」。
+    // 资源已在首步按所选消耗扣除；后续步骤强制「不消耗动作」，切模板也保持。
+    setManualDeclarationSteps(prev => prev + 1);
+    applyDefaults(manualRecordType);
+    setManualActionCost('free');
+  };
+
+  const finishManualDeclaration = () => {
     setManualRecordOpen(false);
     setManualRecordTypeState(null);
     applyDefaults(null);
     setManualFeatureContext(null);
+    setManualDeclarationSteps(0);
     setSelectedCell(null);
   };
 
   const cancelManualRecord = () => {
+    // 已有步骤落账后不可「取消」（无回滚）：关闭即等同结束声明，保留已生效效果
+    if (manualDeclarationSteps > 0) { finishManualDeclaration(); return; }
     setManualRecordOpen(false);
     setManualRecordTypeState(null);
     applyDefaults(null);
@@ -620,9 +634,11 @@ export function useManualRecord(record: CombatRecord | null, props: UseManualRec
     setManualStatusKey,
     manualStatusDurationRounds,
     setManualStatusDurationRounds,
+    manualDeclarationSteps,
     manualFeatureContext,
     setManualFeatureContext,
     confirmManualRecord,
+    finishManualDeclaration,
     cancelManualRecord,
   };
 }

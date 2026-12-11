@@ -999,8 +999,10 @@ export default function CombatSession() {
     manualStatusMode, setManualStatusMode,
     manualStatusKey, setManualStatusKey,
     manualStatusDurationRounds, setManualStatusDurationRounds,
+    manualDeclarationSteps,
     manualFeatureContext, setManualFeatureContext,
     confirmManualRecord,
+    finishManualDeclaration,
     cancelManualRecord,
   } = useManualRecord(record, {
     selectedCell,
@@ -4051,6 +4053,8 @@ export default function CombatSession() {
           combatants={record.combatants}
           attackerId={selectedCell?.combatantId ?? ''}
           featureContext={manualFeatureContext}
+          declarationSteps={manualDeclarationSteps}
+          onFinish={finishManualDeclaration}
           onSetType={setManualRecordType}
           targetId={manualTargetId}
           onTargetIdChange={setManualTargetId}
