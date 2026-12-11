@@ -999,6 +999,10 @@ export default function CombatSession() {
     manualStatusMode, setManualStatusMode,
     manualStatusKey, setManualStatusKey,
     manualStatusDurationRounds, setManualStatusDurationRounds,
+    manualGateEnabled, setManualGateEnabled,
+    manualGateD20, setManualGateD20,
+    manualGateD20Second, setManualGateD20Second,
+    manualGateRollMode, setManualGateRollMode,
     manualDeclarationSteps,
     manualFeatureContext, setManualFeatureContext,
     confirmManualRecord,
@@ -4126,6 +4130,14 @@ export default function CombatSession() {
           onStatusKeyChange={setManualStatusKey}
           statusDurationRounds={manualStatusDurationRounds}
           onStatusDurationRoundsChange={setManualStatusDurationRounds}
+          gateEnabled={manualGateEnabled}
+          onGateEnabledChange={setManualGateEnabled}
+          gateD20={manualGateD20}
+          onGateD20Change={setManualGateD20}
+          gateD20Second={manualGateD20Second}
+          onGateD20SecondChange={setManualGateD20Second}
+          gateRollMode={manualGateRollMode}
+          onGateRollModeChange={setManualGateRollMode}
           getEffectiveAc={getEffectiveAc}
           getInitiativeCircle={getInitiativeCircle}
           onConfirm={confirmManualRecord}

@@ -126,6 +126,15 @@ interface Props {
   onStatusKeyChange: (v: string) => void;
   statusDurationRounds: string;
   onStatusDurationRoundsChange: (v: string) => void;
+  /** 内联豁免门（伤害/状态模板）：先掷豁免再决定后果 */
+  gateEnabled: boolean;
+  onGateEnabledChange: (v: boolean) => void;
+  gateD20: string;
+  onGateD20Change: (v: string) => void;
+  gateD20Second: string;
+  onGateD20SecondChange: (v: string) => void;
+  gateRollMode: ManualMode;
+  onGateRollModeChange: (m: ManualMode) => void;
   getEffectiveAc: (c: Combatant) => number;
   getInitiativeCircle: (id: string) => string;
   onConfirm: () => void;
@@ -161,6 +170,9 @@ export default function ManualRecordDialog(props: Props) {
     zoneMagical, onZoneMagicalChange,
     statusMode, onStatusModeChange, statusKey, onStatusKeyChange,
     statusDurationRounds, onStatusDurationRoundsChange,
+    gateEnabled, onGateEnabledChange,
+    gateD20, onGateD20Change, gateD20Second, onGateD20SecondChange,
+    gateRollMode, onGateRollModeChange,
     getEffectiveAc, getInitiativeCircle,
     onConfirm, onCancel,
   } = props;
@@ -237,6 +249,148 @@ export default function ManualRecordDialog(props: Props) {
       : null;
     return { res, dc, dmgPreview };
   })();
+
+  // 内联豁免门预览：用门自己的 d20/优劣势，加值与 DC 复用豁免模板字段
+  const gateDice = [parseInt(gateD20, 10)];
+  if (gateRollMode !== 'none') gateDice.push(parseInt(gateD20Second, 10));
+  const gateDiceValid = gateDice.every(n => !isNaN(n) && n >= 1 && n <= 20);
+  const gatePrePreview = (() => {
+    if (!selectedTarget || saveBonusValue === null) return null;
+    const dc = parseInt(saveDc, 10);
+    if (isNaN(dc) || dc <= 0 || !gateDiceValid) return null;
+    const rawDmg = parseInt(damage, 10);
+    const raw = isNaN(rawDmg) ? 0 : rawDmg;
+    const res = resolveManualSave({ d20: gateDice, saveBonus: saveBonusValue, dc, mode: gateRollMode, rawDamage: raw, halfOnSave });
+    return { res, dc };
+  })();
+
+  const gateSection = (
+    <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 space-y-2">
+      <label className="flex items-center gap-2 text-sm dark:text-text-dark light:text-text-light cursor-pointer">
+        <input
+          type="checkbox"
+          checked={gateEnabled}
+          onChange={(e) => onGateEnabledChange(e.target.checked)}
+          className="rounded"
+        />
+        先进行豁免（目标需通过豁免才能生效）
+      </label>
+      {gateEnabled && (
+        <div className="space-y-2">
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="text-xs font-medium dark:text-text-dark-muted light:text-text-light-muted mb-1 block">
+                豁免属性
+              </label>
+              <select
+                value={saveAbility}
+                onChange={(e) => onSaveAbilityChange(e.target.value as AbilityKey)}
+                className="w-full px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light text-sm outline-none focus:border-primary"
+              >
+                {SAVE_ABILITY_KEYS.map((k) => (
+                  <option key={k} value={k}>{ABILITY_LABEL_MAP[k]}豁免</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="text-xs font-medium dark:text-text-dark-muted light:text-text-light-muted mb-1 block">
+                豁免 DC
+              </label>
+              <input
+                type="number"
+                min={1}
+                value={saveDc}
+                onChange={(e) => onSaveDcChange(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light text-sm outline-none focus:border-primary"
+                placeholder="例如：15"
+              />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="text-xs font-medium dark:text-text-dark-muted light:text-text-light-muted mb-1 block">
+                自动加值
+              </label>
+              <div className="px-3 py-2 rounded-lg border border-dashed dark:border-border-dark light:border-border-light text-sm dark:text-text-dark light:text-text-light">
+                {saveAutoBonus ? (
+                  <span title={saveAutoBonus.formula}>
+                    {saveAutoBonus.total >= 0 ? '+' : ''}{saveAutoBonus.total}
+                    <span className="ml-1 text-xs opacity-60">{saveAutoBonus.fromCharacter ? '角色卡' : '属性快照'}</span>
+                  </span>
+                ) : (
+                  <span className="opacity-60">属性未知（+0）</span>
+                )}
+              </div>
+            </div>
+            <div>
+              <label className="text-xs font-medium dark:text-text-dark-muted light:text-text-light-muted mb-1 block">
+                覆盖加值（留空用自动）
+              </label>
+              <input
+                type="number"
+                value={saveBonusOverride}
+                onChange={(e) => onSaveBonusOverrideChange(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light text-sm outline-none focus:border-primary"
+                placeholder="自动"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="text-xs font-medium dark:text-text-dark-muted light:text-text-light-muted mb-1 block">
+              豁免检定（d20）
+            </label>
+            <div className="flex items-center gap-2">
+              <input
+                type="number"
+                min={1}
+                max={20}
+                value={gateD20}
+                onChange={(e) => onGateD20Change(e.target.value)}
+                className="w-20 px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light text-sm outline-none focus:border-primary"
+                placeholder="d20"
+              />
+              {gateRollMode !== 'none' && (
+                <input
+                  type="number"
+                  min={1}
+                  max={20}
+                  value={gateD20Second}
+                  onChange={(e) => onGateD20SecondChange(e.target.value)}
+                  className="w-24 px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light text-sm outline-none focus:border-primary"
+                  placeholder="第二颗 d20"
+                />
+              )}
+              <AdvDisadvToggle
+                manualMode={gateRollMode}
+                onChange={onGateRollModeChange}
+                mode={gateRollMode}
+                reasons={NO_REASONS}
+              />
+            </div>
+            {gatePrePreview && (
+              <div className={`mt-1 text-xs font-medium ${gatePrePreview.res.success ? 'text-green-500' : 'text-red-500'}`}>
+                豁免 {gatePrePreview.res.total} vs DC {gatePrePreview.dc} → {gatePrePreview.res.success ? '成功' : '失败'}
+              </div>
+            )}
+          </div>
+          {recordType === 'damage' && (
+            <label className="flex items-center gap-2 text-sm dark:text-text-dark light:text-text-light cursor-pointer">
+              <input
+                type="checkbox"
+                checked={halfOnSave}
+                onChange={(e) => onHalfOnSaveChange(e.target.checked)}
+                className="rounded"
+              />
+              成功减半（取消则成功免伤）
+            </label>
+          )}
+          <div className="text-[11px] opacity-60 dark:text-text-dark-muted light:text-text-light-muted">
+            {recordType === 'damage' ? '成功：减半或免伤；失败：全额伤害' : '成功：不附加状态；失败：附加状态'}
+          </div>
+        </div>
+      )}
+    </div>
+  );
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
@@ -636,6 +790,8 @@ export default function ManualRecordDialog(props: Props) {
                 placeholder="例如：陷阱、持续火焰、反伤"
               />
             </div>
+
+            {gateSection}
 
             {/* 资源消耗 */}
             <div>
@@ -1658,6 +1814,8 @@ export default function ManualRecordDialog(props: Props) {
                   placeholder="例如：纠缠术、毒液、恐惧术"
                 />
               </div>
+
+              {statusMode === 'apply' && gateSection}
 
               {/* 持续回合：仅附加可设 */}
               {statusMode === 'apply' && (

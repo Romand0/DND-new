@@ -18,9 +18,10 @@
 - [x] P2-0 未接入引擎技能自动跳转手动记录：manual 通道 / `engineAvailable=false` 不再只弹 alert，改为打开手动记录并携带 `ManualFeatureContext`（名称/描述/hint）在弹窗顶部展示；技能入口已扣动作/池，手动记录强制「不消耗动作」（已合 main）
 - [x] P1-3a 状态/条件模板：附加/解除状态实例，走 `statusManager` 生命周期（放映按回合过期、模拟永续待手动解除），复用条件闭包与力竭等级累积；数据层 `data/manualStatus.applyManualStatus/removeManualStatus`（已合 main）
 - [x] P2-1 声明会话（多步骤）：同一技能可连续叠加多个模板步骤，每步立即生效并保持弹窗；资源在首步按所选消耗扣一次、后续步骤强制不消耗；首步后隐藏「取消」，只能「结束声明」收尾（本分支）
+- [x] P1-3a-2 内联豁免门：伤害/状态模板可选择「先进行豁免」，同一模板内完成 d20 vs DC 与后果（伤害成功减半或免伤、状态成功不附加），不单独成步（本分支）
 - [ ] P1-3b 移动/推撞模板、物品/地形模板
 
-当前：P1-2 手动记录（豁免/范围/区域）、P2-0 技能手动兜底跳转、P1-3a 状态/条件模板、P2-1 声明会话均已完成并合 main。
+当前：P1-2 手动记录（豁免/范围/区域）、P2-0 技能手动兜底跳转、P1-3a 状态/条件模板、P2-1 声明会话、P1-3a-2 内联豁免门均已完成并合 main。
 
 ## 已决策
 - 复用 `data/damageRules` 的 `resolveDamage`：手动伤害与自动攻击同一结算入口，弹窗预览与确认落账共用 `data/manualDamage.resolveManualDamage`
@@ -45,16 +46,17 @@
 - 未接入引擎技能兜底：`handleFeatureUse` 的 manual 分支（`channel==='manual'` 或 `engineAvailable===false`）改为打开手动记录，写入 `ManualFeatureContext`（`types/combat`）在弹窗顶部展示技能描述+hint；因入口已扣动作/池，`setManualRecordType` 在 context 存在时强制 `actionCost='free'`，`confirm/cancel` 清空 context 避免污染后续普通手动记录
 - 状态/条件模板：附加走 `statusManager.applyEffect`（力竭自动累积等级），解除按 definitionId 结束全部活跃实例；放映模式按回合过期、模拟模式永续；数据层抽 `data/manualStatus` 供 hook 与探针共用，DM 附加跳过免疫判定（手动裁定）
 - 声明会话（P2-1）：同一技能多步骤语义。每步确认立即落账并重置表单（保留模板与来源技能上下文），弹窗保持；资源仅首步扣一次（后续 `manualActionCost` 强制 `free`，成本选择器在 `declarationSteps>0` 时禁用）；首步后隐藏「取消」，仅「结束声明」收尾（已落账效果不回滚，关闭即结束）
+- 内联豁免门（P1-3a-2）：把「先豁免再决定后果」内联进伤害/状态模板（不单独成步）。门复用 `resolveManualSave`（与豁免模板同语义），加值/DC 复用豁免字段、骰值与优劣势用门自有的 `gateD20/gateD20Second/gateRollMode`；伤害门 `halfOnSave` 决定成功减半还是免伤，状态门成功即不附加。模板默认值经 `ManualRecordFormDefaults.gate*` 登记，切模板/关闭自动重置
 
 ## 下一步
 1. P1-3：状态/条件、移动/推撞、物品/地形模板
 2. P2：结构化日志 payload、常用模板收藏
 
 ## 验证方式
-- 本功能探针：`QUIET=1 node scripts/probes/probe-manual-damage.cjs`（31 断言）、`probe-manual-attack-roll.cjs`（19 断言）、`probe-manual-action-cost.cjs`（15 断言）、`probe-manual-write-cell.cjs`（13 断言）、`probe-manual-direct-damage.cjs`（10 断言）、`probe-manual-save.cjs`（9 断言）、`probe-manual-zone.cjs`（18 断言）、`probe-manual-status.cjs`（16 断言，状态附加/解除/回合过期/力竭累积）、`probe-feature-manual-fallback.cjs`（5 断言，技能手动兜底路由）
+- 本功能探针：`QUIET=1 node scripts/probes/probe-manual-damage.cjs`（31 断言）、`probe-manual-attack-roll.cjs`（19 断言）、`probe-manual-action-cost.cjs`（15 断言）、`probe-manual-write-cell.cjs`（13 断言）、`probe-manual-direct-damage.cjs`（10 断言）、`probe-manual-save.cjs`（9 断言）、`probe-manual-zone.cjs`（18 断言）、`probe-manual-status.cjs`（16 断言，状态附加/解除/回合过期/力竭累积）、`probe-feature-manual-fallback.cjs`（5 断言，技能手动兜底路由）、`probe-manual-save-gate.cjs`（20 断言，内联豁免门模板默认值与成败后果）
 - 基线回归：regeneration / condition-immunity / breath-weapon / seed-query
 - 构建：`npm run build`
 
 ## 分支与提交
-- 分支：`feature/manual-record-save-template`（豁免，已合 main 0d746d2）、`feature/manual-record-range-zone`（范围/区域，已合 main）、`feature/manual-record-feature-fallback`（技能手动兜底跳转，已合 main）、`feature/manual-record-status-template`（状态/条件模板，已合 main）、`feature/manual-record-declaration-session`（声明会话）
-- 关键提交：`feat(combat): 手动记录新增豁免模板`、`feat(combat): 手动记录新增范围施法与区域施法模板`、`feat(combat): 未接入引擎技能自动跳转手动记录并展示描述`、`feat(combat): 手动记录新增状态/条件模板`、`feat(combat): 手动记录支持同一技能多步声明会话`
+- 分支：`feature/manual-record-save-template`（豁免，已合 main 0d746d2）、`feature/manual-record-range-zone`（范围/区域，已合 main）、`feature/manual-record-feature-fallback`（技能手动兜底跳转，已合 main）、`feature/manual-record-status-template`（状态/条件模板，已合 main）、`feature/manual-record-declaration-session`（声明会话）、`feature/manual-record-inline-save-gate`（内联豁免门）
+- 关键提交：`feat(combat): 手动记录新增豁免模板`、`feat(combat): 手动记录新增范围施法与区域施法模板`、`feat(combat): 未接入引擎技能自动跳转手动记录并展示描述`、`feat(combat): 手动记录新增状态/条件模板`、`feat(combat): 手动记录支持同一技能多步声明会话`、`feat(combat): 伤害/状态模板内联前置豁免门`
