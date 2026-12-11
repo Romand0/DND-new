@@ -996,6 +996,9 @@ export default function CombatSession() {
     manualZoneDurationRounds, setManualZoneDurationRounds,
     manualZoneMovable, setManualZoneMovable,
     manualZoneMagical, setManualZoneMagical,
+    manualStatusMode, setManualStatusMode,
+    manualStatusKey, setManualStatusKey,
+    manualStatusDurationRounds, setManualStatusDurationRounds,
     manualFeatureContext, setManualFeatureContext,
     confirmManualRecord,
     cancelManualRecord,
@@ -4113,6 +4116,12 @@ export default function CombatSession() {
           onZoneMovableChange={setManualZoneMovable}
           zoneMagical={manualZoneMagical}
           onZoneMagicalChange={setManualZoneMagical}
+          statusMode={manualStatusMode}
+          onStatusModeChange={setManualStatusMode}
+          statusKey={manualStatusKey}
+          onStatusKeyChange={setManualStatusKey}
+          statusDurationRounds={manualStatusDurationRounds}
+          onStatusDurationRoundsChange={setManualStatusDurationRounds}
           getEffectiveAc={getEffectiveAc}
           getInitiativeCircle={getInitiativeCircle}
           onConfirm={confirmManualRecord}

@@ -949,8 +949,12 @@ export type ManualActionCost = 'action' | 'bonus' | 'reaction' | 'free';
  * - save 豁免（单目标掷豁免 vs DC，失败全额、成功减半或免伤）
  * - range 范围施法（多目标各自豁免 vs DC，失败全额/成功减半，逐目标落账）
  * - zone 区域施法（在沙盘生成持久区域，由 zoneRules 在进入/回合结束时向参战者施加效果）
+ * - status 状态/条件（附加或解除状态实例，走 statusManager 生命周期与回合过期）
  */
-export type ManualRecordType = 'attack' | 'damage' | 'recovery' | 'save' | 'range' | 'zone';
+export type ManualRecordType = 'attack' | 'damage' | 'recovery' | 'save' | 'range' | 'zone' | 'status';
+
+/** 手动状态模板的操作方向：附加 / 解除 */
+export type ManualStatusMode = 'apply' | 'remove';
 
 /**
  * 手动记录的来源技能上下文：未接入专用引擎的主动技能点击后自动跳转手动记录，
