@@ -39,6 +39,22 @@ async function main() {
   const flank = catalog.resolveRuleVariant('dmg-flanking');
   check('夹击归类 optional 且未接入', flank && flank.category === 'optional' && flank.implemented === false, flank);
 
+  // ---- 1b) 已内嵌的三处嫁接规则 + AoE 网格 ----
+  const fire = catalog.resolveRuleVariant('homebrew-fire-lighting');
+  check('火焰照明标源自创且已接入', fire && fire.source === '自创（社区经验）' && fire.implemented === true, fire);
+  check('火焰照明带回溯 codeRef', fire && /visionRules\.ts/.test(fire.codeRef || ''), fire && fire.codeRef);
+
+  const scroll = catalog.resolveRuleVariant('xge-spell-scroll-price');
+  check('卷轴价格标源珊娜萨且已接入', scroll && scroll.source === '珊娜萨的万事指南' && scroll.implemented === true, scroll);
+  check('卷轴价格标注 DMG/XGE 待核对', scroll && /DMG/.test(scroll.note || ''), scroll && scroll.note);
+
+  const harptos = catalog.resolveRuleVariant('scag-harptos-festivals');
+  check('哈普托斯历标源剑湾且已接入', harptos && harptos.source === '剑湾冒险者指南' && harptos.implemented === true, harptos);
+
+  const aoe = catalog.resolveRuleVariant('dmg-xge-aoe-grid');
+  check('效应范围转格已接入', aoe && aoe.category === 'variant' && aoe.implemented === true, aoe);
+  check('效应范围附带 XGtE 说明', aoe && /XGtE/.test(aoe.note || ''), aoe && aoe.note);
+
   // ---- 2) 默认空集不改变行为 ----
   scope.setRuleVariantScope([]);
   check('默认空集：剑歌不启用', scope.isRuleVariantEnabled('tce-bladesong') === false);

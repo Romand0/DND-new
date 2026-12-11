@@ -57,3 +57,13 @@
 ### 关键缺口
 - 夹击等团队规则需 `Combatant.side`（现无 side/team/faction，仅 isPc 可推断，不足以判定「敌对」）。
 - 规则引擎须统一走 `isRuleVariantEnabled(id)` 分流，未接入条目仅展示不改行为。
+
+## 嫁接规则 provenance 清单（已核对代码）
+用户确认的「已内嵌于基础规则」与勘查发现的嫁接规则，登记在 `data/ruleVariants.ts`（category=grafted/variant，implemented=true，带 codeRef）：
+- **火焰区域照明**（自创·社区经验，房规）：`src/data/visionRules.ts:132`，着火区以火把口径 明亮20尺/微光40尺（4/8 格切比雪夫）。原文注释明确「非 5e 标准」。
+- **法术卷轴价格**（用户称 XGE）：`src/data/spellScrolls.ts:22`，`SCROLL_PRICE_BY_LEVEL`。**核对不一致**：代码数值与 2024 DMG 卷轴价目一致、注释亦标 2024 DMG；若确为 XGE 口径需替换数值，待用户确认。
+- **哈普托斯历节日**（剑湾冒险者指南/SCAG）：`src/data/calendarData.ts:21`，12 月×30 天 + 月末节日 + 闰年盾会日。
+- **剑歌 AC 加值**（塔莎）：`src/data/featureCapabilities.ts:571`。
+- **效应范围转格子**（DMG 2014 + XGtE，勘查新增）：`src/data/aoeShapes.ts:3`，模板法（DMG/XGtE 几何覆盖）与标记物法（XGtE 离散格）二选一，XGtE 明言不混用。
+
+已核对为 **5e 基础规则（非嫁接）**：死亡豁免、力竭、休息、恐惧等状态、施法材料评估、黑暗视觉/被动检定派生——均为 PHB 基线，无需标拓展来源。
