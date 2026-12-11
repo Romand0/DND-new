@@ -943,8 +943,14 @@ export type ManualMode = 'none' | 'advantage' | 'disadvantage';
 /** 手动记录的资源消耗类型：动作 / 附赠动作 / 反应 / 不消耗 */
 export type ManualActionCost = 'action' | 'bonus' | 'reaction' | 'free';
 
-/** 手动记录类型：攻击检定 / 直接伤害（无攻击检定） / 恢复 / 豁免（目标掷豁免 vs DC，失败全额、成功减半或免伤） */
-export type ManualRecordType = 'attack' | 'damage' | 'recovery' | 'save';
+/**
+ * 手动记录类型：
+ * - attack 攻击检定 / damage 直接伤害（无攻击检定） / recovery 恢复
+ * - save 豁免（单目标掷豁免 vs DC，失败全额、成功减半或免伤）
+ * - range 范围施法（多目标各自豁免 vs DC，失败全额/成功减半，逐目标落账）
+ * - zone 区域施法（在沙盘生成持久区域，由 zoneRules 在进入/回合结束时向参战者施加效果）
+ */
+export type ManualRecordType = 'attack' | 'damage' | 'recovery' | 'save' | 'range' | 'zone';
 
 /** 待消费的优劣势标记（发起者赋予他人的一次性优劣势来源） */
 export interface PendingAdvantageSource {

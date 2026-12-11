@@ -1,9 +1,12 @@
 // 手动记录模板注册表（单一事实源）：新增模板只需在此登记一条 + 在 ManualRecordDialog 补对应表单 + 在
 // useManualRecord.confirmManualRecord 补结算分支，其余（按钮行、标题、切模板时重置、关闭清空）全部由本表驱动。
-import { Swords, Flame, Heart, Shield, type LucideIcon } from 'lucide-react';
+import { Swords, Flame, Heart, Shield, Target, Cloud, type LucideIcon } from 'lucide-react';
 import type { ManualActionCost, ManualMode, ManualRecordType } from '@/types/combat';
 import type { AbilityKey } from '@/types/character';
 import type { ManualAttackSource, ManualWeaponTraits } from '@/data/manualDamage';
+import type { AoeShape } from '@/data/aoeShapes';
+import type { Bearing } from '@/data/battleGeometry';
+import type { ZoneType } from '@/types/battleground';
 
 /** 手动记录全部可编辑字段的默认值（关闭 / 清空时套用） */
 export interface ManualRecordFormDefaults {
@@ -27,6 +30,17 @@ export interface ManualRecordFormDefaults {
   saveDc: string;
   saveBonusOverride: string;
   halfOnSave: boolean;
+  /** 范围施法：多选目标（combatantId）与逐目标 d20 骰值（id -> 骰值字符串） */
+  rangeTargetIds: string[];
+  rangeRolls: Record<string, string>;
+  /** 区域施法：几何形状 / 尺寸（尺，量纲随形状）/ 朝向 / 区域类型 / 持续回合 / 可移动 / 魔法伤害 */
+  zoneShape: AoeShape;
+  zoneSizeFt: string;
+  zoneDirection: Bearing;
+  zoneType: ZoneType;
+  zoneDurationRounds: string;
+  zoneMovable: boolean;
+  zoneMagical: boolean;
 }
 
 /** 基础默认（关闭/无模板）：各模板在此之上按需覆盖 */
@@ -51,6 +65,15 @@ const BASE_DEFAULTS: ManualRecordFormDefaults = {
   saveDc: '',
   saveBonusOverride: '',
   halfOnSave: true,
+  rangeTargetIds: [],
+  rangeRolls: {},
+  zoneShape: 'sphere',
+  zoneSizeFt: '20',
+  zoneDirection: 'E',
+  zoneType: 'custom',
+  zoneDurationRounds: '0',
+  zoneMovable: false,
+  zoneMagical: true,
 };
 
 export interface ManualRecordTemplateMeta {
@@ -68,16 +91,20 @@ export const MANUAL_RECORD_TEMPLATES: ManualRecordTemplateMeta[] = [
   { type: 'attack', label: '攻击模板', title: '攻击记录', icon: Swords, defaults: { actionCost: 'action', attackSource: 'weapon' } },
   { type: 'damage', label: '伤害模板', title: '伤害记录', icon: Flame, defaults: { actionCost: 'free', attackSource: 'effect' } },
   { type: 'save', label: '豁免模板', title: '豁免记录', icon: Shield, defaults: { actionCost: 'free', attackSource: 'effect', halfOnSave: true } },
+  { type: 'range', label: '范围施法', title: '范围施法记录', icon: Target, defaults: { actionCost: 'action', attackSource: 'spell', halfOnSave: true } },
+  { type: 'zone', label: '区域施法', title: '区域施法记录', icon: Cloud, defaults: { actionCost: 'action', attackSource: 'spell', halfOnSave: true, zoneType: 'custom', zoneShape: 'sphere', zoneSizeFt: '20', zoneDirection: 'E', zoneDurationRounds: '0', zoneMovable: false, zoneMagical: true } },
   { type: 'recovery', label: '恢复模板', title: '恢复记录', icon: Heart, defaults: { actionCost: 'free' } },
 ];
 
-/** 取某模板（或 null=关闭）的完整默认表单；weaponTraits 每次返回新对象避免共享引用 */
+/** 取某模板（或 null=关闭）的完整默认表单；引用类型（weaponTraits / rangeTargetIds / rangeRolls）每次返回新对象避免共享引用 */
 export function manualRecordDefaults(type: ManualRecordType | null): ManualRecordFormDefaults {
   const meta = type ? MANUAL_RECORD_TEMPLATES.find(t => t.type === type) : undefined;
   return {
     ...BASE_DEFAULTS,
     ...(meta?.defaults ?? {}),
     weaponTraits: { ...BASE_DEFAULTS.weaponTraits },
+    rangeTargetIds: [...(meta?.defaults?.rangeTargetIds ?? BASE_DEFAULTS.rangeTargetIds)],
+    rangeRolls: { ...(meta?.defaults?.rangeRolls ?? BASE_DEFAULTS.rangeRolls) },
   };
 }
 
