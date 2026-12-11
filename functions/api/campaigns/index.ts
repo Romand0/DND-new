@@ -6,6 +6,8 @@ import { authenticateRequest, errorResponse, jsonResponse, now, readJsonBody } f
 
 // 新团组默认启用 5E 基础三宝书（基础规则书必选，5R 未开发）
 const DEFAULT_RULEBOOKS = ['玩家手册 2014', '城主指南 2014', '怪物图鉴 2014'];
+// 可挂载拓展规则的默认子集（火焰区域照明房规默认开启；其余按需挂载）
+const DEFAULT_RULE_VARIANTS = ['homebrew-fire-lighting'];
 
 interface CampaignRow {
   id: string;
@@ -13,22 +15,27 @@ interface CampaignRow {
   description: string;
   invite_code: string;
   rulebooks: string;
+  rule_variants: string;
   created_by: string;
   created_at: number;
 }
 
-function serialize(row: CampaignRow, myRole: string) {
-  let rulebooks: string[] = [];
+function parseStringArray(raw: string | null | undefined): string[] {
   try {
-    rulebooks = JSON.parse(row.rulebooks || '[]');
+    const arr = JSON.parse(raw || '[]');
+    return Array.isArray(arr) ? arr.filter((x) => typeof x === 'string') : [];
   } catch {
-    rulebooks = [];
+    return [];
   }
+}
+
+function serialize(row: CampaignRow, myRole: string) {
   return {
     id: row.id,
     name: row.name,
     description: row.description,
-    rulebooks,
+    rulebooks: parseStringArray(row.rulebooks),
+    ruleVariants: parseStringArray(row.rule_variants),
     createdBy: row.created_by,
     createdAt: row.created_at,
     myRole,
@@ -42,7 +49,7 @@ export async function onRequestGet(context: { request: Request; env: { DB: D1Dat
 
   const { results } = await env.DB
     .prepare(
-      `SELECT c.id, c.name, c.description, c.invite_code, c.rulebooks, c.created_by, c.created_at, m.role AS my_role
+      `SELECT c.id, c.name, c.description, c.invite_code, c.rulebooks, c.rule_variants, c.created_by, c.created_at, m.role AS my_role
        FROM campaigns c
        JOIN campaign_members m ON m.campaign_id = c.id
        WHERE m.user_id = ?
@@ -69,15 +76,15 @@ export async function onRequestPost(context: { request: Request; env: { DB: D1Da
 
   await env.DB
     .prepare(
-      `INSERT INTO campaigns (id, name, description, invite_code, rulebooks, created_by, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO campaigns (id, name, description, invite_code, rulebooks, rule_variants, created_by, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
     )
-    .bind(id, name, body?.description?.trim() || '', inviteCode, JSON.stringify(DEFAULT_RULEBOOKS), auth.sub, now())
+    .bind(id, name, body?.description?.trim() || '', inviteCode, JSON.stringify(DEFAULT_RULEBOOKS), JSON.stringify(DEFAULT_RULE_VARIANTS), auth.sub, now())
     .run();
   await env.DB
     .prepare(`INSERT INTO campaign_members (campaign_id, user_id, role, joined_at) VALUES (?, ?, 'dm', ?)`)
     .bind(id, auth.sub, now())
     .run();
 
-  return jsonResponse({ id, name, description: body?.description?.trim() || '', rulebooks: DEFAULT_RULEBOOKS, myRole: 'dm' }, 201);
+  return jsonResponse({ id, name, description: body?.description?.trim() || '', rulebooks: DEFAULT_RULEBOOKS, ruleVariants: DEFAULT_RULE_VARIANTS, myRole: 'dm' }, 201);
 }
