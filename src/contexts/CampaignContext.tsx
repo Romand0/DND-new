@@ -8,6 +8,7 @@ import type { Campaign, CampaignRole } from '@/types/campaign';
 import { fetchCampaigns } from '@/lib/api';
 import { getCampaignId, setCurrentCampaignId } from '@/data/campaignScope';
 import { setRulebookScope } from '@/data/libraryScope';
+import { setRuleVariantScope } from '@/data/ruleVariantScope';
 import { useAuth } from '@/contexts/AuthContext';
 
 interface CampaignContextValue {
@@ -35,6 +36,7 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
     if (!isAuthenticated) {
       setCampaigns([]);
       setRulebookScope([]);
+      setRuleVariantScope([]);
       setInitialized(true);
       return;
     }
@@ -56,10 +58,12 @@ export function CampaignProvider({ children }: { children: ReactNode }) {
       // 团组视图过滤源：当前团组的规则书集（四库 getAll 实时读取）
       const cur = arr.find((c) => c.id === getCampaignId()) || arr[0] || null;
       setRulebookScope(cur?.rulebooks ?? []);
+      setRuleVariantScope(cur?.ruleVariants ?? []);
     } catch {
       // 云端不可用时保持空列表：current 为 null，Navbar 显示离线状态；本地分桶数据仍可读写
       setCampaigns([]);
       setRulebookScope([]);
+      setRuleVariantScope([]);
     } finally {
       setLoading(false);
       setInitialized(true);
