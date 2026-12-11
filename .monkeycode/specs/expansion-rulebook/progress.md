@@ -39,3 +39,21 @@
 ## 分支与提交
 - 分支：`feature/expansion-rulebook-override`
 - 关键提交：见 git log（登记塔莎 + 剑歌 AC 覆盖 + 探针）
+
+## 拓展规则统一层（rule-variant-catalog，pushed 8ab78057）
+可选机制与嫁接机制统一为「拓展规则」，可标源、可按团组只挂载子集、可覆盖 5e 默认。
+- 数据模型：`types/ruleVariant.ts`（`RuleVariant`：id/name/source/category/domain/summary/overrides/implemented/defaultEnabled；分类 `grafted|optional|variant|subsystem`）。
+- 目录：`data/ruleVariants.ts`（provenance 单一事实源；剑歌标源塔莎 implemented=true；夹击/重伤/血与伤/法术点/工具熟练/同时效应标源 DMG/XGE implemented=false；`listRuleVariantsBySource` 按书分组）。
+- 团组层选集：`data/ruleVariantScope.ts`（`setRuleVariantScope`/`getRuleVariantScope`/`isRuleVariantEnabled`/`getEnabledRuleVariants`/`subscribeRuleVariantScope`）。默认空集 = 全部按 5e 默认，行为零改动。
+- 注入：`Campaign` 增可选 `ruleVariants?: string[]`；`CampaignContext` 切换团组时 `setRuleVariantScope(cur?.ruleVariants ?? [])`。
+- 探针：`scripts/probes/probe-rule-variants.cjs` 16/16（provenance 完整/默认空集/子集挂载+脏 id 过滤/按书分组）。
+
+### 阶段状态
+- [x] R1 目录 + 分类 + provenance + 团组选集钩子 + CampaignContext 注入
+- [ ] R2 后端持久化：迁移新增 `campaigns.rule_variants`（JSON 文本，缺省 `[]`）+ `campaigns/index.ts` 透传 + PATCH 接口
+- [ ] R3「设置→特殊规则」UI：按来源书分区、按 domain 排序、启用子集勾选（复用规则书集按钮式风格）
+- [ ] R4 首例接入引擎：夹击（需先给 `Combatant` 增 `side`/阵营，因 `advantageRules` 现无阵营字段）
+- [ ] R5 可选特性替换：`OptionTrait`/`Feature` 增 `optional`/`replaces` + 装配端按替换隐藏
+### 关键缺口
+- 夹击等团队规则需 `Combatant.side`（现无 side/team/faction，仅 isPc 可推断，不足以判定「敌对」）。
+- 规则引擎须统一走 `isRuleVariantEnabled(id)` 分流，未接入条目仅展示不改行为。
