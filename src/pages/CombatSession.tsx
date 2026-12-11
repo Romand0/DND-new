@@ -996,6 +996,7 @@ export default function CombatSession() {
     manualZoneDurationRounds, setManualZoneDurationRounds,
     manualZoneMovable, setManualZoneMovable,
     manualZoneMagical, setManualZoneMagical,
+    manualFeatureContext, setManualFeatureContext,
     confirmManualRecord,
     cancelManualRecord,
   } = useManualRecord(record, {
@@ -1535,8 +1536,16 @@ export default function CombatSession() {
       return;
     }
     // manual 兜底：未注册，或 spec 数据渠道的引擎尚未实现（engineAvailable=false，P3 已登记 heal/resource_conv 自动切换）
+    // 不再只弹提示：直接跳转到手动记录弹窗，顶部展示技能描述，供 DM 对照规则补记效果。
+    // 动作/池已在本入口上方扣减，故手动记录以「不消耗动作」打开，避免二次扣费。
     if (capability.channel === 'manual' || capability.engineAvailable === false) {
-      alert(`「${feature.name}」已消耗资源${poolInfo.poolKey ? `（${poolInfo.cost} 点）` : ''}。请按特性描述手动结算：${capability.hint || (feature.description || '').slice(0, 80)}`);
+      const writeRound = currentTurn?.round ?? Math.max(0, record.rounds.length - 1);
+      setSelectedCell({ round: writeRound, combatantId: c.id });
+      setManualFeatureContext({ name: feature.name, description: feature.description ?? '', hint: capability.hint });
+      setManualRecordType('damage');
+      setManualAttackMethod(feature.name);
+      setManualActionCost('free');
+      setManualRecordOpen(true);
       return;
     }
     if (capability.channel === 'attack_rider') {
@@ -4038,6 +4047,7 @@ export default function CombatSession() {
           recordType={manualRecordType}
           combatants={record.combatants}
           attackerId={selectedCell?.combatantId ?? ''}
+          featureContext={manualFeatureContext}
           onSetType={setManualRecordType}
           targetId={manualTargetId}
           onTargetIdChange={setManualTargetId}

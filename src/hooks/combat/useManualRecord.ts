@@ -21,7 +21,7 @@ import { buildManualZone } from '@/data/manualZone';
 import type { AoeShape } from '@/data/aoeShapes';
 import type { Bearing } from '@/data/battleGeometry';
 import type { ZoneType } from '@/types/battleground';
-import type { CombatRecord, Combatant, ManualActionCost, ManualMode, ManualRecordType, OperationLogEntry } from '@/types/combat';
+import type { CombatRecord, Combatant, ManualActionCost, ManualFeatureContext, ManualMode, ManualRecordType, OperationLogEntry } from '@/types/combat';
 import type { AbilityKey } from '@/types/character';
 import type { DamageApplication, DamageApplyResult, HealApplyResult } from '@/types/damage';
 
@@ -97,6 +97,9 @@ export function useManualRecord(record: CombatRecord | null, props: UseManualRec
     silvered: null,
     adamantine: null,
   });
+  // 来源技能上下文：从「未接入专用引擎的主动技能」跳转而来时，携带名称/描述/提示，
+  // 供手动弹窗顶部展示技能描述；存在时动作已由技能入口扣减，手动记录不再重复消耗动作。
+  const [manualFeatureContext, setManualFeatureContext] = useState<ManualFeatureContext | null>(null);
 
   // 套用模板默认值（新增模板只需在 manualRecordTemplates 登记，即可被按钮行/切模板/关闭清空复用）
   const applyDefaults = (type: ManualRecordType | null) => {
@@ -135,7 +138,11 @@ export function useManualRecord(record: CombatRecord | null, props: UseManualRec
   // 切模板：写类型 + 套用该模板默认值（null=关闭，不清空字段，由 confirm/cancel 显式清）
   const setManualRecordType = (type: ManualRecordType | null) => {
     setManualRecordTypeState(type);
-    if (type) applyDefaults(type);
+    if (type) {
+      applyDefaults(type);
+      // 来源技能已扣过动作/资源：手动记录强制「不消耗动作」，避免切模板后再扣一次
+      if (manualFeatureContext) setManualActionCost('free');
+    }
   };
 
   // 手动伤害统一落账：抗性/易伤/免疫（含再生否定来源）+ 致命击倒 + HP/临时 HP 文案。
@@ -485,6 +492,7 @@ export function useManualRecord(record: CombatRecord | null, props: UseManualRec
     setManualRecordOpen(false);
     setManualRecordTypeState(null);
     applyDefaults(null);
+    setManualFeatureContext(null);
     setSelectedCell(null);
   };
 
@@ -492,6 +500,7 @@ export function useManualRecord(record: CombatRecord | null, props: UseManualRec
     setManualRecordOpen(false);
     setManualRecordTypeState(null);
     applyDefaults(null);
+    setManualFeatureContext(null);
     setSelectedCell(null);
   };
 
@@ -558,6 +567,8 @@ export function useManualRecord(record: CombatRecord | null, props: UseManualRec
     setManualZoneMovable,
     manualZoneMagical,
     setManualZoneMagical,
+    manualFeatureContext,
+    setManualFeatureContext,
     confirmManualRecord,
     cancelManualRecord,
   };

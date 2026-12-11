@@ -952,6 +952,17 @@ export type ManualActionCost = 'action' | 'bonus' | 'reaction' | 'free';
  */
 export type ManualRecordType = 'attack' | 'damage' | 'recovery' | 'save' | 'range' | 'zone';
 
+/**
+ * 手动记录的来源技能上下文：未接入专用引擎的主动技能点击后自动跳转手动记录，
+ * 携带技能名称/描述/路由提示，供手动弹窗顶部展示（便于 DM 对照规则手动结算）。
+ */
+export interface ManualFeatureContext {
+  name: string;
+  description: string;
+  /** 能力路由提示（capability.hint），可为空 */
+  hint?: string;
+}
+
 /** 待消费的优劣势标记（发起者赋予他人的一次性优劣势来源） */
 export interface PendingAdvantageSource {
   /** 唯一实例 ID（crypto.randomUUID()） */
