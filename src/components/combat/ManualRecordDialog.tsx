@@ -1,5 +1,5 @@
 import { X, Check } from 'lucide-react';
-import type { AdvantageReason, Combatant, ManualActionCost, ManualMode, ManualRecordType } from '@/types/combat';
+import type { AdvantageReason, Combatant, ManualActionCost, ManualFeatureContext, ManualMode, ManualRecordType } from '@/types/combat';
 import type { AbilityKey } from '@/types/character';
 import AdvDisadvToggle from '@/components/AdvDisadvToggle';
 import { DAMAGE_TYPE_OPTIONS } from '@/types/damage';
@@ -48,6 +48,8 @@ interface Props {
   recordType: ManualRecordType | null;
   combatants: Combatant[];
   attackerId: string;
+  /** 来源技能上下文：未接入专用引擎的主动技能跳转而来时展示其描述 */
+  featureContext?: ManualFeatureContext | null;
   onSetType: (t: ManualRecordType | null) => void;
   targetId: string;
   onTargetIdChange: (v: string) => void;
@@ -121,6 +123,7 @@ interface Props {
 export default function ManualRecordDialog(props: Props) {
   const {
     open, recordType, combatants, attackerId,
+    featureContext,
     onSetType,
     targetId, onTargetIdChange,
     attackMethod, onAttackMethodChange,
@@ -232,6 +235,23 @@ export default function ManualRecordDialog(props: Props) {
             <X className="w-5 h-5" />
           </button>
         </div>
+
+        {featureContext && (
+          <div className="mb-3 rounded-lg border border-primary/40 bg-primary/5">
+            <div className="px-3 py-2 text-xs font-medium text-primary">
+              来源技能：{featureContext.name}
+              <span className="ml-2 font-normal opacity-70">（资源已按技能扣减，此处仅补记效果）</span>
+            </div>
+            <div className="px-3 pb-3 text-xs whitespace-pre-wrap max-h-40 overflow-y-auto dark:text-text-dark light:text-text-light">
+              {featureContext.description || '（该技能无描述）'}
+            </div>
+            {featureContext.hint && (
+              <div className="px-3 pb-3 text-xs opacity-70 dark:text-text-dark-muted light:text-text-light-muted">
+                提示：{featureContext.hint}
+              </div>
+            )}
+          </div>
+        )}
 
         {recordType === 'attack' && (
           <div className="space-y-4">
