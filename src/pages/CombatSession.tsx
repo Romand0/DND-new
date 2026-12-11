@@ -987,6 +987,15 @@ export default function CombatSession() {
     manualSaveDc, setManualSaveDc,
     manualSaveBonusOverride, setManualSaveBonusOverride,
     manualHalfOnSave, setManualHalfOnSave,
+    manualRangeTargetIds, setManualRangeTargetIds,
+    manualRangeRolls, setManualRangeRolls,
+    manualZoneShape, setManualZoneShape,
+    manualZoneSizeFt, setManualZoneSizeFt,
+    manualZoneDirection, setManualZoneDirection,
+    manualZoneType, setManualZoneType,
+    manualZoneDurationRounds, setManualZoneDurationRounds,
+    manualZoneMovable, setManualZoneMovable,
+    manualZoneMagical, setManualZoneMagical,
     confirmManualRecord,
     cancelManualRecord,
   } = useManualRecord(record, {
@@ -4076,6 +4085,24 @@ export default function CombatSession() {
           onSaveBonusOverrideChange={setManualSaveBonusOverride}
           halfOnSave={manualHalfOnSave}
           onHalfOnSaveChange={setManualHalfOnSave}
+          rangeTargetIds={manualRangeTargetIds}
+          onRangeTargetIdsChange={setManualRangeTargetIds}
+          rangeRolls={manualRangeRolls}
+          onRangeRollChange={(id, v) => setManualRangeRolls(prev => ({ ...prev, [id]: v }))}
+          zoneShape={manualZoneShape}
+          onZoneShapeChange={setManualZoneShape}
+          zoneSizeFt={manualZoneSizeFt}
+          onZoneSizeFtChange={setManualZoneSizeFt}
+          zoneDirection={manualZoneDirection}
+          onZoneDirectionChange={setManualZoneDirection}
+          zoneType={manualZoneType}
+          onZoneTypeChange={setManualZoneType}
+          zoneDurationRounds={manualZoneDurationRounds}
+          onZoneDurationRoundsChange={setManualZoneDurationRounds}
+          zoneMovable={manualZoneMovable}
+          onZoneMovableChange={setManualZoneMovable}
+          zoneMagical={manualZoneMagical}
+          onZoneMagicalChange={setManualZoneMagical}
           getEffectiveAc={getEffectiveAc}
           getInitiativeCircle={getInitiativeCircle}
           onConfirm={confirmManualRecord}

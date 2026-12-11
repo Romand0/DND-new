@@ -8,6 +8,9 @@ import { characterStore } from '@/data/characterStore';
 import { computeSaveBonus, SAVE_ABILITY_KEYS, ABILITY_LABEL_MAP } from '@/lib/saveBonus';
 import { resolveManualSave } from '@/data/manualSave';
 import { MANUAL_RECORD_TEMPLATES, manualRecordTemplateTitle } from '@/components/combat/manualRecordTemplates';
+import { AOE_SHAPE_LABELS, describeAoeSpec, type AoeShape } from '@/data/aoeShapes';
+import type { Bearing } from '@/data/battleGeometry';
+import { ZONE_PRESETS, type ZoneType } from '@/types/battleground';
 import {
   inferManualWeaponTraits,
   resolveManualDamage,
@@ -17,6 +20,22 @@ import {
 import { MANUAL_ACTION_COST_LABELS, resolveManualAttackRoll } from '@/data/manualAttack';
 
 const NO_REASONS: AdvantageReason[] = [];
+
+const DIRECTION_OPTIONS: { value: Bearing; label: string }[] = [
+  { value: 'N', label: '北' },
+  { value: 'NE', label: '东北' },
+  { value: 'E', label: '东' },
+  { value: 'SE', label: '东南' },
+  { value: 'S', label: '南' },
+  { value: 'SW', label: '西南' },
+  { value: 'W', label: '西' },
+  { value: 'NW', label: '西北' },
+];
+
+const ZONE_TYPE_OPTIONS: { value: ZoneType; label: string }[] = (Object.keys(ZONE_PRESETS) as ZoneType[]).map((k) => ({
+  value: k,
+  label: ZONE_PRESETS[k].label,
+}));
 
 const WEAPON_TRAIT_FIELDS = [
   { key: 'magical', label: '魔法武器' },
@@ -73,6 +92,26 @@ interface Props {
   onSaveBonusOverrideChange: (v: string) => void;
   halfOnSave: boolean;
   onHalfOnSaveChange: (v: boolean) => void;
+  /** 范围施法：多选目标 + 逐目标豁免骰值 */
+  rangeTargetIds: string[];
+  onRangeTargetIdsChange: (ids: string[]) => void;
+  rangeRolls: Record<string, string>;
+  onRangeRollChange: (id: string, v: string) => void;
+  /** 区域施法：几何形状/尺寸/朝向 + 区域类型/持续/可移动/魔法 */
+  zoneShape: AoeShape;
+  onZoneShapeChange: (v: AoeShape) => void;
+  zoneSizeFt: string;
+  onZoneSizeFtChange: (v: string) => void;
+  zoneDirection: Bearing;
+  onZoneDirectionChange: (v: Bearing) => void;
+  zoneType: ZoneType;
+  onZoneTypeChange: (v: ZoneType) => void;
+  zoneDurationRounds: string;
+  onZoneDurationRoundsChange: (v: string) => void;
+  zoneMovable: boolean;
+  onZoneMovableChange: (v: boolean) => void;
+  zoneMagical: boolean;
+  onZoneMagicalChange: (v: boolean) => void;
   getEffectiveAc: (c: Combatant) => number;
   getInitiativeCircle: (id: string) => string;
   onConfirm: () => void;
@@ -99,6 +138,11 @@ export default function ManualRecordDialog(props: Props) {
     healMethod, onHealMethodChange, healAmount, onHealAmountChange,
     saveAbility, onSaveAbilityChange, saveDc, onSaveDcChange,
     saveBonusOverride, onSaveBonusOverrideChange, halfOnSave, onHalfOnSaveChange,
+    rangeTargetIds, onRangeTargetIdsChange, rangeRolls, onRangeRollChange,
+    zoneShape, onZoneShapeChange, zoneSizeFt, onZoneSizeFtChange,
+    zoneDirection, onZoneDirectionChange, zoneType, onZoneTypeChange,
+    zoneDurationRounds, onZoneDurationRoundsChange, zoneMovable, onZoneMovableChange,
+    zoneMagical, onZoneMagicalChange,
     getEffectiveAc, getInitiativeCircle,
     onConfirm, onCancel,
   } = props;
@@ -1005,6 +1049,470 @@ export default function ManualRecordDialog(props: Props) {
                 {savePrePreview.res.damage > 0 && !savePrePreview.dmgPreview?.damageType && <div className="opacity-60">未声明伤害类型，不应用抗性</div>}
               </div>
             )}
+          </div>
+        )}
+
+        {recordType === 'range' && (
+          <div className="space-y-4">
+            {/* 多选目标 */}
+            <div>
+              <label className="text-xs font-medium dark:text-text-dark-muted light:text-text-light-muted mb-1 block">
+                受影响目标（可多选，逐个豁免）
+              </label>
+              <div className="max-h-44 overflow-y-auto rounded-lg border dark:border-border-dark light:border-border-light divide-y dark:divide-border-dark light:divide-border-light">
+                {combatants.map(c => {
+                  const checked = rangeTargetIds.includes(c.id);
+                  return (
+                    <label key={c.id} className="flex items-center gap-2 px-2 py-1.5 text-sm cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={(e) => {
+                          onRangeTargetIdsChange(
+                            e.target.checked
+                              ? [...rangeTargetIds, c.id]
+                              : rangeTargetIds.filter((id) => id !== c.id),
+                          );
+                          if (!e.target.checked) onRangeRollChange(c.id, '');
+                        }}
+                        className="rounded"
+                      />
+                      <span className="dark:text-text-dark light:text-text-light">
+                        {getInitiativeCircle(c.id)} {c.name}（先攻 {c.initiative}）
+                      </span>
+                    </label>
+                  );
+                })}
+                {combatants.length === 0 && (
+                  <div className="px-2 py-1.5 text-xs opacity-60">无可选目标</div>
+                )}
+              </div>
+            </div>
+
+            {/* 豁免属性 + DC + 加值覆盖 */}
+            <div className="grid grid-cols-3 gap-2">
+              <div>
+                <label className="text-xs font-medium dark:text-text-dark-muted light:text-text-light-muted mb-1 block">
+                  豁免属性
+                </label>
+                <select
+                  value={saveAbility}
+                  onChange={(e) => onSaveAbilityChange(e.target.value as AbilityKey)}
+                  className="w-full px-2 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light text-sm outline-none focus:border-primary"
+                >
+                  {SAVE_ABILITY_KEYS.map((k) => (
+                    <option key={k} value={k}>{ABILITY_LABEL_MAP[k]}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="text-xs font-medium dark:text-text-dark-muted light:text-text-light-muted mb-1 block">
+                  豁免 DC
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  value={saveDc}
+                  onChange={(e) => onSaveDcChange(e.target.value)}
+                  className="w-full px-2 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light text-sm outline-none focus:border-primary"
+                  placeholder="例如：15"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-medium dark:text-text-dark-muted light:text-text-light-muted mb-1 block">
+                  覆盖加值（留空自动）
+                </label>
+                <input
+                  type="number"
+                  value={saveBonusOverride}
+                  onChange={(e) => onSaveBonusOverrideChange(e.target.value)}
+                  className="w-full px-2 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light text-sm outline-none focus:border-primary"
+                  placeholder="自动"
+                />
+              </div>
+            </div>
+
+            {/* 逐目标骰值 */}
+            {rangeTargetIds.length > 0 && (
+              <div>
+                <label className="text-xs font-medium dark:text-text-dark-muted light:text-text-light-muted mb-1 block">
+                  逐目标豁免骰值（d20）
+                </label>
+                <div className="space-y-1">
+                  {combatants.filter(c => rangeTargetIds.includes(c.id)).map(c => (
+                    <div key={c.id} className="flex items-center gap-2">
+                      <span className="flex-1 text-xs truncate dark:text-text-dark light:text-text-light">{c.name}</span>
+                      <input
+                        type="number"
+                        min={1}
+                        max={20}
+                        value={rangeRolls[c.id] ?? ''}
+                        onChange={(e) => onRangeRollChange(c.id, e.target.value)}
+                        className="w-20 px-2 py-1.5 rounded-lg border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light text-sm outline-none focus:border-primary"
+                        placeholder="d20"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* 伤害 + 成功减半 */}
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="text-xs font-medium dark:text-text-dark-muted light:text-text-light-muted mb-1 block">
+                  伤害值（失败全额）
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={damage}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    if (v === '' || parseInt(v, 10) >= 0) onDamageChange(v);
+                  }}
+                  className="w-full px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light text-sm outline-none focus:border-primary"
+                  placeholder="例如：10"
+                />
+              </div>
+              <div className="flex items-end">
+                <label className="flex items-center gap-2 p-2 rounded-lg border border-amber-500/30 bg-amber-500/5 cursor-pointer w-full">
+                  <input
+                    type="checkbox"
+                    checked={halfOnSave}
+                    onChange={(e) => onHalfOnSaveChange(e.target.checked)}
+                    className="rounded"
+                  />
+                  <span className="text-xs text-amber-600 dark:text-amber-400">成功减半（取消则成功免伤）</span>
+                </label>
+              </div>
+            </div>
+
+            {/* 消耗 + 来源 */}
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="text-xs font-medium dark:text-text-dark-muted light:text-text-light-muted mb-1 block">
+                  消耗
+                </label>
+                <select
+                  value={actionCost}
+                  onChange={(e) => onActionCostChange(e.target.value as ManualActionCost)}
+                  className="w-full px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light text-sm outline-none focus:border-primary"
+                >
+                  {(['free', 'action', 'bonus', 'reaction'] as const).map((k) => (
+                    <option key={k} value={k}>
+                      {MANUAL_ACTION_COST_LABELS[k]}
+                      {!actionAvailability[k] ? '（已用尽）' : ''}
+                    </option>
+                  ))}
+                </select>
+                {!actionAvailability[actionCost] && (
+                  <div className="mt-1 text-xs text-red-500">本回合该资源已用尽，确认时会被拦截</div>
+                )}
+              </div>
+              <div>
+                <label className="text-xs font-medium dark:text-text-dark-muted light:text-text-light-muted mb-1 block">
+                  伤害来源
+                </label>
+                <select
+                  value={attackSource}
+                  onChange={(e) => onAttackSourceChange(e.target.value as ManualAttackSource)}
+                  className="w-full px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light text-sm outline-none focus:border-primary"
+                >
+                  <option value="spell">法术</option>
+                  <option value="effect">其他效果</option>
+                  <option value="weapon">武器</option>
+                </select>
+              </div>
+            </div>
+
+            {/* 效果描述 + 伤害类型 */}
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="text-xs font-medium dark:text-text-dark-muted light:text-text-light-muted mb-1 block">
+                  效果/来源描述
+                </label>
+                <input
+                  type="text"
+                  value={attackMethod}
+                  onChange={(e) => onAttackMethodChange(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light text-sm outline-none focus:border-primary"
+                  placeholder="例如：火球术"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-medium dark:text-text-dark-muted light:text-text-light-muted mb-1 block">
+                  伤害类型
+                </label>
+                <select
+                  value={damageType}
+                  onChange={(e) => onDamageTypeChange(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light text-sm outline-none focus:border-primary"
+                >
+                  <option value="">未声明（不应用抗性）</option>
+                  {DAMAGE_TYPE_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* 致命伤害 */}
+            <label className="flex items-center gap-2 text-sm dark:text-text-dark light:text-text-light">
+              <input
+                type="checkbox"
+                checked={isKill}
+                onChange={(e) => onIsKillChange(e.target.checked)}
+              />
+              致命伤害（击杀/击昏，仅最终伤害 &gt; 0 时生效）
+            </label>
+          </div>
+        )}
+
+        {recordType === 'zone' && (
+          <div className="space-y-4">
+            {/* 几何：形状 + 尺寸 + 朝向 */}
+            <div className="grid grid-cols-3 gap-2">
+              <div>
+                <label className="text-xs font-medium dark:text-text-dark-muted light:text-text-light-muted mb-1 block">
+                  形状
+                </label>
+                <select
+                  value={zoneShape}
+                  onChange={(e) => onZoneShapeChange(e.target.value as AoeShape)}
+                  className="w-full px-2 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light text-sm outline-none focus:border-primary"
+                >
+                  {(Object.keys(AOE_SHAPE_LABELS) as AoeShape[]).map((s) => (
+                    <option key={s} value={s}>{AOE_SHAPE_LABELS[s]}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="text-xs font-medium dark:text-text-dark-muted light:text-text-light-muted mb-1 block">
+                  {zoneShape === 'cube' ? '边长' : zoneShape === 'cone' || zoneShape === 'line' ? '长度' : '半径'}（尺）
+                </label>
+                <input
+                  type="number"
+                  min={5}
+                  step={5}
+                  value={zoneSizeFt}
+                  onChange={(e) => onZoneSizeFtChange(e.target.value)}
+                  className="w-full px-2 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light text-sm outline-none focus:border-primary"
+                  placeholder="20"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-medium dark:text-text-dark-muted light:text-text-light-muted mb-1 block">
+                  朝向
+                </label>
+                <select
+                  value={zoneDirection}
+                  onChange={(e) => onZoneDirectionChange(e.target.value as Bearing)}
+                  className="w-full px-2 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light text-sm outline-none focus:border-primary"
+                >
+                  {DIRECTION_OPTIONS.map((d) => (
+                    <option key={d.value} value={d.value}>{d.label}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div className="text-xs dark:text-text-dark-muted light:text-text-light-muted">
+              原点取施法者所在格；锥状/线状/立方使用朝向，球状/柱状忽略朝向。
+            </div>
+
+            {/* 区域类型 */}
+            <div>
+              <label className="text-xs font-medium dark:text-text-dark-muted light:text-text-light-muted mb-1 block">
+                区域类型
+              </label>
+              <select
+                value={zoneType}
+                onChange={(e) => onZoneTypeChange(e.target.value as ZoneType)}
+                className="w-full px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light text-sm outline-none focus:border-primary"
+              >
+                {ZONE_TYPE_OPTIONS.map((z) => (
+                  <option key={z.value} value={z.value}>{z.label}</option>
+                ))}
+              </select>
+              <div className="mt-1 text-xs dark:text-text-dark-muted light:text-text-light-muted">
+                {ZONE_PRESETS[zoneType].description}
+              </div>
+            </div>
+
+            {/* 每次伤害 + 类型 */}
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="text-xs font-medium dark:text-text-dark-muted light:text-text-light-muted mb-1 block">
+                  每次伤害（0 = 无伤害）
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={damage}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    if (v === '' || parseInt(v, 10) >= 0) onDamageChange(v);
+                  }}
+                  className="w-full px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light text-sm outline-none focus:border-primary"
+                  placeholder="例如：5"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-medium dark:text-text-dark-muted light:text-text-light-muted mb-1 block">
+                  伤害类型
+                </label>
+                <select
+                  value={damageType}
+                  onChange={(e) => onDamageTypeChange(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light text-sm outline-none focus:border-primary"
+                >
+                  <option value="">默认（按区域类型）</option>
+                  {DAMAGE_TYPE_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <label className="flex items-center gap-2 text-sm dark:text-text-dark light:text-text-light">
+              <input
+                type="checkbox"
+                checked={zoneMagical}
+                onChange={(e) => onZoneMagicalChange(e.target.checked)}
+              />
+              魔法伤害（法术创造的区域）
+            </label>
+
+            {/* 豁免 */}
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="text-xs font-medium dark:text-text-dark-muted light:text-text-light-muted mb-1 block">
+                  豁免属性
+                </label>
+                <select
+                  value={saveAbility}
+                  onChange={(e) => onSaveAbilityChange(e.target.value as AbilityKey)}
+                  className="w-full px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light text-sm outline-none focus:border-primary"
+                >
+                  {SAVE_ABILITY_KEYS.map((k) => (
+                    <option key={k} value={k}>{ABILITY_LABEL_MAP[k]}豁免</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="text-xs font-medium dark:text-text-dark-muted light:text-text-light-muted mb-1 block">
+                  豁免 DC（0 = 不豁免）
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={saveDc}
+                  onChange={(e) => onSaveDcChange(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light text-sm outline-none focus:border-primary"
+                  placeholder="例如：15"
+                />
+              </div>
+            </div>
+
+            <label className="flex items-center gap-2 p-2 rounded-lg border border-amber-500/30 bg-amber-500/5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={halfOnSave}
+                onChange={(e) => onHalfOnSaveChange(e.target.checked)}
+                className="rounded"
+              />
+              <span className="text-xs text-amber-600 dark:text-amber-400">豁免成功减半（取消则成功免伤）</span>
+            </label>
+
+            {/* 持续 + 可移动 */}
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="text-xs font-medium dark:text-text-dark-muted light:text-text-light-muted mb-1 block">
+                  持续回合（0 = 永久）
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={zoneDurationRounds}
+                  onChange={(e) => onZoneDurationRoundsChange(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light text-sm outline-none focus:border-primary"
+                  placeholder="0"
+                />
+              </div>
+              <div className="flex items-end">
+                <label className="flex items-center gap-2 text-sm dark:text-text-dark light:text-text-light">
+                  <input
+                    type="checkbox"
+                    checked={zoneMovable}
+                    onChange={(e) => onZoneMovableChange(e.target.checked)}
+                  />
+                  可移动
+                </label>
+              </div>
+            </div>
+
+            {/* 消耗 + 来源描述 */}
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="text-xs font-medium dark:text-text-dark-muted light:text-text-light-muted mb-1 block">
+                  消耗
+                </label>
+                <select
+                  value={actionCost}
+                  onChange={(e) => onActionCostChange(e.target.value as ManualActionCost)}
+                  className="w-full px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light text-sm outline-none focus:border-primary"
+                >
+                  {(['free', 'action', 'bonus', 'reaction'] as const).map((k) => (
+                    <option key={k} value={k}>
+                      {MANUAL_ACTION_COST_LABELS[k]}
+                      {!actionAvailability[k] ? '（已用尽）' : ''}
+                    </option>
+                  ))}
+                </select>
+                {!actionAvailability[actionCost] && (
+                  <div className="mt-1 text-xs text-red-500">本回合该资源已用尽，确认时会被拦截</div>
+                )}
+              </div>
+              <div>
+                <label className="text-xs font-medium dark:text-text-dark-muted light:text-text-light-muted mb-1 block">
+                  效果/来源描述
+                </label>
+                <input
+                  type="text"
+                  value={attackMethod}
+                  onChange={(e) => onAttackMethodChange(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light text-sm outline-none focus:border-primary"
+                  placeholder="例如：火墙术"
+                />
+              </div>
+            </div>
+
+            {/* 预览 */}
+            <div className="p-2 rounded-lg bg-bg-dark/50 border border-border-dark text-xs dark:text-text-dark-muted light:text-text-light-muted">
+              <span className="opacity-60">预览：</span>
+              在施法者所在格生成
+              {(() => {
+                const size = parseInt(zoneSizeFt, 10) || 0;
+                const spec = zoneShape === 'cube'
+                  ? { shape: 'cube' as const, sideFt: size }
+                  : zoneShape === 'line'
+                    ? { shape: 'line' as const, lengthFt: size, widthFt: 5 }
+                    : zoneShape === 'cone'
+                      ? { shape: 'cone' as const, lengthFt: size }
+                      : { shape: zoneShape, radiusFt: size };
+                return describeAoeSpec(spec);
+              })()}
+              区域（{ZONE_PRESETS[zoneType].label}
+              {(() => {
+                const amt = parseInt(damage, 10) || 0;
+                return amt > 0 ? `，每次 ${amt} 点伤害` : '，无伤害';
+              })()}
+              ）；落在格子上的参战者将在进入/回合结束时触发效果
+            </div>
           </div>
         )}
 

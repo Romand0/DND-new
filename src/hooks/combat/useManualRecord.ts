@@ -15,6 +15,12 @@ import { resolveManualSave } from '@/data/manualSave';
 import { manualRecordDefaults } from '@/components/combat/manualRecordTemplates';
 import { computeSaveBonus } from '@/lib/saveBonus';
 import { characterStore } from '@/data/characterStore';
+import battlegroundStore from '@/data/battlegroundStore';
+import { findTokenPos } from '@/data/zoneRules';
+import { buildManualZone } from '@/data/manualZone';
+import type { AoeShape } from '@/data/aoeShapes';
+import type { Bearing } from '@/data/battleGeometry';
+import type { ZoneType } from '@/types/battleground';
 import type { CombatRecord, Combatant, ManualActionCost, ManualMode, ManualRecordType, OperationLogEntry } from '@/types/combat';
 import type { AbilityKey } from '@/types/character';
 import type { DamageApplication, DamageApplyResult, HealApplyResult } from '@/types/damage';
@@ -74,6 +80,17 @@ export function useManualRecord(record: CombatRecord | null, props: UseManualRec
   const [manualSaveDc, setManualSaveDc] = useState('');
   const [manualSaveBonusOverride, setManualSaveBonusOverride] = useState('');
   const [manualHalfOnSave, setManualHalfOnSave] = useState(true);
+  // 范围施法：多选目标 + 逐目标豁免骰值
+  const [manualRangeTargetIds, setManualRangeTargetIds] = useState<string[]>([]);
+  const [manualRangeRolls, setManualRangeRolls] = useState<Record<string, string>>({});
+  // 区域施法：几何形状/尺寸/朝向 + 区域类型/持续/可移动/魔法
+  const [manualZoneShape, setManualZoneShape] = useState<AoeShape>('sphere');
+  const [manualZoneSizeFt, setManualZoneSizeFt] = useState('20');
+  const [manualZoneDirection, setManualZoneDirection] = useState<Bearing>('E');
+  const [manualZoneType, setManualZoneType] = useState<ZoneType>('custom');
+  const [manualZoneDurationRounds, setManualZoneDurationRounds] = useState('0');
+  const [manualZoneMovable, setManualZoneMovable] = useState(false);
+  const [manualZoneMagical, setManualZoneMagical] = useState(true);
   // 高级选项：武器材质显式指定（null = 按攻击方式自动推断）
   const [manualWeaponTraits, setManualWeaponTraits] = useState<ManualWeaponTraits>({
     magical: null,
@@ -104,6 +121,15 @@ export function useManualRecord(record: CombatRecord | null, props: UseManualRec
     setManualSaveDc(d.saveDc);
     setManualSaveBonusOverride(d.saveBonusOverride);
     setManualHalfOnSave(d.halfOnSave);
+    setManualRangeTargetIds([...d.rangeTargetIds]);
+    setManualRangeRolls({ ...d.rangeRolls });
+    setManualZoneShape(d.zoneShape);
+    setManualZoneSizeFt(d.zoneSizeFt);
+    setManualZoneDirection(d.zoneDirection);
+    setManualZoneType(d.zoneType);
+    setManualZoneDurationRounds(d.zoneDurationRounds);
+    setManualZoneMovable(d.zoneMovable);
+    setManualZoneMagical(d.zoneMagical);
   };
 
   // 切模板：写类型 + 套用该模板默认值（null=关闭，不清空字段，由 confirm/cancel 显式清）
@@ -359,6 +385,101 @@ export function useManualRecord(record: CombatRecord | null, props: UseManualRec
       if (manualActionCost === 'action') consumeCombatantAction(combatantId);
       else if (manualActionCost === 'bonus') consumeCombatantBonusAction(combatantId);
       else if (manualActionCost === 'reaction') consumeCombatantReaction(combatantId);
+    } else if (manualRecordType === 'range') {
+      // 范围施法：多目标各自豁免 vs DC，逐目标独立落账（火球式）；伤害抗性/致命击倒复用统一结算
+      if (manualRangeTargetIds.length === 0) { alert('请至少选择一个目标'); return; }
+      const dc = parseInt(manualSaveDc, 10);
+      if (isNaN(dc) || dc <= 0) { alert('请输入有效的豁免 DC（正整数）'); return; }
+      const rawDmg = parseInt(manualDamage, 10);
+      if (isNaN(rawDmg) || rawDmg < 0) { alert('请输入有效的伤害值（非负整数）'); return; }
+      if (manualActionCost === 'action' && !canUseAction(combatantId)) { alert('该角色本回合已无可用动作'); return; }
+      if (manualActionCost === 'bonus' && !canUseBonusAction(combatantId)) { alert('该角色本回合已无可用附赠动作'); return; }
+      if (manualActionCost === 'reaction' && !canUseReaction(combatantId)) { alert('该角色本回合已无可用反应'); return; }
+      const rangeTargets = manualRangeTargetIds
+        .map(id => record.combatants.find(c => c.id === id))
+        .filter((c): c is Combatant => !!c);
+      if (rangeTargets.length === 0) { alert('所选目标不存在'); return; }
+      const singleRolls = new Map<string, number>();
+      for (const t of rangeTargets) {
+        const v = parseInt(manualRangeRolls[t.id] ?? '', 10);
+        if (isNaN(v) || v < 1 || v > 20) { alert(`请为 ${t.name} 填写 1-20 的豁免骰值`); return; }
+        singleRolls.set(t.id, v);
+      }
+      const method = manualAttackMethod.trim() || '范围效果';
+      const costTag = manualActionCost === 'bonus' ? '（附赠动作）' : manualActionCost === 'reaction' ? '（反应）' : manualActionCost === 'action' ? '（动作）' : '';
+      const segments: string[] = [];
+      for (const t of rangeTargets) {
+        const tChar = t.characterId ? characterStore.get(t.characterId) : null;
+        const auto = computeSaveBonus(t, tChar, manualSaveAbility);
+        let saveBonus = auto?.total ?? 0;
+        if (manualSaveBonusOverride.trim() !== '') {
+          const ov = parseInt(manualSaveBonusOverride, 10);
+          if (!isNaN(ov)) saveBonus = ov;
+        }
+        const dice = [singleRolls.get(t.id)!];
+        const res = resolveManualSave({ d20: dice, saveBonus, dc, mode: 'none', rawDamage: rawDmg, halfOnSave: manualHalfOnSave });
+        const rollDetail = formatManualRollSummary(
+          { d20: dice, bonus: saveBonus, mode: 'none' },
+          { d20: res.d20, total: res.total, isNatural1: false, isNatural20: false, hit: res.success, critical: false },
+        );
+        let seg = `${t.name} 豁免 ${rollDetail} vs DC【${dc}】→ ${res.success ? '成功' : '失败'}`;
+        if (res.damage > 0) {
+          const outcome = applyManualDamageOutcome({
+            target: t,
+            rawDmg: res.damage,
+            method,
+            source: manualAttackSource,
+            isKill: manualIsKill,
+            sourceId: attacker?.id,
+          });
+          if ('error' in outcome) { segments.push(`${t.name}：${outcome.error}`); continue; }
+          seg += `，受到【${outcome.dmg}】${outcome.preview.damageType ?? ''}伤害${outcome.hpFragment}`;
+        } else {
+          seg += res.success ? '，未受伤' : '，受到 0 点伤害';
+        }
+        segments.push(seg);
+      }
+      const text = `《${method}》范围（${rangeTargets.length}目标）${costTag}：${segments.join('；')}`;
+      recordOperation(combatantId, text, 'damage', undefined, selectedCell);
+      if (manualActionCost === 'action') consumeCombatantAction(combatantId);
+      else if (manualActionCost === 'bonus') consumeCombatantBonusAction(combatantId);
+      else if (manualActionCost === 'reaction') consumeCombatantReaction(combatantId);
+    } else if (manualRecordType === 'zone') {
+      // 区域施法：几何拾取（形状+尺寸+朝向）推出格子集，落一块持久区域，由 zoneRules 在进入/回合结束时施加效果
+      if (manualActionCost === 'action' && !canUseAction(combatantId)) { alert('该角色本回合已无可用动作'); return; }
+      if (manualActionCost === 'bonus' && !canUseBonusAction(combatantId)) { alert('该角色本回合已无可用附赠动作'); return; }
+      if (manualActionCost === 'reaction' && !canUseReaction(combatantId)) { alert('该角色本回合已无可用反应'); return; }
+      const bg = battlegroundStore.get(record.id);
+      if (!bg) { alert('本场战斗没有沙盘，无法生成区域'); return; }
+      const origin = findTokenPos(bg.tokens, combatantId);
+      if (!origin) { alert('施法者未在沙盘上放置棋子，无法定位区域原点'); return; }
+      const built = buildManualZone({
+        shape: manualZoneShape,
+        sizeFt: parseInt(manualZoneSizeFt, 10),
+        direction: manualZoneDirection,
+        origin,
+        grid: bg.size,
+        zoneType: manualZoneType,
+        amount: parseInt(manualDamage, 10) || 0,
+        damageType: manualDamageType,
+        magical: manualZoneMagical,
+        saveAbility: manualSaveAbility,
+        saveDc: parseInt(manualSaveDc, 10),
+        halfOnSave: manualHalfOnSave,
+        durationRounds: parseInt(manualZoneDurationRounds, 10) || 0,
+        movable: manualZoneMovable,
+        source: manualAttackMethod.trim() || '手动区域',
+        isPlayback: record.mode === 'playback',
+        castRound: round,
+      });
+      if (built.ok === false) { alert(built.error); return; }
+      const created = battlegroundStore.addZone(record.id, built.zone);
+      if (!created) { alert('区域创建失败（未覆盖有效格子）'); return; }
+      const text = `《${manualAttackMethod.trim() || '手动区域'}》${built.summary}`;
+      recordOperation(combatantId, text, 'spell', undefined, selectedCell);
+      if (manualActionCost === 'action') consumeCombatantAction(combatantId);
+      else if (manualActionCost === 'bonus') consumeCombatantBonusAction(combatantId);
+      else if (manualActionCost === 'reaction') consumeCombatantReaction(combatantId);
     }
 
     setManualRecordOpen(false);
@@ -419,6 +540,24 @@ export function useManualRecord(record: CombatRecord | null, props: UseManualRec
     setManualSaveBonusOverride,
     manualHalfOnSave,
     setManualHalfOnSave,
+    manualRangeTargetIds,
+    setManualRangeTargetIds,
+    manualRangeRolls,
+    setManualRangeRolls,
+    manualZoneShape,
+    setManualZoneShape,
+    manualZoneSizeFt,
+    setManualZoneSizeFt,
+    manualZoneDirection,
+    setManualZoneDirection,
+    manualZoneType,
+    setManualZoneType,
+    manualZoneDurationRounds,
+    setManualZoneDurationRounds,
+    manualZoneMovable,
+    setManualZoneMovable,
+    manualZoneMagical,
+    setManualZoneMagical,
     confirmManualRecord,
     cancelManualRecord,
   };
