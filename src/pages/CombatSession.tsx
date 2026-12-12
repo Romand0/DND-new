@@ -56,7 +56,7 @@ import { resolveFeatureCapability, resolveAttackRiderHint, type FeatureCapabilit
 import { superiorityDie, parryAbilityBonus } from '@/data/battleMaster';
 import { executeFeatureChannel } from '@/data/featureChannelRunner';
 import { getAttackRiders, applyAttackRiders, buildReactionRiderOption, type AttackRiderOption } from '@/data/attackRiders';
-import { buildWeaponBuffRiderOptions, getWeaponDiceOverride, getWeaponDamageTypeOverride, applyWeaponBuffRiderEffects } from '@/data/weaponBuffRules';
+import { buildWeaponBuffRiderOptions, getWeaponDiceOverride, getWeaponDamageTypeOverride, applyWeaponBuffRiderEffects, resolveWeaponBuffAttackType } from '@/data/weaponBuffRules';
 import { immunityLabelFor } from '@/data/conditionImmunity';
 import { resolvePoolKey } from '@/data/featurePool';
 import npcTemplateStore from '@/data/npcTemplateStore';
@@ -3312,12 +3312,12 @@ export default function CombatSession() {
           weaponDiceOverride={(() => {
             if (!record) return undefined;
             const ranged = damageModal.usageMode === 'thrown' || damageModal.attack.subtype?.includes('远程') === true;
-            return getWeaponDiceOverride(damageModal.attacker.id, ranged ? 'ranged' : 'melee', getCombatRoundCtx(record.id));
+            return getWeaponDiceOverride(damageModal.attacker.id, resolveWeaponBuffAttackType(damageModal.attack, ranged), getCombatRoundCtx(record.id));
           })()}
           weaponDamageTypeOverride={(() => {
             if (!record) return undefined;
             const ranged = damageModal.usageMode === 'thrown' || damageModal.attack.subtype?.includes('远程') === true;
-            return getWeaponDamageTypeOverride(damageModal.attacker.id, ranged ? 'ranged' : 'melee', getCombatRoundCtx(record.id));
+            return getWeaponDamageTypeOverride(damageModal.attacker.id, resolveWeaponBuffAttackType(damageModal.attack, ranged), getCombatRoundCtx(record.id));
           })()}
           riders={(() => {
             // 命中触发 rider 仅近战/投掷可用（至圣斩/震慑拳 5e 语义）；渲染时实时取最新参战者。
@@ -3340,7 +3340,7 @@ export default function CombatSession() {
             options.push(...buildWeaponBuffRiderOptions(
               damageModal.attacker.id,
               damageModal.target.id,
-              ranged ? 'ranged' : 'melee',
+              resolveWeaponBuffAttackType(damageModal.attack, ranged),
               getCombatRoundCtx(record.id),
             ));
             return options.length > 0 ? options : undefined;

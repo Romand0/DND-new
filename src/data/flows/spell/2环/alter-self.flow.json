@@ -1,0 +1,55 @@
+{
+  "id": "spell:alter-self",
+  "name": "变身术",
+  "category": "spell",
+  "spellId": "alter-self",
+  "description": "专注至多 10 分钟。施法时从三种形态中选定一种：天生武器（徒手打击伤害 1d6，攻击与伤害 +1，视为魔法武器）、水生适应（水下呼吸并获得游泳速度）、改变外貌（无战斗数值）。简化：本流程自动结算「天生武器」形态（唯一有战斗数值的形态）；水生/外貌为叙事效果由 DM 裁定，持续时间内可用动作切换形态。",
+  "script": {
+    "hat": {
+      "kind": "hat",
+      "id": "cast_start",
+      "label": "开始施法",
+      "config": {
+        "autoChecks": {
+          "components": true,
+          "range": true,
+          "time": true
+        }
+      }
+    },
+    "body": [
+      {
+        "kind": "step",
+        "nodeType": "select_target",
+        "id": "target",
+        "label": "选择自己",
+        "config": {
+          "mode": "self",
+          "maxCount": 1
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "apply_effect",
+        "id": "buff",
+        "label": "天生武器",
+        "config": {
+          "effectType": "weapon_buff",
+          "weaponDiceOverride": "1d6",
+          "weaponAttackBonus": 1,
+          "weaponFlatDamage": 1,
+          "weaponAppliesTo": "unarmed",
+          "durationType": "rounds",
+          "durationRounds": 100
+        }
+      },
+      {
+        "kind": "step",
+        "nodeType": "cast_end",
+        "id": "end",
+        "label": "施法结束",
+        "config": {}
+      }
+    ]
+  }
+}

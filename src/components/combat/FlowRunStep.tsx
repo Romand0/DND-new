@@ -164,7 +164,61 @@ export default function FlowRunStep({
   useEffect(() => {
     setChosenDamageType(damageTypeChoice?.defaultValue ?? '');
   }, [damageTypeChoice]);
+
+  // 通用施法选项（变身术形态 / 降咒诅咒等）：节点声明 effectOptions，每项携带整段 config patch；
+  // 支持两级——选项自身带 abilities 时再弹属性下拉，选中属性并入 patch（如降咒「该属性劣势」）。
+  // 与 damageTypeOptions 互斥：effectOptions 优先。
+  const effectChoice = useMemo(() => {
+    for (const node of flow.nodes) {
+      const opts = (node.config as Record<string, any> | undefined)?.effectOptions;
+      if (Array.isArray(opts) && opts.length > 0) {
+        return {
+          nodeId: node.id,
+          options: opts
+            .map((o: any) => ({
+              value: String(o?.value ?? ''),
+              label: String(o?.label ?? o?.value ?? ''),
+              patch: (o?.patch ?? {}) as Record<string, any>,
+              abilities: Array.isArray(o?.abilities)
+                ? o.abilities
+                    .map((a: any) => ({ value: String(a?.value ?? ''), label: String(a?.label ?? a?.value ?? '') }))
+                    .filter((a: { value: string }) => a.value)
+                : [],
+            }))
+            .filter((o: { value: string }) => o.value),
+        };
+      }
+    }
+    return null;
+  }, [flow]);
+  const [chosenEffect, setChosenEffect] = useState('');
+  const [chosenAbility, setChosenAbility] = useState('');
+  const selectedEffect = useMemo(
+    () => effectChoice?.options.find(o => o.value === chosenEffect) ?? null,
+    [effectChoice, chosenEffect],
+  );
+  const effectAbilityOptions = selectedEffect?.abilities ?? [];
+  useEffect(() => {
+    setChosenEffect(effectChoice?.options[0]?.value ?? '');
+  }, [effectChoice]);
+  useEffect(() => {
+    // 一级选项切换时，二级属性回到该项默认（无子选项则清空）
+    setChosenAbility(effectAbilityOptions[0]?.value ?? '');
+  }, [chosenEffect]);
+
   const effectiveFlow = useMemo<FlowDefinition>(() => {
+    if (effectChoice && selectedEffect) {
+      const patch: Record<string, any> = { ...selectedEffect.patch };
+      if (selectedEffect.abilities.length > 0 && chosenAbility) {
+        patch.advantageAbility = chosenAbility;
+      }
+      return {
+        ...flow,
+        nodes: flow.nodes.map(node => node.id === effectChoice.nodeId
+          ? { ...node, config: { ...node.config, ...patch } }
+          : node),
+      };
+    }
     if (!damageTypeChoice || !chosenDamageType) return flow;
     return {
       ...flow,
@@ -172,7 +226,7 @@ export default function FlowRunStep({
         ? { ...node, config: { ...node.config, damageType: chosenDamageType } }
         : node),
     };
-  }, [flow, damageTypeChoice, chosenDamageType]);
+  }, [flow, effectChoice, selectedEffect, chosenAbility, damageTypeChoice, chosenDamageType]);
 
   // 骰源：默认手动（现场投骰后输入）；关闭则全自动。ref 供 executeFlow 闭包读取最新值
   const [manualDice, setManualDice] = useState(true);
@@ -627,6 +681,40 @@ export default function FlowRunStep({
     </label>
   ) : null;
 
+  // ── 通用施法选项选择器（变身术形态 / 降咒诅咒等；两级：选项 + 属性）──
+  const castOptionPicker = effectChoice ? (
+    <div className="flex flex-col gap-2 rounded-lg border px-3 py-2 text-sm dark:border-border-dark light:border-border-light">
+      <label className="flex items-center gap-2">
+        <span className="dark:text-text-dark-muted light:text-text-light-muted shrink-0">效果选项</span>
+        <select
+          value={chosenEffect}
+          onChange={e => setChosenEffect(e.target.value)}
+          disabled={running}
+          className="flex-1 rounded-md border px-2 py-1 dark:bg-bg-dark light:bg-bg-light-2 dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light"
+        >
+          {effectChoice.options.map(o => (
+            <option key={o.value} value={o.value}>{o.label}</option>
+          ))}
+        </select>
+      </label>
+      {effectAbilityOptions.length > 0 && (
+        <label className="flex items-center gap-2">
+          <span className="dark:text-text-dark-muted light:text-text-light-muted shrink-0">属性</span>
+          <select
+            value={chosenAbility}
+            onChange={e => setChosenAbility(e.target.value)}
+            disabled={running}
+            className="flex-1 rounded-md border px-2 py-1 dark:bg-bg-dark light:bg-bg-light-2 dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light"
+          >
+            {effectAbilityOptions.map(o => (
+              <option key={o.value} value={o.value}>{o.label}</option>
+            ))}
+          </select>
+        </label>
+      )}
+    </div>
+  ) : damageTypePicker;
+
   // ── 玩家引导视图：单步聚焦 + 通俗文案 + 大输入框 ──
   // 文案规则：说「谁要做什么、难度多少、请投什么骰」，隐藏节点/骰式/编译器术语
   if (variant === 'player') {
@@ -696,7 +784,7 @@ export default function FlowRunStep({
           <SpellMaterialPanel evaluation={materialEvaluation} spellName={spell.name} onCraftMaterial={onCraftMaterial} compact />
         )}
 
-        {damageTypePicker}
+        {castOptionPicker}
 
         {/* 未开始：大按钮 */}
         {!ran && !running && (
@@ -844,7 +932,7 @@ export default function FlowRunStep({
         />
       )}
 
-      {damageTypePicker}
+      {castOptionPicker}
 
       {/* 手动掷骰开关（默认开：现场投骰后输入；关 = 全自动随机） */}
       <label className="flex items-center gap-1.5 text-xs dark:text-text-dark-muted light:text-text-light-muted cursor-pointer select-none">
