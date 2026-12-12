@@ -53,11 +53,21 @@
 - [x] R2 后端持久化：迁移 `0022_campaign_rule_variants.sql` 新增 `campaigns.rule_variants`（默认 `["homebrew-fire-lighting"]`）；`campaigns/index.ts` 与 `[id].ts` 读写透传；`updateCampaign` patch 增 `ruleVariants`
 - [x] R3「设置→特殊规则」UI：按来源书分区、分类/接入徽记、来源覆盖说明、codeRef；`mountable` 规则（火焰照明）可挂载，其余显示内嵌/待接入
 - [x] R3b 引擎门控：`visionRules.getLightTierAt` 按 `isRuleVariantEnabled('homebrew-fire-lighting')` 决定火焰照明；未配置回落默认集，显式空集关闭
+- [x] R3c 独立「特殊规则」管理页：`/settings/rules`（`pages/SpecialRules.tsx`，Settings 导航 + App 路由）；分区「5E 基础 / 三宝书内置补丁 / 拓展规则书 / 其他出版物」，按书分组，支持**整本接入/移除**与按条挂载；团组设置原内嵌面板改为跳转入口
 - [ ] R4 首例接入引擎：夹击（需先给 `Combatant` 增 `side`/阵营，因 `advantageRules` 现无阵营字段）
 - [ ] R5 可选特性替换：`OptionTrait`/`Feature` 增 `optional`/`replaces` + 装配端按替换隐藏
 ### 关键缺口
 - 夹击等团队规则需 `Combatant.side`（现无 side/team/faction，仅 isPc 可推断，不足以判定「敌对」）。
 - 规则引擎须统一走 `isRuleVariantEnabled(id)` 分流，未接入条目仅展示不改行为。
+
+## 特殊规则独立管理页（R3c，pushed a1f9a307）
+把「特殊规则」从团组设置内嵌面板独立成 `/settings/rules`，集中管理已接入/可挂载/待接入规则。
+- 页面：`src/pages/SpecialRules.tsx`（团组 DM 可改，成员只读；乐观更新 + `updateCampaign` + `refresh` 回落）。
+- 数据：`src/data/baseRules.ts`（`BASE_RULES`：动作经济/优势/AC/豁免/死亡豁免/力竭/休息/专注/光照/掩护/条件/先攻，常开展示）；`src/data/ruleVariantSections.ts`（`classifyRuleSource`/`ruleMountStatus`/`mountableIdsOf`/`buildRuleSections`，纯函数）。
+- 分区：`core`（三宝书补丁，来源含「城主指南/玩家手册/怪物图鉴」）→ `expansion`（拓展书，来源取自 `listPublicationsByCategory().expansion` + XGE）→ `other`（剑湾/自创等）。
+- 整本接入：按来源分组的 `mountableIds` 批量增删 `campaign.ruleVariants`；空的可挂载组显示「整本常开/暂无可挂载规则」。
+- 路由/导航：`App.tsx` 嵌套 `<Route path="rules">`；`Settings.tsx` NAV_ITEMS 增「特殊规则」。
+- 探针：`scripts/probes/probe-rule-sections.cjs` 19/19（基础清单/分区归类/状态判定/整本 id）；R1 探针仍 30/30；tsc 0；qbuild BUILD OK。
 
 ## 嫁接规则 provenance 清单（已核对代码）
 用户确认的「已内嵌于基础规则」与勘查发现的嫁接规则，登记在 `data/ruleVariants.ts`（category=grafted/variant，implemented=true，带 codeRef）：
