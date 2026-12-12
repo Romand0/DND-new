@@ -34,7 +34,8 @@ async function main() {
   const bladesong = catalog.resolveRuleVariant('tce-bladesong');
   check('剑歌标源塔莎', bladesong && bladesong.source === '塔莎的万事坩埚', bladesong && bladesong.source);
   check('剑歌已接入引擎', bladesong && bladesong.implemented === true, bladesong && bladesong.implemented);
-  check('剑歌归类 grafted', bladesong && bladesong.category === 'grafted', bladesong && bladesong.category);
+  check('剑歌归类 optional（可选拓展规则）', bladesong && bladesong.category === 'optional', bladesong && bladesong.category);
+  check('剑歌可挂载（非内嵌常开）', bladesong && bladesong.mountable === true, bladesong && bladesong.mountable);
 
   const flank = catalog.resolveRuleVariant('dmg-flanking');
   check('夹击归类 optional 且未接入', flank && flank.category === 'optional' && flank.implemented === false, flank);

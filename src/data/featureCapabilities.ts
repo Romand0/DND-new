@@ -111,6 +111,11 @@ export interface FeatureCapability {
     acFromAbility?: AbilityKey;
     /** acFromAbility 的下限（剑歌「至少为 +1」） */
     acMin?: number;
+    /**
+     * 该状态属于可选拓展规则：需团组挂载对应 ruleVariant 才生效
+     * （剑歌 → tce-bladesong；未挂载时通道执行器拒绝激活并提示）。
+     */
+    requiresRuleVariant?: string;
     /** TurnTodo 提醒文案；缺省不建待办 */
     todo?: string;
     /** 实例级优劣势效果（随状态实例生效/过期，经 advantageRules condition 检测器生效） */
@@ -569,6 +574,7 @@ register('灵巧步法', {
 });
 
 // 拓展书示例（塔莎的万事坩埚 · 法师剑咏）：剑歌——附赠动作激活，AC 加智力调整值（至少 +1）。
+// 属「可选拓展规则」：需团组在 设置→特殊规则 挂载 tce-bladesong 才生效（未挂载时拒绝激活）。
 // 只把 AC 落进引擎（实例 ac_modifier，属性调整值在施用者角色卡上推导）；
 // 步行速度 +10、特技检定优势、专注体质豁免加值属同一状态但交 TurnTodo 提醒 DM 手动结算。
 register('剑歌', {
@@ -578,6 +584,7 @@ register('剑歌', {
     durationRounds: 10,
     acFromAbility: 'intelligence',
     acMin: 1,
+    requiresRuleVariant: 'tce-bladesong',
     todo: '剑歌持续中：AC 加智力调整值（至少 +1）、步行速度 +10 尺、敏捷（特技）检定优势、专注体质豁免加值；穿上中甲/重甲或持盾时结束',
   },
   hint: '附赠动作进入剑歌：AC 加智力调整值（至少 +1）；移动速度/特技优势/专注豁免请按描述手动结算',

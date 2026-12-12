@@ -53,6 +53,21 @@ async function main() {
   check('剑歌走 status 通道', cap.channel === 'status', cap);
   check('绑定 bladesong 状态', cap.status?.statusKey === 'bladesong', cap.status);
   check('AC 取智力调整值、保底 +1', cap.status?.acFromAbility === 'intelligence' && cap.status?.acMin === 1, cap.status);
+  check('剑歌声明可选拓展规则门控', cap.status?.requiresRuleVariant === 'tce-bladesong', cap.status);
+
+  // 门控行为：未挂载 tce-bladesong 时，通道执行器拒绝激活（不落 status 实例）
+  const variantScope = await jiti.import('@/data/ruleVariantScope');
+  const runner = await jiti.import('@/data/featureChannelRunner');
+  const fakeRecord = { id: 'probe-record', combatants: [], mode: 'simulation' };
+  const fakeCombatant = { id: 'probe-swordsinger', name: '剑咏', isPc: false, isDead: false };
+  variantScope.setRuleVariantScope([]);
+  const offResult = runner.executeFeatureChannel(fakeRecord, fakeCombatant, '剑歌', 0);
+  check(
+    '未挂载剑歌：拒绝激活并提示未启用',
+    /未启用/.test(offResult.note || '') && !offResult.statusInstanceId,
+    offResult,
+  );
+  variantScope.setRuleVariantScope(null);
 
   const statusLibModule = await jiti.import('@/data/statusLibrary');
   const bladesong = statusLibModule.default.get('bladesong');

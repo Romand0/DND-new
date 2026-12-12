@@ -3,8 +3,8 @@
 // 引擎侧通过 isRuleVariantEnabled(id) 查询后决定「覆盖 5e 默认」还是「扩展新玩法」。
 //
 // category 语义：
-//   grafted   已经嫁接进本工具、但仍需标明出处的机制（如塔莎·剑歌的 AC 加值）
-//   optional  可选替换方案：启用后覆盖某条 5e 默认处理（如夹击、重伤）
+//   grafted   已经嫁接进本工具、但仍需标明出处的机制（如火焰区域照明、卷轴价格等房规/版本取值）
+//   optional  可选方案：启用后才生效的拓展内容（如剑歌、夹击、重伤）
 //   variant   规则变体：替换某套结算口径（如法术点施法、先攻变体）
 //   subsystem 全新玩法子系统（如血与伤、团队赞助者）
 export type RuleVariantCategory = 'grafted' | 'optional' | 'variant' | 'subsystem';

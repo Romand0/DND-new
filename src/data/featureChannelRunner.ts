@@ -9,6 +9,7 @@ import { resolveFeatureCapability, type FeatureCapability } from '@/data/feature
 import { planHealAmount } from '@/data/engines/healEngine';import { applyConvTarget, CONV_TARGET_LABELS } from '@/data/engines/resourceConvEngine';
 import { characterStore } from '@/data/characterStore';
 import { abilityAcBonus } from '@/data/featureAcBonus';
+import { isRuleVariantEnabled } from '@/data/ruleVariantScope';
 import type { AdvantageSourceKind, CombatRecord, Combatant } from '@/types/combat';
 import type { Effect } from '@/types/status';
 
@@ -72,7 +73,11 @@ export function executeFeatureChannel(
   }
 
   if (capability.channel === 'status' && capability.status) {
-    const { statusKey, durationRounds, untilNextTurn, acFromDie, acFromAbility, acMin, todo, effects } = capability.status;
+    const { statusKey, durationRounds, untilNextTurn, acFromDie, acFromAbility, acMin, requiresRuleVariant, todo, effects } = capability.status;
+    // 可选拓展规则门控：未挂载时不激活，避免「关闭了却在生效」的假开关
+    if (requiresRuleVariant && !isRuleVariantEnabled(requiresRuleVariant)) {
+      return { note: `「${featureName}」属于可选拓展规则，当前团组未启用（可在 设置→特殊规则 挂载）` };
+    }
     // 条件免疫：免疫的状态不附加（也不建待办）
     const immuneLabel = immunityLabelFor(combatant, statusKey);
     if (immuneLabel) return { note: `「${combatant.name}」免疫${immuneLabel}，状态未附加` };

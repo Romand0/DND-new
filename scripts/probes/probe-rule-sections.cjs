@@ -38,7 +38,7 @@ async function main() {
   // ---- 3) 状态判定 ----
   const find = (id) => catalog.resolveRuleVariant(id);
   check('火焰照明=可挂载', sections.ruleMountStatus(find('homebrew-fire-lighting')) === 'mountable');
-  check('剑歌=内嵌常开', sections.ruleMountStatus(find('tce-bladesong')) === 'always');
+  check('剑歌=可挂载（可选拓展规则）', sections.ruleMountStatus(find('tce-bladesong')) === 'mountable');
   check('夹击=待接入', sections.ruleMountStatus(find('dmg-flanking')) === 'planned');
 
   // ---- 4) buildRuleSections 分区 + 整本 id ----
@@ -58,7 +58,7 @@ async function main() {
   const expSection = built.find((s) => s.key === 'expansion');
   const tceGroup = expSection.groups.find((g) => g.source === '塔莎的万事坩埚');
   check('塔莎组含剑歌', tceGroup && tceGroup.rules.some((r) => r.id === 'tce-bladesong'), tceGroup && tceGroup.rules.map((r) => r.id));
-  check('塔莎组无可挂载（剑歌走状态常开）', tceGroup && tceGroup.mountableIds.length === 0, tceGroup && tceGroup.mountableIds);
+  check('塔莎组整本 id 含剑歌', tceGroup && tceGroup.mountableIds.includes('tce-bladesong'), tceGroup && tceGroup.mountableIds);
 
   console.log(`\n${pass} passed, ${fail} failed`);
   if (fail) { console.log('FAILURES: ' + failures.join(' | ')); process.exit(1); }
