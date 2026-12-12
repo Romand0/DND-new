@@ -60,7 +60,7 @@ import { buildWeaponBuffRiderOptions, getWeaponDiceOverride, getWeaponDamageType
 import { immunityLabelFor } from '@/data/conditionImmunity';
 import { resolvePoolKey } from '@/data/featurePool';
 import npcTemplateStore from '@/data/npcTemplateStore';
-import manualMemoryStore from '@/data/manualMemoryStore';
+import manualMemoryStore, { type ManualMemory } from '@/data/manualMemoryStore';
 import battlegroundStore from '@/data/battlegroundStore';
 import { GRID_PRESETS } from '@/types/battleground';
 import type { Character, Attack, Feature, AbilityKey } from '@/types/character';
@@ -390,6 +390,8 @@ export default function CombatSession() {
 
   // ✅ 选中格状态（先攻表格操作 + 手动记录弹窗依赖）
   const [selectedCell, setSelectedCell] = useState<{ round: number; combatantId: string } | null>(null);
+  // 手动操作记忆：从技能跳转时检测到的记忆，在弹窗内询问是否调用
+  const [memoryOffer, setMemoryOffer] = useState<ManualMemory | null>(null);
   // ✅ 模拟模式手动记录：先选操作主体（无表格格子可选，round 用 -1 占位）
   const [manualPickerOpen, setManualPickerOpen] = useState(false);
   // ✅ 参战者信息面板（点击表头名称按钮打开，等价沙盘双击弹窗）
@@ -969,6 +971,8 @@ export default function CombatSession() {
     manualRecordOpen, setManualRecordOpen,
     manualRecordType, setManualRecordType,
     applyManualMemory,
+    manualMemoryReplay,
+    dismissManualMemory,
     manualTargetId, setManualTargetId,
     manualAttackMethod, setManualAttackMethod,
     manualDamage, setManualDamage,
@@ -1028,6 +1032,7 @@ export default function CombatSession() {
   // 手动记录入口：选主体后打开弹窗（模板默认值由 useManualRecord.setManualRecordType 统一套用）
   const openManualRecord = (round?: number, combatantId?: string) => {
     if (round !== undefined && combatantId) setSelectedCell({ round, combatantId });
+    setMemoryOffer(null);
     setManualRecordType('attack');
     setManualRecordOpen(true);
   };
@@ -1553,13 +1558,8 @@ export default function CombatSession() {
       const writeRound = currentTurn?.round ?? Math.max(0, record.rounds.length - 1);
       setSelectedCell({ round: writeRound, combatantId: c.id });
       setManualFeatureContext({ name: feature.name, description: feature.description ?? '', hint: capability.hint });
-      // 记忆调用：若曾对该技能做过手动声明，询问是否按其预填（骰值/目标现场补），否则按默认模板打开
-      const memories = manualMemoryStore.findByFeature(feature.name);
-      if (memories.length > 0 && window.confirm(`检测到《${feature.name}》的手动操作记忆，是否调用？\n（将预填声明参数，骰值与目标现场填写）`)) {
-        applyManualMemory(memories[0], { forceFree: true });
-        manualMemoryStore.touch(memories[0].id);
-        return;
-      }
+      // 检测操作记忆：在弹窗内以横幅询问是否调用（不打断，先打开默认表单）
+      setMemoryOffer(manualMemoryStore.findByFeature(feature.name)[0] ?? null);
       setManualRecordType('damage');
       setManualAttackMethod(feature.name);
       setManualActionCost('free');
@@ -4074,8 +4074,18 @@ export default function CombatSession() {
           combatants={record.combatants}
           attackerId={selectedCell?.combatantId ?? ''}
           featureContext={manualFeatureContext}
+          memoryOffer={memoryOffer}
+          onApplyMemory={() => {
+            if (!memoryOffer) return;
+            applyManualMemory(memoryOffer, { forceFree: true });
+            manualMemoryStore.touch(memoryOffer.id);
+            setMemoryOffer(null);
+          }}
+          onDismissMemoryOffer={() => setMemoryOffer(null)}
+          memoryReplay={manualMemoryReplay}
+          onDismissReplay={dismissManualMemory}
           declarationSteps={manualDeclarationSteps}
-          onFinish={finishManualDeclaration}
+          onFinish={() => { setMemoryOffer(null); finishManualDeclaration(); }}
           onSetType={setManualRecordType}
           targetId={manualTargetId}
           onTargetIdChange={setManualTargetId}
@@ -4158,7 +4168,7 @@ export default function CombatSession() {
           getEffectiveAc={getEffectiveAc}
           getInitiativeCircle={getInitiativeCircle}
           onConfirm={confirmManualRecord}
-          onCancel={cancelManualRecord}
+          onCancel={() => { setMemoryOffer(null); cancelManualRecord(); }}
         />
       )}
 

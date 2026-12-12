@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import manualMemoryStore, { type ManualMemory } from '@/data/manualMemoryStore';
+import manualMemoryStore, { type ManualMemory, type ManualMemoryFields } from '@/data/manualMemoryStore';
 import type { ManualRecordType } from '@/types/combat';
 import { Bookmark, Trash2, ArrowLeft, Pencil } from 'lucide-react';
 
@@ -14,15 +14,14 @@ const TYPE_LABELS: Record<ManualRecordType, string> = {
   status: '状态/条件',
 };
 
-function summarize(m: ManualMemory): string {
-  const f = m.fields;
-  switch (m.templateType) {
+function stepSummary(type: ManualRecordType, f: ManualMemoryFields): string {
+  switch (type) {
     case 'attack':
     case 'damage': {
       const parts = [] as string[];
       if (f.damage) parts.push(`伤害 ${f.damage}`);
       parts.push(f.damageType || '未声明类型');
-      if (m.templateType === 'attack' && f.attackBonus) parts.push(`命中加值 ${f.attackBonus}`);
+      if (type === 'attack' && f.attackBonus) parts.push(`命中加值 ${f.attackBonus}`);
       if (f.gateEnabled) parts.push('内联豁免门');
       return parts.join(' · ');
     }
@@ -118,11 +117,21 @@ export default function ManualMemoryList() {
                   <h3 className="font-semibold dark:text-text-dark light:text-text-light truncate flex items-center gap-2">
                     {m.label}
                     <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-primary/15 text-primary border border-primary/30 shrink-0">
-                      {TYPE_LABELS[m.templateType]}
+                      {m.steps.length} 步
                     </span>
                   </h3>
-                  <div className="text-sm dark:text-text-dark-muted light:text-text-light-muted mt-1">
-                    {summarize(m)}
+                  <div className="mt-1 space-y-0.5">
+                    {m.steps.map((s, i) => (
+                      <div
+                        key={i}
+                        className="text-sm dark:text-text-dark-muted light:text-text-light-muted flex items-start gap-1.5"
+                      >
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 shrink-0 mt-0.5">
+                          {i + 1}. {TYPE_LABELS[s.templateType]}
+                        </span>
+                        <span className="min-w-0">{stepSummary(s.templateType, s.fields)}</span>
+                      </div>
+                    ))}
                   </div>
                   <div className="text-xs dark:text-text-dark-muted light:text-text-light-muted mt-1">
                     调用 {m.useCount} 次 · 更新于 {new Date(m.updatedAt).toLocaleString()}
