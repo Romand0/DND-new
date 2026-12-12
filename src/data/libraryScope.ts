@@ -54,6 +54,12 @@ export function filterByCampaignScope<T extends LibraryEntry>(items: T[]): T[] {
     return items.filter((it) => !it.campaignId);
   }
   const cid = getCampaignId();
+  // 规则书集为空视为「未知/未就绪」而非「刻意不选书」：基础三宝书为必选，登录态空集
+  // 通常来自团组接口暂时失败（如迁移未执行导致 /api/campaigns 500）。此时若继续按书过滤，
+  // 四库（怪物/装备/法术/选项）会整体空白；因此 fail-open——出版物条目全部可见，私有条目仍限本团组。
+  if (currentRulebooks.length === 0) {
+    return items.filter((it) => !it.campaignId || it.campaignId === cid);
+  }
   return items.filter((it) =>
     it.campaignId ? it.campaignId === cid : currentRulebooks.includes(normalizeSource(it.source))
   );

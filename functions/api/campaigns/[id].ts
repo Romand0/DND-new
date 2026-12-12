@@ -38,10 +38,20 @@ export async function onRequestGet(context: { request: Request; env: { DB: D1Dat
   const ctx = await getCampaignContext(request, env, auth);
   if (!ctx || ctx.campaignId !== params.id) return errorResponse(403, '非该团组成员');
 
-  const row = await env.DB
-    .prepare('SELECT id, name, description, invite_code, rulebooks, rule_variants, created_by, created_at FROM campaigns WHERE id = ?')
-    .bind(params.id)
-    .first<CampaignRow>();
+  let row: CampaignRow | null;
+  try {
+    row = await env.DB
+      .prepare('SELECT id, name, description, invite_code, rulebooks, rule_variants, created_by, created_at FROM campaigns WHERE id = ?')
+      .bind(params.id)
+      .first<CampaignRow>();
+  } catch {
+    // 0022 迁移未执行时 rule_variants 列不存在：回退旧查询，按空集兜底
+    const legacy = await env.DB
+      .prepare('SELECT id, name, description, invite_code, rulebooks, created_by, created_at FROM campaigns WHERE id = ?')
+      .bind(params.id)
+      .first<Omit<CampaignRow, 'rule_variants'>>();
+    row = legacy ? { ...legacy, rule_variants: '[]' } : null;
+  }
   if (!row) return errorResponse(404, '团组不存在');
 
   return jsonResponse({
@@ -83,13 +93,24 @@ export async function onRequestPatch(context: { request: Request; env: { DB: D1D
     sets.push('rulebooks = ?');
     values.push(JSON.stringify(body.rulebooks.filter((b) => typeof b === 'string' && b.trim())));
   }
-  if (Array.isArray(body.ruleVariants)) {
-    sets.push('rule_variants = ?');
-    values.push(JSON.stringify(Array.from(new Set(body.ruleVariants.filter((v) => typeof v === 'string' && v.trim())))));
-  }
-  if (sets.length === 0) return errorResponse(400, '无可更新字段');
+  const variantValue = Array.isArray(body.ruleVariants)
+    ? JSON.stringify(Array.from(new Set(body.ruleVariants.filter((v) => typeof v === 'string' && v.trim()))))
+    : null;
+  if (sets.length === 0 && variantValue === null) return errorResponse(400, '无可更新字段');
   values.push(params.id);
 
+  if (variantValue !== null) {
+    try {
+      await env.DB
+        .prepare(`UPDATE campaigns SET ${[...sets, 'rule_variants = ?'].join(', ')} WHERE id = ?`)
+        .bind(...values.slice(0, -1), variantValue, params.id)
+        .run();
+      return jsonResponse({ ok: true });
+    } catch {
+      // 0022 迁移未执行时 rule_variants 列不存在：忽略该字段，其余更新照常
+      if (sets.length === 0) return errorResponse(400, '无可更新字段');
+    }
+  }
   await env.DB
     .prepare(`UPDATE campaigns SET ${sets.join(', ')} WHERE id = ?`)
     .bind(...values)
