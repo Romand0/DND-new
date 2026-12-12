@@ -1103,8 +1103,8 @@ export interface WeaponBuffEffectConfig {
   weaponDiceOverride?: string;
   /** 武器伤害类型覆盖（如火焰刀把武器伤害改判为火焰） */
   damageTypeOverride?: string;
-  /** 适用攻击方式：both（缺省）/melee/ranged */
-  appliesTo?: 'both' | 'melee' | 'ranged';
+  /** 适用攻击方式：both（缺省）/melee/ranged/unarmed（徒手·天生武器，如变身术） */
+  appliesTo?: 'both' | 'melee' | 'ranged' | 'unarmed';
   /** 仅对被标记目标生效（猎人印记/脆弱诅咒）：标记目标的 combatantId；缺省 = 对所有攻击生效 */
   targetId?: string;
   /** 来源法术名（展示用） */

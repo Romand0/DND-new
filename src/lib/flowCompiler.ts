@@ -1610,10 +1610,10 @@ export class FlowCompiler {
         diceOverride = diceOverrideRaw;
       }
       const appliesToRaw = String(config?.weaponAppliesTo ?? 'both');
-      if (!['both', 'melee', 'ranged'].includes(appliesToRaw)) {
-        return { status: 'failure', output: { error: `未知的武器增益适用范围「${appliesToRaw}」（可选 both/melee/ranged）` } };
+      if (!['both', 'melee', 'ranged', 'unarmed'].includes(appliesToRaw)) {
+        return { status: 'failure', output: { error: `未知的武器增益适用范围「${appliesToRaw}」（可选 both/melee/ranged/unarmed）` } };
       }
-      const appliesTo = appliesToRaw as 'both' | 'melee' | 'ranged';
+      const appliesTo = appliesToRaw as 'both' | 'melee' | 'ranged' | 'unarmed';
       const targetMark = config?.targetMark === true;
       if (!Number.isFinite(attackBonus) || !Number.isFinite(flatDamage)) {
         return { status: 'failure', output: { error: '武器增益的攻击/伤害加值必须为数字' } };

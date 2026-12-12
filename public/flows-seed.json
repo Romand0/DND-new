@@ -199,6 +199,146 @@
     ]
   },
   {
+    "id": "spell:alter-self",
+    "name": "变身术",
+    "description": "专注至多 10 分钟。施法时从三种形态中选定一种：天生武器（徒手打击伤害 1d6，攻击与伤害 +1，视为魔法武器）、水生适应（水下呼吸并获得游泳速度）、改变外貌（无战斗数值）。简化：本流程自动结算「天生武器」形态（唯一有战斗数值的形态）；水生/外貌为叙事效果由 DM 裁定，持续时间内可用动作切换形态。",
+    "category": "spell",
+    "spellId": "alter-self",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择自己",
+          "config": {
+            "mode": "self",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "apply_effect",
+          "id": "buff",
+          "label": "天生武器",
+          "config": {
+            "effectType": "weapon_buff",
+            "weaponDiceOverride": "1d6",
+            "weaponAttackBonus": 1,
+            "weaponFlatDamage": 1,
+            "weaponAppliesTo": "unarmed",
+            "durationType": "rounds",
+            "durationRounds": 100
+          }
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择自己",
+        "config": {
+          "mode": "self",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "buff",
+        "type": "apply_effect",
+        "label": "天生武器",
+        "config": {
+          "effectType": "weapon_buff",
+          "weaponDiceOverride": "1d6",
+          "weaponAttackBonus": 1,
+          "weaponFlatDamage": 1,
+          "weaponAppliesTo": "unarmed",
+          "durationType": "rounds",
+          "durationRounds": 100
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_buff",
+        "from": "target",
+        "to": "buff",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_buff_end",
+        "from": "buff",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
     "id": "spell:arms-of-hadar",
     "name": "哈达之臂",
     "description": "10 尺内力量豁免，失败 2d6 暗蚀且无法反应；升环每环 +1d6。",
@@ -657,6 +797,303 @@
       },
       {
         "id": "edge_2_cast_start_target",
+        "from": "cast_start",
+        "to": "target",
+        "trigger": "on_complete"
+      }
+    ]
+  },
+  {
+    "id": "spell:bestow-curse",
+    "name": "降咒",
+    "description": "专注至多 1 分钟。触碰一名生物，其感知豁免失败则被诅咒（持续到法术终止）。施法时从诅咒选项中选定一种自动档：① 指定属性的检定与豁免具有劣势；② 对你发动的攻击具有劣势；③ 你的攻击与法术对其额外造成 1d8 暗蚀伤害。第四种原版选项「其每回合开始感知豁免失败则浪费该回合动作」无标准状态承载，简化：由 DM 按回合待办裁定；移除诅咒 / 高等复原术可提前终止。",
+    "category": "spell",
+    "spellId": "bestow-curse",
+    "script": {
+      "hat": {
+        "kind": "hat",
+        "id": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        }
+      },
+      "body": [
+        {
+          "kind": "step",
+          "nodeType": "select_target",
+          "id": "target",
+          "label": "选择目标",
+          "config": {
+            "mode": "single",
+            "maxCount": 1
+          }
+        },
+        {
+          "kind": "if",
+          "nodeType": "saving_throw",
+          "id": "save",
+          "label": "感知豁免",
+          "form": "ifelse",
+          "config": {
+            "ability": "wisdom",
+            "dc": ""
+          },
+          "onTrue": [],
+          "onFalse": [
+            {
+              "kind": "step",
+              "nodeType": "apply_effect",
+              "id": "curse",
+              "label": "诅咒",
+              "config": {
+                "effectType": "advantage",
+                "advantageMode": "disadvantage",
+                "advantageScene": "any",
+                "advantageAppliesTo": "self",
+                "durationType": "rounds",
+                "durationRounds": 10,
+                "effectOptions": [
+                  {
+                    "value": "ability-disadvantage",
+                    "label": "指定属性检定/豁免劣势",
+                    "patch": {
+                      "effectType": "advantage",
+                      "advantageMode": "disadvantage",
+                      "advantageScene": "any",
+                      "advantageAppliesTo": "self",
+                      "advantageAbility": "strength"
+                    },
+                    "abilities": [
+                      {
+                        "value": "strength",
+                        "label": "力量"
+                      },
+                      {
+                        "value": "dexterity",
+                        "label": "敏捷"
+                      },
+                      {
+                        "value": "constitution",
+                        "label": "体质"
+                      },
+                      {
+                        "value": "intelligence",
+                        "label": "智力"
+                      },
+                      {
+                        "value": "wisdom",
+                        "label": "感知"
+                      },
+                      {
+                        "value": "charisma",
+                        "label": "魅力"
+                      }
+                    ]
+                  },
+                  {
+                    "value": "incoming-attack-disadvantage",
+                    "label": "对你攻击具有劣势",
+                    "patch": {
+                      "effectType": "advantage",
+                      "advantageMode": "disadvantage",
+                      "advantageScene": "attack",
+                      "advantageAppliesTo": "incoming"
+                    }
+                  },
+                  {
+                    "value": "extra-necrotic-damage",
+                    "label": "你的攻击/法术对其额外 1d8 暗蚀",
+                    "patch": {
+                      "effectType": "weapon_buff",
+                      "targetMark": true,
+                      "weaponExtraDice": "1d8",
+                      "weaponDamageType": "暗蚀",
+                      "weaponAppliesTo": "both"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "kind": "step",
+          "nodeType": "cast_end",
+          "id": "end",
+          "label": "施法结束",
+          "config": {}
+        }
+      ]
+    },
+    "status": "published",
+    "version": 0,
+    "publishedVersion": 0,
+    "publishedAt": null,
+    "createdAt": 0,
+    "updatedAt": 0,
+    "nodes": [
+      {
+        "id": "target",
+        "type": "select_target",
+        "label": "选择目标",
+        "config": {
+          "mode": "single",
+          "maxCount": 1
+        },
+        "position": {
+          "x": 100,
+          "y": 250
+        }
+      },
+      {
+        "id": "save",
+        "type": "saving_throw",
+        "label": "感知豁免",
+        "config": {
+          "ability": "wisdom",
+          "dc": ""
+        },
+        "position": {
+          "x": 100,
+          "y": 400
+        }
+      },
+      {
+        "id": "curse",
+        "type": "apply_effect",
+        "label": "诅咒",
+        "config": {
+          "effectType": "advantage",
+          "advantageMode": "disadvantage",
+          "advantageScene": "any",
+          "advantageAppliesTo": "self",
+          "durationType": "rounds",
+          "durationRounds": 10,
+          "effectOptions": [
+            {
+              "value": "ability-disadvantage",
+              "label": "指定属性检定/豁免劣势",
+              "patch": {
+                "effectType": "advantage",
+                "advantageMode": "disadvantage",
+                "advantageScene": "any",
+                "advantageAppliesTo": "self",
+                "advantageAbility": "strength"
+              },
+              "abilities": [
+                {
+                  "value": "strength",
+                  "label": "力量"
+                },
+                {
+                  "value": "dexterity",
+                  "label": "敏捷"
+                },
+                {
+                  "value": "constitution",
+                  "label": "体质"
+                },
+                {
+                  "value": "intelligence",
+                  "label": "智力"
+                },
+                {
+                  "value": "wisdom",
+                  "label": "感知"
+                },
+                {
+                  "value": "charisma",
+                  "label": "魅力"
+                }
+              ]
+            },
+            {
+              "value": "incoming-attack-disadvantage",
+              "label": "对你攻击具有劣势",
+              "patch": {
+                "effectType": "advantage",
+                "advantageMode": "disadvantage",
+                "advantageScene": "attack",
+                "advantageAppliesTo": "incoming"
+              }
+            },
+            {
+              "value": "extra-necrotic-damage",
+              "label": "你的攻击/法术对其额外 1d8 暗蚀",
+              "patch": {
+                "effectType": "weapon_buff",
+                "targetMark": true,
+                "weaponExtraDice": "1d8",
+                "weaponDamageType": "暗蚀",
+                "weaponAppliesTo": "both"
+              }
+            }
+          ]
+        },
+        "position": {
+          "x": 300,
+          "y": 550
+        }
+      },
+      {
+        "id": "end",
+        "type": "cast_end",
+        "label": "施法结束",
+        "config": {},
+        "position": {
+          "x": 100,
+          "y": 550
+        }
+      },
+      {
+        "id": "cast_start",
+        "type": "cast_start",
+        "label": "开始施法",
+        "config": {
+          "autoChecks": {
+            "components": true,
+            "range": true,
+            "time": true
+          }
+        },
+        "position": {
+          "x": 100,
+          "y": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge_0_target_save",
+        "from": "target",
+        "to": "save",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_1_curse_end",
+        "from": "curse",
+        "to": "end",
+        "trigger": "on_complete"
+      },
+      {
+        "id": "edge_2_save_end",
+        "from": "save",
+        "to": "end",
+        "trigger": "on_success"
+      },
+      {
+        "id": "edge_3_save_curse",
+        "from": "save",
+        "to": "curse",
+        "trigger": "on_failure"
+      },
+      {
+        "id": "edge_4_cast_start_target",
         "from": "cast_start",
         "to": "target",
         "trigger": "on_complete"

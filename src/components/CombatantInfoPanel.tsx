@@ -90,7 +90,7 @@ interface Props {
 }
 
 export default function CombatantInfoPanel({ combatant, onClose, combatants = [], tokenMap, combatInventory, onRemoveItem, equipmentChanges, onUpdateChanges, actions, bonusActions, onHelpClick, onFeatureClick, onAttackClick, onCastClick, onDashClick, onDodgeClick, onDisengageClick, onHideClick, onSearchClick, onForcedMoveClick, isProvingGround = false, provingRecord = null, recordId, sealed = false, actionsLocked = false, characterOverride, onRequestHandChange, onRequestHandState, onRequestStopConcentration, spellSlotsOverride, multiattackRecipe, multiattackStep, onMultiattackStart, onMultiattackEnd, onBreathWeaponClick }: Props) {
-  const [activeTab, setActiveTab] = useState<'info' | 'status' | 'inventory' | 'actions' | 'dashboard'>('info');
+  const [activeTab, setActiveTab] = useState<'info' | 'status' | 'inventory' | 'actions' | 'dashboard' | 'features'>('info');
   const [refreshKey, setRefreshKey] = useState(0);
   const [selectedAttackId, setSelectedAttackId] = useState<string | null>(null);
   const [expandedRangeAttackId, setExpandedRangeAttackId] = useState<string | null>(null);
@@ -607,6 +607,18 @@ export default function CombatantInfoPanel({ combatant, onClose, combatants = []
           >
             快捷
           </button>
+          {npcFeatures.length > 0 && (
+            <button
+              onClick={() => setActiveTab('features')}
+              className={`flex-1 py-2 text-xs font-medium transition-colors ${
+                activeTab === 'features'
+                  ? 'border-b-2 border-primary text-primary'
+                  : 'dark:text-text-dark-muted light:text-text-light-muted hover:text-primary'
+              }`}
+            >
+              特性
+            </button>
+          )}
           <button
             onClick={() => setActiveTab('status')}
             className={`flex-1 py-2 text-xs font-medium transition-colors ${
@@ -1615,18 +1627,18 @@ export default function CombatantInfoPanel({ combatant, onClose, combatants = []
                     </div>
                   </div>
                 )}
-                {/* 怪物特性区：无角色卡（NPC/模板参战者）时由图鉴 traits 派生，点击跳转手动记录 */}
-                {npcFeatures.length > 0 && (
-                  <div className="mt-3">
-                    <div className="text-xs font-medium dark:text-text-dark light:text-text-light mb-2 flex items-center gap-1.5">
-                      怪物特性
-                      <span className="text-[10px] font-normal dark:text-text-dark-muted light:text-text-light-muted">（点击使用，未接引擎的跳转手动记录）</span>
-                    </div>
-                    <div className="grid grid-cols-2 gap-1.5">
-                      {npcFeatures.map(renderSkillCard)}
-                    </div>
-                  </div>
-                )}
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'features' && npcFeatures.length > 0 && (
+            <div className="space-y-2">
+              <div className="text-xs font-medium dark:text-text-dark light:text-text-light flex items-center gap-1.5">
+                怪物特性
+                <span className="text-[10px] font-normal dark:text-text-dark-muted light:text-text-light-muted">（点击使用，未接引擎的跳转手动记录）</span>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                {npcFeatures.map(renderSkillCard)}
               </div>
             </div>
           )}

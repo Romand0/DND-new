@@ -1360,6 +1360,7 @@ export const NODE_CONFIG_SCHEMA: Record<FlowNodeType, ConfigFieldSchema[]> = {
         { label: '近战与远程', value: 'both' },
         { label: '仅近战', value: 'melee' },
         { label: '仅远程', value: 'ranged' },
+        { label: '仅徒手/天生武器', value: 'unarmed' },
       ],
       defaultValue: 'both',
       visibleWhen: { key: 'effectType', equals: 'weapon_buff' },

@@ -16,7 +16,7 @@ import type { Effect, StatusRoundCtx } from '@/types/status';
 import type { CombatRecord, Combatant, WeaponBuffEffectConfig } from '@/types/combat';
 import type { AttackRiderOption, AttackRiderSelection } from '@/data/attackRiders';
 
-export type WeaponBuffAttackType = 'melee' | 'ranged';
+export type WeaponBuffAttackType = 'melee' | 'ranged' | 'unarmed';
 
 interface WeaponBuffEntry {
   instanceId: string;
@@ -45,10 +45,37 @@ function collectConfigs(targetId: string, roundCtx?: StatusRoundCtx): WeaponBuff
   return collectEntries(targetId, roundCtx).map((e) => e.cfg);
 }
 
-/** 攻击方式匹配（缺省 both） */
+/** 徒手/天生武器攻击名（reactionRules 的徒手兜底同口径） */
+const UNARMED_ATTACK_NAME = '徒手击打';
+
+/** 判定一次攻击是否为徒手/天生武器攻击（供调用点解析 attackType） */
+export function isUnarmedStrike(attack: { name?: string } | null | undefined): boolean {
+  return attack?.name === UNARMED_ATTACK_NAME;
+}
+
+/**
+ * 调用点统一的攻击方式解析：徒手 → 'unarmed'，否则按远程/近战。
+ * 'unarmed' 与 'melee' 非对称（见 attackTypeMatches）：melee 增益仍作用于徒手，unarmed 增益仅作用于徒手。
+ */
+export function resolveWeaponBuffAttackType(
+  attack: { name?: string } | null | undefined,
+  ranged: boolean,
+): WeaponBuffAttackType {
+  if (isUnarmedStrike(attack)) return 'unarmed';
+  return ranged ? 'ranged' : 'melee';
+}
+
+/**
+ * 攻击方式匹配（缺省 both）。
+ * 非对称：melee 增益同时作用于 unarmed（徒手是近战攻击的一种，保持既有 火焰刀/魔化武器 等对徒手生效），
+ * 而 unarmed 增益只作用于 unarmed（变身术天生武器不污染持械近战）。
+ */
 function attackTypeMatches(cfg: WeaponBuffEffectConfig, attackType: WeaponBuffAttackType): boolean {
   const appliesTo = cfg.appliesTo ?? 'both';
-  return appliesTo === 'both' || appliesTo === attackType;
+  if (appliesTo === 'both') return true;
+  if (appliesTo === attackType) return true;
+  if (appliesTo === 'melee' && attackType === 'unarmed') return true;
+  return false;
 }
 
 /** 命中检定加值：攻击方式匹配即计入（目标标记类的命中加值对全部攻击生效） */
