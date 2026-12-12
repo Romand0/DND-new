@@ -60,6 +60,7 @@ import { buildWeaponBuffRiderOptions, getWeaponDiceOverride, getWeaponDamageType
 import { immunityLabelFor } from '@/data/conditionImmunity';
 import { resolvePoolKey } from '@/data/featurePool';
 import npcTemplateStore from '@/data/npcTemplateStore';
+import manualMemoryStore from '@/data/manualMemoryStore';
 import battlegroundStore from '@/data/battlegroundStore';
 import { GRID_PRESETS } from '@/types/battleground';
 import type { Character, Attack, Feature, AbilityKey } from '@/types/character';
@@ -967,6 +968,7 @@ export default function CombatSession() {
   const {
     manualRecordOpen, setManualRecordOpen,
     manualRecordType, setManualRecordType,
+    applyManualMemory,
     manualTargetId, setManualTargetId,
     manualAttackMethod, setManualAttackMethod,
     manualDamage, setManualDamage,
@@ -1551,6 +1553,13 @@ export default function CombatSession() {
       const writeRound = currentTurn?.round ?? Math.max(0, record.rounds.length - 1);
       setSelectedCell({ round: writeRound, combatantId: c.id });
       setManualFeatureContext({ name: feature.name, description: feature.description ?? '', hint: capability.hint });
+      // 记忆调用：若曾对该技能做过手动声明，询问是否按其预填（骰值/目标现场补），否则按默认模板打开
+      const memories = manualMemoryStore.findByFeature(feature.name);
+      if (memories.length > 0 && window.confirm(`检测到《${feature.name}》的手动操作记忆，是否调用？\n（将预填声明参数，骰值与目标现场填写）`)) {
+        applyManualMemory(memories[0], { forceFree: true });
+        manualMemoryStore.touch(memories[0].id);
+        return;
+      }
       setManualRecordType('damage');
       setManualAttackMethod(feature.name);
       setManualActionCost('free');

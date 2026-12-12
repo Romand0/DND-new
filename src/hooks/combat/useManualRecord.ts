@@ -13,6 +13,7 @@ import {
 } from '@/data/manualAttack';
 import { resolveManualSave } from '@/data/manualSave';
 import { manualRecordDefaults } from '@/components/combat/manualRecordTemplates';
+import manualMemoryStore, { type ManualMemory, type ManualMemoryFields } from '@/data/manualMemoryStore';
 import { computeSaveBonus } from '@/lib/saveBonus';
 import { characterStore } from '@/data/characterStore';
 import battlegroundStore from '@/data/battlegroundStore';
@@ -164,6 +165,81 @@ export function useManualRecord(record: CombatRecord | null, props: UseManualRec
       // 来源技能已扣过动作/资源，或本声明已落账步骤：手动记录强制「不消耗动作」，避免重复扣费
       if (manualFeatureContext || manualDeclarationSteps > 0) setManualActionCost('free');
     }
+  };
+
+  // 抓取当前声明参数快照（含模板类型无关的公共字段；骰值/目标/优劣势不入库）
+  const buildMemoryFields = (): ManualMemoryFields => ({
+    attackMethod: manualAttackMethod,
+    damage: manualDamage,
+    isKill: manualIsKill,
+    attackBonus: manualAttackBonus,
+    actionCost: manualActionCost,
+    attackCount: manualAttackCount,
+    damageType: manualDamageType,
+    attackSource: manualAttackSource,
+    weaponTraits: { ...manualWeaponTraits },
+    healMethod: manualHealMethod,
+    healAmount: manualHealAmount,
+    saveAbility: manualSaveAbility,
+    saveDc: manualSaveDc,
+    saveBonusOverride: manualSaveBonusOverride,
+    halfOnSave: manualHalfOnSave,
+    zoneShape: manualZoneShape,
+    zoneSizeFt: manualZoneSizeFt,
+    zoneDirection: manualZoneDirection,
+    zoneType: manualZoneType,
+    zoneDurationRounds: manualZoneDurationRounds,
+    zoneMovable: manualZoneMovable,
+    zoneMagical: manualZoneMagical,
+    statusMode: manualStatusMode,
+    statusKey: manualStatusKey,
+    statusDurationRounds: manualStatusDurationRounds,
+    gateEnabled: manualGateEnabled,
+  });
+
+  // 调用记忆：按存储的声明参数预填表单并打开手动弹窗，骰值/目标清空由现场填写。
+  // forceFree：从技能入口跳转而来（动作/资源已扣），强制「不消耗动作」避免二次扣费。
+  const applyManualMemory = (memory: ManualMemory, opts?: { forceFree?: boolean }) => {
+    const f = memory.fields;
+    setManualRecordTypeState(memory.templateType);
+    setManualTargetId('');
+    setManualAttackMethod(f.attackMethod);
+    setManualDamage(f.damage);
+    setManualIsKill(f.isKill);
+    setManualHealMethod(f.healMethod);
+    setManualHealAmount(f.healAmount);
+    setManualD20('');
+    setManualD20Second('');
+    setManualAttackBonus(f.attackBonus);
+    setManualRollMode('none');
+    setManualCrit(false);
+    setManualActionCost(opts?.forceFree ? 'free' : f.actionCost);
+    setManualAttackCount(f.attackCount);
+    setManualDamageType(f.damageType);
+    setManualAttackSource(f.attackSource);
+    setManualWeaponTraits({ ...f.weaponTraits });
+    setManualSaveAbility(f.saveAbility);
+    setManualSaveDc(f.saveDc);
+    setManualSaveBonusOverride(f.saveBonusOverride);
+    setManualHalfOnSave(f.halfOnSave);
+    setManualRangeTargetIds([]);
+    setManualRangeRolls({});
+    setManualZoneShape(f.zoneShape);
+    setManualZoneSizeFt(f.zoneSizeFt);
+    setManualZoneDirection(f.zoneDirection);
+    setManualZoneType(f.zoneType);
+    setManualZoneDurationRounds(f.zoneDurationRounds);
+    setManualZoneMovable(f.zoneMovable);
+    setManualZoneMagical(f.zoneMagical);
+    setManualStatusMode(f.statusMode);
+    setManualStatusKey(f.statusKey);
+    setManualStatusDurationRounds(f.statusDurationRounds);
+    setManualGateEnabled(f.gateEnabled);
+    setManualGateD20('');
+    setManualGateD20Second('');
+    setManualGateRollMode('none');
+    setManualDeclarationSteps(0);
+    setManualRecordOpen(true);
   };
 
   // 手动伤害统一落账：抗性/易伤/免疫（含再生否定来源）+ 致命击倒 + HP/临时 HP 文案。
@@ -611,6 +687,22 @@ export function useManualRecord(record: CombatRecord | null, props: UseManualRec
       else if (manualActionCost === 'reaction') consumeCombatantReaction(combatantId);
     }
 
+    // 记住本次声明：以一次模板步骤为最小单位（同技能同模板覆盖），供下次走该技能时询问预填。
+    // 骰值/目标/优劣势/范围选目标属现场情况，不入库。
+    if (manualRecordType) {
+      const featureLabel = manualFeatureContext?.name
+        || manualAttackMethod.trim()
+        || manualHealMethod.trim()
+        || (manualStatusKey ? (statusLibrary.get(manualStatusKey)?.name ?? '') : '')
+        || '手动操作';
+      manualMemoryStore.upsert({
+        featureKey: featureLabel,
+        label: featureLabel,
+        templateType: manualRecordType,
+        fields: buildMemoryFields(),
+      });
+    }
+
     // 同一技能可叠加多步：本步立即生效，保持弹窗等待 DM 继续叠加或点「结束声明」。
     // 资源已在首步按所选消耗扣除；后续步骤强制「不消耗动作」，切模板也保持。
     setManualDeclarationSteps(prev => prev + 1);
@@ -642,6 +734,7 @@ export function useManualRecord(record: CombatRecord | null, props: UseManualRec
     setManualRecordOpen,
     manualRecordType,
     setManualRecordType,
+    applyManualMemory,
     manualTargetId,
     setManualTargetId,
     manualAttackMethod,
