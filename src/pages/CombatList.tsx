@@ -5,7 +5,7 @@ import combatStore from '@/data/combatStore';
 import { characterStore } from '@/data/characterStore';
 import battlegroundStore from '@/data/battlegroundStore';
 import type { CombatRecord, Combatant, RoundAction } from '@/types/combat';
-import { Zap, Trash2, Download, Upload, FileJson, FlaskConical, BadgeCheck, Eye } from 'lucide-react';
+import { Zap, Trash2, Download, Upload, FileJson, FlaskConical, BadgeCheck, Eye, Bookmark } from 'lucide-react';
 import QuickCreateCombatDialog, { type QuickCreateResult } from '@/components/combat/QuickCreateCombatDialog';
 import SettlementDialog from '@/components/combat/SettlementDialog';
 import BattlePushDialog from '@/components/roundtable/BattlePushDialog';
@@ -182,6 +182,14 @@ export default function CombatList() {
           >
             <FlaskConical className="w-3.5 h-3.5" />
             试验场
+          </button>
+          <button
+            onClick={() => navigate('/combat/memory')}
+            className="px-3 py-2 text-sm border dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light rounded-lg transition-colors flex items-center gap-1.5 whitespace-nowrap"
+            title="操作记忆库：管理手动记录声明，走技能时可预填"
+          >
+            <Bookmark className="w-3.5 h-3.5" />
+            操作记忆
           </button>
           <button
             onClick={() => setQuickCreateOpen(true)}

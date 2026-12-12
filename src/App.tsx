@@ -32,6 +32,7 @@ import PlayerView from '@/pages/PlayerView';
 import PlayerInventory from '@/pages/PlayerInventory';
 import DataManagement from '@/pages/DataManagement';
 import CombatList from '@/pages/CombatList';
+import ManualMemoryList from '@/pages/ManualMemoryList';
 import AnimationDemo from '@/pages/AnimationDemo';
 import RoundTable from '@/pages/RoundTable';
 import GrowthTasks from '@/pages/GrowthTasks';
@@ -193,6 +194,7 @@ export default function App() {
               }
             >
               <Route path="/combat" element={<CombatList />} />
+              <Route path="/combat/memory" element={<ManualMemoryList />} />
               <Route path="/combat/:sessionId" element={<CombatSession />} />
               <Route path="/combat/:sessionId/battleground-editor" element={<BattlegroundEditor />} />
               {/* 动画演示页：特效预览播放器，与真实战斗无关（登录即可访问，DM 与玩家都能看） */}
