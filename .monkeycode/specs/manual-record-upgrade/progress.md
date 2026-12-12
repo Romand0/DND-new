@@ -48,13 +48,13 @@
 - 声明会话（P2-1）：同一技能多步骤语义。每步确认立即落账并重置表单（保留模板与来源技能上下文），弹窗保持；资源仅首步扣一次（后续 `manualActionCost` 强制 `free`，成本选择器在 `declarationSteps>0` 时禁用）；首步后隐藏「取消」，仅「结束声明」收尾（已落账效果不回滚，关闭即结束）
 - 内联豁免门（P1-3a-2）：把「先豁免再决定后果」内联进伤害/状态模板（不单独成步）。门复用 `resolveManualSave`（与豁免模板同语义），加值/DC 复用豁免字段、骰值与优劣势用门自有的 `gateD20/gateD20Second/gateRollMode`；伤害门 `halfOnSave` 决定成功减半还是免伤，状态门成功即不附加。模板默认值经 `ManualRecordFormDefaults.gate*` 登记，切模板/关闭自动重置
 
-## 操作记忆库（2026-12-12）
-- 目标：手动操作时以「一次声明」为最小单位把声明参数存入 LocalStorage；走同一技能时询问是否调用记忆（预填声明并打开手动弹窗，骰值/目标现场补）；战斗列表上方提供「操作记忆」入口管理。
-- 数据：`data/manualMemoryStore.ts`（团组隔离 `scopedKey`；`ManualMemory{id,featureKey,label,templateType,fields,useCount}`；`upsert/findByFeature/touch/rename/remove/clear`）。
-- 记录时机：`useManualRecord.confirmManualRecord` 每步落账成功后 upsert（同技能同模板去重覆盖，保留 createdAt）；`featureLabel` 取 `manualFeatureContext.name → 攻击方式 → 恢复方式 → 状态名 → '手动操作'`。
-- 调用：`handleFeatureUse` manual 分支先 `findByFeature(feature.name)`，命中则 `window.confirm` 询问，确认后 `applyManualMemory(memory,{forceFree:true})` 预填 + 打开弹窗（动作已扣，强制 free），并 `touch` 累加次数；未命中走原默认 damage 模板。
-- 管理页：`src/pages/ManualMemoryList.tsx`（列表/摘要/重命名/删除/清空），路由 `/combat/memory`，`CombatList` 顶部「操作记忆」按钮跳转。
-- 探针：`scripts/probes/probe-manual-memory.cjs`（13 断言，去重/大小写/最近优先/增删改清）。
+## 操作记忆库（2026-12-12，多步声明版）
+- 目标：一次「声明会话」为最小单位存档（可含多步），走同一技能时询问是否调用；应用后逐步复用同一手动弹窗预填，骰值/目标现场填；战斗列表上方「记住我的操作」入口管理。
+- 数据：`data/manualMemoryStore.ts`（团组隔离 `scopedKey`；`ManualMemory{id,featureKey,label,steps[],useCount}`，`steps` 为 `{templateType,fields}[]`；`upsert/findByFeature/touch/rename/remove/clear`；兼容旧单步格式迁移；单调时间戳保证最近优先）。
+- 记录时序：改为「结束声明」时整体落库——`confirmManualRecord` 每步把快照 push 到 `pendingStepsRef`，`finishManualDeclaration`（含 cancel-with-steps）统一 upsert；空声明不记。首步确定 `declarationLabelRef`（技能名→方式→状态名→'手动操作'）。
+- 调用 UI：技能 manual 分支不再 `window.confirm`，改为打开默认表单并设 `memoryOffer`；弹窗顶部「检测到操作记忆《X》（N 步），是否调用？」横幅（应用记忆/忽略），应用后 `applyManualMemory` 载入步骤队列并在 `manualMemoryReplay` 横幅显示「第 i/n 步」，`confirm` 后自动预填下一步（逐步复用对应模板 UI），终步后回落默认值。
+- 管理页：`src/pages/ManualMemoryList.tsx`（步骤级摘要/重命名/删除/清空），路由 `/combat/memory`；`CombatList` 顶部「记住我的操作」按钮。
+- 探针：`scripts/probes/probe-manual-memory.cjs`（13 断言，多步写入/去重覆盖/大小写/增删改清）。UI 可见性：headless 校验 `/combat` 按钮与 `/combat/memory` 渲染无报错。
 
 ## 下一步
 1. P1-3：状态/条件、移动/推撞、物品/地形模板

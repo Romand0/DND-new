@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import combatStore from '@/data/combatStore';
 import { getCombatantAffinities } from '@/data/combatAffinities';
 import {
@@ -13,7 +13,7 @@ import {
 } from '@/data/manualAttack';
 import { resolveManualSave } from '@/data/manualSave';
 import { manualRecordDefaults } from '@/components/combat/manualRecordTemplates';
-import manualMemoryStore, { type ManualMemory, type ManualMemoryFields } from '@/data/manualMemoryStore';
+import manualMemoryStore, { type ManualMemory, type ManualMemoryFields, type ManualMemoryStep } from '@/data/manualMemoryStore';
 import { computeSaveBonus } from '@/lib/saveBonus';
 import { characterStore } from '@/data/characterStore';
 import battlegroundStore from '@/data/battlegroundStore';
@@ -115,6 +115,14 @@ export function useManualRecord(record: CombatRecord | null, props: UseManualRec
   // 来源技能上下文：从「未接入专用引擎的主动技能」跳转而来时，携带名称/描述/提示，
   // 供手动弹窗顶部展示技能描述；存在时动作已由技能入口扣减，手动记录不再重复消耗动作。
   const [manualFeatureContext, setManualFeatureContext] = useState<ManualFeatureContext | null>(null);
+  // 声明会话期间累积的步骤快照（结束声明时整体存为一条记忆）
+  const pendingStepsRef = useRef<ManualMemoryStep[]>([]);
+  // 本声明的记忆名（首步确定，结束声明时用于落库）
+  const declarationLabelRef = useRef<string>('');
+  // 调用记忆后的剩余待预填步骤队列（逐步复用同一弹窗 UI）
+  const replayQueueRef = useRef<ManualMemoryStep[]>([]);
+  // 回放提示：显示「已调用记忆《X》· 第 i/n 步」
+  const [manualMemoryReplay, setManualMemoryReplay] = useState<{ label: string; index: number; total: number } | null>(null);
 
   // 套用模板默认值（新增模板只需在 manualRecordTemplates 登记，即可被按钮行/切模板/关闭清空复用）
   const applyDefaults = (type: ManualRecordType | null) => {
@@ -197,11 +205,10 @@ export function useManualRecord(record: CombatRecord | null, props: UseManualRec
     gateEnabled: manualGateEnabled,
   });
 
-  // 调用记忆：按存储的声明参数预填表单并打开手动弹窗，骰值/目标清空由现场填写。
-  // forceFree：从技能入口跳转而来（动作/资源已扣），强制「不消耗动作」避免二次扣费。
-  const applyManualMemory = (memory: ManualMemory, opts?: { forceFree?: boolean }) => {
-    const f = memory.fields;
-    setManualRecordTypeState(memory.templateType);
+  // 套用某一步记忆到表单（复用对应模板 UI），清空骰值/目标由现场填写。
+  const applyMemoryStep = (step: ManualMemoryStep, forceFree: boolean) => {
+    const f = step.fields;
+    setManualRecordTypeState(step.templateType);
     setManualTargetId('');
     setManualAttackMethod(f.attackMethod);
     setManualDamage(f.damage);
@@ -213,7 +220,7 @@ export function useManualRecord(record: CombatRecord | null, props: UseManualRec
     setManualAttackBonus(f.attackBonus);
     setManualRollMode('none');
     setManualCrit(false);
-    setManualActionCost(opts?.forceFree ? 'free' : f.actionCost);
+    setManualActionCost(forceFree ? 'free' : f.actionCost);
     setManualAttackCount(f.attackCount);
     setManualDamageType(f.damageType);
     setManualAttackSource(f.attackSource);
@@ -238,8 +245,26 @@ export function useManualRecord(record: CombatRecord | null, props: UseManualRec
     setManualGateD20('');
     setManualGateD20Second('');
     setManualGateRollMode('none');
+  };
+
+  // 调用记忆：载入完整声明步骤，逐步复用同一弹窗 UI 预填；骰值/目标现场填。
+  // forceFree：从技能入口跳转而来（动作/资源已扣），强制「不消耗动作」避免二次扣费。
+  const applyManualMemory = (memory: ManualMemory, opts?: { forceFree?: boolean }) => {
+    if (memory.steps.length === 0) return;
+    const forceFree = opts?.forceFree ?? false;
+    replayQueueRef.current = memory.steps.slice(1);
+    applyMemoryStep(memory.steps[0], forceFree);
+    setManualMemoryReplay({ label: memory.label, index: 1, total: memory.steps.length });
     setManualDeclarationSteps(0);
     setManualRecordOpen(true);
+  };
+
+  // 放弃记忆回放：清队列，按当前步骤模板套默认值（保留来源技能上下文）
+  const dismissManualMemory = () => {
+    replayQueueRef.current = [];
+    setManualMemoryReplay(null);
+    applyDefaults(manualRecordType);
+    if (manualFeatureContext) setManualActionCost('free');
   };
 
   // 手动伤害统一落账：抗性/易伤/免疫（含再生否定来源）+ 致命击倒 + HP/临时 HP 文案。
@@ -687,30 +712,43 @@ export function useManualRecord(record: CombatRecord | null, props: UseManualRec
       else if (manualActionCost === 'reaction') consumeCombatantReaction(combatantId);
     }
 
-    // 记住本次声明：以一次模板步骤为最小单位（同技能同模板覆盖），供下次走该技能时询问预填。
-    // 骰值/目标/优劣势/范围选目标属现场情况，不入库。
+    // 累积本步声明快照（结束声明时整体落库为一条记忆）；骰值/目标/优劣势不入库。
     if (manualRecordType) {
-      const featureLabel = manualFeatureContext?.name
-        || manualAttackMethod.trim()
-        || manualHealMethod.trim()
-        || (manualStatusKey ? (statusLibrary.get(manualStatusKey)?.name ?? '') : '')
-        || '手动操作';
-      manualMemoryStore.upsert({
-        featureKey: featureLabel,
-        label: featureLabel,
-        templateType: manualRecordType,
-        fields: buildMemoryFields(),
-      });
+      if (pendingStepsRef.current.length === 0) {
+        declarationLabelRef.current = manualFeatureContext?.name
+          || manualAttackMethod.trim()
+          || manualHealMethod.trim()
+          || (manualStatusKey ? (statusLibrary.get(manualStatusKey)?.name ?? '') : '')
+          || '手动操作';
+      }
+      pendingStepsRef.current.push({ templateType: manualRecordType, fields: buildMemoryFields() });
     }
 
     // 同一技能可叠加多步：本步立即生效，保持弹窗等待 DM 继续叠加或点「结束声明」。
     // 资源已在首步按所选消耗扣除；后续步骤强制「不消耗动作」，切模板也保持。
     setManualDeclarationSteps(prev => prev + 1);
-    applyDefaults(manualRecordType);
-    setManualActionCost('free');
+    const replayNext = replayQueueRef.current.shift();
+    if (replayNext) {
+      // 记忆回放：自动预填下一步（复用对应模板 UI），动作继续强制不消耗
+      applyMemoryStep(replayNext, true);
+      setManualMemoryReplay(prev => (prev ? { ...prev, index: prev.index + 1 } : prev));
+    } else {
+      applyDefaults(manualRecordType);
+      setManualActionCost('free');
+      setManualMemoryReplay(null);
+    }
   };
 
   const finishManualDeclaration = () => {
+    // 结束声明 = 记录时序：把本次会话累积的各步整体存为一条记忆（空声明不记）
+    if (pendingStepsRef.current.length > 0) {
+      const label = declarationLabelRef.current || '手动操作';
+      manualMemoryStore.upsert({ featureKey: label, label, steps: pendingStepsRef.current });
+    }
+    pendingStepsRef.current = [];
+    declarationLabelRef.current = '';
+    replayQueueRef.current = [];
+    setManualMemoryReplay(null);
     setManualRecordOpen(false);
     setManualRecordTypeState(null);
     applyDefaults(null);
@@ -722,6 +760,10 @@ export function useManualRecord(record: CombatRecord | null, props: UseManualRec
   const cancelManualRecord = () => {
     // 已有步骤落账后不可「取消」（无回滚）：关闭即等同结束声明，保留已生效效果
     if (manualDeclarationSteps > 0) { finishManualDeclaration(); return; }
+    pendingStepsRef.current = [];
+    declarationLabelRef.current = '';
+    replayQueueRef.current = [];
+    setManualMemoryReplay(null);
     setManualRecordOpen(false);
     setManualRecordTypeState(null);
     applyDefaults(null);
@@ -735,6 +777,8 @@ export function useManualRecord(record: CombatRecord | null, props: UseManualRec
     manualRecordType,
     setManualRecordType,
     applyManualMemory,
+    manualMemoryReplay,
+    dismissManualMemory,
     manualTargetId,
     setManualTargetId,
     manualAttackMethod,

@@ -1,5 +1,6 @@
 import { X, Check } from 'lucide-react';
 import type { AdvantageReason, Combatant, ManualActionCost, ManualFeatureContext, ManualMode, ManualRecordType, ManualStatusMode } from '@/types/combat';
+import type { ManualMemory } from '@/data/manualMemoryStore';
 import type { AbilityKey } from '@/types/character';
 import AdvDisadvToggle from '@/components/AdvDisadvToggle';
 import { DAMAGE_TYPE_OPTIONS } from '@/types/damage';
@@ -51,6 +52,13 @@ interface Props {
   attackerId: string;
   /** 来源技能上下文：未接入专用引擎的主动技能跳转而来时展示其描述 */
   featureContext?: ManualFeatureContext | null;
+  /** 检测到的操作记忆（存在时展示「是否调用」横幅，应用后逐步预填） */
+  memoryOffer?: ManualMemory | null;
+  onApplyMemory?: () => void;
+  onDismissMemoryOffer?: () => void;
+  /** 记忆回放进度（应用记忆后显示「第 i/n 步」） */
+  memoryReplay?: { label: string; index: number; total: number } | null;
+  onDismissReplay?: () => void;
   /** 本次声明已落账的步骤数（>0 时锁定消耗、隐藏取消、仅可结束声明） */
   declarationSteps: number;
   /** 结束本次声明（收尾关闭，不再消耗资源） */
@@ -145,6 +153,8 @@ export default function ManualRecordDialog(props: Props) {
   const {
     open, recordType, combatants, attackerId,
     featureContext,
+    memoryOffer, onApplyMemory, onDismissMemoryOffer,
+    memoryReplay, onDismissReplay,
     declarationSteps, onFinish,
     onSetType,
     targetId, onTargetIdChange,
@@ -406,6 +416,43 @@ export default function ManualRecordDialog(props: Props) {
             <X className="w-5 h-5" />
           </button>
         </div>
+
+        {memoryOffer && (
+          <div className="mb-3 rounded-lg border border-primary/50 bg-primary/10 px-3 py-2 text-xs dark:text-text-dark light:text-text-light">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <span className="font-medium text-primary">
+                检测到操作记忆《{memoryOffer.label}》（{memoryOffer.steps.length} 步），是否调用？
+              </span>
+              <div className="flex gap-1.5 shrink-0">
+                <button
+                  onClick={onApplyMemory}
+                  className="px-2 py-1 rounded bg-primary text-white text-xs hover:bg-primary/90 transition-colors"
+                >
+                  应用记忆
+                </button>
+                <button
+                  onClick={onDismissMemoryOffer}
+                  className="px-2 py-1 rounded border dark:border-border-dark light:border-border-light text-xs hover:bg-white/5 transition-colors"
+                >
+                  忽略
+                </button>
+              </div>
+            </div>
+            <div className="mt-1 opacity-70">应用后按记忆预填声明参数，骰值与目标现场填写；结束时自动记住本次声明。</div>
+          </div>
+        )}
+
+        {memoryReplay && (
+          <div className="mb-3 rounded-lg border border-primary/40 bg-primary/5 px-3 py-2 text-xs flex items-center justify-between gap-2 flex-wrap dark:text-text-dark light:text-text-light">
+            <span>已调用操作记忆《{memoryReplay.label}》· 第 {memoryReplay.index}/{memoryReplay.total} 步</span>
+            <button
+              onClick={onDismissReplay}
+              className="px-2 py-1 rounded border dark:border-border-dark light:border-border-light text-xs hover:bg-white/5 transition-colors shrink-0"
+            >
+              不使用记忆
+            </button>
+          </div>
+        )}
 
         {featureContext && (
           <div className="mb-3 rounded-lg border border-primary/40 bg-primary/5">
