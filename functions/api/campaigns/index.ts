@@ -47,16 +47,34 @@ export async function onRequestGet(context: { request: Request; env: { DB: D1Dat
   const auth = await authenticateRequest(request, env);
   if (!auth) return errorResponse(401, '未登录');
 
-  const { results } = await env.DB
-    .prepare(
-      `SELECT c.id, c.name, c.description, c.invite_code, c.rulebooks, c.rule_variants, c.created_by, c.created_at, m.role AS my_role
-       FROM campaigns c
-       JOIN campaign_members m ON m.campaign_id = c.id
-       WHERE m.user_id = ?
-       ORDER BY c.created_at ASC`
-    )
-    .bind(auth.sub)
-    .all<CampaignRow & { my_role: string }>();
+  type Row = CampaignRow & { my_role: string };
+  let results: Row[];
+  try {
+    ({ results } = await env.DB
+      .prepare(
+        `SELECT c.id, c.name, c.description, c.invite_code, c.rulebooks, c.rule_variants, c.created_by, c.created_at, m.role AS my_role
+         FROM campaigns c
+         JOIN campaign_members m ON m.campaign_id = c.id
+         WHERE m.user_id = ?
+         ORDER BY c.created_at ASC`
+      )
+      .bind(auth.sub)
+      .all<Row>());
+  } catch {
+    // 0022 迁移未执行时 rule_variants 列不存在：回退旧查询，按默认集兜底，
+    // 避免整个团组列表 500 连带把四库规则书集滤空。
+    const fallback = await env.DB
+      .prepare(
+        `SELECT c.id, c.name, c.description, c.invite_code, c.rulebooks, c.created_by, c.created_at, m.role AS my_role
+         FROM campaigns c
+         JOIN campaign_members m ON m.campaign_id = c.id
+         WHERE m.user_id = ?
+         ORDER BY c.created_at ASC`
+      )
+      .bind(auth.sub)
+      .all<Row>();
+    results = fallback.results.map((r) => ({ ...r, rule_variants: JSON.stringify(DEFAULT_RULE_VARIANTS) }));
+  }
 
   return jsonResponse(results.map((r) => serialize(r, r.my_role)));
 }
@@ -74,13 +92,24 @@ export async function onRequestPost(context: { request: Request; env: { DB: D1Da
   // 邀请码取 UUID 无连字符前 8 位；唯一约束冲突概率可忽略，冲突时由下次重置解决
   const inviteCode = crypto.randomUUID().replace(/-/g, '').slice(0, 8);
 
-  await env.DB
-    .prepare(
-      `INSERT INTO campaigns (id, name, description, invite_code, rulebooks, rule_variants, created_by, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-    )
-    .bind(id, name, body?.description?.trim() || '', inviteCode, JSON.stringify(DEFAULT_RULEBOOKS), JSON.stringify(DEFAULT_RULE_VARIANTS), auth.sub, now())
-    .run();
+  try {
+    await env.DB
+      .prepare(
+        `INSERT INTO campaigns (id, name, description, invite_code, rulebooks, rule_variants, created_by, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .bind(id, name, body?.description?.trim() || '', inviteCode, JSON.stringify(DEFAULT_RULEBOOKS), JSON.stringify(DEFAULT_RULE_VARIANTS), auth.sub, now())
+      .run();
+  } catch {
+    // 0022 迁移未执行时 rule_variants 列不存在：回退旧插入语句
+    await env.DB
+      .prepare(
+        `INSERT INTO campaigns (id, name, description, invite_code, rulebooks, created_by, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`
+      )
+      .bind(id, name, body?.description?.trim() || '', inviteCode, JSON.stringify(DEFAULT_RULEBOOKS), auth.sub, now())
+      .run();
+  }
   await env.DB
     .prepare(`INSERT INTO campaign_members (campaign_id, user_id, role, joined_at) VALUES (?, ?, 'dm', ?)`)
     .bind(id, auth.sub, now())
