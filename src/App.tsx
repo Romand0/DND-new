@@ -50,6 +50,7 @@ import CalendarPage from '@/pages/CalendarPage';
 import NotesPage from '@/pages/NotesPage';
 import StoryBoard from '@/pages/StoryBoard';
 import CampaignSettings from '@/pages/CampaignSettings';
+import SpecialRules from '@/pages/SpecialRules';
 import DicePage from '@/pages/DicePage';
 import UserProfile from '@/pages/UserProfile';
 import Workshop from '@/pages/Workshop';
@@ -235,6 +236,7 @@ export default function App() {
                 <Route path="migration" element={<MigrationBackup />} />
                 <Route path="data" element={<DataManagement />} />
                 <Route path="local-storage" element={<LocalStorageManager />} />
+                <Route path="rules" element={<SpecialRules />} />
                 <Route path="flows" element={<FlowList />} />
                 <Route path="flows/:id/edit" element={<FlowEditor />} />
               </Route>

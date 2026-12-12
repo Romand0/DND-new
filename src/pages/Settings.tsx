@@ -1,5 +1,5 @@
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { Settings as SettingsIcon, ShieldCheck, Database, Upload, ChevronRight, Users, HardDrive } from 'lucide-react';
+import { Settings as SettingsIcon, ShieldCheck, Database, Upload, ChevronRight, Users, HardDrive, Sparkles } from 'lucide-react';
 import { Workflow } from 'lucide-react';
 
 const NAV_ITEMS = [
@@ -32,6 +32,12 @@ const NAV_ITEMS = [
     icon: HardDrive,
     label: '本地缓存',
     description: '浏览浏览器 LocalStorage 中的各类缓存文件，按对应格式打开、导出或清理',
+  },
+  {
+    path: '/settings/rules',
+    icon: Sparkles,
+    label: '特殊规则',
+    description: '管理 5E 基础规则、三宝书补丁、拓展书与其他出版物规则，可按整本或按条挂载到本团组',
   },
   {
     path: '/settings/flows',
