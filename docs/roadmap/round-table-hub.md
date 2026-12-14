@@ -46,7 +46,7 @@ Related Specs: `.monkeycode/specs/round-table-checks/`（通用检定，已交�
 |--------|------|------|
 | 检定 | 已接通 | 拖到成员头像（或先点「检定」再点头像）→ 选中该成员绑定角色并滚动到发起表单 |
 | 任务 | 规划中 | M-R4 任务插件接入后复用同一拖拽通道 |
-| 物资 | 规划中 | 与剧情道具/宝藏投送一并接入 |
+| 物资 | 规划中 | 商店 / 宝藏只读 / 装备定向投送，接入 `round-table-supplies` spec |
 
 交互约定：
 
@@ -148,10 +148,18 @@ Related Specs: `.monkeycode/specs/round-table-checks/`（通用检定，已交�
 | **M-R4** | 任务插件：任务卡 type 接入 + 任务状态机 + 剧情任务派发/完成 + 检定消息聚合展示 | 信箱底座 |
 | **M-R5** | 角色成长任务：升级触发 + 选取表单（法术/特性/属性提升）+ DM 审核 diff + 落卡 | M-R4 + 角色卡写权限（已有） |
 | **M-R6** | 搜索阶段二（FTS5 / 服务端相关度）+ provider 生态（模组库等新数据源接入） | M-R3 |
+| **M-R7** | 物资投送：商店自助购买 + 宝藏只读投送 + 装备定向投送（`round-table-supplies`） | 信箱底座 + 绑定角色 + 宝藏/交易现状 |
 
 每个里程碑实施前，在 `.monkeycode/specs/` 下按惯例展开独立 spec（requirements.md / design.md / tasklist.md），命名建议 `round-table-tasks`（M-R4+R5）、`round-table-search`（M-R3+R6）。
 
 搜索规格：`.monkeycode/specs/round-table-search/`（阶段一已交付，引擎探针 18/18 通过）。阶段二 FTS5 设计保留，待真实 D1 验证后启动。
+
+物资投送规格：`.monkeycode/specs/round-table-supplies/`（M-R7，需求与设计已成稿，P0）。范围与边界：
+
+- **交易入口（商店）**：DM 用「装备库子集 + 定价」组成商店投放全桌，`open` 后玩家自助购买；购买是玩家自助写入自己绑定角色的唯一路径，由服务端专用购买端点收口校验与落库，通用角色写权限仍只给 DM。
+- **宝藏投送**：只投送 `Treasure` 只读清单供玩家查阅；分配入库仍由 DM 端 `TreasureDistribute` 执行，写入端唯一在 DM。
+- **装备投送**：宝藏之外玩家获取装备的主要渠道，覆盖剧情奖励/临时补给/纠错补发等难以提前规划的获取场景；DM 定向写入指定角色背包并生成圆桌通知。
+- 投送粒度：商店/宝藏为全桌投放（广播已绑定玩家），装备为定向投送（座位选择）。实现前按惯例在本 spec 内按 P1~P5 展开 tasklist。
 
 ## 七、跨里程碑架构约束
 
