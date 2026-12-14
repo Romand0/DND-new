@@ -14,9 +14,9 @@
 - [x] P3 宝藏只读投送：`functions/api/table/treasure-handout.ts` + `SupplyMessageCard`（treasure 只读）+ `TreasureHandoutPicker`
 - [x] P4 装备定向投送：`functions/api/table/equipment-deliver.ts` + `EquipmentDeliverPicker` + `TableRing` deliverable 扩展 + 玩家通知卡
 - [x] P5 圆桌接线与回归：`RoundTable` / `PlayerRoundTable` 分区接入、`src/lib/api.ts`、`src/types/roundTable.ts` 扩展
-- [ ] P6 数据级探针：`scripts/probes/probe-supplies.cjs`（购买扣款/写背包、并发幂等、装备投送通知、宝藏快照解耦）未编写
+- [x] P6 数据级探针：`scripts/probes/probe-supplies.cjs` 12 项（定价换算前后端+characterStore 一致、实例构造/childId 唯一/源快照不变、商店投影与快照冻结、损坏 items 容错、货币换算与扣款 pp 保留）；变异测试（ep 改 50）确认断言非空
 
-当前：P1-P5 已实现并合并推送 main（commit `7d41924`），tsc + build + functions esbuild --bundle 均通过；P6 探针待补。
+当前：P1-P6 全部完成并推送 main（`b813ff4`），tsc + build + functions esbuild --bundle + probe 全绿。
 
 ## 已决策
 
@@ -33,18 +33,18 @@
 
 ## 下一步
 
-1. P6 数据级探针：断言 `purchase` 货币换算/实例 childId 唯一/余额不足与未绑定错误码、并发乐观锁 409、`equipment-deliver` 写背包+一条定向 supply、`treasure-handout` N 条广播且快照与源解耦。
-2. 上线前置：D1 手动 apply `migrations/0023_shops.sql`。
-3. 手动 E2E（双浏览器）：建店→开放→购买→背包/货币/通知一致；余额不足与商店关闭报错；宝藏只读无领取入口；装备拖座位与面板入口等价。
+1. 上线前置：D1 手动 apply `migrations/0023_shops.sql`（否则 `/shops` 相关端点全 500）。
+2. 手动 E2E（双浏览器）：建店→开放→购买→背包/货币/通知一致；余额不足与商店关闭报错；宝藏只读无领取入口；装备拖座位与面板入口等价。
+3. 二期候选：商店模板（武器店/魔药店）、库存追踪（`ShopItem.stock` 已预留）、玩家端商店分页。
 
 ## 验证方式
 
 - 构建：`npx tsc -p tsconfig.app.json --noEmit && npm run build`
-- functions 打包校验：对新增 `functions/**/*.ts` 逐个 `esbuild --bundle --packages=external`，见 `.monkeycode/MEMORY.md`「改 functions/ 后必须 --bundle 校验」
-- 本功能探针：`scripts/probes/probe-supplies.cjs`（数据级：购买扣款/写背包、并发幂等、装备投送生成通知、宝藏快照解耦）
+- functions 打包校验：对新增 `functions/**/*.ts` 逐个 `esbuild --bundle --packages=external`
+- 本功能探针：`NODE_PATH=$(npm root -g) BASE_URL=http://localhost:5174 node scripts/probes/probe-supplies.cjs`（12 项，纯函数层；SQL 原子批/乐观锁/广播条数需 wrangler pages dev 实测）
 - 回归：`round-table-checks` / `character-growth-tasks` 相关探针不回归
 
 ## 分支与提交
 
-- 分支：`feature/round-table-supplies-impl`（已合并 main 并推送）
-- 关键提交：`4cd5115` 后端端点与类型、`a7142f7` 前端 UI、`7d41924` 合并 main
+- 分支：`feature/round-table-supplies-impl`、`feature/round-table-supplies-probe`（均已合并 main）
+- 关键提交：`4cd5115` 后端端点与类型、`a7142f7` 前端 UI、`7d41924` 合并、`0accf51` 探针+共享定价、`b813ff4` 合并
