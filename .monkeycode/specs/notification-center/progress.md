@@ -6,12 +6,12 @@
 站内通知中心：统一通知流（索引层，不复制消息体）+ Navbar 铃铛角标 + 已读跳转，覆盖检定/审批/任务/道具/工坊五类事件源。
 
 ## 阶段状态
-- [ ] P1 数据层：migration 0023 + types + writer + poll/list/read/prefs 端点 + 探针
+- [x] P1 数据层：migration 0023 + types + writer + poll/list/read/prefs 端点 + 探针（10 组断言全过）
 - [ ] P2 铃铛 UI + 通知中心页 + 偏好
 - [ ] P3 事件源接入（检定/审批/任务/道具/工坊）
 - [ ] （顺延）P4 Web Push / 邮件通道：v0.9 明确关闭，roadmap 标可选
 
-当前：P1 进行中（spec 已定稿，待实现）。
+当前：P1 已完成待合并（构建门禁通过后合并 main）。
 
 ## 已决策
 - 首版仅站内铃铛：Web Push/邮件按 roadmap P4 默认关闭，顺延（用户 2026-12-14 确认推荐方案）
@@ -23,10 +23,10 @@
 - 迁移编号：0023（顺延 0022_campaign_rule_variants.sql）
 
 ## 下一步
-1. T1.1 写 `migrations/0023_notifications.sql`（结构见 design.md 数据模型节），本地 dev 库 apply
-2. T1.2-T1.7 类型 / writer / 四端点（游标照抄 `functions/api/table/inbox.ts:26-63`）
-3. T1.8 api.ts 客户端 + T1.9 探针 `scripts/probes/probe-notifications.cjs`
-4. 门禁 `npx tsc -p tsconfig.app.json --noEmit && npm run build` → 提交合并
+1. 合并 feature/notification-center → main（构建门禁通过后 --no-ff 合并 + push）
+2. P2 开工：T2.1 `src/hooks/useNotificationPoll.ts`（复用 useRoundTableInbox 退避模型）
+3. T2.2-T2.5 铃铛组件 + 通知中心页 + 双端路由
+4. P2 收尾跑一次全量基线 `sh scripts/probes/run.sh`
 
 ## 验证方式
 - 基线：`sh scripts/probes/run.sh`（期望末行 `ALL PROBES OK`）
@@ -35,4 +35,5 @@
 
 ## 分支与提交
 - 分支：`feature/notification-center`（进行中）
-- 关键提交：（待 P1 提交后回填）
+- 关键提交：ece3669 spec 立项四件套；P1 实现（migration 0023 / _writer / poll / list / read / prefs / api 客户端 / probe-notifications 探针）
+- 迁移备注：0023_notifications.sql 为部署时 D1 手动 apply（本地 dev 无活 D1，探针在模块层 mock）

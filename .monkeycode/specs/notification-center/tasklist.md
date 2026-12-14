@@ -5,16 +5,16 @@
 
 ## P1 数据层（migration + writer + 端点 + 探针）
 
-- [ ] T1.1 新建 `migrations/0023_notifications.sql`（notifications + notification_prefs，见 design.md 数据模型），D1 手动 apply + 本地 dev 库 apply
-- [ ] T1.2 新建 `src/types/notification.ts`（NotificationItem / NotificationPrefs / 事件类型联合与中文名映射）
-- [ ] T1.3 新建 `functions/api/notifications/_writer.ts`：`pushNotifications`（幂等批量 + 偏好过滤 + 自我抑制）、`expandDmRecipients`、`NOTIFICATION_EVENT_TYPES`
-- [ ] T1.4 新建 `functions/api/notifications/poll.ts`（合并轮询：增量 + 游标 + 未读计数，复用 inbox 游标实现）
-- [ ] T1.5 新建 `functions/api/notifications/index.ts`（分页列表：unread/type/campaignId 过滤）
-- [ ] T1.6 新建 `functions/api/notifications/read.ts`（单条 ids / 全部 all 置 read_at）
-- [ ] T1.7 新建 `functions/api/notifications/prefs.ts`（GET / PATCH，mutedTypes 枚举校验）
-- [ ] T1.8 `src/lib/api.ts` 增加通知端点客户端函数（authHeaders）
-- [ ] T1.9 新建 `scripts/probes/probe-notifications.cjs`：幂等重写、自我抑制、偏好静音、游标推进/回退、单条与全部已读、越权裁剪
-- [ ] T1.10 类型检查 + 构建门禁通过，提交并合并
+- [x] T1.1 新建 `migrations/0023_notifications.sql`（notifications + notification_prefs，见 design.md 数据模型）；部署时 D1 手动 apply（本地 dev 无活 D1）
+- [x] T1.2 新建 `src/types/notification.ts`（NotificationItem / NotificationPrefs / 事件类型联合与中文名映射）
+- [x] T1.3 新建 `functions/api/notifications/_writer.ts`：`pushNotifications`（幂等批量 + 偏好过滤 + 自我抑制）、`expandDmRecipients`、`NOTIFICATION_EVENT_TYPES`
+- [x] T1.4 新建 `functions/api/notifications/poll.ts`（合并轮询：增量 + 游标 + 未读计数，复用 inbox 游标实现）
+- [x] T1.5 新建 `functions/api/notifications/index.ts`（分页列表：unread/type/campaignId 过滤）
+- [x] T1.6 新建 `functions/api/notifications/read.ts`（单条 ids / 全部 all 置 read_at）
+- [x] T1.7 新建 `functions/api/notifications/prefs.ts`（GET / PATCH，mutedTypes 枚举校验）
+- [x] T1.8 `src/lib/api.ts` 增加通知端点客户端函数（authHeaders）
+- [x] T1.9 新建 `scripts/probes/probe-notifications.cjs`：幂等重写、自我抑制、偏好静音、游标推进/回退、单条与全部已读、越权裁剪
+- [x] T1.10 类型检查 + 构建门禁通过，提交并合并
 
 ## P2 铃铛 UI + 通知中心
 

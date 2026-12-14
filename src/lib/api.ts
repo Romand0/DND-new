@@ -4,6 +4,7 @@ import type { Campaign, CampaignMember } from '@/types/campaign';
 import type { ChangeRequest } from '@/types/changeRequest';
 import type { ActiveSpectateRoom, CurrentSpectateRoom, SpectateOverview } from '@/types/roundTable';
 import type { SpellCastCost, SpellCastDecisionInput, SpellCastRequestInput } from '@/types/spellCast';
+import type { NotificationItem, NotificationPrefs, NotificationPollResult } from '@/types/notification';
 
 const AUTH_TOKEN_KEY = 'auth_token';
 const DM_TOKEN_KEY = 'dm_token'; // 保留，兼容旧逻辑（设置页的 DM Token 验证）
@@ -963,5 +964,51 @@ export async function deliverEquipment(input: EquipmentDeliveryInput): Promise<{
     method: 'POST',
     headers: authHeaders(),
     body: JSON.stringify(input),
+  });
+}
+
+// ============ 通知中心（V9-4）============
+
+/** 合并轮询：一次请求返回增量通知 + 下一游标 + 未读计数 */
+export async function fetchNotificationPoll(cursor = '', limit = 50): Promise<NotificationPollResult> {
+  return apiFetch<NotificationPollResult>(`/notifications/poll?after=${encodeURIComponent(cursor)}&limit=${limit}`, {
+    headers: authHeaders(),
+  });
+}
+
+export async function fetchNotifications(params: {
+  limit?: number;
+  offset?: number;
+  unread?: boolean;
+  type?: string;
+  campaignId?: string;
+} = {}): Promise<{ notifications: NotificationItem[] }> {
+  const qs = new URLSearchParams();
+  if (params.limit) qs.set('limit', String(params.limit));
+  if (params.offset) qs.set('offset', String(params.offset));
+  if (params.unread) qs.set('unread', '1');
+  if (params.type) qs.set('type', params.type);
+  if (params.campaignId) qs.set('campaignId', params.campaignId);
+  const suffix = qs.toString() ? `?${qs.toString()}` : '';
+  return apiFetch<{ notifications: NotificationItem[] }>(`/notifications${suffix}`, { headers: authHeaders() });
+}
+
+export async function markNotificationsRead(params: { ids?: string[]; all?: boolean; campaignId?: string }): Promise<{ updated: number }> {
+  return apiFetch<{ updated: number }>('/notifications/read', {
+    method: 'POST',
+    headers: authHeaders(),
+    body: JSON.stringify(params),
+  });
+}
+
+export async function fetchNotificationPrefs(): Promise<NotificationPrefs> {
+  return apiFetch<NotificationPrefs>('/notifications/prefs', { headers: authHeaders() });
+}
+
+export async function updateNotificationPrefs(prefs: Partial<NotificationPrefs>): Promise<NotificationPrefs> {
+  return apiFetch<NotificationPrefs>('/notifications/prefs', {
+    method: 'PATCH',
+    headers: authHeaders(),
+    body: JSON.stringify(prefs),
   });
 }
