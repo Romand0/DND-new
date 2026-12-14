@@ -1,0 +1,38 @@
+# 进度：notification-center
+
+> 跨会话接力的唯一状态源。每段会话收尾时更新本文件，会话历史不作为交接依据。
+
+## 目标
+站内通知中心：统一通知流（索引层，不复制消息体）+ Navbar 铃铛角标 + 已读跳转，覆盖检定/审批/任务/道具/工坊五类事件源。
+
+## 阶段状态
+- [ ] P1 数据层：migration 0023 + types + writer + poll/list/read/prefs 端点 + 探针
+- [ ] P2 铃铛 UI + 通知中心页 + 偏好
+- [ ] P3 事件源接入（检定/审批/任务/道具/工坊）
+- [ ] （顺延）P4 Web Push / 邮件通道：v0.9 明确关闭，roadmap 标可选
+
+当前：P1 进行中（spec 已定稿，待实现）。
+
+## 已决策
+- 首版仅站内铃铛：Web Push/邮件按 roadmap P4 默认关闭，顺延（用户 2026-12-14 确认推荐方案）
+- 统一通知表而非读时派生：事件源已 6+ 张异构表，UNION 聚合查询与游标维护复杂；统一表 + `UNIQUE(event_key, recipient_id)` 幂等，沿用 workshop_events 写入式先例（用户 2026-12-14 确认推荐方案）
+- 读状态在行上（read_at 单列）：支持单条已读 + 全部已读，跨设备一致由服务端保证；增量拉取游标与已读语义解耦（复用信箱 `${created_at}:${id}` 复合游标）
+- 广播写入时展开：recipient_id 恒为具体用户，读取端恒定按 auth.sub 裁剪
+- 偏好写入时过滤：总开关关闭或类型静音直接跳过写入，已落库通知不追溯
+- 自我抑制：actor = recipient 的事件跳过写入
+- 迁移编号：0023（顺延 0022_campaign_rule_variants.sql）
+
+## 下一步
+1. T1.1 写 `migrations/0023_notifications.sql`（结构见 design.md 数据模型节），本地 dev 库 apply
+2. T1.2-T1.7 类型 / writer / 四端点（游标照抄 `functions/api/table/inbox.ts:26-63`）
+3. T1.8 api.ts 客户端 + T1.9 探针 `scripts/probes/probe-notifications.cjs`
+4. 门禁 `npx tsc -p tsconfig.app.json --noEmit && npm run build` → 提交合并
+
+## 验证方式
+- 基线：`sh scripts/probes/run.sh`（期望末行 `ALL PROBES OK`）
+- 本功能探针：`QUIET=1 node scripts/probes/probe-notifications.cjs`
+- 构建：`npx tsc -p tsconfig.app.json --noEmit && npm run build`
+
+## 分支与提交
+- 分支：`feature/notification-center`（进行中）
+- 关键提交：（待 P1 提交后回填）
