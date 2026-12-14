@@ -854,3 +854,90 @@ export async function rejectGrowthTask<T = GrowthTask>(id: string, note: string)
 export async function cancelGrowthTask<T = GrowthTask>(id: string): Promise<T> {
   return apiFetch<T>(`/growth-tasks/${id}/cancel`, { method: 'POST', headers: authHeaders() });
 }
+
+// ============ 圆桌·物资投送（商店 / 宝藏 / 装备）============
+
+import type { Shop, ShopStatus } from '@/types/shop';
+
+/** 商店列表：DM 传 all=true 取本团组全部，玩家默认仅 open */
+export async function fetchShops<T = Shop[]>(all = false): Promise<T> {
+  return apiFetch<T>(`/shops${all ? '?all=1' : ''}`, { headers: authHeaders() });
+}
+
+export interface CreateShopInput {
+  title: string;
+  items: { equipmentId: string; price: { amount: number; unit: 'pp' | 'gp' | 'ep' | 'sp' | 'cp' } }[];
+}
+
+export async function createShop<T = Shop>(input: CreateShopInput): Promise<T> {
+  return apiFetch<T>('/shops', { method: 'POST', headers: authHeaders(), body: JSON.stringify(input) });
+}
+
+export async function updateShop<T = Shop>(id: string, input: Partial<CreateShopInput>): Promise<T> {
+  return apiFetch<T>(`/shops/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: authHeaders(),
+    body: JSON.stringify(input),
+  });
+}
+
+export async function setShopStatus<T = Shop>(id: string, status: Extract<ShopStatus, 'open' | 'closed'>): Promise<T> {
+  return apiFetch<T>(`/shops/${encodeURIComponent(id)}/status`, {
+    method: 'POST',
+    headers: authHeaders(),
+    body: JSON.stringify({ status }),
+  });
+}
+
+export interface PurchaseResult {
+  success: boolean;
+  characterId: string;
+  currency: { pp: number; gp: number; ep: number; sp: number; cp: number };
+  itemName: string;
+  quantity: number;
+  costCp: number;
+}
+
+export async function purchaseShopItem(
+  shopId: string,
+  input: { characterId: string; shopItemId: string; quantity: number },
+): Promise<PurchaseResult> {
+  return apiFetch<PurchaseResult>(`/shops/${encodeURIComponent(shopId)}/purchase`, {
+    method: 'POST',
+    headers: authHeaders(),
+    body: JSON.stringify(input),
+  });
+}
+
+export interface TreasureHandoutInput {
+  treasure: {
+    id?: string;
+    title: string;
+    currency?: { pp: number; gp: number; ep: number; sp: number; cp: number };
+    items: { name: string; quantity: number; unitPrice?: { amount: number; unit: string }; category?: string; equipmentSnapshot?: unknown }[];
+    experience?: number;
+  };
+  note?: string;
+}
+
+export async function deliverTreasureHandout(input: TreasureHandoutInput): Promise<{ delivered: number }> {
+  return apiFetch<{ delivered: number }>('/table/treasure-handout', {
+    method: 'POST',
+    headers: authHeaders(),
+    body: JSON.stringify(input),
+  });
+}
+
+export interface EquipmentDeliveryInput {
+  characterId: string;
+  items: { equipmentId?: string; equipmentSnapshot?: unknown; quantity: number }[];
+  note?: string;
+}
+
+export async function deliverEquipment(input: EquipmentDeliveryInput): Promise<{ success: boolean; delivered: number }> {
+  return apiFetch<{ success: boolean; delivered: number }>('/table/equipment-deliver', {
+    method: 'POST',
+    headers: authHeaders(),
+    body: JSON.stringify(input),
+  });
+}
