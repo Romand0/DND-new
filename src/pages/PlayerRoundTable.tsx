@@ -1,9 +1,10 @@
 // 玩家圆桌：环形桌面 + 任务流 + 搜索入口 + 跳转卡
 // 观战只同步「当前所在战斗」状态（每人同时一场），点击进入 /player/spectate?room=
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { Inbox, Clock, CheckCircle2, Ban, Eye, History, Sparkles, ScrollText, Shield, UserRound, Users, ListTodo } from 'lucide-react';
+import { Inbox, Clock, CheckCircle2, Ban, Eye, History, Sparkles, ScrollText, Shield, UserRound, Users, ListTodo, ShoppingBag, Package } from 'lucide-react';
 import type { Character } from '@/types/character';
-import type { TableMessage, CheckRequestPayload, BoundCharacterInfo } from '@/types/roundTable';
+import type { TableMessage, CheckRequestPayload, BoundCharacterInfo, SupplyPayload } from '@/types/roundTable';
+import type { Shop } from '@/types/shop';
 import type { SpellCastRequestPayload, SpellCastDecisionPayload } from '@/types/spellCast';
 import type { CampaignMember } from '@/types/campaign';
 import type { GrowthTask } from '@/types/growthTask';
@@ -16,6 +17,8 @@ import GrowthTaskCard from '@/components/growth/GrowthTaskCard';
 import GrowthTaskWizard from '@/components/growth/GrowthTaskWizard';
 import TableRing, { type TableSeat } from '@/components/roundtable/TableRing';
 import CollapsibleSection from '@/components/roundtable/CollapsibleSection';
+import ShopCard from '@/components/roundtable/ShopCard';
+import SupplyMessageCard from '@/components/roundtable/SupplyMessageCard';
 import GlobalSearch from '@/components/search/GlobalSearch';
 import JumpCard from '@/components/roundtable/JumpCard';
 import { useCurrentSpectate } from '@/hooks/useSpectatePresence';
@@ -34,6 +37,8 @@ export default function PlayerRoundTable() {
   const [growthTasks, setGrowthTasks] = useState<GrowthTask[]>(() => growthTaskStore.getAll());
   const [activeGrowthTask, setActiveGrowthTask] = useState<GrowthTask | null>(null);
   const [myChars, setMyChars] = useState<BoundCharacterInfo[]>([]);
+  const [shops, setShops] = useState<Shop[]>([]);
+  const [supplyNotice, setSupplyNotice] = useState('');
   const { current: campaign } = useCampaign();
   const { user, token } = useAuth();
   const { room: currentRoom, refresh: refreshSpectate } = useCurrentSpectate(Boolean(token));
@@ -49,6 +54,15 @@ export default function PlayerRoundTable() {
     api.fetchMyCharacters()
       .then(res => setMyChars((res.characters ?? []) as BoundCharacterInfo[]))
       .catch(() => setMyChars([]));
+  }, [token]);
+
+  const loadShops = () => {
+    api.fetchShops<Shop[]>().then(list => setShops(Array.isArray(list) ? list : [])).catch(() => setShops([]));
+  };
+
+  useEffect(() => {
+    if (!token) { setShops([]); return; }
+    loadShops();
   }, [token]);
 
   const activeGrowthTasks = growthTasks.filter((task) => task.status !== 'done' && task.status !== 'cancelled');
@@ -151,7 +165,17 @@ export default function PlayerRoundTable() {
   }, [requests, activeMessage]);
 
   const pendingTotal = activeGrowthTasks.length + pendingSpells.length + pending.length;
-  const hasTaskContent = pendingTotal > 0 || closed.length > 0 || closedSpells.length > 0;
+  const supplyMessages = useMemo(
+    () => messages.filter(m => m.type === 'supply').sort((a, b) => b.createdAt - a.createdAt),
+    [messages],
+  );
+  const hasTaskContent = pendingTotal > 0 || closed.length > 0 || closedSpells.length > 0 || shops.length > 0 || supplyMessages.length > 0;
+
+  const refreshAll = () => {
+    refresh();
+    refreshSpectate();
+    loadShops();
+  };
 
   return (
     <div className="space-y-4">
@@ -171,7 +195,7 @@ export default function PlayerRoundTable() {
           </p>
         </div>
         <button
-          onClick={() => { refresh(); refreshSpectate(); }}
+          onClick={refreshAll}
           className="text-xs px-2.5 py-1.5 rounded-lg border dark:border-border-dark dark:text-text-dark-muted light:border-border-light light:text-text-light-muted hover:text-primary transition-colors"
         >
           刷新
@@ -235,6 +259,24 @@ export default function PlayerRoundTable() {
           disabled={pending.length === 0}
           onClick={() => scrollToSection('hub-pending-checks')}
         />
+        <JumpCard
+          icon={ShoppingBag}
+          title="在售商店"
+          subtitle="用角色货币自助购买"
+          badge={shops.length || undefined}
+          tone="emerald"
+          disabled={shops.length === 0}
+          onClick={() => scrollToSection('hub-shops')}
+        />
+        <JumpCard
+          icon={Package}
+          title="物资通知"
+          subtitle="宝藏与装备到货"
+          badge={supplyMessages.length || undefined}
+          tone="accent"
+          disabled={supplyMessages.length === 0}
+          onClick={() => scrollToSection('hub-supplies')}
+        />
         <JumpCard icon={ScrollText} title="剧情道具" subtitle="信件、地图与告示" to="/player/story" />
         <JumpCard icon={Shield} title="装备库" subtitle="武器、护甲、魔法物品" to="/equipment" />
         <JumpCard icon={Sparkles} title="法术库" subtitle="环阶、学派与材料" to="/spells" />
@@ -278,12 +320,49 @@ export default function PlayerRoundTable() {
             </div>
           )}
 
+          {supplyNotice && (
+            <div className="text-xs rounded-lg p-2.5 bg-emerald-500/10 text-emerald-600">{supplyNotice}</div>
+          )}
+
           {!hasTaskContent && (
             <div className="rounded-xl border p-10 text-center dark:border-border-dark light:border-border-light dark:bg-card-dark light:bg-card-light">
               <Inbox className="mx-auto h-10 w-10 opacity-40 dark:text-text-dark-muted light:text-text-light-muted" />
               <div className="mt-3 text-sm dark:text-text-dark-muted light:text-text-light-muted">
                 暂无待办，DM 发起后会出现在这里
               </div>
+            </div>
+          )}
+
+          {shops.length > 0 && (
+            <div id="hub-shops" className="scroll-mt-4">
+              <CollapsibleSection title="在售商店" icon={ShoppingBag} count={shops.length} tone="emerald">
+                <div className="space-y-2">
+                  {shops.map(shop => (
+                    <ShopCard
+                      key={shop.id}
+                      shop={shop}
+                      characters={myChars}
+                      onPurchased={(msg) => { setSupplyNotice(msg); refreshAll(); }}
+                    />
+                  ))}
+                </div>
+              </CollapsibleSection>
+            </div>
+          )}
+
+          {supplyMessages.length > 0 && (
+            <div id="hub-supplies" className="scroll-mt-4">
+              <CollapsibleSection title="物资通知" icon={Package} count={supplyMessages.length} tone="accent">
+                <div className="space-y-2">
+                  {supplyMessages.map(msg => (
+                    <SupplyMessageCard
+                      key={msg.id}
+                      payload={msg.payload as SupplyPayload}
+                      createdAt={msg.createdAt}
+                    />
+                  ))}
+                </div>
+              </CollapsibleSection>
             </div>
           )}
 

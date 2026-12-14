@@ -1,9 +1,12 @@
 // 圆桌桌面：环绕展示除自己外的团组成员头像，作为检定/任务/物资的投递目标区。
 // 桌面端支持真拖拽，也支持「点选投递物 → 点头像」的两步操作（触摸设备没有 HTML5 drag）。
 import { useState, type CSSProperties } from 'react';
-import { ClipboardList, Dices, Package } from 'lucide-react';
+import { ClipboardList, Dices, Gift, Package, ShoppingBag } from 'lucide-react';
 
-export type TableDeliverable = 'check' | 'task' | 'treasure';
+export type TableDeliverable = 'check' | 'task' | 'equipment' | 'treasure' | 'shop';
+
+/** 定向投送（需选座位）：其余为全桌投放，点选即打开面板 */
+const TARGETED_DELIVERABLES = new Set<TableDeliverable>(['check', 'equipment']);
 
 export interface TableSeat {
   userId: string;
@@ -20,7 +23,10 @@ interface Props {
   readOnly?: boolean;
   centerLabel?: string;
   onSelectSeat?: (seat: TableSeat) => void;
+  /** 定向投送：选中座位后触发（检定 / 装备） */
   onDeliver?: (kind: TableDeliverable, seat: TableSeat) => void;
+  /** 全桌投放：无需座位（商店 / 宝藏），点选投送物直接触发 */
+  onDeliverBroadcast?: (kind: TableDeliverable) => void;
 }
 
 const DELIVERABLES: {
@@ -28,22 +34,29 @@ const DELIVERABLES: {
   label: string;
   icon: typeof Dices;
   enabled: boolean;
+  targeted: boolean;
   hint: string;
 }[] = [
-  { kind: 'check', label: '检定', icon: Dices, enabled: true, hint: '拖到成员头像上发起定向检定' },
-  { kind: 'task', label: '任务', icon: ClipboardList, enabled: false, hint: '任务派发将在圆桌任务插件接入' },
-  { kind: 'treasure', label: '物资', icon: Package, enabled: false, hint: '物资投送将随剧情道具接入' },
+  { kind: 'check', label: '检定', icon: Dices, enabled: true, targeted: true, hint: '拖到成员头像上发起定向检定' },
+  { kind: 'equipment', label: '装备', icon: Gift, enabled: true, targeted: true, hint: '拖到成员头像或点选发起装备投送' },
+  { kind: 'treasure', label: '宝藏', icon: Package, enabled: true, targeted: false, hint: '选宝藏只读快照投放全桌' },
+  { kind: 'shop', label: '商店', icon: ShoppingBag, enabled: true, targeted: false, hint: '组装商店并开放给全桌玩家' },
+  { kind: 'task', label: '任务', icon: ClipboardList, enabled: false, targeted: false, hint: '任务派发将在圆桌任务插件接入' },
 ];
 
 const DRAG_MIME = 'application/x-roundtable-deliverable';
 
-export default function TableRing({ seats, selectedUserId, readOnly = false, centerLabel, onSelectSeat, onDeliver }: Props) {
+export default function TableRing({ seats, selectedUserId, readOnly = false, centerLabel, onSelectSeat, onDeliver, onDeliverBroadcast }: Props) {
   const [armed, setArmed] = useState<TableDeliverable | null>(null);
   const [dragOverId, setDragOverId] = useState<string | null>(null);
 
-  const deliver = (kind: TableDeliverable, seat: TableSeat) => {
+  const deliver = (kind: TableDeliverable, seat?: TableSeat) => {
     setArmed(null);
     setDragOverId(null);
+    if (!seat) {
+      onDeliverBroadcast?.(kind);
+      return;
+    }
     onDeliver?.(kind, seat);
   };
 
@@ -58,7 +71,7 @@ export default function TableRing({ seats, selectedUserId, readOnly = false, cen
 
   const seatNode = (seat: TableSeat, style?: CSSProperties) => {
     const selected = selectedUserId === seat.userId;
-    const droppable = armed === 'check' && Boolean(seat.characterId);
+    const droppable = armed === 'check' || (armed === 'equipment' && Boolean(seat.characterId));
     return (
       <button
         key={seat.userId}
@@ -73,7 +86,7 @@ export default function TableRing({ seats, selectedUserId, readOnly = false, cen
         onDrop={e => {
           e.preventDefault();
           const kind = (e.dataTransfer.getData(DRAG_MIME) || e.dataTransfer.getData('text/plain')) as TableDeliverable;
-          if (kind) deliver(kind, seat);
+          if (kind && TARGETED_DELIVERABLES.has(kind)) deliver(kind, seat);
         }}
         style={style}
         className={`flex w-20 flex-col items-center gap-1 rounded-xl px-1 py-1 transition-colors ${
@@ -84,9 +97,11 @@ export default function TableRing({ seats, selectedUserId, readOnly = false, cen
         title={
           armed === 'check' && !seat.characterId
             ? `${seat.username} 未绑定角色卡，无法发起检定`
-            : seat.characterName
-              ? `${seat.username} · ${seat.characterName}`
-              : seat.username
+            : armed === 'equipment' && !seat.characterId
+              ? `${seat.username} 未绑定角色卡，无法定向投送装备`
+              : seat.characterName
+                ? `${seat.username} · ${seat.characterName}`
+                : seat.username
         }
       >
         <span
@@ -128,16 +143,23 @@ export default function TableRing({ seats, selectedUserId, readOnly = false, cen
       <button
         key={d.kind}
         type="button"
-        draggable={d.enabled}
+        draggable={d.enabled && d.targeted}
         onDragStart={e => {
-          if (!d.enabled) return;
+          if (!d.enabled || !d.targeted) return;
           e.dataTransfer.setData(DRAG_MIME, d.kind);
           e.dataTransfer.setData('text/plain', d.kind);
           e.dataTransfer.effectAllowed = 'move';
           setArmed(d.kind);
         }}
         onDragEnd={() => setArmed(null)}
-        onClick={() => d.enabled && setArmed(prev => (prev === d.kind ? null : d.kind))}
+        onClick={() => {
+          if (!d.enabled) return;
+          if (d.targeted) {
+            setArmed(prev => (prev === d.kind ? null : d.kind));
+            return;
+          }
+          deliver(d.kind);
+        }}
         disabled={!d.enabled}
         title={d.hint}
         className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs transition-colors ${
@@ -185,6 +207,9 @@ export default function TableRing({ seats, selectedUserId, readOnly = false, cen
                 )}
                 {armed === 'check' && (
                   <div className="text-[11px] text-white/60">已选中检定，点击有角色卡的成员</div>
+                )}
+                {armed === 'equipment' && (
+                  <div className="text-[11px] text-white/60">已选中装备投送，点击要送达的成员</div>
                 )}
               </div>
             </div>

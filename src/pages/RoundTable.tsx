@@ -1,6 +1,6 @@
 // DM 圆桌页：环形桌面 + 任务流 + 搜索入口 + 跳转卡
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { Send, Ban, Dices, Inbox, Hourglass, Eye, Gavel, Check, X, History, ListChecks, Sparkles, ScrollText, Shield, Skull, Settings, Swords, ListTodo } from 'lucide-react';
+import { Send, Ban, Dices, Inbox, Hourglass, Eye, Gavel, Check, X, History, ListChecks, Sparkles, ScrollText, Shield, Skull, Settings, Swords, ListTodo, Gift, Package, ShoppingBag } from 'lucide-react';
 import type { TableMessage, CheckRequestPayload, CheckResultPayload, CheckKind, DcMode, DecisionRequestPayload } from '@/types/roundTable';
 import type { SpellCastRequestPayload, SpellCastDecisionPayload } from '@/types/spellCast';
 import { SKILL_LABELS, ABILITY_LABELS } from '@/types/roundTable';
@@ -13,6 +13,9 @@ import { useCampaign } from '@/contexts/CampaignContext';
 import { useAuth } from '@/contexts/AuthContext';
 import TableRing, { type TableDeliverable, type TableSeat } from '@/components/roundtable/TableRing';
 import CollapsibleSection from '@/components/roundtable/CollapsibleSection';
+import EquipmentDeliverPicker from '@/components/roundtable/EquipmentDeliverPicker';
+import TreasureHandoutPicker from '@/components/roundtable/TreasureHandoutPicker';
+import ShopComposer from '@/components/roundtable/ShopComposer';
 import GlobalSearch from '@/components/search/GlobalSearch';
 import JumpCard from '@/components/roundtable/JumpCard';
 import SpellDeclarationCard from '@/components/roundtable/SpellDeclarationCard';
@@ -68,6 +71,10 @@ export default function RoundTable() {
   const [reviewTask, setReviewTask] = useState<GrowthTask | null>(null);
   const [composerOpen, setComposerOpen] = useState(false);
   const [battlePushOpen, setBattlePushOpen] = useState(false);
+  const [equipmentDeliverOpen, setEquipmentDeliverOpen] = useState(false);
+  const [treasureHandoutOpen, setTreasureHandoutOpen] = useState(false);
+  const [shopComposerOpen, setShopComposerOpen] = useState(false);
+  const [deliverTargetCharId, setDeliverTargetCharId] = useState('');
 
   useEffect(() => {
     void growthTaskStore.refresh();
@@ -126,8 +133,21 @@ export default function RoundTable() {
   }, [boundChars, members, user?.id]);
 
   const handleSeatDeliver = useCallback((kind: TableDeliverable, seat: TableSeat) => {
+    if (kind === 'equipment') {
+      if (!seat.characterId) {
+        setError(`${seat.username} 未绑定角色卡，无法定向投送装备`);
+        return;
+      }
+      setError('');
+      setSelectedUserId(seat.userId);
+      setDeliverTargetCharId(seat.characterId);
+      setEquipmentDeliverOpen(true);
+      setNotice(`装备投送目标已选中：${seat.username} · ${seat.characterName}`);
+      setTimeout(() => scrollToSection('hub-equipment-deliver'), 0);
+      return;
+    }
     if (kind !== 'check') {
-      setNotice('任务与物资投送将在圆桌后续阶段接入');
+      setNotice('该投送方式为全桌投放，请从发起面板投放');
       return;
     }
     if (!seat.characterId) {
@@ -139,6 +159,18 @@ export default function RoundTable() {
     setCharId(seat.characterId);
     setNotice(`检定目标已选中：${seat.username} · ${seat.characterName}`);
     document.getElementById('check-composer')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, []);
+
+  const handleBroadcastDeliver = useCallback((kind: TableDeliverable) => {
+    if (kind === 'treasure') {
+      setTreasureHandoutOpen(true);
+      setTimeout(() => scrollToSection('hub-treasure-handout'), 0);
+      return;
+    }
+    if (kind === 'shop') {
+      setShopComposerOpen(true);
+      setTimeout(() => scrollToSection('hub-shop-composer'), 0);
+    }
   }, []);
 
   const handleSeatSelect = useCallback((seat: TableSeat) => {
@@ -347,6 +379,35 @@ export default function RoundTable() {
           subtitle="创建与管理战斗记录"
           to="/combat"
         />
+        <JumpCard
+          icon={Gift}
+          title="装备投送"
+          subtitle="定向写入角色背包"
+          onClick={() => {
+            setEquipmentDeliverOpen(true);
+            setTimeout(() => scrollToSection('hub-equipment-deliver'), 0);
+          }}
+        />
+        <JumpCard
+          icon={Package}
+          title="宝藏投送"
+          subtitle="只读清单投放全桌"
+          tone="amber"
+          onClick={() => {
+            setTreasureHandoutOpen(true);
+            setTimeout(() => scrollToSection('hub-treasure-handout'), 0);
+          }}
+        />
+        <JumpCard
+          icon={ShoppingBag}
+          title="商店管理"
+          subtitle="组货定价并开放"
+          tone="emerald"
+          onClick={() => {
+            setShopComposerOpen(true);
+            setTimeout(() => scrollToSection('hub-shop-composer'), 0);
+          }}
+        />
         <JumpCard icon={ScrollText} title="剧情工作台" subtitle="笔记、账本、道具投送" to="/story" />
         <JumpCard
           icon={History}
@@ -399,6 +460,7 @@ export default function RoundTable() {
               selectedUserId={selectedUserId}
               onSelectSeat={handleSeatSelect}
               onDeliver={handleSeatDeliver}
+              onDeliverBroadcast={handleBroadcastDeliver}
             />
           </div>
 
@@ -544,6 +606,51 @@ export default function RoundTable() {
               onRefresh={refreshOverview}
             />
           </CollapsibleSection>
+
+          <div id="hub-equipment-deliver" className="scroll-mt-4">
+            <CollapsibleSection
+              title="装备投送"
+              icon={Gift}
+              defaultOpen={false}
+              open={equipmentDeliverOpen}
+              onToggle={setEquipmentDeliverOpen}
+              hint="定向写入目标角色背包"
+            >
+              <EquipmentDeliverPicker
+                characters={boundChars}
+                presetCharacterId={deliverTargetCharId}
+                onDelivered={setNotice}
+              />
+            </CollapsibleSection>
+          </div>
+
+          <div id="hub-treasure-handout" className="scroll-mt-4">
+            <CollapsibleSection
+              title="宝藏投送"
+              icon={Package}
+              defaultOpen={false}
+              open={treasureHandoutOpen}
+              onToggle={setTreasureHandoutOpen}
+              tone="amber"
+              hint="只读清单投放全桌"
+            >
+              <TreasureHandoutPicker onDelivered={setNotice} />
+            </CollapsibleSection>
+          </div>
+
+          <div id="hub-shop-composer" className="scroll-mt-4">
+            <CollapsibleSection
+              title="商店管理"
+              icon={ShoppingBag}
+              defaultOpen={false}
+              open={shopComposerOpen}
+              onToggle={setShopComposerOpen}
+              tone="emerald"
+              hint="组货定价并开放给玩家"
+            >
+              <ShopComposer onNotice={setNotice} />
+            </CollapsibleSection>
+          </div>
         </div>
 
         {/* 右列：任务流 */}
