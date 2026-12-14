@@ -15,6 +15,8 @@ Updated: 2026-12-14
 
 三类形态的投送粒度不同：商店与宝藏是**全桌投放**（广播给团组已绑定玩家），装备是**定向投送**（单个角色，复用座位选择）。
 
+投送入口：装备投送同时支持「拖拽到座位」与「发起面板选择装备 + 角色」两种入口，二者等价，最终调用同一 `equipment-deliver` 端点；商店与宝藏只经发起面板投放，不参与座位选择。
+
 ## Architecture
 
 ```mermaid
@@ -70,13 +72,13 @@ stateDiagram-v2
 | `src/components/roundtable/ShopCard.tsx` | 玩家商店卡：商品清单、售价、余额校验、加入购物车、购买提交；每张角色一个结算主体 |
 | `src/components/roundtable/SupplyMessageCard.tsx` | 物资通知卡：`treasure` 只读清单 / `equipment` 到货通知；无写入入口 |
 | `src/components/roundtable/TreasureHandoutPicker.tsx` | DM 选宝藏（复用 `treasureStore.getAll`）→ 生成只读快照 → 投送 |
-| `src/components/roundtable/EquipmentDeliverPicker.tsx` | DM 选装备库条目 → 选目标座位角色 → 投送 |
+| `src/components/roundtable/EquipmentDeliverPicker.tsx` | DM 装备投送面板：先选装备库条目，再选目标角色，直接投送；与拖拽入口等价，共用同一投送端点 |
 
 ### 前端修改
 
 | 文件 | 改动 |
 |------|------|
-| `src/components/roundtable/TableRing.tsx` | `TableDeliverable` 由 `'check' \| 'task' \| 'treasure'` 扩展为 `'check' \| 'task' \| 'equipment' \| 'treasure' \| 'shop'`；`equipment` 走座位定向选择，`treasure`/`shop` 走全桌投放（不要求座位） |
+| `src/components/roundtable/TableRing.tsx` | `TableDeliverable` 由 `'check' \| 'task' \| 'treasure'` 扩展为 `'check' \| 'task' \| 'equipment' \| 'treasure' \| 'shop'`；`equipment` 支持两种入口——拖到座位定向选择、或发起面板选择装备+角色后直接投送；`treasure`/`shop` 走全桌投放（不要求座位） |
 | `src/pages/RoundTable.tsx` | `handleSeatDeliver` 放行 `equipment`（选中目标角色并滚动到装备投送表单）；新增「商店管理 / 宝藏投放 / 装备投送」发起面板；加载本团组商店列表 |
 | `src/pages/PlayerRoundTable.tsx` | 渲染开放商店卡与物资通知卡（并入任务流分区 `hub-supplies`） |
 | `src/types/roundTable.ts` | 消息类型联合追加 `'supply'` 与 `SupplyPayload` |
@@ -130,7 +132,7 @@ CREATE INDEX IF NOT EXISTS idx_shops_campaign_status
 
 - 售价以 `ShopItem.price` 为结算权威，独立于 `equipmentSnapshot.price`（DM 定价覆盖）。
 - `equipmentSnapshot` 在商店创建时冻结；装备库后续变更不影响在售商店。
-- `stock` 首期恒为 `null`（不限量），预留二期库存。
+- `stock` 首期不追踪（恒为 `null`，不限量），仅预留字段给二期库存。
 
 ### 物资消息 payload（存 `table_messages.payload`，`type = 'supply'`）
 
