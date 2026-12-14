@@ -1,6 +1,7 @@
 // 圆桌消息信箱类型（与 functions/api/table/_shared.ts 同构）
 import type { AbilityKey } from './character';
 import type { SpellCastDecisionPayload, SpellCastRequestPayload } from './spellCast';
+import type { EquipmentItem } from './equipment';
 
 export type TableMessageType =
   | 'check_request'
@@ -9,7 +10,8 @@ export type TableMessageType =
   | 'decision_request'
   | 'decision_result'
   | 'spell_request'
-  | 'spell_result';
+  | 'spell_result'
+  | 'supply';
 export type TableMessageStatus = 'pending' | 'processing' | 'answered' | 'cancelled';
 
 /** 检定类别：属性检定 / 技能检定 / 豁免检定 */
@@ -70,6 +72,36 @@ export interface SpectateInvitePayload {
   title: string;
 }
 
+/** 物资投送形态：商店开放 / 宝藏只读 / 装备到货 */
+export type SupplyKind = 'shop' | 'treasure' | 'equipment';
+
+/** 物资通知里单条物品（宝藏与装备共用，快照可选） */
+export interface SupplyItem {
+  name: string;
+  quantity: number;
+  unitPrice?: { amount: number; unit: 'pp' | 'gp' | 'ep' | 'sp' | 'cp' };
+  category?: string;
+  equipmentId?: string;
+  equipmentSnapshot?: EquipmentItem;
+}
+
+/** 物资通知（type=supply）：不可变信息类消息，payload 只读 */
+export interface SupplyPayload {
+  supplyKind: SupplyKind;
+  shopId?: string;
+  shopTitle?: string;
+  treasureId?: string;
+  title?: string;
+  currency?: { pp: number; gp: number; ep: number; sp: number; cp: number };
+  items?: SupplyItem[];
+  experience?: number;
+  characterId?: string;
+  characterName?: string;
+  note?: string;
+  snapshotAt?: number;
+  deliveredAt?: number;
+}
+
 /** 玩家当前所在观战房间（每人同时最多一场） */
 export interface CurrentSpectateRoom {
   roomId: string;
@@ -122,7 +154,8 @@ export interface TableMessage {
     | DecisionRequestPayload
     | DecisionResultPayload
     | SpellCastRequestPayload
-    | SpellCastDecisionPayload;
+    | SpellCastDecisionPayload
+    | SupplyPayload;
   status: TableMessageStatus;
   replyMessageId: string | null;
   createdAt: number;

@@ -9,10 +9,36 @@ export type TableMessageType =
   | 'decision_request'
   | 'decision_result'
   | 'spell_request'
-  | 'spell_result';
+  | 'spell_result'
+  | 'supply';
 export type TableMessageStatus = 'pending' | 'processing' | 'answered' | 'cancelled';
 export type CheckKind = 'ability' | 'skill' | 'save';
 export type DcMode = 'open' | 'hidden_dc' | 'value_only';
+export type SupplyKind = 'shop' | 'treasure' | 'equipment';
+
+/** 物资通知 payload（type=supply）：不可变信息类消息 */
+export interface SupplyPayload {
+  supplyKind: SupplyKind;
+  shopId?: string;
+  shopTitle?: string;
+  treasureId?: string;
+  title?: string;
+  currency?: { pp: number; gp: number; ep: number; sp: number; cp: number };
+  items?: {
+    name: string;
+    quantity: number;
+    unitPrice?: { amount: number; unit: string };
+    category?: string;
+    equipmentId?: string;
+    equipmentSnapshot?: unknown;
+  }[];
+  experience?: number;
+  characterId?: string;
+  characterName?: string;
+  note?: string;
+  snapshotAt?: number;
+  deliveredAt?: number;
+}
 
 export interface SpectateInvitePayload {
   roomId: string;
@@ -80,6 +106,19 @@ export async function isCharacterBoundTo(env: Env, userId: string, characterId: 
     .bind(userId, characterId)
     .first<{ ok: number }>();
   return row?.ok === 1;
+}
+
+/** 团组内所有已绑定角色的玩家账号（去重），供全桌投放广播 */
+export async function listBoundUserIds(env: Env, campaignId: string): Promise<string[]> {
+  const result = await env.DB
+    .prepare(
+      `SELECT DISTINCT uc.user_id AS user_id
+       FROM user_characters uc JOIN characters c ON c.id = uc.character_id
+       WHERE c.campaign_id = ?`,
+    )
+    .bind(campaignId)
+    .all<{ user_id: string }>();
+  return (result.results ?? []).map(r => r.user_id).filter(Boolean);
 }
 
 /**
