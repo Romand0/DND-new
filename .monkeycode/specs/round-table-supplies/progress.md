@@ -9,13 +9,14 @@
 ## 阶段状态
 
 - [x] P0 需求与设计：`requirements.md` + `design.md` 初稿完成（2026-12-14），三项关键决策已确认
-- [ ] P1 商店数据层：`migrations/0023_shops.sql` + `src/types/shop.ts` + `functions/api/shops/`（CRUD/status）+ DM `ShopComposer` / 玩家 `ShopCard`
-- [ ] P2 自助购买：`functions/api/shops/[id]/purchase.ts`（服务端校验 + 原子落库 + 乐观锁）+ 购买日志 + 探针
-- [ ] P3 宝藏只读投送：`functions/api/table/treasure-handout.ts` + `SupplyMessageCard`（treasure 只读）+ `TreasureHandoutPicker`
-- [ ] P4 装备定向投送：`functions/api/table/equipment-deliver.ts` + `EquipmentDeliverPicker` + `TableRing` deliverable 扩展 + 玩家通知卡
-- [ ] P5 圆桌接线与回归：`RoundTable` / `PlayerRoundTable` 分区接入、`src/lib/api.ts`、`src/types/roundTable.ts` 扩展、消息类型回归、构建与探针
+- [x] P1 商店数据层：`migrations/0023_shops.sql` + `src/types/shop.ts` + `functions/api/shops/`（CRUD/status）+ DM `ShopComposer` / 玩家 `ShopCard`
+- [x] P2 自助购买：`functions/api/shops/[id]/purchase.ts`（服务端校验 + 原子落库 + 乐观锁）+ 购买日志
+- [x] P3 宝藏只读投送：`functions/api/table/treasure-handout.ts` + `SupplyMessageCard`（treasure 只读）+ `TreasureHandoutPicker`
+- [x] P4 装备定向投送：`functions/api/table/equipment-deliver.ts` + `EquipmentDeliverPicker` + `TableRing` deliverable 扩展 + 玩家通知卡
+- [x] P5 圆桌接线与回归：`RoundTable` / `PlayerRoundTable` 分区接入、`src/lib/api.ts`、`src/types/roundTable.ts` 扩展
+- [ ] P6 数据级探针：`scripts/probes/probe-supplies.cjs`（购买扣款/写背包、并发幂等、装备投送通知、宝藏快照解耦）未编写
 
-当前：P0 完成（规格待评审），P1 未启动。
+当前：P1-P5 已实现并合并推送 main（commit `7d41924`），tsc + build + functions esbuild --bundle 均通过；P6 探针待补。
 
 ## 已决策
 
@@ -32,9 +33,9 @@
 
 ## 下一步
 
-1. 评审 `requirements.md` / `design.md`，确认商店模板二期口径与库存字段是否首期即纳入。
-2. P1 起：新建 `migrations/0023_shops.sql`、`src/types/shop.ts`、`functions/api/shops/index.ts` 与 `[id].ts`。
-3. 服务端货币换算 / 装备实例构造抽到 `functions/api/shops/_shared.ts`，与 `src/data/characterStore.ts:563` 口径对齐。
+1. P6 数据级探针：断言 `purchase` 货币换算/实例 childId 唯一/余额不足与未绑定错误码、并发乐观锁 409、`equipment-deliver` 写背包+一条定向 supply、`treasure-handout` N 条广播且快照与源解耦。
+2. 上线前置：D1 手动 apply `migrations/0023_shops.sql`。
+3. 手动 E2E（双浏览器）：建店→开放→购买→背包/货币/通知一致；余额不足与商店关闭报错；宝藏只读无领取入口；装备拖座位与面板入口等价。
 
 ## 验证方式
 
@@ -45,5 +46,5 @@
 
 ## 分支与提交
 
-- 分支：`feature/round-table-supplies`
-- 关键提交：待创建
+- 分支：`feature/round-table-supplies-impl`（已合并 main 并推送）
+- 关键提交：`4cd5115` 后端端点与类型、`a7142f7` 前端 UI、`7d41924` 合并 main
