@@ -4,6 +4,7 @@ import { ShoppingBag, Minus, Plus, Loader2 } from 'lucide-react';
 import type { Shop, ShopItem } from '@/types/shop';
 import type { BoundCharacterInfo } from '@/types/roundTable';
 import { characterStore } from '@/data/characterStore';
+import { shopPriceToCopper } from '@/data/shopPricing';
 import * as api from '@/lib/api';
 
 interface Props {
@@ -12,16 +13,7 @@ interface Props {
   onPurchased?: (message: string) => void;
 }
 
-// 单价 → 铜币（ep 与 gp 同属百位档：1pp=1000cp, 1gp=100cp, 1ep=20cp, 1sp=10cp）
-function toCopper(amount: number, unit: string): number {
-  switch (unit) {
-    case 'pp': return Math.floor(amount * 1000);
-    case 'gp': return Math.floor(amount * 100);
-    case 'ep': return Math.floor(amount * 20);
-    case 'sp': return Math.floor(amount * 10);
-    default: return Math.floor(amount);
-  }
-}
+const toCopper = shopPriceToCopper;
 
 export default function ShopCard({ shop, characters, onPurchased }: Props) {
   const [charId, setCharId] = useState(characters[0]?.id ?? '');
