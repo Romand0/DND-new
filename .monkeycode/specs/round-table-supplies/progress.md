@@ -18,11 +18,13 @@
 - [x] P7 商店商品选择重构：抽受控 `EquipmentFilterBar`（`EquipmentPicker` 复用），新增 `ShopItemPicker` 多选选择器（按分类/子分类批量全选 + 单条点选，排除虚拟条目：生成器/卷轴泛条目/具体卷轴），`ShopComposer` 从「搜索下拉单条添加」改为调用选择器批量加入（保留已加条目定价）
 - [x] P8 任务投送（检定归入任务）：`TableRing` 用单个「任务」定向投送物替代独立「检定」+禁用占位「任务」；DM「发起任务」区分页签 检定/目标委托；新增 `type=task`（`taskKind=objective`）+ `type=task_result` 消息与端点 `table/task-assign`、`table/task-complete`（镜像 check-result 原子批+幂等）；DM/玩家任务 hub 统一「任务」分区；待办判定改看「状态 + 是否收到回执」修复 outbox 状态滞后
 
-当前：P1-P8 全部完成，tsc + build + probe 全绿。
+当前：P1-P11 全部完成，tsc + build 全绿（P6 探针不变）。
 
 - [x] P9 圆桌投送改分页（用户 2026-12-15）：圆桌页 5 个 DM 投送功能（发起任务 / 战斗投送 / 装备投送 / 宝藏投送 / 商店管理）从「堆叠可折叠区」改为「共用上方 `TableRing` 玩家选择面板的分页面板」：顶部 `RT_TABS` 分页条 + 单一内容区，5 个面板常驻挂载用 `hidden` 切显隐（保留各自内部状态）；顶部 `JumpCard` 点击由「展开+滚动」改为 `goTab()` 切换分页；座位投送（任务/装备）与全桌投放（宝藏/商店）也统一落到对应分页；移除 `CollapsibleSection` 包裹与 5 个 open 状态，错误/提示条上移到面板顶部全局显示。右列「任务流」历史分区保持 `CollapsibleSection` 不变。
 
 - [x] P10 圆桌细节（用户 2026-12-15）：① 宝藏投送成功后 `navigate` 到 `/inventory/treasures/:id/distribute`，把「只读广播 → 分配入库」串成一条链路；② `TableRing` 新增可选 `onSeatDoubleClick`，DM 双击座位头像（非 armed/非只读）跳转 `/characters/:id` 角色详情；③ `SyncButton` 展示范围收敛为白名单（`Layout.SHOW_SYNC_BUTTON_PATHS`：`/`、`/c/:campaignId/home`、`/characters`、`/characters/:id`），并从 `CharacterInventory` 移除内联 `<SyncButton />`。规则已写入 `.monkeycode/MEMORY.md`。
+
+- [x] P11 批量接收者选择推广（用户 2026-12-15）：把战斗投送的多选接收者框抽成通用 `RecipientPicker`（`Set<id>` + 搜索/全选/清空 + 复选列表，选项载荷 `{id,primary,secondary,badge?,disabled?,searchText?}`）。`SpectateRecipientPicker` 改为薄封装（按玩家），新增 `CharacterRecipientPicker`（按已绑定角色）。装备投送 `EquipmentDeliverPicker` 由单目标改为多选接收角色（逐个调用 `/table/equipment-deliver`，座位投送以 `presetToken` 递增把目标追加进集合，可多次拖拽累积）；发起任务表单 `RoundTable` 把 `charId` 换成 `taskCharIds: Set<string>`，检定/目标委托都逐个派发给所选角色（`CharacterRecipientPicker` + 全选/清空），座位点选保留单目标语义（批量走面板多选框）。tsc + build 全绿。
 
 ## 已决策
 
