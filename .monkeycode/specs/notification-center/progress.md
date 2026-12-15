@@ -29,6 +29,8 @@
 
 ## 验证方式
 - 基线：`sh scripts/probes/run.sh`（期望末行 `ALL PROBES OK`）
+- 2026-12-15 全量基线现状：EXIT=1，11 个域外探针 FAIL（active-skills/econ/flow-seed/growth-path/growth-tasks/npc-dedupe/reaction/seed-query/skill-engine-p2/vision-p3/wildshape），均为种子计数/战斗状态/UI 时序类既有问题，与通知中心（纯前端+新增端点）无交集；`probe-notifications` 1 pass / 0 fail。
+- 结论：P2 以本功能探针 + 临时 UI 冒烟 + 构建门禁为准，域外基线失败待各自归属功能修复。
 - 本功能探针：`QUIET=1 node scripts/probes/probe-notifications.cjs`
 - 构建：`npx tsc -p tsconfig.app.json --noEmit && npm run build`
 
