@@ -1,5 +1,5 @@
-// DM 装备投送面板：用装备库选择器（EquipmentPicker）挑条目 + 数量 + 目标角色，
-// 直接服务端写入目标背包并发到货通知。与「拖装备到座位」入口等价，最终调用 /table/equipment-deliver。
+// DM 装备投送面板：用装备库选择器（EquipmentPicker）挑条目 + 数量 + 多位接收角色，
+// 直接服务端逐个写入目标背包并发到货通知。与「拖装备到座位」入口等价，最终调用 /table/equipment-deliver。
 import { useEffect, useState } from 'react';
 import { Gift, Send, Package, X } from 'lucide-react';
 import type { EquipmentItem } from '@/types/equipment';
@@ -7,11 +7,14 @@ import type { BoundCharacterInfo } from '@/types/roundTable';
 import { isMagicGenerator } from '@/data/magicGenerators';
 import { isScrollEquipmentItem } from '@/data/spellScrolls';
 import EquipmentPicker from '@/components/EquipmentPicker';
+import CharacterRecipientPicker from './CharacterRecipientPicker';
 import * as api from '@/lib/api';
 
 interface Props {
   characters: BoundCharacterInfo[];
   presetCharacterId?: string;
+  /** 每次座位投送递增，用于重复投送同一角色时仍能触发追加 */
+  presetToken?: number;
   onDelivered?: (message: string) => void;
 }
 
@@ -19,18 +22,27 @@ interface Props {
 const isDeliverableItem = (item: EquipmentItem): boolean =>
   !isMagicGenerator(item) && !isScrollEquipmentItem(item);
 
-export default function EquipmentDeliverPicker({ characters, presetCharacterId, onDelivered }: Props) {
+export default function EquipmentDeliverPicker({ characters, presetCharacterId, presetToken, onDelivered }: Props) {
   const [selected, setSelected] = useState<EquipmentItem | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [quantityText, setQuantityText] = useState('1');
-  const [targetCharId, setTargetCharId] = useState(presetCharacterId || '');
+  const [targetCharIds, setTargetCharIds] = useState<Set<string>>(
+    () => new Set(presetCharacterId ? [presetCharacterId] : []),
+  );
   const [note, setNote] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
 
+  // 座位投送把目标角色追加到当前多选集合，支持多次拖拽累积接收者
   useEffect(() => {
-    if (presetCharacterId) setTargetCharId(presetCharacterId);
-  }, [presetCharacterId]);
+    if (!presetCharacterId) return;
+    setTargetCharIds((prev) => {
+      if (prev.has(presetCharacterId)) return prev;
+      const next = new Set(prev);
+      next.add(presetCharacterId);
+      return next;
+    });
+  }, [presetCharacterId, presetToken]);
 
   const quantity = Math.max(1, Math.floor(Number(quantityText) || 1));
 
@@ -40,22 +52,35 @@ export default function EquipmentDeliverPicker({ characters, presetCharacterId, 
   };
 
   const submit = async () => {
-    if (!targetCharId) { setError('请选择目标角色'); return; }
+    const targets = characters.filter((c) => targetCharIds.has(c.id));
+    if (targets.length === 0) { setError('请选择至少一位目标角色'); return; }
     if (!selected) { setError('请选择要投送的装备'); return; }
     setSending(true);
     setError('');
+    const item = selected;
+    const deliveredTo: string[] = [];
+    const failed: string[] = [];
     try {
-      await api.deliverEquipment({
-        characterId: targetCharId,
-        items: [{ equipmentId: selected.id, quantity }],
-        note: note.trim() || undefined,
-      });
-      const target = characters.find(c => c.id === targetCharId);
-      onDelivered?.(`已向 ${target?.name ?? '目标角色'} 投送 ${selected.name} ×${quantity}`);
-      setNote('');
-      setSelected(null);
-    } catch (e: any) {
-      setError(e?.message || '投送失败，请重试');
+      for (const target of targets) {
+        try {
+          await api.deliverEquipment({
+            characterId: target.id,
+            items: [{ equipmentId: item.id, quantity }],
+            note: note.trim() || undefined,
+          });
+          deliveredTo.push(target.name);
+        } catch {
+          failed.push(target.name);
+        }
+      }
+      if (deliveredTo.length > 0) {
+        onDelivered?.(`已向 ${deliveredTo.length} 位角色投送 ${item.name} ×${quantity}`);
+        setNote('');
+        setSelected(null);
+      }
+      if (failed.length > 0) {
+        setError(`投送失败：${failed.join('、')}`);
+      }
     } finally {
       setSending(false);
     }
@@ -102,30 +127,25 @@ export default function EquipmentDeliverPicker({ characters, presetCharacterId, 
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
-        <div>
-          <label className="text-xs dark:text-text-dark-muted light:text-text-light-muted mb-1 block">数量</label>
-          <input
-            type="number"
-            min={1}
-            value={quantityText}
-            onChange={e => setQuantityText(e.target.value)}
-            className="w-full px-2.5 py-2 rounded-lg border text-sm dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light outline-none focus:border-primary"
-          />
-        </div>
-        <div>
-          <label className="text-xs dark:text-text-dark-muted light:text-text-light-muted mb-1 block">目标角色</label>
-          <select
-            value={targetCharId}
-            onChange={e => setTargetCharId(e.target.value)}
-            className="w-full px-2.5 py-2 rounded-lg border text-sm dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light outline-none focus:border-primary"
-          >
-            <option value="">选择角色…</option>
-            {characters.map(c => (
-              <option key={c.id} value={c.id}>{c.name}（{c.boundUserName || '未绑定'}）</option>
-            ))}
-          </select>
-        </div>
+      <div>
+        <label className="text-xs dark:text-text-dark-muted light:text-text-light-muted mb-1 block">每位角色数量</label>
+        <input
+          type="number"
+          min={1}
+          value={quantityText}
+          onChange={e => setQuantityText(e.target.value)}
+          className="w-full px-2.5 py-2 rounded-lg border text-sm dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light outline-none focus:border-primary"
+        />
+      </div>
+
+      <div>
+        <label className="text-xs dark:text-text-dark-muted light:text-text-light-muted mb-1 block">接收角色（可多选）</label>
+        <CharacterRecipientPicker
+          characters={characters}
+          selected={targetCharIds}
+          onSelectedChange={setTargetCharIds}
+          footer="每位选中角色各获得一份，逐个写入其背包。"
+        />
       </div>
 
       <div>
@@ -144,11 +164,11 @@ export default function EquipmentDeliverPicker({ characters, presetCharacterId, 
 
       <button
         onClick={submit}
-        disabled={sending || !selected || !targetCharId}
+        disabled={sending || !selected || targetCharIds.size === 0}
         className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-white text-sm hover:bg-primary/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
       >
         {sending ? <Send className="w-4 h-4 animate-pulse" /> : <Gift className="w-4 h-4" />}
-        {sending ? '投送中…' : '投送装备'}
+        {sending ? '投送中…' : `投送装备${targetCharIds.size > 1 ? `（${targetCharIds.size} 位）` : ''}`}
       </button>
 
       {pickerOpen && (

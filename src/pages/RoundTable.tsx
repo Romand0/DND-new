@@ -15,6 +15,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import TableRing, { type TableDeliverable, type TableSeat } from '@/components/roundtable/TableRing';
 import CollapsibleSection from '@/components/roundtable/CollapsibleSection';
 import EquipmentDeliverPicker from '@/components/roundtable/EquipmentDeliverPicker';
+import CharacterRecipientPicker from '@/components/roundtable/CharacterRecipientPicker';
 import TreasureHandoutPicker from '@/components/roundtable/TreasureHandoutPicker';
 import ShopComposer from '@/components/roundtable/ShopComposer';
 import GlobalSearch from '@/components/search/GlobalSearch';
@@ -69,7 +70,7 @@ export default function RoundTable() {
   const [boundChars, setBoundChars] = useState<BoundCharacterInfo[]>([]);
   const [members, setMembers] = useState<CampaignMember[]>([]);
   const [selectedUserId, setSelectedUserId] = useState('');
-  const [charId, setCharId] = useState('');
+  const [taskCharIds, setTaskCharIds] = useState<Set<string>>(() => new Set());
   const [checkKind, setCheckKind] = useState<CheckKind>('ability');
   const [checkKey, setCheckKey] = useState<AbilityKeyStr>('strength');
   const [dcText, setDcText] = useState('15');
@@ -90,6 +91,7 @@ export default function RoundTable() {
   const [reviewTask, setReviewTask] = useState<GrowthTask | null>(null);
   const [activeTab, setActiveTab] = useState<RtTab>('task');
   const [deliverTargetCharId, setDeliverTargetCharId] = useState('');
+  const [deliverTargetNonce, setDeliverTargetNonce] = useState(0);
 
   useEffect(() => {
     void growthTaskStore.refresh();
@@ -161,6 +163,7 @@ export default function RoundTable() {
       setError('');
       setSelectedUserId(seat.userId);
       setDeliverTargetCharId(seat.characterId);
+      setDeliverTargetNonce(n => n + 1);
       goTab('equipment');
       setNotice(`装备投送目标已选中：${seat.username} · ${seat.characterName}`);
       return;
@@ -175,7 +178,7 @@ export default function RoundTable() {
     }
     setError('');
     setSelectedUserId(seat.userId);
-    setCharId(seat.characterId);
+    setTaskCharIds(new Set([seat.characterId]));
     goTab('task');
     setNotice(`任务目标已选中：${seat.username} · ${seat.characterName}`);
   }, [goTab]);
@@ -193,7 +196,8 @@ export default function RoundTable() {
   const handleSeatSelect = useCallback((seat: TableSeat) => {
     setSelectedUserId(seat.userId);
     if (seat.characterId) {
-      setCharId(seat.characterId);
+      // 点座位将任务目标设为该单一角色；批量选择走面板内的多选框
+      setTaskCharIds(new Set([seat.characterId]));
       setError('');
     }
   }, []);
@@ -301,60 +305,78 @@ export default function RoundTable() {
   const hasTaskContent = pendingTotal > 0 || hasHistory;
 
   const submit = useCallback(async () => {
-    const char = boundChars.find(c => c.id === charId);
-    if (!char) { setError('请选择目标角色'); return; }
+    const targets = boundChars.filter(c => taskCharIds.has(c.id));
+    if (targets.length === 0) { setError('请选择至少一位目标角色'); return; }
     const dc = parseInt(dcText, 10);
     if (!Number.isFinite(dc) || dc < 1 || dc > 30) { setError('DC 需为 1-30 的数值'); return; }
     setSending(true);
     setError('');
     setNotice('');
+    const failed: string[] = [];
+    let ok = 0;
     try {
-      await api.sendCheckRequest({
-        characterId: charId,
-        checkKind,
-        checkKey,
-        checkLabel: selectedLabel,
-        dc,
-        dcMode,
-        note: note.trim(),
-      });
-      setNotice(`已抛送：${char.name} · ${selectedLabel} · DC ${dc}`);
-      setNote('');
+      for (const char of targets) {
+        try {
+          await api.sendCheckRequest({
+            characterId: char.id,
+            checkKind,
+            checkKey,
+            checkLabel: selectedLabel,
+            dc,
+            dcMode,
+            note: note.trim(),
+          });
+          ok++;
+        } catch {
+          failed.push(char.name);
+        }
+      }
+      if (ok > 0) setNotice(`已向 ${ok} 位角色抛送：${selectedLabel} · DC ${dc}`);
+      if (failed.length > 0) setError(`抛送失败：${failed.join('、')}`);
+      if (ok > 0) setNote('');
       outbox.refresh();
-    } catch (e: any) {
-      setError(e?.message || '抛送失败，请重试');
     } finally {
       setSending(false);
     }
-  }, [boundChars, charId, checkKind, checkKey, selectedLabel, dcText, dcMode, note, outbox]);
+  }, [boundChars, taskCharIds, checkKind, checkKey, selectedLabel, dcText, dcMode, note, outbox]);
 
   const submitObjective = useCallback(async () => {
-    const char = boundChars.find(c => c.id === charId);
-    if (!char) { setError('请选择目标角色'); return; }
+    const targets = boundChars.filter(c => taskCharIds.has(c.id));
+    if (targets.length === 0) { setError('请选择至少一位目标角色'); return; }
     if (!objTitle.trim()) { setError('请填写任务标题'); return; }
     setSending(true);
     setError('');
     setNotice('');
+    const failed: string[] = [];
+    let ok = 0;
     try {
-      await api.assignObjectiveTask({
-        characterId: charId,
-        title: objTitle.trim(),
-        detail: objDetail.trim(),
-        reward: objReward.trim(),
-        dueNote: objDueNote.trim(),
-      });
-      setNotice(`已派发任务：${char.name} · ${objTitle.trim()}`);
-      setObjTitle('');
-      setObjDetail('');
-      setObjReward('');
-      setObjDueNote('');
+      for (const char of targets) {
+        try {
+          await api.assignObjectiveTask({
+            characterId: char.id,
+            title: objTitle.trim(),
+            detail: objDetail.trim(),
+            reward: objReward.trim(),
+            dueNote: objDueNote.trim(),
+          });
+          ok++;
+        } catch {
+          failed.push(char.name);
+        }
+      }
+      if (ok > 0) {
+        setNotice(`已向 ${ok} 位角色派发任务：${objTitle.trim()}`);
+        setObjTitle('');
+        setObjDetail('');
+        setObjReward('');
+        setObjDueNote('');
+      }
+      if (failed.length > 0) setError(`派发失败：${failed.join('、')}`);
       outbox.refresh();
-    } catch (e: any) {
-      setError(e?.message || '派发失败，请重试');
     } finally {
       setSending(false);
     }
-  }, [boundChars, charId, objTitle, objDetail, objReward, objDueNote, outbox]);
+  }, [boundChars, taskCharIds, objTitle, objDetail, objReward, objDueNote, outbox]);
 
   const cancel = useCallback(async (messageId: string) => {
     try {
@@ -634,23 +656,13 @@ export default function RoundTable() {
             <div className="p-4">
               <div className={activeTab === 'task' ? 'space-y-3' : 'hidden'}>
           <div>
-            <label className="text-xs dark:text-text-dark-muted light:text-text-light-muted mb-1 block">目标角色（已绑定玩家账号）</label>
-            <select
-              value={charId}
-              onChange={e => {
-                const next = e.target.value;
-                setCharId(next);
-                setSelectedUserId(boundChars.find(c => c.id === next)?.boundUserId || '');
-              }}
-              className="w-full px-2.5 py-2 rounded-lg border text-sm dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light outline-none focus:border-primary"
-            >
-              <option value="">选择角色…</option>
-              {boundChars.map(c => (
-                <option key={c.id} value={c.id}>
-                  {c.name}（{c.boundUserName}）
-                </option>
-              ))}
-            </select>
+            <label className="text-xs dark:text-text-dark-muted light:text-text-light-muted mb-1 block">目标角色（已绑定玩家账号，可多选）</label>
+            <CharacterRecipientPicker
+              characters={boundChars}
+              selected={taskCharIds}
+              onSelectedChange={setTaskCharIds}
+              footer="任务会逐个派发给每位选中角色。"
+            />
             {boundChars.length === 0 && (
               <div className="text-xs mt-1 text-amber-500">
                 暂无已绑定角色，请先在 设置 → 账户一览 为玩家账号绑定角色卡
@@ -813,20 +825,20 @@ export default function RoundTable() {
           {taskType === 'check' ? (
             <button
               onClick={submit}
-              disabled={sending || !charId}
+              disabled={sending || taskCharIds.size === 0}
               className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-white text-sm hover:bg-primary/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <Send className="w-4 h-4" />
-              {sending ? '抛送中…' : '抛送检定'}
+              {sending ? '抛送中…' : taskCharIds.size > 1 ? `抛送检定（${taskCharIds.size} 位）` : '抛送检定'}
             </button>
           ) : (
             <button
               onClick={submitObjective}
-              disabled={sending || !charId || !objTitle.trim()}
+              disabled={sending || taskCharIds.size === 0 || !objTitle.trim()}
               className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-white text-sm hover:bg-primary/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <Send className="w-4 h-4" />
-              {sending ? '派发中…' : '派发任务'}
+              {sending ? '派发中…' : taskCharIds.size > 1 ? `派发任务（${taskCharIds.size} 位）` : '派发任务'}
             </button>
           )}
               </div>
@@ -844,6 +856,7 @@ export default function RoundTable() {
                 <EquipmentDeliverPicker
                   characters={boundChars}
                   presetCharacterId={deliverTargetCharId}
+                  presetToken={deliverTargetNonce}
                   onDelivered={setNotice}
                 />
               </div>
