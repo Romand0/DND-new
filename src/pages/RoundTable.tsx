@@ -1,7 +1,7 @@
 // DM 圆桌页：环形桌面 + 任务流 + 搜索入口 + 跳转卡
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Send, Ban, Inbox, Hourglass, Eye, Gavel, Check, X, History, ListChecks, Sparkles, ScrollText, Shield, Skull, Settings, Swords, ListTodo, Gift, Package, ShoppingBag, ClipboardList, type LucideIcon } from 'lucide-react';
+import { Send, Ban, Hourglass, Eye, Gavel, Check, X, History, ListChecks, Sparkles, ScrollText, Shield, Skull, Settings, Swords, ListTodo, Gift, Package, ShoppingBag, ClipboardList, GitPullRequest, AlertTriangle, ClipboardCheck, type LucideIcon } from 'lucide-react';
 import type { TableMessage, CheckRequestPayload, CheckResultPayload, CheckKind, DcMode, DecisionRequestPayload, ObjectiveTaskPayload, ObjectiveTaskResultPayload } from '@/types/roundTable';
 import type { SpellCastRequestPayload, SpellCastDecisionPayload } from '@/types/spellCast';
 import { SKILL_LABELS, ABILITY_LABELS } from '@/types/roundTable';
@@ -9,6 +9,7 @@ import { useRoundTableInbox } from '@/hooks/useRoundTableInbox';
 import type { BoundCharacterInfo } from '@/types/roundTable';
 import type { CampaignMember } from '@/types/campaign';
 import type { GrowthTask } from '@/types/growthTask';
+import type { ChangeRequest } from '@/types/changeRequest';
 import growthTaskStore from '@/data/growthTaskStore';
 import { useCampaign } from '@/contexts/CampaignContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -92,6 +93,7 @@ export default function RoundTable() {
   const [activeTab, setActiveTab] = useState<RtTab>('task');
   const [deliverTargetCharId, setDeliverTargetCharId] = useState('');
   const [deliverTargetNonce, setDeliverTargetNonce] = useState(0);
+  const [pendingChangeRequests, setPendingChangeRequests] = useState(0);
 
   useEffect(() => {
     void growthTaskStore.refresh();
@@ -102,6 +104,13 @@ export default function RoundTable() {
     api.fetchBoundCharacters()
       .then(res => setBoundChars((res.characters ?? []) as BoundCharacterInfo[]))
       .catch(e => setError(e?.message || '加载绑定角色失败'));
+  }, []);
+
+  // 角色卡变更待审批数：DM 待办场景之一（详细审批在角色列表的 ChangeRequestPanel）
+  useEffect(() => {
+    api.fetchChangeRequests<ChangeRequest[]>()
+      .then(list => setPendingChangeRequests((Array.isArray(list) ? list : []).filter(r => r.status === 'pending').length))
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -300,9 +309,14 @@ export default function RoundTable() {
     () => spellRequests.filter(m => spellResultById.has(m.id) || m.status === 'cancelled' || m.status === 'answered'),
     [spellRequests, spellResultById],
   );
-  const pendingTotal = activeGrowthTasks.length + pendingSpells.length + pendingDecisions.length + pendingTaskItems.length;
-  const hasHistory = closedTaskItems.length + closedDecisions.length + closedSpells.length > 0;
-  const hasTaskContent = pendingTotal > 0 || hasHistory;
+  // 已发出、等玩家响应超过 1 小时的任务 → DM 跟进待办（催办或撤回）
+  const OVERDUE_MS = 60 * 60 * 1000;
+  const overdueTaskCount = pendingTaskItems.filter(i => Date.now() - i.msg.createdAt > OVERDUE_MS).length;
+  // DM 待办 = 需要 DM 主动处理的入站事项（不含已发出、等玩家响应的任务）
+  const dmTodoTotal = activeGrowthTasks.length + pendingSpells.length + pendingDecisions.length + pendingChangeRequests + overdueTaskCount;
+  const trackingPending = pendingTaskItems.length;
+  const hasDmTodo = dmTodoTotal > 0;
+  const hasTracking = trackingPending > 0 || closedTaskItems.length > 0;
 
   const submit = useCallback(async () => {
     const targets = boundChars.filter(c => taskCharIds.has(c.id));
@@ -492,9 +506,9 @@ export default function RoundTable() {
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold dark:text-text-dark light:text-text-light">
             圆桌
-            {pendingTotal > 0 && (
+            {dmTodoTotal > 0 && (
               <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-600">
-                待办 {pendingTotal}
+                待办 {dmTodoTotal}
               </span>
             )}
           </h1>
@@ -872,51 +886,69 @@ export default function RoundTable() {
           </div>
         </div>
 
-        {/* 右列：任务流 */}
-        <div className="space-y-3 lg:col-span-5">
+        {/* 右列：任务流（我的待办 / 玩家任务追踪 两组分区） */}
+        <div className="space-y-4 lg:col-span-5">
           <div className="flex items-end justify-between gap-2">
             <div>
               <h2 className="flex items-center gap-2 text-lg font-semibold dark:text-text-dark light:text-text-light">
                 <ListTodo className="h-4 w-4 text-primary" />
                 任务流
               </h2>
-              <p className="text-xs dark:text-text-dark-muted light:text-text-light-muted">待处理事项与最近记录</p>
+              <p className="text-xs dark:text-text-dark-muted light:text-text-light-muted">我的待办与玩家任务追踪</p>
             </div>
-            <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
-              待办 {pendingTotal}
-            </span>
+            <div className="flex items-center gap-1.5">
+              <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-600">
+                待办 {dmTodoTotal}
+              </span>
+              <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                追踪 {trackingPending}
+              </span>
+            </div>
           </div>
 
-          {activeGrowthTasks.length > 0 && (
-            <div id="hub-growth" className="scroll-mt-4">
-              <CollapsibleSection title="成长任务" icon={History} count={activeGrowthTasks.length} tone="amber">
-                <div className="space-y-2">
-                  {activeGrowthTasks.map((task) => (
-                    <GrowthTaskCard
-                      key={task.id}
-                      task={task}
-                      characterName={task.characterName}
-                      mode="dm"
-                      onOpen={setReviewTask}
-                    />
-                  ))}
+          {/* ===== 组 A：我的待办（DM 需主动处理） ===== */}
+          <section className="space-y-2">
+            <div className="flex items-center gap-2 px-0.5">
+              <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-amber-500/15 text-amber-600">
+                <Gavel className="h-3.5 w-3.5" />
+              </span>
+              <div className="min-w-0">
+                <div className="text-sm font-semibold dark:text-text-dark light:text-text-light">我的待办</div>
+                <div className="text-[11px] dark:text-text-dark-muted light:text-text-light-muted">
+                  需要你裁定、审批或跟进的事项
                 </div>
-              </CollapsibleSection>
-            </div>
-          )}
-
-          {!hasTaskContent && (
-            <div className="rounded-xl border p-10 text-center dark:border-border-dark light:border-border-light dark:bg-card-dark light:bg-card-light">
-              <Inbox className="mx-auto h-10 w-10 opacity-40 dark:text-text-dark-muted light:text-text-light-muted" />
-              <div className="mt-3 text-sm dark:text-text-dark-muted light:text-text-light-muted">
-                暂无待办，使用左侧面板发起任务或管理战斗投送
               </div>
             </div>
-          )}
 
-          <>
-              {pendingSpells.length > 0 && (
-                <div id="hub-pending-spells" className="scroll-mt-4">
+            {!hasDmTodo && (
+              <div className="rounded-lg border border-dashed px-3 py-4 text-center text-xs dark:border-border-dark light:border-border-light dark:text-text-dark-muted light:text-text-light-muted">
+                暂无需要你处理的事项
+              </div>
+            )}
+
+            {pendingDecisions.length > 0 && (
+              <div id="hub-pending-decisions" className="scroll-mt-4">
+                <CollapsibleSection
+                  title="待我裁定"
+                  icon={Gavel}
+                  count={pendingDecisions.length}
+                  tone="accent"
+                  hint="玩家回合中途提交"
+                >
+                  {pendingDecisions.map(msg => (
+                    <DecisionRequestCard
+                      key={msg.id}
+                      message={msg}
+                      payload={msg.payload as DecisionRequestPayload}
+                      onResolved={() => inbox.refresh()}
+                    />
+                  ))}
+                </CollapsibleSection>
+              </div>
+            )}
+
+            {pendingSpells.length > 0 && (
+              <div id="hub-pending-spells" className="scroll-mt-4">
                 <CollapsibleSection
                   title="待审批施法"
                   icon={Sparkles}
@@ -934,98 +966,156 @@ export default function RoundTable() {
                     />
                   ))}
                 </CollapsibleSection>
-                </div>
-              )}
+              </div>
+            )}
 
-              {pendingDecisions.length > 0 && (
-                <div id="hub-pending-decisions" className="scroll-mt-4">
-                <CollapsibleSection
-                  title="待我裁定"
-                  icon={Gavel}
-                  count={pendingDecisions.length}
-                  tone="accent"
-                  hint="玩家回合中途提交"
+            {pendingChangeRequests > 0 && (
+              <div className="flex items-center justify-between gap-2 rounded-lg border p-3 border-amber-500/30 bg-amber-500/5">
+                <div className="flex min-w-0 items-center gap-2">
+                  <GitPullRequest className="h-4 w-4 shrink-0 text-amber-600" />
+                  <div className="min-w-0">
+                    <div className="text-sm font-semibold dark:text-text-dark light:text-text-light">角色卡变更待审批</div>
+                    <div className="text-xs dark:text-text-dark-muted light:text-text-light-muted">
+                      {pendingChangeRequests} 份玩家提交的变更待你批准 / 驳回
+                    </div>
+                  </div>
+                </div>
+                <button
+                  onClick={() => navigate('/characters')}
+                  className="shrink-0 rounded-lg bg-amber-500/15 px-2.5 py-1.5 text-xs text-amber-600 transition-colors hover:bg-amber-500/25"
                 >
-                  {pendingDecisions.map(msg => (
-                    <DecisionRequestCard
-                      key={msg.id}
-                      message={msg}
-                      payload={msg.payload as DecisionRequestPayload}
-                      onResolved={() => inbox.refresh()}
-                    />
-                  ))}
-                </CollapsibleSection>
-                </div>
-              )}
+                  去审批
+                </button>
+              </div>
+            )}
 
-              {pendingTaskItems.length > 0 && (
-                <div id="hub-pending-tasks" className="scroll-mt-4">
+            {overdueTaskCount > 0 && (
+              <div className="flex items-center justify-between gap-2 rounded-lg border p-3 border-amber-500/30 bg-amber-500/5">
+                <div className="flex min-w-0 items-center gap-2">
+                  <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+                  <div className="min-w-0">
+                    <div className="text-sm font-semibold dark:text-text-dark light:text-text-light">任务待跟进</div>
+                    <div className="text-xs dark:text-text-dark-muted light:text-text-light-muted">
+                      {overdueTaskCount} 项任务发出超过 1 小时仍无回应，可催办或撤回
+                    </div>
+                  </div>
+                </div>
+                <button
+                  onClick={() => scrollToSection('hub-pending-tasks')}
+                  className="shrink-0 rounded-lg bg-amber-500/15 px-2.5 py-1.5 text-xs text-amber-600 transition-colors hover:bg-amber-500/25"
+                >
+                  查看
+                </button>
+              </div>
+            )}
+
+            {activeGrowthTasks.length > 0 && (
+              <div id="hub-growth" className="scroll-mt-4">
+                <CollapsibleSection title="待审成长任务" icon={History} count={activeGrowthTasks.length} tone="amber" hint="玩家升级抉择待你确认">
+                  <div className="space-y-2">
+                    {activeGrowthTasks.map((task) => (
+                      <GrowthTaskCard
+                        key={task.id}
+                        task={task}
+                        characterName={task.characterName}
+                        mode="dm"
+                        onOpen={setReviewTask}
+                      />
+                    ))}
+                  </div>
+                </CollapsibleSection>
+              </div>
+            )}
+
+            {closedDecisions.length > 0 && (
+              <CollapsibleSection
+                title="裁定记录"
+                icon={History}
+                count={closedDecisions.length}
+                defaultOpen={false}
+                pageSize={5}
+                hint="已裁定 / 已撤回"
+              >
+                {closedDecisions.map(msg => (
+                  <DecisionRequestCard
+                    key={msg.id}
+                    message={msg}
+                    payload={msg.payload as DecisionRequestPayload}
+                    onResolved={() => inbox.refresh()}
+                  />
+                ))}
+              </CollapsibleSection>
+            )}
+
+            {closedSpells.length > 0 && (
+              <CollapsibleSection
+                title="施法记录"
+                icon={ScrollText}
+                count={closedSpells.length}
+                defaultOpen={false}
+                pageSize={5}
+                hint="已裁定 / 已撤回"
+              >
+                {closedSpells.map(msg => (
+                  <SpellDeclarationCard
+                    key={msg.id}
+                    message={msg}
+                    payload={msg.payload as SpellCastRequestPayload}
+                    result={spellResultById.get(msg.id)}
+                    onResolved={() => { inbox.refresh(); outbox.refresh(); }}
+                  />
+                ))}
+              </CollapsibleSection>
+            )}
+          </section>
+
+          {/* ===== 组 B：玩家任务追踪（DM 发出、等玩家响应） ===== */}
+          <section className="space-y-2">
+            <div className="flex items-center gap-2 px-0.5">
+              <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <ClipboardCheck className="h-3.5 w-3.5" />
+              </span>
+              <div className="min-w-0">
+                <div className="text-sm font-semibold dark:text-text-dark light:text-text-light">玩家任务追踪</div>
+                <div className="text-[11px] dark:text-text-dark-muted light:text-text-light-muted">
+                  你发出、等玩家答复 / 完成的任务
+                </div>
+              </div>
+            </div>
+
+            {!hasTracking && (
+              <div className="rounded-lg border border-dashed px-3 py-4 text-center text-xs dark:border-border-dark light:border-border-light dark:text-text-dark-muted light:text-text-light-muted">
+                还没有发出任务，用左侧「发起任务」投送检定或目标委托
+              </div>
+            )}
+
+            {pendingTaskItems.length > 0 && (
+              <div id="hub-pending-tasks" className="scroll-mt-4">
                 <CollapsibleSection
                   title="任务 · 待答复"
                   icon={ClipboardList}
                   count={pendingTaskItems.length}
                   tone="amber"
-                  hint="检定请求与目标委托"
+                  hint={overdueTaskCount > 0 ? `检定请求与目标委托 · ${overdueTaskCount} 项超 1 小时未响应` : '检定请求与目标委托'}
                 >
                   {pendingTaskItems.map(renderTaskItem)}
                 </CollapsibleSection>
-                </div>
-              )}
+              </div>
+            )}
 
-              {closedTaskItems.length > 0 && (
-                <CollapsibleSection
-                  title="任务记录"
-                  icon={ListChecks}
-                  count={closedTaskItems.length}
-                  defaultOpen={false}
-                  pageSize={5}
-                  hint="已答复 / 已完成 / 已撤回"
-                >
-                  {closedTaskItems.map(renderTaskItem)}
-                </CollapsibleSection>
-              )}
-
-              {closedDecisions.length > 0 && (
-                <CollapsibleSection
-                  title="裁定记录"
-                  icon={History}
-                  count={closedDecisions.length}
-                  defaultOpen={false}
-                  pageSize={5}
-                  hint="已裁定 / 已撤回"
-                >
-                  {closedDecisions.map(msg => (
-                    <DecisionRequestCard
-                      key={msg.id}
-                      message={msg}
-                      payload={msg.payload as DecisionRequestPayload}
-                      onResolved={() => inbox.refresh()}
-                    />
-                  ))}
-                </CollapsibleSection>
-              )}
-
-              {closedSpells.length > 0 && (
-                <CollapsibleSection
-                  title="施法记录"
-                  icon={ScrollText}
-                  count={closedSpells.length}
-                  defaultOpen={false}
-                  pageSize={5}
-                  hint="已裁定 / 已撤回"
-                >
-                  {closedSpells.map(msg => (
-                    <SpellDeclarationCard
-                      key={msg.id}
-                      message={msg}
-                      payload={msg.payload as SpellCastRequestPayload}
-                      result={spellResultById.get(msg.id)}
-                      onResolved={() => { inbox.refresh(); outbox.refresh(); }}
-                    />
-                  ))}
-                </CollapsibleSection>
-              )}
-            </>
+            {closedTaskItems.length > 0 && (
+              <CollapsibleSection
+                title="任务记录"
+                icon={ListChecks}
+                count={closedTaskItems.length}
+                defaultOpen={false}
+                pageSize={5}
+                hint="已答复 / 已完成 / 已撤回"
+              >
+                {closedTaskItems.map(renderTaskItem)}
+              </CollapsibleSection>
+            )}
+          </section>
         </div>
       </div>
       {reviewTask && (
