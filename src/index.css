@@ -5,6 +5,11 @@
    输入框等会退回 bg-white/* 的浅底配浅色文字。 */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* 明亮变体绑定到 html 上的 .light 类。Tailwind v4 只内置 dark:，没有 light:，
+   不显式注册时全站 light:* 工具类不产出任何 CSS（死代码），
+   明亮模式只能回落到为暗色写的基础类，导致亮底上半透明/低对比。 */
+@custom-variant light (&:where(.light, .light *));
+
 @theme {
   --color-primary: #d64545;
   --color-primary-dark: #b83434;
@@ -22,24 +27,25 @@
   --color-bg-dark: #1a1a2e;
   --color-bg-dark-2: #16213e;
   --color-bg-dark-3: #0f3460;
-  --color-bg-light: #faf8f5;
-  --color-bg-light-2: #f5f2ee;
-  --color-bg-light-3: #f0ebe8;
+  /* 明亮模式：暖白羊皮纸基调（仅 light:* 与 isDark=false 分支使用，暗色不受影响） */
+  --color-bg-light: #f4efe6;
+  --color-bg-light-2: #ece5d8;
+  --color-bg-light-3: #e2d9c8;
   
   --color-text-dark: #e8e6e3;
   --color-text-dark-muted: #a0a0b0;
-  --color-text-light: #2c2416;
-  --color-text-light-muted: #6b5d4f;
+  --color-text-light: #241c12;
+  --color-text-light-muted: #5f5347;
   
   --color-border-dark: #2a2a4a;
   --color-border-dark-hover: #3a3a5a;
-  --color-border-light: #d4c5b8;
-  --color-border-light-hover: #c4b5a8;
+  --color-border-light: #d8cbb6;
+  --color-border-light-hover: #c3b295;
   
   --color-card-dark: #1e1e3a;
   --color-card-dark-hover: #282848;
-  --color-card-light: #fefefe;
-  --color-card-light-hover: #faf8f2;
+  --color-card-light: #fffdf9;
+  --color-card-light-hover: #faf6ee;
   
   --font-display: 'Cinzel', 'Georgia', serif;
   --font-body: 'Inter', system-ui, sans-serif;
@@ -70,6 +76,21 @@ body {
 .light {
   background-color: var(--color-bg-light);
   color: var(--color-text-light);
+}
+
+/* 明亮模式下语义色整体加深：暗色里它们是发光高亮，亮底上必须更深才够对比。
+   同时服务 text-*（正文/标签）与 bg-* + text-white（实心按钮/徽标）两种用法。
+   实测对比（canvas #f4efe6 / white）：primary 5.04/5.77、accent 4.76/5.46、
+   success 4.47/5.12、warning 4.74/5.43、danger 4.75/5.44、info 4.63/5.30。 */
+.light {
+  --color-primary: #b83737;
+  --color-primary-dark: #9c2c2c;
+  --color-accent: #856426;
+  --color-accent-dark: #6e5220;
+  --color-success: #2f7d32;
+  --color-warning: #9a5b00;
+  --color-danger: #c0392b;
+  --color-info: #2f6fa8;
 }
 
 /* 表单控件兜底：未显式声明 bg-* 的文本类控件，深色模式下会露出浏览器默认浅底，
