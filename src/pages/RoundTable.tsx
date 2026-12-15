@@ -1,7 +1,7 @@
 // DM 圆桌页：环形桌面 + 任务流 + 搜索入口 + 跳转卡
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { Send, Ban, Dices, Inbox, Hourglass, Eye, Gavel, Check, X, History, ListChecks, Sparkles, ScrollText, Shield, Skull, Settings, Swords, ListTodo, Gift, Package, ShoppingBag } from 'lucide-react';
-import type { TableMessage, CheckRequestPayload, CheckResultPayload, CheckKind, DcMode, DecisionRequestPayload } from '@/types/roundTable';
+import { Send, Ban, Inbox, Hourglass, Eye, Gavel, Check, X, History, ListChecks, Sparkles, ScrollText, Shield, Skull, Settings, Swords, ListTodo, Gift, Package, ShoppingBag, ClipboardList } from 'lucide-react';
+import type { TableMessage, CheckRequestPayload, CheckResultPayload, CheckKind, DcMode, DecisionRequestPayload, ObjectiveTaskPayload, ObjectiveTaskResultPayload } from '@/types/roundTable';
 import type { SpellCastRequestPayload, SpellCastDecisionPayload } from '@/types/spellCast';
 import { SKILL_LABELS, ABILITY_LABELS } from '@/types/roundTable';
 import { useRoundTableInbox } from '@/hooks/useRoundTableInbox';
@@ -66,6 +66,13 @@ export default function RoundTable() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+
+  // 任务投送：检定与目标委托共用一个「发起任务」区，taskType 切换表单
+  const [taskType, setTaskType] = useState<'check' | 'objective'>('check');
+  const [objTitle, setObjTitle] = useState('');
+  const [objDetail, setObjDetail] = useState('');
+  const [objReward, setObjReward] = useState('');
+  const [objDueNote, setObjDueNote] = useState('');
 
   const [growthTasks, setGrowthTasks] = useState<GrowthTask[]>(() => growthTaskStore.getAll());
   const [reviewTask, setReviewTask] = useState<GrowthTask | null>(null);
@@ -146,19 +153,20 @@ export default function RoundTable() {
       setTimeout(() => scrollToSection('hub-equipment-deliver'), 0);
       return;
     }
-    if (kind !== 'check') {
+    if (kind !== 'task') {
       setNotice('该投送方式为全桌投放，请从发起面板投放');
       return;
     }
     if (!seat.characterId) {
-      setError(`${seat.username} 未绑定角色卡，无法发起检定`);
+      setError(`${seat.username} 未绑定角色卡，无法发起任务`);
       return;
     }
     setError('');
     setSelectedUserId(seat.userId);
     setCharId(seat.characterId);
-    setNotice(`检定目标已选中：${seat.username} · ${seat.characterName}`);
-    document.getElementById('check-composer')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setComposerOpen(true);
+    setNotice(`任务目标已选中：${seat.username} · ${seat.characterName}`);
+    setTimeout(() => scrollToSection('task-composer'), 0);
   }, []);
 
   const handleBroadcastDeliver = useCallback((kind: TableDeliverable) => {
@@ -198,23 +206,58 @@ export default function RoundTable() {
   }, [checkKind, checkKey]);
 
   // 消息配对：发起的 request → 对应 result（via replyMessageId）；观战状态走独立 presence 接口
-  const { requests, resultById, decisions } = useMemo(() => {
+  const { requests, resultById, decisions, objectiveTasks, objectiveResultById } = useMemo(() => {
     const rbs = new Map<string, TableMessage & { payload: CheckResultPayload }>();
+    const objRbs = new Map<string, TableMessage & { payload: ObjectiveTaskResultPayload }>();
     for (const m of inbox.messages) {
       if (m.type === 'check_result') {
         rbs.set((m.payload as CheckResultPayload).replyTo, m as TableMessage & { payload: CheckResultPayload });
+      } else if (m.type === 'task_result') {
+        objRbs.set((m.payload as ObjectiveTaskResultPayload).replyTo, m as TableMessage & { payload: ObjectiveTaskResultPayload });
       }
     }
     const reqs = outbox.messages.filter(m => m.type === 'check_request').sort((a, b) => b.createdAt - a.createdAt);
+    const objs = outbox.messages.filter(m => m.type === 'task').sort((a, b) => b.createdAt - a.createdAt);
     // 决策点：DM 是 decision_request 的收件人（玩家回合中途提交的裁定请求）
     const decs = inbox.messages.filter(m => m.type === 'decision_request').sort((a, b) => b.createdAt - a.createdAt);
-    return { requests: reqs, resultById: rbs, decisions: decs };
+    return { requests: reqs, resultById: rbs, decisions: decs, objectiveTasks: objs, objectiveResultById: objRbs };
   }, [inbox.messages, outbox.messages]);
 
-  const pendingChecks = useMemo(() => requests.filter(m => m.status === 'pending'), [requests]);
-  const closedChecks = useMemo(() => requests.filter(m => m.status !== 'pending'), [requests]);
+  // 待答复判定同时看状态与是否收到回执：outbox 缓存的状态可能滞后（回执走 inbox），避免"已答复仍显示待办"
+  const pendingChecks = useMemo(
+    () => requests.filter(m => m.status === 'pending' && !resultById.has(m.id)),
+    [requests, resultById],
+  );
+  const closedChecks = useMemo(
+    () => requests.filter(m => m.status !== 'pending' || resultById.has(m.id)),
+    [requests, resultById],
+  );
+  const pendingObjectives = useMemo(
+    () => objectiveTasks.filter(m => m.status === 'pending' && !objectiveResultById.has(m.id)),
+    [objectiveTasks, objectiveResultById],
+  );
+  const closedObjectives = useMemo(
+    () => objectiveTasks.filter(m => m.status !== 'pending' || objectiveResultById.has(m.id)),
+    [objectiveTasks, objectiveResultById],
+  );
   const pendingDecisions = useMemo(() => decisions.filter(m => m.status === 'pending'), [decisions]);
   const closedDecisions = useMemo(() => decisions.filter(m => m.status !== 'pending'), [decisions]);
+
+  // 任务 = 检定 + 目标委托，投送与该 hub 统一呈现
+  const pendingTaskItems = useMemo(
+    () => [
+      ...pendingChecks.map(msg => ({ kind: 'check' as const, msg })),
+      ...pendingObjectives.map(msg => ({ kind: 'objective' as const, msg })),
+    ].sort((a, b) => b.msg.createdAt - a.msg.createdAt),
+    [pendingChecks, pendingObjectives],
+  );
+  const closedTaskItems = useMemo(
+    () => [
+      ...closedChecks.map(msg => ({ kind: 'check' as const, msg })),
+      ...closedObjectives.map(msg => ({ kind: 'objective' as const, msg })),
+    ].sort((a, b) => b.msg.createdAt - a.msg.createdAt),
+    [closedChecks, closedObjectives],
+  );
 
   // 战斗外施法：DM 是 spell_request 的收件人，spell_result 由 DM 自己发出（在 outbox）
   const spellRequests = useMemo(
@@ -239,8 +282,8 @@ export default function RoundTable() {
     () => spellRequests.filter(m => spellResultById.has(m.id) || m.status === 'cancelled' || m.status === 'answered'),
     [spellRequests, spellResultById],
   );
-  const pendingTotal = activeGrowthTasks.length + pendingSpells.length + pendingDecisions.length + pendingChecks.length;
-  const hasHistory = closedChecks.length + closedDecisions.length + closedSpells.length > 0;
+  const pendingTotal = activeGrowthTasks.length + pendingSpells.length + pendingDecisions.length + pendingTaskItems.length;
+  const hasHistory = closedTaskItems.length + closedDecisions.length + closedSpells.length > 0;
   const hasTaskContent = pendingTotal > 0 || hasHistory;
 
   const submit = useCallback(async () => {
@@ -271,9 +314,37 @@ export default function RoundTable() {
     }
   }, [boundChars, charId, checkKind, checkKey, selectedLabel, dcText, dcMode, note, outbox]);
 
+  const submitObjective = useCallback(async () => {
+    const char = boundChars.find(c => c.id === charId);
+    if (!char) { setError('请选择目标角色'); return; }
+    if (!objTitle.trim()) { setError('请填写任务标题'); return; }
+    setSending(true);
+    setError('');
+    setNotice('');
+    try {
+      await api.assignObjectiveTask({
+        characterId: charId,
+        title: objTitle.trim(),
+        detail: objDetail.trim(),
+        reward: objReward.trim(),
+        dueNote: objDueNote.trim(),
+      });
+      setNotice(`已派发任务：${char.name} · ${objTitle.trim()}`);
+      setObjTitle('');
+      setObjDetail('');
+      setObjReward('');
+      setObjDueNote('');
+      outbox.refresh();
+    } catch (e: any) {
+      setError(e?.message || '派发失败，请重试');
+    } finally {
+      setSending(false);
+    }
+  }, [boundChars, charId, objTitle, objDetail, objReward, objDueNote, outbox]);
+
   const cancel = useCallback(async (messageId: string) => {
     try {
-      await api.cancelCheckRequest(messageId);
+      await api.cancelTableTask(messageId);
       outbox.refresh();
     } catch (e: any) {
       setError(e?.message || '撤回失败');
@@ -324,6 +395,61 @@ export default function RoundTable() {
     );
   };
 
+  const renderObjectiveCard = (msg: TableMessage) => {
+    const payload = msg.payload as ObjectiveTaskPayload;
+    const done = objectiveResultById.has(msg.id) || msg.status === 'answered';
+    const cancelled = msg.status === 'cancelled' && !done;
+    return (
+      <div
+        key={msg.id}
+        className="rounded-lg border p-3 dark:border-border-dark light:border-border-light"
+      >
+        <div className="flex items-center justify-between gap-2 mb-1">
+          <div className="text-sm font-bold dark:text-text-dark light:text-text-light">
+            {payload.characterName} · {payload.title}
+          </div>
+          {!done && !cancelled && (
+            <span className="flex items-center gap-1 text-xs text-amber-500 shrink-0">
+              <Hourglass className="w-3.5 h-3.5" />
+              等待完成
+            </span>
+          )}
+          {done && <span className="text-xs text-emerald-500 shrink-0">已完成</span>}
+          {cancelled && (
+            <span className="text-xs dark:text-text-dark-muted light:text-text-light-muted shrink-0">已撤回</span>
+          )}
+        </div>
+        {payload.detail && (
+          <div className="text-xs dark:text-text-dark-muted light:text-text-light-muted whitespace-pre-wrap">
+            {payload.detail}
+          </div>
+        )}
+        {(payload.reward || payload.dueNote) && (
+          <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs dark:text-text-dark-muted light:text-text-light-muted">
+            {payload.reward && <span>奖励：{payload.reward}</span>}
+            {payload.dueNote && <span>备注：{payload.dueNote}</span>}
+          </div>
+        )}
+        <div className="mt-1 text-[11px] dark:text-text-dark-muted light:text-text-light-muted">
+          {new Date(msg.createdAt).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+        </div>
+
+        {!done && !cancelled && (
+          <button
+            onClick={() => cancel(msg.id)}
+            className="mt-2 flex items-center gap-1 text-xs px-2 py-1 rounded-lg bg-red-500/10 text-red-500 hover:bg-red-500/20 transition-colors"
+          >
+            <Ban className="w-3.5 h-3.5" />
+            撤回
+          </button>
+        )}
+      </div>
+    );
+  };
+
+  const renderTaskItem = (item: { kind: 'check' | 'objective'; msg: TableMessage }) =>
+    item.kind === 'check' ? renderCheckCard(item.msg) : renderObjectiveCard(item.msg);
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -337,7 +463,7 @@ export default function RoundTable() {
             )}
           </h1>
           <p className="mt-1 text-sm dark:text-text-dark-muted light:text-text-light-muted">
-            检定投送与战斗投送分离管理，处理成长任务和战斗外施法审批
+            任务投送（检定与目标委托）与战斗投送分离管理，处理成长任务和战斗外施法审批
             {(inbox.connectionLost || outbox.connectionLost) && <span className="ml-2 text-xs text-red-500">（连接中断，重试中）</span>}
           </p>
         </div>
@@ -354,12 +480,12 @@ export default function RoundTable() {
 
       <div className="flex gap-2 overflow-x-auto pb-1">
         <JumpCard
-          icon={Dices}
-          title="发起检定"
-          subtitle="属性 / 技能 / 豁免"
+          icon={ClipboardList}
+          title="发起任务"
+          subtitle="检定 / 目标委托"
           onClick={() => {
             setComposerOpen(true);
-            setTimeout(() => scrollToSection('check-composer'), 0);
+            setTimeout(() => scrollToSection('task-composer'), 0);
           }}
         />
         <JumpCard
@@ -437,13 +563,13 @@ export default function RoundTable() {
           onClick={() => scrollToSection('hub-pending-decisions')}
         />
         <JumpCard
-          icon={Hourglass}
-          title="等待答复"
-          subtitle="已抛送的检定"
-          badge={pendingChecks.length || undefined}
+          icon={ClipboardList}
+          title="任务"
+          subtitle="检定 / 目标委托待答复"
+          badge={pendingTaskItems.length || undefined}
           tone="amber"
-          disabled={pendingChecks.length === 0}
-          onClick={() => scrollToSection('hub-pending-checks')}
+          disabled={pendingTaskItems.length === 0}
+          onClick={() => scrollToSection('hub-pending-tasks')}
         />
         <JumpCard icon={Shield} title="装备库" subtitle="武器、护甲、魔法物品" to="/equipment" />
         <JumpCard icon={Sparkles} title="法术库" subtitle="环阶、学派与材料" to="/spells" />
@@ -465,12 +591,13 @@ export default function RoundTable() {
           </div>
 
           <CollapsibleSection
-            title="发起检定"
-            icon={Dices}
-            id="check-composer"
+            title="发起任务"
+            icon={ClipboardList}
+            id="task-composer"
             defaultOpen={false}
             open={composerOpen}
             onToggle={setComposerOpen}
+            hint="检定与目标委托同属任务"
           >
             <div className="space-y-3">
           <div>
@@ -498,6 +625,27 @@ export default function RoundTable() {
             )}
           </div>
 
+          <div>
+            <label className="text-xs dark:text-text-dark-muted light:text-text-light-muted mb-1 block">任务类型</label>
+            <div className="flex gap-1.5">
+              {([{ value: 'check', label: '检定', hint: '一次性掷骰' }, { value: 'objective', label: '目标委托', hint: '长驻可完成' }] as const).map(o => (
+                <button
+                  key={o.value}
+                  onClick={() => setTaskType(o.value)}
+                  className={`flex-1 px-2 py-1.5 rounded-lg text-xs transition-colors ${
+                    taskType === o.value
+                      ? 'bg-primary text-white'
+                      : 'dark:bg-bg-dark-dark light:bg-bg-light-3 dark:text-text-dark-muted light:text-text-light-muted hover:text-primary'
+                  }`}
+                >
+                  {o.label}<span className="ml-1 opacity-70">· {o.hint}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {taskType === 'check' && (
+            <>
           <div>
             <label className="text-xs dark:text-text-dark-muted light:text-text-light-muted mb-1 block">检定类型</label>
             <div className="flex gap-1.5">
@@ -573,18 +721,84 @@ export default function RoundTable() {
               className="w-full px-2.5 py-2 rounded-lg border text-sm dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light outline-none focus:border-primary"
             />
           </div>
+            </>
+          )}
+
+          {taskType === 'objective' && (
+            <>
+          <div>
+            <label className="text-xs dark:text-text-dark-muted light:text-text-light-muted mb-1 block">任务标题</label>
+            <input
+              type="text"
+              value={objTitle}
+              onChange={e => setObjTitle(e.target.value)}
+              maxLength={100}
+              placeholder="例如：寻回失踪的铁匠"
+              className="w-full px-2.5 py-2 rounded-lg border text-sm dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light outline-none focus:border-primary"
+            />
+          </div>
+
+          <div>
+            <label className="text-xs dark:text-text-dark-muted light:text-text-light-muted mb-1 block">任务描述（可选）</label>
+            <textarea
+              value={objDetail}
+              onChange={e => setObjDetail(e.target.value)}
+              maxLength={1000}
+              rows={3}
+              placeholder="任务目标、线索、注意事项…"
+              className="w-full px-2.5 py-2 rounded-lg border text-sm resize-none dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light outline-none focus:border-primary"
+            />
+          </div>
+
+          <div className="flex gap-2">
+            <div className="flex-1">
+              <label className="text-xs dark:text-text-dark-muted light:text-text-light-muted mb-1 block">奖励（可选）</label>
+              <input
+                type="text"
+                value={objReward}
+                onChange={e => setObjReward(e.target.value)}
+                maxLength={200}
+                placeholder="如 200gp"
+                className="w-full px-2.5 py-2 rounded-lg border text-sm dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light outline-none focus:border-primary"
+              />
+            </div>
+            <div className="flex-1">
+              <label className="text-xs dark:text-text-dark-muted light:text-text-light-muted mb-1 block">期限 / 备注（可选）</label>
+              <input
+                type="text"
+                value={objDueNote}
+                onChange={e => setObjDueNote(e.target.value)}
+                maxLength={200}
+                placeholder="如三日内"
+                className="w-full px-2.5 py-2 rounded-lg border text-sm dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light outline-none focus:border-primary"
+              />
+            </div>
+          </div>
+            </>
+          )}
 
           {error && <div className="text-xs rounded-lg p-2.5 bg-red-500/10 text-red-500">{error}</div>}
           {notice && <div className="text-xs rounded-lg p-2.5 bg-emerald-500/10 text-emerald-500">{notice}</div>}
 
-          <button
-            onClick={submit}
-            disabled={sending || !charId}
-            className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-white text-sm hover:bg-primary/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            <Send className="w-4 h-4" />
-            {sending ? '抛送中…' : '抛送检定'}
-          </button>
+          {taskType === 'check' ? (
+            <button
+              onClick={submit}
+              disabled={sending || !charId}
+              className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-white text-sm hover:bg-primary/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <Send className="w-4 h-4" />
+              {sending ? '抛送中…' : '抛送检定'}
+            </button>
+          ) : (
+            <button
+              onClick={submitObjective}
+              disabled={sending || !charId || !objTitle.trim()}
+              className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-white text-sm hover:bg-primary/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <Send className="w-4 h-4" />
+              {sending ? '派发中…' : '派发任务'}
+            </button>
+          )}
 
             </div>
           </CollapsibleSection>
@@ -690,7 +904,7 @@ export default function RoundTable() {
             <div className="rounded-xl border p-10 text-center dark:border-border-dark light:border-border-light dark:bg-card-dark light:bg-card-light">
               <Inbox className="mx-auto h-10 w-10 opacity-40 dark:text-text-dark-muted light:text-text-light-muted" />
               <div className="mt-3 text-sm dark:text-text-dark-muted light:text-text-light-muted">
-                暂无待办，使用左侧面板发起检定或管理战斗投送
+                暂无待办，使用左侧面板发起任务或管理战斗投送
               </div>
             </div>
           )}
@@ -739,30 +953,30 @@ export default function RoundTable() {
                 </div>
               )}
 
-              {pendingChecks.length > 0 && (
-                <div id="hub-pending-checks" className="scroll-mt-4">
+              {pendingTaskItems.length > 0 && (
+                <div id="hub-pending-tasks" className="scroll-mt-4">
                 <CollapsibleSection
-                  title="等待玩家答复"
-                  icon={Hourglass}
-                  count={pendingChecks.length}
+                  title="任务 · 待答复"
+                  icon={ClipboardList}
+                  count={pendingTaskItems.length}
                   tone="amber"
-                  hint="检定请求已抛送"
+                  hint="检定请求与目标委托"
                 >
-                  {pendingChecks.map(renderCheckCard)}
+                  {pendingTaskItems.map(renderTaskItem)}
                 </CollapsibleSection>
                 </div>
               )}
 
-              {closedChecks.length > 0 && (
+              {closedTaskItems.length > 0 && (
                 <CollapsibleSection
-                  title="检定记录"
+                  title="任务记录"
                   icon={ListChecks}
-                  count={closedChecks.length}
+                  count={closedTaskItems.length}
                   defaultOpen={false}
                   pageSize={5}
-                  hint="已答复 / 已撤回"
+                  hint="已答复 / 已完成 / 已撤回"
                 >
-                  {closedChecks.map(renderCheckCard)}
+                  {closedTaskItems.map(renderTaskItem)}
                 </CollapsibleSection>
               )}
 

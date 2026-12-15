@@ -6,12 +6,17 @@ import type { EquipmentItem } from './equipment';
 export type TableMessageType =
   | 'check_request'
   | 'check_result'
+  | 'task'
+  | 'task_result'
   | 'spectate_invite'
   | 'decision_request'
   | 'decision_result'
   | 'spell_request'
   | 'spell_result'
   | 'supply';
+
+/** 任务子类型：检定（一次性掷骰）/ 目标委托（长驻，可标记完成）。检定是任务的一类。 */
+export type ObjectiveTaskKind = 'objective';
 export type TableMessageStatus = 'pending' | 'processing' | 'answered' | 'cancelled';
 
 /** 检定类别：属性检定 / 技能检定 / 豁免检定 */
@@ -46,6 +51,25 @@ export interface CheckResultPayload {
   appliedValue: number;
   autoOutcome: 'success' | 'fail' | null;
   submittedAt: number;
+}
+
+/** 目标委托任务（type=task, taskKind=objective）：DM 定向投给角色绑定玩家，玩家可标记完成 */
+export interface ObjectiveTaskPayload {
+  taskKind: ObjectiveTaskKind;
+  characterId: string;
+  characterName: string;
+  title: string;
+  detail: string;
+  reward?: string;
+  dueNote?: string;
+  assignedAt: number;
+}
+
+/** 目标委托完成回执（type=task_result）：玩家标记完成 → DM 收件 */
+export interface ObjectiveTaskResultPayload {
+  replyTo: string;
+  note?: string;
+  completedAt: number;
 }
 
 /** 回合中途决策点请求（玩家发起 → DM 裁定；首个使用方：躲藏） */
@@ -150,6 +174,8 @@ export interface TableMessage {
   payload:
     | CheckRequestPayload
     | CheckResultPayload
+    | ObjectiveTaskPayload
+    | ObjectiveTaskResultPayload
     | SpectateInvitePayload
     | DecisionRequestPayload
     | DecisionResultPayload

@@ -3,10 +3,10 @@
 import { useState, type CSSProperties } from 'react';
 import { ClipboardList, Dices, Gift, Package, ShoppingBag } from 'lucide-react';
 
-export type TableDeliverable = 'check' | 'task' | 'equipment' | 'treasure' | 'shop';
+export type TableDeliverable = 'task' | 'equipment' | 'treasure' | 'shop';
 
 /** 定向投送（需选座位）：其余为全桌投放，点选即打开面板 */
-const TARGETED_DELIVERABLES = new Set<TableDeliverable>(['check', 'equipment']);
+const TARGETED_DELIVERABLES = new Set<TableDeliverable>(['task', 'equipment']);
 
 export interface TableSeat {
   userId: string;
@@ -37,11 +37,10 @@ const DELIVERABLES: {
   targeted: boolean;
   hint: string;
 }[] = [
-  { kind: 'check', label: '检定', icon: Dices, enabled: true, targeted: true, hint: '拖到成员头像上发起定向检定' },
+  { kind: 'task', label: '任务', icon: ClipboardList, enabled: true, targeted: true, hint: '拖到成员头像发起检定或派发目标委托' },
   { kind: 'equipment', label: '装备', icon: Gift, enabled: true, targeted: true, hint: '拖到成员头像或点选发起装备投送' },
   { kind: 'treasure', label: '宝藏', icon: Package, enabled: true, targeted: false, hint: '选宝藏只读快照投放全桌' },
   { kind: 'shop', label: '商店', icon: ShoppingBag, enabled: true, targeted: false, hint: '组装商店并开放给全桌玩家' },
-  { kind: 'task', label: '任务', icon: ClipboardList, enabled: false, targeted: false, hint: '任务派发将在圆桌任务插件接入' },
 ];
 
 const DRAG_MIME = 'application/x-roundtable-deliverable';
@@ -71,7 +70,7 @@ export default function TableRing({ seats, selectedUserId, readOnly = false, cen
 
   const seatNode = (seat: TableSeat, style?: CSSProperties) => {
     const selected = selectedUserId === seat.userId;
-    const droppable = armed === 'check' || (armed === 'equipment' && Boolean(seat.characterId));
+    const droppable = armed === 'task' || (armed === 'equipment' && Boolean(seat.characterId));
     return (
       <button
         key={seat.userId}
@@ -95,8 +94,8 @@ export default function TableRing({ seats, selectedUserId, readOnly = false, cen
           dragOverId === seat.userId && droppable ? 'bg-primary/20 ring-2 ring-primary' : ''
         }`}
         title={
-          armed === 'check' && !seat.characterId
-            ? `${seat.username} 未绑定角色卡，无法发起检定`
+          armed === 'task' && !seat.characterId
+            ? `${seat.username} 未绑定角色卡，无法发起任务`
             : armed === 'equipment' && !seat.characterId
               ? `${seat.username} 未绑定角色卡，无法定向投送装备`
               : seat.characterName
@@ -205,8 +204,8 @@ export default function TableRing({ seats, selectedUserId, readOnly = false, cen
                     {DELIVERABLES.map(chipNode)}
                   </div>
                 )}
-                {armed === 'check' && (
-                  <div className="text-[11px] text-white/60">已选中检定，点击有角色卡的成员</div>
+                {armed === 'task' && (
+                  <div className="text-[11px] text-white/60">已选中任务，点击要指派任务的成员</div>
                 )}
                 {armed === 'equipment' && (
                   <div className="text-[11px] text-white/60">已选中装备投送，点击要送达的成员</div>

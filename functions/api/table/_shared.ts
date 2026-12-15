@@ -5,6 +5,8 @@ import type { Env } from '../../_utils';
 export type TableMessageType =
   | 'check_request'
   | 'check_result'
+  | 'task'
+  | 'task_result'
   | 'spectate_invite'
   | 'decision_request'
   | 'decision_result'

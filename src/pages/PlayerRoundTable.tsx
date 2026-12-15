@@ -1,9 +1,9 @@
 // 玩家圆桌：环形桌面 + 任务流 + 搜索入口 + 跳转卡
 // 观战只同步「当前所在战斗」状态（每人同时一场），点击进入 /player/spectate?room=
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { Inbox, Clock, CheckCircle2, Ban, Eye, History, Sparkles, ScrollText, Shield, UserRound, Users, ListTodo, ShoppingBag, Package } from 'lucide-react';
+import { Inbox, Clock, CheckCircle2, Ban, Eye, History, Sparkles, ScrollText, Shield, UserRound, Users, ListTodo, ShoppingBag, Package, ClipboardList, Check } from 'lucide-react';
 import type { Character } from '@/types/character';
-import type { TableMessage, CheckRequestPayload, BoundCharacterInfo, SupplyPayload } from '@/types/roundTable';
+import type { TableMessage, CheckRequestPayload, BoundCharacterInfo, SupplyPayload, ObjectiveTaskPayload } from '@/types/roundTable';
 import type { Shop } from '@/types/shop';
 import type { SpellCastRequestPayload, SpellCastDecisionPayload } from '@/types/spellCast';
 import type { CampaignMember } from '@/types/campaign';
@@ -93,6 +93,25 @@ export default function PlayerRoundTable() {
   const pending = requests.filter(m => m.status === 'pending');
   const closed = requests.filter(m => m.status !== 'pending').sort((a, b) => b.updatedAt - a.updatedAt);
 
+  // 目标委托任务（type=task）：检定是任务的一类，这里处理可标记完成的长驻目标
+  const objectiveTasks = useMemo(
+    () => messages.filter(m => m.type === 'task').sort((a, b) => b.createdAt - a.createdAt),
+    [messages],
+  );
+  const [completedTaskIds, setCompletedTaskIds] = useState<Set<string>>(new Set());
+  const pendingTasks = objectiveTasks.filter(m => m.status === 'pending' && !completedTaskIds.has(m.id));
+  const closedTasks = objectiveTasks.filter(m => m.status !== 'pending' || completedTaskIds.has(m.id));
+
+  const completeTask = async (messageId: string) => {
+    try {
+      await api.completeObjectiveTask({ replyTo: messageId });
+      setCompletedTaskIds(prev => new Set(prev).add(messageId));
+      refresh();
+    } catch (e: any) {
+      alert(e?.message || '标记完成失败');
+    }
+  };
+
   // 战斗外施法：自己发起的申报在 outbox，DM 裁定结果在 inbox
   const spellRequests = useMemo(
     () => outbox.messages.filter(m => m.type === 'spell_request').sort((a, b) => b.createdAt - a.createdAt),
@@ -164,12 +183,12 @@ export default function PlayerRoundTable() {
     }
   }, [requests, activeMessage]);
 
-  const pendingTotal = activeGrowthTasks.length + pendingSpells.length + pending.length;
+  const pendingTotal = activeGrowthTasks.length + pendingSpells.length + pending.length + pendingTasks.length;
   const supplyMessages = useMemo(
     () => messages.filter(m => m.type === 'supply').sort((a, b) => b.createdAt - a.createdAt),
     [messages],
   );
-  const hasTaskContent = pendingTotal > 0 || closed.length > 0 || closedSpells.length > 0 || shops.length > 0 || supplyMessages.length > 0;
+  const hasTaskContent = pendingTotal > 0 || closed.length > 0 || closedTasks.length > 0 || closedSpells.length > 0 || shops.length > 0 || supplyMessages.length > 0;
 
   const refreshAll = () => {
     refresh();
@@ -190,7 +209,7 @@ export default function PlayerRoundTable() {
             )}
           </h1>
           <p className="mt-1 text-sm dark:text-text-dark-muted light:text-text-light-muted">
-            接收 DM 抛送的检定与施法审批，查看角色与当前战斗
+            接收 DM 抛送的任务（检定与目标委托）与施法审批，查看角色与当前战斗
             {connectionLost && <span className="ml-2 text-xs text-red-500">（连接中断，重试中）</span>}
           </p>
         </div>
@@ -251,13 +270,13 @@ export default function PlayerRoundTable() {
           onClick={() => scrollToSection('hub-pending-spells')}
         />
         <JumpCard
-          icon={Clock}
-          title="待答复检定"
-          subtitle="DM 正在等待结果"
-          badge={pending.length || undefined}
+          icon={ClipboardList}
+          title="任务"
+          subtitle="检定与目标委托"
+          badge={(pending.length + pendingTasks.length) || undefined}
           tone="amber"
-          disabled={pending.length === 0}
-          onClick={() => scrollToSection('hub-pending-checks')}
+          disabled={pending.length + pendingTasks.length === 0}
+          onClick={() => scrollToSection(pending.length > 0 ? 'hub-pending-checks' : 'hub-pending-tasks')}
         />
         <JumpCard
           icon={ShoppingBag}
@@ -400,6 +419,53 @@ export default function PlayerRoundTable() {
             </div>
           )}
 
+          {pendingTasks.length > 0 && (
+            <div id="hub-pending-tasks" className="scroll-mt-4">
+              <CollapsibleSection title="待完成目标" icon={ClipboardList} count={pendingTasks.length} tone="amber">
+                {pendingTasks.map(msg => {
+                  const payload = msg.payload as ObjectiveTaskPayload;
+                  return (
+                    <div
+                      key={msg.id}
+                      className="rounded-lg border p-4 dark:border-border-dark light:border-border-light"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="text-sm font-bold dark:text-text-dark light:text-text-light">
+                          {payload.title}
+                        </div>
+                        <span className="flex items-center gap-1 text-xs text-amber-500 shrink-0">
+                          <Clock className="w-3.5 h-3.5" />
+                          进行中
+                        </span>
+                      </div>
+                      {payload.detail && (
+                        <div className="mt-1 text-xs whitespace-pre-wrap dark:text-text-dark-muted light:text-text-light-muted">
+                          {payload.detail}
+                        </div>
+                      )}
+                      {(payload.reward || payload.dueNote) && (
+                        <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs dark:text-text-dark-muted light:text-text-light-muted">
+                          {payload.reward && <span>奖励：{payload.reward}</span>}
+                          {payload.dueNote && <span>备注：{payload.dueNote}</span>}
+                        </div>
+                      )}
+                      <div className="mt-1 text-[11px] dark:text-text-dark-muted light:text-text-light-muted">
+                        {payload.characterName} · {new Date(msg.createdAt).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                      </div>
+                      <button
+                        onClick={() => completeTask(msg.id)}
+                        className="mt-2 flex items-center gap-1 text-xs px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-600 hover:bg-emerald-500/25 transition-colors"
+                      >
+                        <Check className="w-3.5 h-3.5" />
+                        标记完成
+                      </button>
+                    </div>
+                  );
+                })}
+              </CollapsibleSection>
+            </div>
+          )}
+
           {pendingSpells.length > 0 && (
             <div id="hub-pending-spells" className="scroll-mt-4">
               <CollapsibleSection title="待审批施法" icon={Sparkles} count={pendingSpells.length} tone="accent">
@@ -440,6 +506,45 @@ export default function PlayerRoundTable() {
                           <span className="flex items-center gap-1 text-xs text-emerald-500 shrink-0">
                             <CheckCircle2 className="w-3.5 h-3.5" />
                             已答复
+                          </span>
+                        ) : (
+                          <span className="flex items-center gap-1 text-xs shrink-0 dark:text-text-dark-muted light:text-text-light-muted">
+                            <Ban className="w-3.5 h-3.5" />
+                            已撤回
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </CollapsibleSection>
+            </div>
+          )}
+
+          {closedTasks.length > 0 && (
+            <div className="scroll-mt-4">
+              <CollapsibleSection
+                title="目标记录"
+                icon={ClipboardList}
+                count={closedTasks.length}
+                defaultOpen={false}
+                pageSize={5}
+                hint="已完成 / 已撤回"
+              >
+                {closedTasks.map(msg => {
+                  const payload = msg.payload as ObjectiveTaskPayload;
+                  const done = msg.status === 'answered' || completedTaskIds.has(msg.id);
+                  return (
+                    <div
+                      key={msg.id}
+                      className="rounded-lg border p-4 opacity-70 dark:border-border-dark light:border-border-light"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="text-sm dark:text-text-dark light:text-text-light">{payload.title}</div>
+                        {done ? (
+                          <span className="flex items-center gap-1 text-xs text-emerald-500 shrink-0">
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            已完成
                           </span>
                         ) : (
                           <span className="flex items-center gap-1 text-xs shrink-0 dark:text-text-dark-muted light:text-text-light-muted">
