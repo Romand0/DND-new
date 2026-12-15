@@ -56,6 +56,7 @@ import DicePage from '@/pages/DicePage';
 import UserProfile from '@/pages/UserProfile';
 import Workshop from '@/pages/Workshop';
 import PlayerWorkshop from '@/pages/PlayerWorkshop';
+import Notifications from '@/pages/Notifications';
 import { getCampaignId } from '@/data/campaignScope';
 import TripleTapGesture from '@/components/TripleTapGesture';
 import KeyboardShortcutDetector from '@/components/KeyboardShortcutDetector';
@@ -177,6 +178,7 @@ export default function App() {
               />
               <Route path="/player/inventory" element={<InventoryPage />} />
               <Route path="/player/table" element={<PlayerRoundTable />} />
+              <Route path="/player/notifications" element={<Notifications />} />
               <Route path="/player/story" element={<PlayerStory />} />
               <Route path="/player/check" element={<CheckCalculator />} />
               <Route path="/player/spectate" element={<PlayerSpectate />} />
@@ -216,6 +218,7 @@ export default function App() {
               <Route path="characters" element={<CharacterList />} />
               <Route path="characters/:id" element={<CharacterDetail />} />
               <Route path="table" element={<RoundTable />} />
+              <Route path="notifications" element={<Notifications />} />
               <Route path="growth-tasks" element={<GrowthTasks />} />
               <Route path="inventory" element={<InventoryPage />} />
               <Route path="inventory/trade" element={<TradePage />} />

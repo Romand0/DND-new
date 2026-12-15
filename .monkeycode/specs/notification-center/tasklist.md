@@ -18,13 +18,13 @@
 
 ## P2 铃铛 UI + 通知中心
 
-- [ ] T2.1 新建 `src/hooks/useNotificationPoll.ts`（复用信箱退避模型，暴露 unreadCount/items/refresh）
-- [ ] T2.2 新建 `src/components/NotificationBell.tsx`（Navbar 双端常驻 + 角标，样式对齐 RoundTableBadge）
-- [ ] T2.3 `src/components/Navbar.tsx` 挂载 NotificationBell（DM 与 player 变体均显示）
-- [ ] T2.4 新建 `src/pages/Notifications.tsx`（列表 / 类型过滤 / 仅未读 / 全部已读 / 点击跳转）
-- [ ] T2.5 `src/App.tsx` 注册 `/notifications`（DM 组）与 `/player/notifications`（玩家组）
-- [ ] T2.6 通知偏好入口（总开关 + 分类静音，通知中心页内小节即可）
-- [ ] T2.7 人工验收：轮询角标出现、跳转定位、跨设备已读一致；构建门禁通过，提交并合并
+- [x] T2.1 新建 `src/hooks/useNotificationPoll.ts`（复用信箱退避模型，暴露 unreadCount/items/refresh）
+- [x] T2.2 新建 `src/components/NotificationBell.tsx`（Navbar 双端常驻 + 角标，样式对齐 RoundTableBadge）
+- [x] T2.3 `src/components/Navbar.tsx` 挂载 NotificationBell（DM 与 player 变体均显示）
+- [x] T2.4 新建 `src/pages/Notifications.tsx`（列表 / 类型过滤 / 仅未读 / 全部已读 / 点击跳转）
+- [x] T2.5 `src/App.tsx` 注册 `/notifications`（DM 组）与 `/player/notifications`（玩家组）
+- [x] T2.6 通知偏好入口（总开关 + 分类静音，通知中心页内小节即可）
+- [x] T2.7 人工验收：轮询角标出现、跳转定位、跨设备已读一致；构建门禁通过，提交并合并（角标/列表/全部已读/点击跳转已用 playwright 临时冒烟脚本验证；跨设备已读待真实账号复核）
 
 ## P3 事件源接入
 
