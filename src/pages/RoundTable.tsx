@@ -1,5 +1,6 @@
 // DM 圆桌页：环形桌面 + 任务流 + 搜索入口 + 跳转卡
 import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Send, Ban, Inbox, Hourglass, Eye, Gavel, Check, X, History, ListChecks, Sparkles, ScrollText, Shield, Skull, Settings, Swords, ListTodo, Gift, Package, ShoppingBag, ClipboardList, type LucideIcon } from 'lucide-react';
 import type { TableMessage, CheckRequestPayload, CheckResultPayload, CheckKind, DcMode, DecisionRequestPayload, ObjectiveTaskPayload, ObjectiveTaskResultPayload } from '@/types/roundTable';
 import type { SpellCastRequestPayload, SpellCastDecisionPayload } from '@/types/spellCast';
@@ -59,6 +60,7 @@ const RT_TABS: { id: RtTab; label: string; icon: LucideIcon }[] = [
 export default function RoundTable() {
   const inbox = useRoundTableInbox();
   const outbox = useRoundTableInbox({ outbox: true });
+  const navigate = useNavigate();
   const { current: campaign } = useCampaign();
   const { user } = useAuth();
   const { overview: spectateOverview, loading: overviewLoading, refresh: refreshOverview } = useSpectateOverview(campaign?.id, Boolean(user));
@@ -195,6 +197,11 @@ export default function RoundTable() {
       setError('');
     }
   }, []);
+
+  // 双击座位头像直接进入该玩家角色详情页
+  const handleSeatDoubleClick = useCallback((seat: TableSeat) => {
+    if (seat.characterId) navigate(`/characters/${seat.characterId}`);
+  }, [navigate]);
 
   // 检定项选项随类型联动
   const checkKeyOptions = useMemo(() => {
@@ -577,6 +584,7 @@ export default function RoundTable() {
               seats={ringSeats}
               selectedUserId={selectedUserId}
               onSelectSeat={handleSeatSelect}
+              onSeatDoubleClick={handleSeatDoubleClick}
               onDeliver={handleSeatDeliver}
               onDeliverBroadcast={handleBroadcastDeliver}
             />

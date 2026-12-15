@@ -1,5 +1,6 @@
 // DM 宝藏投送面板：选宝藏 → 生成只读快照 → 广播全桌已绑定玩家；不提供领取写入。
 import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Package, Send } from 'lucide-react';
 import type { Treasure } from '@/types/treasure';
 import treasureStore from '@/data/treasureStore';
@@ -10,6 +11,7 @@ interface Props {
 }
 
 export default function TreasureHandoutPicker({ onDelivered }: Props) {
+  const navigate = useNavigate();
   const [treasures, setTreasures] = useState<Treasure[]>(() => treasureStore.getAll());
   const [treasureId, setTreasureId] = useState('');
   const [note, setNote] = useState('');
@@ -47,6 +49,8 @@ export default function TreasureHandoutPicker({ onDelivered }: Props) {
           : '当前团组暂无已绑定玩家，未产生投放',
       );
       setNote('');
+      // 投送只读快照后直接进入分配界面，把「广播 → 分配入库」串成一条链路
+      navigate(`/inventory/treasures/${selected.id}/distribute`);
     } catch (e: any) {
       setError(e?.message || '投送失败，请重试');
     } finally {

@@ -23,6 +23,8 @@ interface Props {
   readOnly?: boolean;
   centerLabel?: string;
   onSelectSeat?: (seat: TableSeat) => void;
+  /** 双击座位（如跳转角色详情）；昏迷无法投送（armed）或只读时不触发 */
+  onSeatDoubleClick?: (seat: TableSeat) => void;
   /** 定向投送：选中座位后触发（检定 / 装备） */
   onDeliver?: (kind: TableDeliverable, seat: TableSeat) => void;
   /** 全桌投放：无需座位（商店 / 宝藏），点选投送物直接触发 */
@@ -45,7 +47,7 @@ const DELIVERABLES: {
 
 const DRAG_MIME = 'application/x-roundtable-deliverable';
 
-export default function TableRing({ seats, selectedUserId, readOnly = false, centerLabel, onSelectSeat, onDeliver, onDeliverBroadcast }: Props) {
+export default function TableRing({ seats, selectedUserId, readOnly = false, centerLabel, onSelectSeat, onSeatDoubleClick, onDeliver, onDeliverBroadcast }: Props) {
   const [armed, setArmed] = useState<TableDeliverable | null>(null);
   const [dragOverId, setDragOverId] = useState<string | null>(null);
 
@@ -76,6 +78,9 @@ export default function TableRing({ seats, selectedUserId, readOnly = false, cen
         key={seat.userId}
         type="button"
         onClick={() => handleSeatClick(seat)}
+        onDoubleClick={() => {
+          if (!readOnly && !armed) onSeatDoubleClick?.(seat);
+        }}
         onDragOver={e => {
           if (!armed) return;
           e.preventDefault();

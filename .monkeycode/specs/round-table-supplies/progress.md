@@ -22,6 +22,8 @@
 
 - [x] P9 圆桌投送改分页（用户 2026-12-15）：圆桌页 5 个 DM 投送功能（发起任务 / 战斗投送 / 装备投送 / 宝藏投送 / 商店管理）从「堆叠可折叠区」改为「共用上方 `TableRing` 玩家选择面板的分页面板」：顶部 `RT_TABS` 分页条 + 单一内容区，5 个面板常驻挂载用 `hidden` 切显隐（保留各自内部状态）；顶部 `JumpCard` 点击由「展开+滚动」改为 `goTab()` 切换分页；座位投送（任务/装备）与全桌投放（宝藏/商店）也统一落到对应分页；移除 `CollapsibleSection` 包裹与 5 个 open 状态，错误/提示条上移到面板顶部全局显示。右列「任务流」历史分区保持 `CollapsibleSection` 不变。
 
+- [x] P10 圆桌细节（用户 2026-12-15）：① 宝藏投送成功后 `navigate` 到 `/inventory/treasures/:id/distribute`，把「只读广播 → 分配入库」串成一条链路；② `TableRing` 新增可选 `onSeatDoubleClick`，DM 双击座位头像（非 armed/非只读）跳转 `/characters/:id` 角色详情；③ `SyncButton` 展示范围收敛为白名单（`Layout.SHOW_SYNC_BUTTON_PATHS`：`/`、`/c/:campaignId/home`、`/characters`、`/characters/:id`），并从 `CharacterInventory` 移除内联 `<SyncButton />`。规则已写入 `.monkeycode/MEMORY.md`。
+
 ## 已决策
 
 - 交易落库：专用购买 API 直写玩家自己绑定角色。服务端校验归属/在售/定价/余额后原子写入；通用角色写权限仍只给 DM。理由：满足「直接入库」体验，同时把写入端收口到服务端。

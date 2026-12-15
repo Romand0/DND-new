@@ -3,20 +3,19 @@ import Navbar from './Navbar';
 import SyncButton from './SyncButton';
 import { useAuth } from '@/contexts/AuthContext';
 
-const HIDE_SYNC_BUTTON_PATHS: RegExp[] = [
-  /\/inventory\/treasures\/[^/]+\/distribute$/,
-  /\/flow-editor\/.+/,
-  /\/flows\/[^/]+\/edit$/,
-  /\/settings\/flows\/[^/]+\/edit$/,
-  /^\/spells$/,
-  /^\/spells\/[^/]+$/,
+// SyncButton 只在角色列表 / 角色详情 / 主页出现，其余页面一律不展示
+const SHOW_SYNC_BUTTON_PATHS: RegExp[] = [
+  /^\/$/, // 前厅主页
+  /^\/c\/[^/]+\/home(?:\/.*)?$/, // 团组内主页（DM/玩家主页壳内置 Layout）
+  /^\/characters$/, // 角色列表
+  /^\/characters\/[^/]+$/, // 角色详情
 ];
 
 export default function Layout() {
   const { user, isAdmin } = useAuth();
   const location = useLocation();
 
-  const hideSyncButton = HIDE_SYNC_BUTTON_PATHS.some((re) => re.test(location.pathname));
+  const showSyncButton = SHOW_SYNC_BUTTON_PATHS.some((re) => re.test(location.pathname));
 
   // 调试:确认 AuthContext 状态
 
@@ -28,7 +27,7 @@ export default function Layout() {
           <Outlet />
         </div>
       </main>
-      {!hideSyncButton && <SyncButton />}
+      {showSyncButton && <SyncButton />}
     </div>
   );
 }
