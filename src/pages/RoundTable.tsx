@@ -1,6 +1,6 @@
 // DM 圆桌页：环形桌面 + 任务流 + 搜索入口 + 跳转卡
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { Send, Ban, Inbox, Hourglass, Eye, Gavel, Check, X, History, ListChecks, Sparkles, ScrollText, Shield, Skull, Settings, Swords, ListTodo, Gift, Package, ShoppingBag, ClipboardList } from 'lucide-react';
+import { Send, Ban, Inbox, Hourglass, Eye, Gavel, Check, X, History, ListChecks, Sparkles, ScrollText, Shield, Skull, Settings, Swords, ListTodo, Gift, Package, ShoppingBag, ClipboardList, type LucideIcon } from 'lucide-react';
 import type { TableMessage, CheckRequestPayload, CheckResultPayload, CheckKind, DcMode, DecisionRequestPayload, ObjectiveTaskPayload, ObjectiveTaskResultPayload } from '@/types/roundTable';
 import type { SpellCastRequestPayload, SpellCastDecisionPayload } from '@/types/spellCast';
 import { SKILL_LABELS, ABILITY_LABELS } from '@/types/roundTable';
@@ -46,6 +46,16 @@ const scrollToSection = (id: string) => {
   document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 };
 
+type RtTab = 'task' | 'battle' | 'equipment' | 'treasure' | 'shop';
+
+const RT_TABS: { id: RtTab; label: string; icon: LucideIcon }[] = [
+  { id: 'task', label: '发起任务', icon: ClipboardList },
+  { id: 'battle', label: '战斗投送', icon: Eye },
+  { id: 'equipment', label: '装备投送', icon: Gift },
+  { id: 'treasure', label: '宝藏投送', icon: Package },
+  { id: 'shop', label: '商店管理', icon: ShoppingBag },
+];
+
 export default function RoundTable() {
   const inbox = useRoundTableInbox();
   const outbox = useRoundTableInbox({ outbox: true });
@@ -76,11 +86,7 @@ export default function RoundTable() {
 
   const [growthTasks, setGrowthTasks] = useState<GrowthTask[]>(() => growthTaskStore.getAll());
   const [reviewTask, setReviewTask] = useState<GrowthTask | null>(null);
-  const [composerOpen, setComposerOpen] = useState(false);
-  const [battlePushOpen, setBattlePushOpen] = useState(false);
-  const [equipmentDeliverOpen, setEquipmentDeliverOpen] = useState(false);
-  const [treasureHandoutOpen, setTreasureHandoutOpen] = useState(false);
-  const [shopComposerOpen, setShopComposerOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<RtTab>('task');
   const [deliverTargetCharId, setDeliverTargetCharId] = useState('');
 
   useEffect(() => {
@@ -139,6 +145,11 @@ export default function RoundTable() {
     return seats;
   }, [boundChars, members, user?.id]);
 
+  const goTab = useCallback((tab: RtTab) => {
+    setActiveTab(tab);
+    setTimeout(() => scrollToSection('rt-panel'), 0);
+  }, []);
+
   const handleSeatDeliver = useCallback((kind: TableDeliverable, seat: TableSeat) => {
     if (kind === 'equipment') {
       if (!seat.characterId) {
@@ -148,9 +159,8 @@ export default function RoundTable() {
       setError('');
       setSelectedUserId(seat.userId);
       setDeliverTargetCharId(seat.characterId);
-      setEquipmentDeliverOpen(true);
+      goTab('equipment');
       setNotice(`装备投送目标已选中：${seat.username} · ${seat.characterName}`);
-      setTimeout(() => scrollToSection('hub-equipment-deliver'), 0);
       return;
     }
     if (kind !== 'task') {
@@ -164,22 +174,19 @@ export default function RoundTable() {
     setError('');
     setSelectedUserId(seat.userId);
     setCharId(seat.characterId);
-    setComposerOpen(true);
+    goTab('task');
     setNotice(`任务目标已选中：${seat.username} · ${seat.characterName}`);
-    setTimeout(() => scrollToSection('task-composer'), 0);
-  }, []);
+  }, [goTab]);
 
   const handleBroadcastDeliver = useCallback((kind: TableDeliverable) => {
     if (kind === 'treasure') {
-      setTreasureHandoutOpen(true);
-      setTimeout(() => scrollToSection('hub-treasure-handout'), 0);
+      goTab('treasure');
       return;
     }
     if (kind === 'shop') {
-      setShopComposerOpen(true);
-      setTimeout(() => scrollToSection('hub-shop-composer'), 0);
+      goTab('shop');
     }
-  }, []);
+  }, [goTab]);
 
   const handleSeatSelect = useCallback((seat: TableSeat) => {
     setSelectedUserId(seat.userId);
@@ -463,7 +470,7 @@ export default function RoundTable() {
             )}
           </h1>
           <p className="mt-1 text-sm dark:text-text-dark-muted light:text-text-light-muted">
-            任务投送（检定与目标委托）与战斗投送分离管理，处理成长任务和战斗外施法审批
+            圆桌分页投送（任务 / 战斗 / 装备 / 宝藏 / 商店），并处理成长任务与战斗外施法审批
             {(inbox.connectionLost || outbox.connectionLost) && <span className="ml-2 text-xs text-red-500">（连接中断，重试中）</span>}
           </p>
         </div>
@@ -483,10 +490,7 @@ export default function RoundTable() {
           icon={ClipboardList}
           title="发起任务"
           subtitle="检定 / 目标委托"
-          onClick={() => {
-            setComposerOpen(true);
-            setTimeout(() => scrollToSection('task-composer'), 0);
-          }}
+          onClick={() => goTab('task')}
         />
         <JumpCard
           icon={Eye}
@@ -494,10 +498,7 @@ export default function RoundTable() {
           subtitle={activeRooms.length > 0 ? `${activeRooms.length} 场进行中` : '管理各角色当前战局'}
           badge={activeRooms.length || undefined}
           tone="emerald"
-          onClick={() => {
-            setBattlePushOpen(true);
-            setTimeout(() => scrollToSection('battle-push'), 0);
-          }}
+          onClick={() => goTab('battle')}
         />
         <JumpCard
           icon={Swords}
@@ -509,30 +510,21 @@ export default function RoundTable() {
           icon={Gift}
           title="装备投送"
           subtitle="定向写入角色背包"
-          onClick={() => {
-            setEquipmentDeliverOpen(true);
-            setTimeout(() => scrollToSection('hub-equipment-deliver'), 0);
-          }}
+          onClick={() => goTab('equipment')}
         />
         <JumpCard
           icon={Package}
           title="宝藏投送"
           subtitle="只读清单投放全桌"
           tone="amber"
-          onClick={() => {
-            setTreasureHandoutOpen(true);
-            setTimeout(() => scrollToSection('hub-treasure-handout'), 0);
-          }}
+          onClick={() => goTab('treasure')}
         />
         <JumpCard
           icon={ShoppingBag}
           title="商店管理"
           subtitle="组货定价并开放"
           tone="emerald"
-          onClick={() => {
-            setShopComposerOpen(true);
-            setTimeout(() => scrollToSection('hub-shop-composer'), 0);
-          }}
+          onClick={() => goTab('shop')}
         />
         <JumpCard icon={ScrollText} title="剧情工作台" subtitle="笔记、账本、道具投送" to="/story" />
         <JumpCard
@@ -578,7 +570,7 @@ export default function RoundTable() {
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        {/* 左列：环形桌面 + 发起面板 */}
+        {/* 左列：环形桌面（共用目标区）+ 分页面板 */}
         <div className="space-y-3 lg:col-span-7">
           <div className="rounded-xl border p-3 sm:p-4 dark:border-border-dark light:border-border-light dark:bg-card-dark light:bg-card-light">
             <TableRing
@@ -590,16 +582,49 @@ export default function RoundTable() {
             />
           </div>
 
-          <CollapsibleSection
-            title="发起任务"
-            icon={ClipboardList}
-            id="task-composer"
-            defaultOpen={false}
-            open={composerOpen}
-            onToggle={setComposerOpen}
-            hint="检定与目标委托同属任务"
+          <div
+            id="rt-panel"
+            className="scroll-mt-4 overflow-hidden rounded-xl border dark:border-border-dark light:border-border-light dark:bg-card-dark light:bg-card-light"
           >
-            <div className="space-y-3">
+            <div
+              role="tablist"
+              className="flex flex-wrap gap-1.5 border-b p-2 dark:border-border-dark light:border-border-light"
+            >
+              {RT_TABS.map(tab => {
+                const TabIcon = tab.icon;
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => goTab(tab.id)}
+                    className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm transition-colors ${
+                      isActive
+                        ? 'bg-primary text-white'
+                        : 'dark:text-text-dark-muted light:text-text-light-muted hover:text-primary dark:hover:bg-white/5 light:hover:bg-black/5'
+                    }`}
+                  >
+                    <TabIcon className="h-4 w-4" />
+                    {tab.label}
+                    {tab.id === 'battle' && activeRooms.length > 0 && (
+                      <span className="rounded-full bg-black/20 px-1.5 text-[10px] leading-tight">{activeRooms.length}</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {(error || notice) && (
+              <div className="space-y-2 px-4 pt-3">
+                {error && <div className="text-xs rounded-lg p-2.5 bg-red-500/10 text-red-500">{error}</div>}
+                {notice && <div className="text-xs rounded-lg p-2.5 bg-emerald-500/10 text-emerald-500">{notice}</div>}
+              </div>
+            )}
+
+            <div className="p-4">
+              <div className={activeTab === 'task' ? 'space-y-3' : 'hidden'}>
           <div>
             <label className="text-xs dark:text-text-dark-muted light:text-text-light-muted mb-1 block">目标角色（已绑定玩家账号）</label>
             <select
@@ -777,9 +802,6 @@ export default function RoundTable() {
             </>
           )}
 
-          {error && <div className="text-xs rounded-lg p-2.5 bg-red-500/10 text-red-500">{error}</div>}
-          {notice && <div className="text-xs rounded-lg p-2.5 bg-emerald-500/10 text-emerald-500">{notice}</div>}
-
           {taskType === 'check' ? (
             <button
               onClick={submit}
@@ -799,71 +821,33 @@ export default function RoundTable() {
               {sending ? '派发中…' : '派发任务'}
             </button>
           )}
+              </div>
 
+              <div className={activeTab === 'battle' ? '' : 'hidden'}>
+                <BattlePushPanel
+                  campaignId={campaign?.id}
+                  overview={spectateOverview}
+                  loading={overviewLoading}
+                  onRefresh={refreshOverview}
+                />
+              </div>
+
+              <div className={activeTab === 'equipment' ? '' : 'hidden'}>
+                <EquipmentDeliverPicker
+                  characters={boundChars}
+                  presetCharacterId={deliverTargetCharId}
+                  onDelivered={setNotice}
+                />
+              </div>
+
+              <div className={activeTab === 'treasure' ? '' : 'hidden'}>
+                <TreasureHandoutPicker onDelivered={setNotice} />
+              </div>
+
+              <div className={activeTab === 'shop' ? '' : 'hidden'}>
+                <ShopComposer onNotice={setNotice} />
+              </div>
             </div>
-          </CollapsibleSection>
-
-          <CollapsibleSection
-            title="战斗投送"
-            icon={Eye}
-            id="battle-push"
-            defaultOpen={false}
-            open={battlePushOpen}
-            onToggle={setBattlePushOpen}
-            tone="emerald"
-            hint="管理各角色当前战局"
-          >
-            <BattlePushPanel
-              campaignId={campaign?.id}
-              overview={spectateOverview}
-              loading={overviewLoading}
-              onRefresh={refreshOverview}
-            />
-          </CollapsibleSection>
-
-          <div id="hub-equipment-deliver" className="scroll-mt-4">
-            <CollapsibleSection
-              title="装备投送"
-              icon={Gift}
-              defaultOpen={false}
-              open={equipmentDeliverOpen}
-              onToggle={setEquipmentDeliverOpen}
-              hint="定向写入目标角色背包"
-            >
-              <EquipmentDeliverPicker
-                characters={boundChars}
-                presetCharacterId={deliverTargetCharId}
-                onDelivered={setNotice}
-              />
-            </CollapsibleSection>
-          </div>
-
-          <div id="hub-treasure-handout" className="scroll-mt-4">
-            <CollapsibleSection
-              title="宝藏投送"
-              icon={Package}
-              defaultOpen={false}
-              open={treasureHandoutOpen}
-              onToggle={setTreasureHandoutOpen}
-              tone="amber"
-              hint="只读清单投放全桌"
-            >
-              <TreasureHandoutPicker onDelivered={setNotice} />
-            </CollapsibleSection>
-          </div>
-
-          <div id="hub-shop-composer" className="scroll-mt-4">
-            <CollapsibleSection
-              title="商店管理"
-              icon={ShoppingBag}
-              defaultOpen={false}
-              open={shopComposerOpen}
-              onToggle={setShopComposerOpen}
-              tone="emerald"
-              hint="组货定价并开放给玩家"
-            >
-              <ShopComposer onNotice={setNotice} />
-            </CollapsibleSection>
           </div>
         </div>
 
