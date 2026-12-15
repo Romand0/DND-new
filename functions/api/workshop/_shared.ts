@@ -3,6 +3,11 @@ import {
   type CampaignContext,
   type Env,
 } from '../../_utils';
+import {
+  expandDmRecipients,
+  pushNotificationsQuietly,
+  type NotificationEventType,
+} from '../notifications/_writer';
 
 export const WORKSHOP_KINDS = ['equipment', 'spell', 'ability'] as const;
 export type WorkshopKind = (typeof WORKSHOP_KINDS)[number];
@@ -512,4 +517,40 @@ export async function recordWorkshopEvent(env: Env, input: WorkshopEventInput): 
       input.timestamp,
     )
     .run();
+
+  // 桥接通知中心（V9-4）：工坊事件是唯一事实源，这里同步展开为通知行；
+  // 通知为附属写入，失败不影响工坊动作
+  const notificationType = WORKSHOP_EVENT_NOTIFICATION[input.eventType];
+  if (!notificationType) return;
+  const sourceId = input.submissionId || input.targetId || '';
+  if (!sourceId) return;
+  const recipients = notificationType === 'workshop_proposal'
+    ? await expandDmRecipients(env, input.campaignId)
+    : input.recipientId ? [input.recipientId] : [];
+  if (recipients.length === 0) return;
+
+  const label = input.summary || '工坊条目';
+  const summaryMap: Partial<Record<NotificationEventType, string>> = {
+    workshop_proposal: `工坊提案待审核：${label}`,
+    workshop_reviewed: `${input.eventType === 'approved' ? '工坊提案已通过' : '工坊提案被驳回'}：${label}`,
+    workshop_published: `工坊条目已发布：${label}`,
+  };
+
+  await pushNotificationsQuietly(env, [{
+    campaignId: input.campaignId,
+    eventType: notificationType,
+    sourceType: 'workshop_events',
+    sourceId,
+    recipientIds: recipients,
+    actorId: input.actorId,
+    summary: summaryMap[notificationType] ?? `工坊事件：${label}`,
+    link: notificationType === 'workshop_proposal' ? '/workshop' : '/player/workshop',
+  }]);
 }
+
+const WORKSHOP_EVENT_NOTIFICATION: Partial<Record<WorkshopEventType, NotificationEventType>> = {
+  submitted: 'workshop_proposal',
+  approved: 'workshop_reviewed',
+  rejected: 'workshop_reviewed',
+  published: 'workshop_published',
+};

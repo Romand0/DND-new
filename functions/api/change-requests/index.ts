@@ -11,6 +11,7 @@ import {
   now,
   getCampaignContext,
 } from '../../_utils';
+import { expandDmRecipients, pushNotificationsQuietly } from '../notifications/_writer';
 
 export async function onRequestOptions(): Promise<Response> {
   return handleOptions();
@@ -100,9 +101,9 @@ export async function onRequestPost(context: any): Promise<Response> {
   }
   // 角色卡必须属于当前团组
   const charRow = await env.DB
-    .prepare('SELECT campaign_id FROM characters WHERE id = ?')
+    .prepare('SELECT campaign_id, name FROM characters WHERE id = ?')
     .bind(characterId)
-    .first<{ campaign_id: string | null }>();
+    .first<{ campaign_id: string | null; name: string }>();
   if (!charRow || (charRow.campaign_id || '') !== ctx.campaignId) {
     return errorResponse(404, '角色卡不存在或不属于当前团组');
   }
@@ -123,5 +124,19 @@ export async function onRequestPost(context: any): Promise<Response> {
     }
     return errorResponse(500, e.message || '数据库写入失败');
   }
+
+  // 附属写入：通知本团组全部 DM 有新变更待审（自我抑制：提交者本人若是 DM 不通知）
+  const dmRecipients = await expandDmRecipients(env, ctx.campaignId);
+  await pushNotificationsQuietly(env, [{
+    campaignId: ctx.campaignId,
+    eventType: 'change_request_submitted',
+    sourceType: 'character_change_requests',
+    sourceId: id,
+    recipientIds: dmRecipients,
+    actorId: auth.sub,
+    summary: `${charRow?.name || '角色'} 提交了角色卡变更，待审批`,
+    link: '/characters',
+  }]);
+
   return jsonResponse({ id, status: 'pending', createdAt: ts });
 }

@@ -8,6 +8,7 @@ import {
   type Env,
 } from '../../../_utils';
 import { canAccessTask, loadTask, loadTaskContext, projectTask, statusConflict, validateChoices } from '../_shared';
+import { expandDmRecipients, pushNotificationsQuietly } from '../../notifications/_writer';
 
 export function onRequestOptions(): Response {
   return handleOptions();
@@ -45,6 +46,17 @@ export async function onRequestPost(context: any): Promise<Response> {
       .bind('review', now(), characterRow.updated_at, now(), params.id)
       .run();
     const updated = await loadTask(env, params.id);
+    const dmRecipients = await expandDmRecipients(env, ctx.campaign.campaignId);
+    await pushNotificationsQuietly(env, [{
+      campaignId: ctx.campaign.campaignId,
+      eventType: 'growth_task_submitted',
+      sourceType: 'growth_tasks',
+      sourceId: task.id,
+      recipientIds: dmRecipients,
+      actorId: auth.sub,
+      summary: `${task.character_name || '角色'} 提交了 Lv.${task.target_level} 成长任务，待审核`,
+      link: '/growth-tasks',
+    }]);
     return jsonResponse(projectTask(updated));
   } catch (error: any) {
     return errorResponse(500, error?.message || '提交失败');

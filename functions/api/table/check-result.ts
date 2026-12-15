@@ -2,6 +2,7 @@
 // 权限：JWT（登录账号），消息 to_user_id 必须等于当前账号。
 import { jsonResponse, errorResponse, handleOptions, authenticateRequest, readJsonBody, now, type Env } from '../../_utils';
 import { toApiMessage } from './_shared';
+import { pushNotificationsQuietly } from '../notifications/_writer';
 
 interface EnvWithDb extends Env {
   DB: D1Database;
@@ -75,6 +76,25 @@ export async function onRequestPost(context: { request: Request; env: EnvWithDb 
     if (status === 'answered') return errorResponse('该检定已答复', 409);
     if (status === 'cancelled') return errorResponse('任务已被 DM 撤回', 409);
     return errorResponse('该检定已处理，无法重复答复', 409);
+  }
+
+  let requestPayload: { characterName?: string; checkLabel?: string } = {};
+  try {
+    requestPayload = JSON.parse(requestRow.payload || '{}');
+  } catch {
+    requestPayload = {};
+  }
+  if (requestRow.campaign_id && requestRow.from_user_id) {
+    await pushNotificationsQuietly(env, [{
+      campaignId: requestRow.campaign_id,
+      eventType: 'check_result',
+      sourceType: 'table_messages',
+      sourceId: resultId,
+      recipientIds: [requestRow.from_user_id],
+      actorId: auth.sub,
+      summary: `${requestPayload.characterName || '角色'} 已答复${requestPayload.checkLabel || '检定'}（结果 ${appliedValue}）`,
+      link: '/table',
+    }]);
   }
 
   return jsonResponse({ ok: true, id: resultId, request: toApiMessage({ ...requestRow, status: 'answered', reply_message_id: resultId, updated_at: ts }) });

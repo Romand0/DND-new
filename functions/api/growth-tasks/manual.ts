@@ -10,6 +10,7 @@ import {
   type Env,
 } from '../../_utils';
 import { loadTaskContext, projectTask } from './_shared';
+import { pushNotificationsQuietly } from '../notifications/_writer';
 
 export function onRequestOptions(): Response {
   return handleOptions();
@@ -105,6 +106,18 @@ export async function onRequestPost(context: any): Promise<Response> {
       .prepare('SELECT t.*, c.name AS character_name FROM growth_tasks t LEFT JOIN characters c ON c.id = t.character_id WHERE t.campaign_id = ? AND t.character_id = ? AND t.target_level = ? AND t.path_version = ?')
       .bind(ctx.campaign.campaignId, characterId, targetLevel, pathVersion)
       .first();
+    if (row && row.assigned_user_id) {
+      await pushNotificationsQuietly(env, [{
+        campaignId: ctx.campaign.campaignId,
+        eventType: 'growth_task_assigned',
+        sourceType: 'growth_tasks',
+        sourceId: row.id,
+        recipientIds: [row.assigned_user_id],
+        actorId: auth.sub,
+        summary: `${correction ? '校正' : '新'}任务：Lv.${row.from_level} → Lv.${row.target_level}`,
+        link: '/player/table',
+      }]);
+    }
     return jsonResponse(row ? projectTask(row) : null);
   } catch (error: any) {
     return errorResponse(500, error?.message || '创建手工任务失败');

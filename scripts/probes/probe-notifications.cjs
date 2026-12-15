@@ -37,6 +37,7 @@ async function main() {
     const listApi = await import('/functions/api/notifications/index.ts');
     const readApi = await import('/functions/api/notifications/read.ts');
     const prefsApi = await import('/functions/api/notifications/prefs.ts');
+    const workshopShared = await import('/functions/api/workshop/_shared.ts');
     const { signJwt } = await import('/functions/_utils.ts');
 
     const SECRET = 'probe-secret';
@@ -91,6 +92,9 @@ async function main() {
           }
           if (sql.includes("FROM campaign_members WHERE campaign_id = ? AND role = 'dm'")) {
             return { results: db.members.filter((m) => m.campaign_id === args[0] && m.role === 'dm').map((m) => ({ user_id: m.user_id })) };
+          }
+          if (sql.includes("FROM campaign_members WHERE campaign_id = ? AND role = 'player'")) {
+            return { results: db.members.filter((m) => m.campaign_id === args[0] && m.role === 'player').map((m) => ({ user_id: m.user_id })) };
           }
           if (sql.startsWith('SELECT * FROM notifications WHERE recipient_id = ?')) {
             const recipient = args[0];
@@ -170,6 +174,9 @@ async function main() {
           }
           if (sql.startsWith('INSERT INTO notification_prefs')) {
             db.prefs.set(args[0], { enabled: args[1], muted_types: args[2], updated_at: args[3] });
+            return { meta: { changes: 1 } };
+          }
+          if (sql.startsWith('INSERT INTO workshop_events')) {
             return { meta: { changes: 1 } };
           }
           throw new Error('UNHANDLED RUN: ' + sql);
@@ -296,6 +303,26 @@ async function main() {
       const dmRows = [...g1.notifications.values()].filter((r) => r.event_type === 'workshop_published');
       const bOk = dms.length === 1 && dms[0] === 'dm-user' && dmRows.length === 1 && dmRows[0].recipient_id === 'dm-user';
       if (!bOk) return { debug: { mark, dms, dmRows } };
+
+      // 11. 工坊事件桥接（P3.5）：submitted → DM，rejected → 作者，archive 不落通知
+      mark = 'ws1';
+      const players = await writer.expandPlayerRecipients(env1, 'camp-1');
+      const playersOk = players.length === 2 && players.includes('player-1') && players.includes('player-2');
+      const base = { campaignId: 'camp-1', submissionId: 'sub-1', targetId: 'tgt-1', kind: 'spell', timestamp: 1000 };
+      await workshopShared.recordWorkshopEvent(env1, { ...base, eventType: 'submitted', actorId: 'player-1', summary: '新法术' });
+      await workshopShared.recordWorkshopEvent(env1, { ...base, submissionId: 'sub-2', eventType: 'rejected', actorId: 'dm-user', recipientId: 'player-2', summary: '格式不符' });
+      await workshopShared.recordWorkshopEvent(env1, { ...base, submissionId: 'sub-1', eventType: 'archived', actorId: 'dm-user' });
+      // 重复 rejected 同一 submission：幂等不新行
+      await workshopShared.recordWorkshopEvent(env1, { ...base, submissionId: 'sub-2', eventType: 'rejected', actorId: 'dm-user', recipientId: 'player-2', summary: '格式不符' });
+      const wsRows = [...g1.notifications.values()].filter((r) => r.source_type === 'workshop_events');
+      const wsProposal = wsRows.filter((r) => r.event_type === 'workshop_proposal');
+      const wsReviewed = wsRows.filter((r) => r.event_type === 'workshop_reviewed');
+      const wsRelevant = wsRows.filter((r) => r.event_type === 'workshop_proposal' || r.event_type === 'workshop_reviewed');
+      const wsOk = playersOk
+        && wsProposal.length === 1 && wsProposal[0].recipient_id === 'dm-user'
+        && wsReviewed.length === 1 && wsReviewed[0].recipient_id === 'player-2'
+        && wsRelevant.length === 2;
+      if (!wsOk) return { debug: { mark, players, wsProposal, wsReviewed, wsRows } };
 
       // 10. 未登录 401
       mark = 'a1';

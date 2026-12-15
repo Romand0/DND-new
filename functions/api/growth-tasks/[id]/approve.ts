@@ -10,6 +10,7 @@ import {
   type Env,
 } from '../../../_utils';
 import { applyGrowthTaskToCharacter, loadTask, loadTaskContext, projectTask } from '../_shared';
+import { pushNotificationsQuietly } from '../../notifications/_writer';
 
 export function onRequestOptions(): Response {
   return handleOptions();
@@ -119,6 +120,18 @@ export async function onRequestPost(context: any): Promise<Response> {
     }
 
     const updated = await loadTask(env, task.id);
+    if (task.assigned_user_id) {
+      await pushNotificationsQuietly(env, [{
+        campaignId: ctx.campaign.campaignId,
+        eventType: 'growth_task_reviewed',
+        sourceType: 'growth_tasks',
+        sourceId: task.id,
+        recipientIds: [task.assigned_user_id],
+        actorId: auth.sub,
+        summary: `${task.character_name || '角色'} 的成长任务已通过，等级提升至 Lv.${task.target_level}`,
+        link: '/player/table',
+      }]);
+    }
     return jsonResponse({ task: projectTask(updated), character: next, changes, versionDrift });
   } catch (error: any) {
     return errorResponse(500, error?.message || '批准落卡失败');

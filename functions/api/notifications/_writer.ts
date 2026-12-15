@@ -50,6 +50,31 @@ export async function expandDmRecipients(env: { DB: D1Database }, campaignId: st
   return (result.results ?? []).map((r) => r.user_id);
 }
 
+/** 广播展开：查询团组全部玩家账号（道具投送无指定目标时使用） */
+export async function expandPlayerRecipients(env: { DB: D1Database }, campaignId: string): Promise<string[]> {
+  const result = await env.DB
+    .prepare("SELECT user_id FROM campaign_members WHERE campaign_id = ? AND role = 'player'")
+    .bind(campaignId)
+    .all<{ user_id: string }>();
+  return (result.results ?? []).map((r) => r.user_id);
+}
+
+/**
+ * 附属写入：通知是源动作的附带产物，失败只记日志，不回滚也不阻断源端点。
+ * P3 各事件源统一走此入口，避免通知表缺失/偏好查询异常导致核心业务 500。
+ */
+export async function pushNotificationsQuietly(
+  env: { DB: D1Database },
+  drafts: NotificationDraft[]
+): Promise<number> {
+  try {
+    return await pushNotifications(env, drafts);
+  } catch (error) {
+    console.error('[notifications] push failed', error);
+    return 0;
+  }
+}
+
 const INSERT_CHUNK = 50;
 
 /**

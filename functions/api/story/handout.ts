@@ -8,6 +8,7 @@ import {
   readJsonBody,
   now,
 } from '../../_utils';
+import { expandPlayerRecipients, pushNotificationsQuietly } from '../notifications/_writer';
 import {
   STORY_KIND,
   collectSceneIds,
@@ -87,6 +88,20 @@ export async function onRequestPost(context: any): Promise<Response> {
         ts
       )
       .run();
+
+    const recipients = handout.targetUserIds.length > 0
+      ? handout.targetUserIds
+      : await expandPlayerRecipients(env, ctx.campaignId);
+    await pushNotificationsQuietly(env, [{
+      campaignId: ctx.campaignId,
+      eventType: 'handout_sent',
+      sourceType: 'story_handouts',
+      sourceId: handout.id,
+      recipientIds: recipients,
+      actorId: auth.sub,
+      summary: `道具投送：${handout.title}`,
+      link: '/player/story',
+    }]);
 
     return jsonResponse(
       projectHandoutRow({

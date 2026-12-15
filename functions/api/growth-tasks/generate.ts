@@ -11,6 +11,7 @@ import {
 } from '../../_utils';
 import { assertCampaignWrite } from '../../_utils';
 import { loadTaskContext, parseJson, projectTask } from './_shared';
+import { pushNotificationsQuietly } from '../notifications/_writer';
 
 const TRIGGERS = new Set(['auto', 'manual', 'import']);
 
@@ -98,7 +99,25 @@ export async function onRequestPost(context: any): Promise<Response> {
       )
       .bind(ctx.campaign.campaignId, characterId)
       .all();
-    return jsonResponse((result.results || []).map(projectTask));
+    const rows = (result.results || []) as any[];
+    const rowByKey = new Map(rows.map((row) => [`${row.target_level}:${row.path_version}`, row]));
+    const notifDrafts = [...seen].flatMap((key) => {
+      const row = rowByKey.get(key);
+      if (!row || !row.assigned_user_id) return [];
+      if (row.status === 'done' || row.status === 'cancelled') return [];
+      return [{
+        campaignId: ctx.campaign.campaignId,
+        eventType: 'growth_task_assigned' as const,
+        sourceType: 'growth_tasks',
+        sourceId: row.id,
+        recipientIds: [row.assigned_user_id],
+        actorId: auth.sub,
+        summary: `新的成长任务：Lv.${row.from_level} → Lv.${row.target_level}`,
+        link: '/player/table',
+      }];
+    });
+    await pushNotificationsQuietly(env, notifDrafts);
+    return jsonResponse(rows.map(projectTask));
   } catch (error: any) {
     return errorResponse(500, error?.message || '生成成长任务失败');
   }
