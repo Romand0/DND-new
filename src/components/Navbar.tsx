@@ -27,6 +27,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import CampaignSwitcher from '@/components/CampaignSwitcher';
 import { getCampaignId } from '@/data/campaignScope';
 import RoundTableBadge from '@/components/roundtable/RoundTableBadge';
+import NotificationBell from '@/components/NotificationBell';
 
 const allNavItems = [
   { path: '/characters', label: '角色卡库', icon: Users },
@@ -166,6 +167,9 @@ export default function Navbar({ variant = 'dm' }: { variant?: 'dm' | 'player' }
                 </span>
               </button>
             )}
+
+            {/* 通知铃铛：双端常驻，未读角标点击进通知中心 */}
+            <NotificationBell />
 
             {/* 主题切换（DM 和玩家端都可用） */}
             <button

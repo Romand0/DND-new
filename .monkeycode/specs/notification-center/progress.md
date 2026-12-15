@@ -7,11 +7,11 @@
 
 ## 阶段状态
 - [x] P1 数据层：migration 0023 + types + writer + poll/list/read/prefs 端点 + 探针（10 组断言全过）
-- [ ] P2 铃铛 UI + 通知中心页 + 偏好
+- [x] P2 铃铛 UI + 通知中心页 + 偏好（hook/铃铛/页面/双端路由/偏好小节 + 临时 UI 冒烟）
 - [ ] P3 事件源接入（检定/审批/任务/道具/工坊）
 - [ ] （顺延）P4 Web Push / 邮件通道：v0.9 明确关闭，roadmap 标可选
 
-当前：P1 已完成待合并（构建门禁通过后合并 main）。
+当前：P2 已完成，P3（事件源接入）待开工；P1/P2 已 rebase 到 origin/main 最新（含圆桌物资投送批次）。
 
 ## 已决策
 - 首版仅站内铃铛：Web Push/邮件按 roadmap P4 默认关闭，顺延（用户 2026-12-14 确认推荐方案）
@@ -23,10 +23,9 @@
 - 迁移编号：0023（顺延 0022_campaign_rule_variants.sql）
 
 ## 下一步
-1. 合并 feature/notification-center → main（构建门禁通过后 --no-ff 合并 + push）
-2. P2 开工：T2.1 `src/hooks/useNotificationPoll.ts`（复用 useRoundTableInbox 退避模型）
-3. T2.2-T2.5 铃铛组件 + 通知中心页 + 双端路由
-4. P2 收尾跑一次全量基线 `sh scripts/probes/run.sh`
+1. P3 开工：T3.1 圆桌检定（check-request → 目标玩家；check-result → 发起 DM）
+2. T3.2-T3.5 依次接入审批 / 成长任务 / 道具投送 / 工坊事件（统一走 `pushNotifications`）
+3. T3.6-T3.7 扩展探针 + roadmap 标记交付 + 全量基线
 
 ## 验证方式
 - 基线：`sh scripts/probes/run.sh`（期望末行 `ALL PROBES OK`）
@@ -34,6 +33,7 @@
 - 构建：`npx tsc -p tsconfig.app.json --noEmit && npm run build`
 
 ## 分支与提交
-- 分支：`feature/notification-center`（进行中）
-- 关键提交：ece3669 spec 立项四件套；P1 实现（migration 0023 / _writer / poll / list / read / prefs / api 客户端 / probe-notifications 探针）
+- 分支：`feature/notification-center-p2`（P2 收尾）→ main
+- 关键提交：spec 立项四件套；P1 数据层；P2 前端（useNotificationPoll / NotificationBell / Notifications 页 / Navbar 挂载 / 双端路由 / 偏好）
+- rebase 备注：P1/P2 已 rebase 到 origin/main 5cc8a0c，`src/lib/api.ts` 尾部与「圆桌·物资投送」块相邻，保留两侧区块
 - 迁移备注：0023_notifications.sql 为部署时 D1 手动 apply（本地 dev 无活 D1，探针在模块层 mock）
