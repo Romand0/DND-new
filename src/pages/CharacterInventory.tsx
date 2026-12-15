@@ -28,7 +28,6 @@ import {
 } from 'lucide-react';
 import EquipmentEditor from '@/components/EquipmentEditor';
 import EquipmentPicker from '@/components/EquipmentPicker';
-import SyncButton from '@/components/SyncButton';
 import { characterStore } from '@/data/characterStore';
 import { apiFetch } from '@/lib/api';
 import { equipmentStore } from '@/data/equipmentStore';
@@ -792,9 +791,6 @@ const handleUpdateEquipmentQuantity = (equipId: string, delta: number) => {
           </div>
         </div>
       )}
-
-      {/* DM 模式下显示浮动同步按钮 */}
-      {!readOnly && <SyncButton />}
     </div>
   );
 }
