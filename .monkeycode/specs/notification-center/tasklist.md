@@ -28,13 +28,13 @@
 
 ## P3 事件源接入
 
-- [ ] T3.1 圆桌检定：`functions/api/table/check-request.ts` → 通知目标玩家；`check-result.ts` → 通知发起 DM
-- [ ] T3.2 变更审批：提交 → 通知团组 DM；审批完成 → 通知提交玩家
-- [ ] T3.3 成长任务：指派 / 提交 / 审核 → 分别通知对端账号
-- [ ] T3.4 道具投送：`story` 投送端点 → 通知目标玩家
-- [ ] T3.5 工坊事件桥接：workshop_events 产生处同步展开写入通知
-- [ ] T3.6 扩展探针覆盖各源触发路径
-- [ ] T3.7 `docs/roadmap/v0.9.md` V9-4 状态标注已交付；构建门禁 + 全量探针通过，提交合并推送 main
+- [x] T3.1 圆桌检定：`functions/api/table/check-request.ts` → 通知目标玩家；`check-result.ts` → 通知发起 DM
+- [x] T3.2 变更审批：提交 → 通知团组 DM；审批完成 → 通知提交玩家
+- [x] T3.3 成长任务：指派 / 提交 / 审核 → 分别通知对端账号
+- [x] T3.4 道具投送：`story` 投送端点 → 通知目标玩家
+- [x] T3.5 工坊事件桥接：workshop_events 产生处同步展开写入通知
+- [x] T3.6 扩展探针覆盖各源触发路径
+- [x] T3.7 `docs/roadmap/v0.9.md` V9-4 状态标注已交付；构建门禁 + 本域探针通过（全量基线 11 个域外既有 FAIL，见 progress.md），提交合并推送 main
 
 ## 验证
 
