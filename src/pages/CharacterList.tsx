@@ -194,7 +194,7 @@ export default function CharacterList() {
             placeholder="搜索角色名称、职业、种族..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 rounded-lg border dark:bg-card-dark dark:border-border-dark dark:text-text-dark dark:placeholder:text-text-dark-muted light:bg-card-light light:border-border-light light:text:text-light light:placeholder:text-text-light-muted focus:outline-none focus:ring-2 focus:ring-primary/50"
+            className="w-full pl-10 pr-4 py-2.5 rounded-lg border dark:bg-card-dark dark:border-border-dark dark:text-text-dark dark:placeholder:text-text-dark-muted light:bg-card-light light:border-border-light light:text-text-light light:placeholder:text-text-light-muted focus:outline-none focus:ring-2 focus:ring-primary/50"
           />
         </div>
         {filteredCharacters.length > 0 && (
@@ -325,13 +325,13 @@ export default function CharacterList() {
                     </div>
                     <div className="p-2 rounded-lg dark:bg-bg-dark light:bg-bg-light-2">
                       <div className="text-xs dark:text-text-dark-muted light:text-text-light-muted">护甲</div>
-                      <div className="font-bold dark:text-text-dark light:text:text-light">
+                      <div className="font-bold dark:text-text-dark light:text-text-light">
                         {char.armorClass ?? '-'}
                       </div>
                     </div>
                     <div className="p-2 rounded-lg dark:bg-bg-dark light:bg-bg-light-2">
                       <div className="text-xs dark:text-text-dark-muted light:text-text-light-muted">速度</div>
-                      <div className="font-bold dark:text:text-dark light:text:text-light">
+                      <div className="font-bold dark:text-text-dark light:text-text-light">
                         {char.speed ?? '-'}
                       </div>
                     </div>
@@ -340,8 +340,8 @@ export default function CharacterList() {
                   {/* HP 条 */}
                   <div className="space-y-1.5">
                     <div className="flex justify-between text-xs">
-                      <span className="dark:text-text-dark-muted light:text:text-light-muted">生命值</span>
-                      <span className="font-medium dark:text-text-dark light:text:text-light">
+                      <span className="dark:text-text-dark-muted light:text-text-light-muted">生命值</span>
+                      <span className="font-medium dark:text-text-dark light:text-text-light">
                         {char.currentHp ?? 0}/{char.maxHp ?? 0}
                       </span>
                     </div>
@@ -358,7 +358,7 @@ export default function CharacterList() {
                     {(['strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma'] as const).map(
                       (ability) => (
                         <div key={ability} className="text-center">
-                          <div className="text-xs uppercase dark:text-text-dark-muted light:text:text-light-muted">
+                          <div className="text-xs uppercase dark:text-text-dark-muted light:text-text-light-muted">
                             {ability === 'strength'
                               ? '力'
                               : ability === 'dexterity'
@@ -371,7 +371,7 @@ export default function CharacterList() {
                               ? '感'
                               : '魅'}
                           </div>
-                          <div className="text-sm font-bold dark:text-text-dark light:text:text-light">
+                          <div className="text-sm font-bold dark:text-text-dark light:text-text-light">
                             {char.abilities?.[ability]?.modifier != null
                               ? (char.abilities[ability].modifier >= 0
                                 ? `+${char.abilities[ability].modifier}`
@@ -387,34 +387,34 @@ export default function CharacterList() {
                   <div className="flex gap-2 pt-2 border-t dark:border-border-dark light:border-border-light">
                     <Link
                       to={`/characters/${char.id}`}
-                      className="flex-1 text-center py-2 text-sm font-medium rounded-lg transition-colors dark:bg-bg-dark dark:hover:bg-border-dark dark:text-text-dark light:bg-bg-light-2 light:hover:bg-bg-light-3 light:text:text-light"
+                      className="flex-1 text-center py-2 text-sm font-medium rounded-lg transition-colors dark:bg-bg-dark dark:hover:bg-border-dark dark:text-text-dark light:bg-bg-light-2 light:hover:bg-bg-light-3 light:text-text-light"
                     >
                       查看详情
                     </Link>
                     <button
                       onClick={() => characterStore.exportSingleCharacter(char.id)}
-                      className="p-2 rounded-lg transition-colors dark:hover:bg-bg-dark dark:text-text-dark-muted dark:hover:text-text-dark light:hover:bg-bg-light-2 light:text:text-light-muted light:hover:text:text-light"
+                      className="p-2 rounded-lg transition-colors dark:hover:bg-bg-dark dark:text-text-dark-muted dark:hover:text-text-dark light:hover:bg-bg-light-2 light:text-text-light-muted light:hover:text-text-light"
                       title="导出此角色"
                     >
                       <Download className="w-4 h-4" />
                     </button>
                     <button
                       onClick={() => handleDuplicate(char)}
-                      className="p-2 rounded-lg transition-colors dark:hover:bg-bg-dark dark:text-text-dark-muted dark:hover:text-text-dark light:hover:bg-bg-light-2 light:text:text-light-muted light:hover:text:text-light"
+                      className="p-2 rounded-lg transition-colors dark:hover:bg-bg-dark dark:text-text-dark-muted dark:hover:text-text-dark light:hover:bg-bg-light-2 light:text-text-light-muted light:hover:text-text-light"
                       title="复制角色"
                     >
                       <Copy className="w-4 h-4" />
                     </button>
                     <button
                       onClick={() => handleMoveCampaign(char)}
-                      className="p-2 rounded-lg transition-colors dark:hover:bg-bg-dark dark:text-text-dark-muted dark:hover:text-text-dark light:hover:bg-bg-light-2 light:text:text-light-muted light:hover:text:text-light"
+                      className="p-2 rounded-lg transition-colors dark:hover:bg-bg-dark dark:text-text-dark-muted dark:hover:text-text-dark light:hover:bg-bg-light-2 light:text-text-light-muted light:hover:text-text-light"
                       title="移入其他团组"
                     >
                       <FolderInput className="w-4 h-4" />
                     </button>
                     <button
                       onClick={() => setShowDeleteConfirm(char.id)}
-                      className="p-2 rounded-lg transition-colors dark:hover:bg-danger/20 dark:text-text-dark-muted dark:hover:text-danger light:hover:bg-danger/10 light:text:text-light-muted light:hover:text-danger"
+                      className="p-2 rounded-lg transition-colors dark:hover:bg-danger/20 dark:text-text-dark-muted dark:hover:text-danger light:hover:bg-danger/10 light:text-text-light-muted light:hover:text-danger"
                       title="删除角色"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -436,19 +436,19 @@ export default function CharacterList() {
                 <Trash2 className="w-6 h-6 text-danger" />
               </div>
               <div>
-                <h3 className="text-lg font-bold dark:text-text-dark light:text:text-light">确认删除</h3>
-                <p className="text-sm dark:text-text-dark-muted light:text:text-light-muted">
+                <h3 className="text-lg font-bold dark:text-text-dark light:text-text-light">确认删除</h3>
+                <p className="text-sm dark:text-text-dark-muted light:text-text-light-muted">
                   此操作无法撤销
                 </p>
               </div>
             </div>
-            <p className="mb-6 dark:text-text-dark-muted light:text:text-light-muted">
+            <p className="mb-6 dark:text-text-dark-muted light:text-text-light-muted">
               确定要删除这个角色卡片吗？所有相关数据都将被永久删除。
             </p>
             <div className="flex gap-3">
               <button
                 onClick={() => setShowDeleteConfirm(null)}
-                className="flex-1 py-2.5 rounded-lg font-medium transition-colors dark:bg-bg-dark dark:hover:bg-border-dark dark:text-text-dark light:bg-bg-light-2 light:hover:bg-bg-light-3 light:text:text-light"
+                className="flex-1 py-2.5 rounded-lg font-medium transition-colors dark:bg-bg-dark dark:hover:bg-border-dark dark:text-text-dark light:bg-bg-light-2 light:hover:bg-bg-light-3 light:text-text-light"
               >
                 取消
               </button>

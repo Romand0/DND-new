@@ -36,7 +36,7 @@ export default function SearchResults({ groups, loading, activeId, onHover, onSe
     return (
       <div className="space-y-2 p-4">
         {[0, 1, 2, 3].map((item) => (
-          <div key={item} className="h-14 animate-pulse rounded-lg bg-white/5" />
+          <div key={item} className="h-14 animate-pulse rounded-lg dark:bg-white/5 light:bg-bg-light-2" />
         ))}
       </div>
     );

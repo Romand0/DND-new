@@ -101,7 +101,7 @@ export default function MonsterPicker({ isOpen, onClose, onSelect, selectedId, e
   };
 
   const chipClass = (active: boolean) =>
-    `shrink-0 whitespace-nowrap px-2.5 py-1 rounded-full text-xs transition-colors ${active ? 'bg-primary text-white' : 'dark:bg-white/5 light:bg-white/60 dark:text-text-dark light:text-text-light hover:bg-primary/10'}`;
+    `shrink-0 whitespace-nowrap px-2.5 py-1 rounded-full text-xs transition-colors ${active ? 'bg-primary text-white' : 'dark:bg-white/5 light:bg-bg-light-2 dark:text-text-dark light:text-text-light hover:bg-primary/10'}`;
 
   // 标签行：单行 + 行内横向滑动，避免手机上标签换行挤占列表高度
   const filterRow = (label: string, children: ReactNode) => (

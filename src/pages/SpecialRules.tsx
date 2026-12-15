@@ -221,14 +221,14 @@ export default function SpecialRules() {
                               <div className="flex items-center gap-2 flex-wrap">
                                 <span className="text-sm font-medium dark:text-text-dark light:text-text-light">{r.name}</span>
                                 <span className="text-[11px] dark:text-text-dark-muted light:text-text-light-muted">{r.nameEn}</span>
-                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/10 dark:text-text-dark light:text-text-light">
+                                <span className="text-[10px] px-1.5 py-0.5 rounded dark:bg-white/10 light:bg-bg-light-3 dark:text-text-dark light:text-text-light">
                                   {CATEGORY_LABEL[r.category]}
                                 </span>
                                 <span
                                   className={
                                     'text-[10px] px-1.5 py-0.5 rounded ' +
                                     (status === 'planned'
-                                      ? 'bg-white/10 dark:text-text-dark-muted light:text-text-light-muted'
+                                      ? 'dark:bg-white/10 light:bg-bg-light-3 dark:text-text-dark-muted light:text-text-light-muted'
                                       : 'bg-emerald-500/10 text-emerald-500')
                                   }
                                 >

@@ -142,7 +142,7 @@ export default function ChangeRequestPanel({ characters, onChanged }: {
       pending: { label: '待审', cls: 'bg-amber-500/20 text-amber-400' },
       approved: { label: '已批准', cls: 'bg-green-500/20 text-green-400' },
       rejected: { label: '已驳回', cls: 'bg-danger/20 text-danger' },
-      withdrawn: { label: '已撤回', cls: 'bg-white/10 dark:text-text-dark-muted light:text-text-light-muted' },
+      withdrawn: { label: '已撤回', cls: 'dark:bg-white/10 light:bg-bg-light-2 dark:text-text-dark-muted light:text-text-light-muted' },
     };
     const meta = map[r.status];
     return <span className={`px-1.5 py-0.5 rounded text-[10px] ${meta.cls}`}>{meta.label}</span>;

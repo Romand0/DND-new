@@ -161,7 +161,7 @@ export default function MonsterDetail() {
             { key: 'wisdom', label: '感知', value: template.wisdom },
             { key: 'charisma', label: '魅力', value: template.charisma },
           ].map(({ key, label, value }) => (
-            <div key={key} className="p-3 rounded-lg bg-white/5">
+            <div key={key} className="p-3 rounded-lg dark:bg-white/5 light:bg-bg-light-2">
               <div className="text-xs font-medium mb-1 dark:text-text-dark-muted light:text-text-light-muted">{label}</div>
               <div className="text-2xl font-bold dark:text-text-dark light:text-text-light">{value}</div>
             </div>
@@ -261,7 +261,7 @@ export default function MonsterDetail() {
         ) : (
           <div className="space-y-3">
             {template.attacks.map((attack, index) => (
-              <div key={index} className="p-4 rounded-lg border dark:border-border-dark light:border-border-light bg-white/5">
+              <div key={index} className="p-4 rounded-lg border dark:border-border-dark light:border-border-light dark:bg-white/5 light:bg-bg-light-2">
                 <div className="flex items-start gap-3">
                   <GripVertical className="w-4 h-4 text-muted-foreground mt-1" />
                   <div className="flex-1">

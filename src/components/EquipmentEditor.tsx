@@ -793,7 +793,7 @@ const [formData, setFormData] = useState<
         value={formData.damageDice}
         onChange={(e) => setFormData({ ...formData, damageDice: e.target.value })}
         placeholder="例如：1d8"
-        className="w-full px-3 py-2 rounded-lg border bg-transparent outline-none dark:border-border-dark dark:text-text-dark light:border-border-light light:text:text-text-light focus:border-primary"
+        className="w-full px-3 py-2 rounded-lg border bg-transparent outline-none dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light focus:border-primary"
       />
     </div>
     <div>
@@ -848,7 +848,7 @@ const [formData, setFormData] = useState<
         id="stealthDisadvantage"
         checked={formData.stealthDisadvantage}
         onChange={(e) => setFormData({ ...formData, stealthDisadvantage: e.target.checked })}
-        className="w-4 h-4 rounded border-border-dark accent-primary"
+        className="w-4 h-4 rounded border dark:border-border-dark light:border-border-light accent-primary"
       />
       <label htmlFor="stealthDisadvantage" className="text-sm dark:text-text-dark light:text-text-light cursor-pointer">
         隐匿劣势
@@ -992,7 +992,7 @@ const [formData, setFormData] = useState<
                 id="syncToLibrary"
                 checked={syncToLibrary}
                 onChange={(e) => setSyncToLibrary(e.target.checked)}
-                className="w-4 h-4 rounded border-border-dark accent-primary"
+                className="w-4 h-4 rounded border dark:border-border-dark light:border-border-light accent-primary"
               />
               <label
                 htmlFor="syncToLibrary"

@@ -332,7 +332,7 @@ export default function MonsterEditor({ isOpen, onClose, onSave, template }: Mon
           ) : (
             <div className="space-y-2">
               {attacks.map((attack, index) => (
-                <div key={index} className="p-3 rounded-lg border dark:border-border-dark light:border-border-light bg-white/5">
+                <div key={index} className="p-3 rounded-lg border dark:border-border-dark light:border-border-light dark:bg-white/5 light:bg-bg-light-2">
                   <div className="flex items-center gap-2 mb-2">
                     <GripVertical className="w-4 h-4 text-muted-foreground" />
                     <input

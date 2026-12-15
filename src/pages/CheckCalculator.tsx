@@ -257,7 +257,7 @@ export default function CheckCalculator() {
                 next[i] = e.target.value;
                 setD20Inputs(next);
               }}
-              className="w-full px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-dark light:bg-bg-light dark:bg-bg-dark dark:text-text-dark light:text-text-light text-sm outline-none focus:border-primary transition-colors"
+              className="w-full px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light light:bg-bg-light dark:bg-bg-dark dark:text-text-dark light:text-text-light text-sm outline-none focus:border-primary transition-colors"
               placeholder={`d20 #${i + 1}`}
             />
           ))}

@@ -625,7 +625,7 @@ export default function FlowConsole({ onClose }: Props) {
                   <span className="text-xs font-medium shrink-0 w-8 dark:text-text-dark-muted light:text-text-light-muted">环级</span>
                   <button
                     onClick={() => setSpellLevelFilter('all')}
-                    className={`px-2.5 py-1 rounded-full text-xs transition-colors ${spellLevelFilter === 'all' ? 'bg-primary text-white' : 'dark:bg-white/5 light:bg-white/60 dark:text-text-dark light:text-text-light hover:bg-primary/10'}`}
+                    className={`px-2.5 py-1 rounded-full text-xs transition-colors ${spellLevelFilter === 'all' ? 'bg-primary text-white' : 'dark:bg-white/5 light:bg-bg-light-2 dark:text-text-dark light:text-text-light hover:bg-primary/10'}`}
                   >
                     全部
                   </button>
@@ -633,7 +633,7 @@ export default function FlowConsole({ onClose }: Props) {
                     <button
                       key={level}
                       onClick={() => setSpellLevelFilter(spellLevelFilter === level ? 'all' : level)}
-                      className={`px-2.5 py-1 rounded-full text-xs transition-colors ${spellLevelFilter === level ? 'bg-primary text-white' : 'dark:bg-white/5 light:bg-white/60 dark:text-text-dark light:text-text-light hover:bg-primary/10'}`}
+                      className={`px-2.5 py-1 rounded-full text-xs transition-colors ${spellLevelFilter === level ? 'bg-primary text-white' : 'dark:bg-white/5 light:bg-bg-light-2 dark:text-text-dark light:text-text-light hover:bg-primary/10'}`}
                     >
                       {levelLabels[level]}
                     </button>
@@ -646,7 +646,7 @@ export default function FlowConsole({ onClose }: Props) {
                     <span className="text-xs font-medium shrink-0 w-8 dark:text-text-dark-muted light:text-text-light-muted">职业</span>
                     <button
                       onClick={() => setSpellClassFilter('all')}
-                      className={`px-2.5 py-1 rounded-full text-xs transition-colors ${spellClassFilter === 'all' ? 'bg-primary text-white' : 'dark:bg-white/5 light:bg-white/60 dark:text-text-dark light:text-text-light hover:bg-primary/10'}`}
+                      className={`px-2.5 py-1 rounded-full text-xs transition-colors ${spellClassFilter === 'all' ? 'bg-primary text-white' : 'dark:bg-white/5 light:bg-bg-light-2 dark:text-text-dark light:text-text-light hover:bg-primary/10'}`}
                     >
                       全部
                     </button>
@@ -654,7 +654,7 @@ export default function FlowConsole({ onClose }: Props) {
                       <button
                         key={cls}
                         onClick={() => setSpellClassFilter(spellClassFilter === cls ? 'all' : cls)}
-                        className={`px-2.5 py-1 rounded-full text-xs transition-colors ${spellClassFilter === cls ? 'bg-primary text-white' : 'dark:bg-white/5 light:bg-white/60 dark:text-text-dark light:text-text-light hover:bg-primary/10'}`}
+                        className={`px-2.5 py-1 rounded-full text-xs transition-colors ${spellClassFilter === cls ? 'bg-primary text-white' : 'dark:bg-white/5 light:bg-bg-light-2 dark:text-text-dark light:text-text-light hover:bg-primary/10'}`}
                       >
                         {cls}
                       </button>

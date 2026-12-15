@@ -150,7 +150,7 @@ export default function SpectatorTable({
               <tr key={roundIndex} className="border-t dark:border-border-dark/50 light:border-border-light/50">
                 <td
                   onClick={() => toggleRound(roundIndex)}
-                  className="p-2 border-r dark:border-border-dark light:border-border-dark dark:bg-bg-dark light:bg-bg-light font-medium text-center dark:text-text-dark light:text-text-light cursor-pointer select-none"
+                  className="p-2 border-r dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light font-medium text-center dark:text-text-dark light:text-text-light cursor-pointer select-none"
                   title="收起该轮"
                 >
                   <span className="inline-flex items-center gap-0.5">

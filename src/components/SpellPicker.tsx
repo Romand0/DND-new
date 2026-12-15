@@ -164,7 +164,7 @@ export default function SpellPicker({
               <span className="text-xs font-medium dark:text-text-dark-muted light:text-text-light-muted shrink-0 w-10">环级</span>
               <button
                 onClick={() => setLevelFilter('all')}
-                className={`px-2.5 py-1 rounded-full text-xs transition-colors ${levelFilter === 'all' ? 'bg-primary text-white' : 'dark:bg-white/5 light:bg-white/60 dark:text-text-dark light:text-text-light hover:bg-primary/10'}`}
+                className={`px-2.5 py-1 rounded-full text-xs transition-colors ${levelFilter === 'all' ? 'bg-primary text-white' : 'dark:bg-white/5 light:bg-bg-light-2 dark:text-text-dark light:text-text-light hover:bg-primary/10'}`}
               >
                 全部
               </button>
@@ -172,7 +172,7 @@ export default function SpellPicker({
                 <button
                   key={level}
                   onClick={() => setLevelFilter(levelFilter === level ? 'all' : level)}
-                  className={`px-2.5 py-1 rounded-full text-xs transition-colors ${levelFilter === level ? 'bg-primary text-white' : 'dark:bg-white/5 light:bg-white/60 dark:text-text-dark light:text-text-light hover:bg-primary/10'}`}
+                  className={`px-2.5 py-1 rounded-full text-xs transition-colors ${levelFilter === level ? 'bg-primary text-white' : 'dark:bg-white/5 light:bg-bg-light-2 dark:text-text-dark light:text-text-light hover:bg-primary/10'}`}
                 >
                   {levelLabels[level]}
                 </button>
@@ -185,7 +185,7 @@ export default function SpellPicker({
                 <span className="text-xs font-medium dark:text-text-dark-muted light:text-text-light-muted shrink-0 w-10">职业</span>
                 <button
                   onClick={() => setClassFilter('all')}
-                  className={`px-2.5 py-1 rounded-full text-xs transition-colors ${classFilter === 'all' ? 'bg-primary text-white' : 'dark:bg-white/5 light:bg-white/60 dark:text-text-dark light:text-text-light hover:bg-primary/10'}`}
+                  className={`px-2.5 py-1 rounded-full text-xs transition-colors ${classFilter === 'all' ? 'bg-primary text-white' : 'dark:bg-white/5 light:bg-bg-light-2 dark:text-text-dark light:text-text-light hover:bg-primary/10'}`}
                 >
                   全部
                 </button>
@@ -193,7 +193,7 @@ export default function SpellPicker({
                   <button
                     key={cls}
                     onClick={() => setClassFilter(classFilter === cls ? 'all' : cls)}
-                    className={`px-2.5 py-1 rounded-full text-xs transition-colors ${classFilter === cls ? 'bg-primary text-white' : 'dark:bg-white/5 light:bg-white/60 dark:text-text-dark light:text-text-light hover:bg-primary/10'}`}
+                    className={`px-2.5 py-1 rounded-full text-xs transition-colors ${classFilter === cls ? 'bg-primary text-white' : 'dark:bg-white/5 light:bg-bg-light-2 dark:text-text-dark light:text-text-light hover:bg-primary/10'}`}
                   >
                     {cls}
                   </button>

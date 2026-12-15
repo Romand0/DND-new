@@ -166,7 +166,7 @@ export default function FeatureExtractorModal({ featureName, description, onClos
             onChange={(e) => setDraftJson(e.target.value)}
             spellCheck={false}
             rows={8}
-            className="w-full rounded border border-gray-300 dark:border-gray-600 light:bg-white dark:bg-bg-dark-3 p-2 text-xs font-mono light:text-text-light dark:text-text-dark focus:outline-none focus:border-accent"
+            className="w-full rounded border border-gray-300 dark:border-gray-600 light:bg-bg-light-2 dark:bg-bg-dark-3 p-2 text-xs font-mono light:text-text-light dark:text-text-dark focus:outline-none focus:border-accent"
             data-testid="extractor-draft"
           />
         </div>

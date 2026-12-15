@@ -243,7 +243,7 @@ export default function CampaignSettings() {
                   {selected && <Check className="w-3.5 h-3.5" />}
                   <span>{sys.name}</span>
                   {!sys.developed && (
-                    <span className="ml-1 px-1.5 py-0.5 rounded text-[10px] bg-white/10">未开发</span>
+                    <span className="ml-1 px-1.5 py-0.5 rounded text-[10px] dark:bg-white/10 light:bg-bg-light-3">未开发</span>
                   )}
                 </button>
               );
@@ -340,7 +340,7 @@ export default function CampaignSettings() {
           邀请码
         </h2>
         <div className="flex items-center gap-2">
-          <code className="px-3 py-1.5 rounded-lg bg-white/5 border dark:border-border-dark light:border-border-light text-sm font-mono tracking-widest dark:text-text-dark light:text-text-light">
+          <code className="px-3 py-1.5 rounded-lg dark:bg-white/5 light:bg-bg-light-2 border dark:border-border-dark light:border-border-light text-sm font-mono tracking-widest dark:text-text-dark light:text-text-light">
             {inviteCode || '—'}
           </code>
           <button onClick={copyInvite} className="px-2 py-1.5 rounded-lg text-xs dark:text-text-dark-muted light:text-text-light-muted hover:text-primary transition-colors">

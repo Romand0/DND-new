@@ -63,7 +63,7 @@ export default function CheckModifierPanel({
             <div
               key={hit.sourceKey}
               className={`rounded p-1.5 text-xs flex flex-wrap items-center gap-1.5 ${
-                enabled ? 'bg-white/5' : 'bg-transparent opacity-60'
+                enabled ? 'dark:bg-white/5 light:bg-bg-light-2' : 'bg-transparent opacity-60'
               }`}
             >
               {/* 强制标记 / 可选开关 */}
