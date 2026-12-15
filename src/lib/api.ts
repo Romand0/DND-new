@@ -634,6 +634,30 @@ export async function cancelCheckRequest(messageId: string): Promise<{ ok: boole
   return apiFetch('/table/cancel', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ messageId }) });
 }
 
+/** DM 派发目标委托任务（需管理员，定向投给角色绑定玩家） */
+export async function assignObjectiveTask(body: {
+  characterId: string;
+  title: string;
+  detail?: string;
+  reward?: string;
+  dueNote?: string;
+}): Promise<{ ok: boolean; id: string }> {
+  return apiFetch('/table/task-assign', { method: 'POST', headers: authHeaders(), body: JSON.stringify(body) });
+}
+
+/** 玩家标记目标委托任务完成 */
+export async function completeObjectiveTask(body: {
+  replyTo: string;
+  note?: string;
+}): Promise<{ ok: boolean; id: string }> {
+  return apiFetch('/table/task-complete', { method: 'POST', headers: authHeaders(), body: JSON.stringify(body) });
+}
+
+/** DM 撤回 pending 任务（检定 / 目标委托共用 /table/cancel，需管理员） */
+export async function cancelTableTask(messageId: string): Promise<{ ok: boolean }> {
+  return apiFetch('/table/cancel', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ messageId }) });
+}
+
 /** 玩家发起回合中途决策点请求（定向投给团组 DM） */
 export async function sendDecisionRequest(body: {
   characterId: string;

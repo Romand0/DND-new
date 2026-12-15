@@ -16,8 +16,9 @@
 - [x] P5 圆桌接线与回归：`RoundTable` / `PlayerRoundTable` 分区接入、`src/lib/api.ts`、`src/types/roundTable.ts` 扩展
 - [x] P6 数据级探针：`scripts/probes/probe-supplies.cjs` 12 项（定价换算前后端+characterStore 一致、实例构造/childId 唯一/源快照不变、商店投影与快照冻结、损坏 items 容错、货币换算与扣款 pp 保留）；变异测试（ep 改 50）确认断言非空
 - [x] P7 商店商品选择重构：抽受控 `EquipmentFilterBar`（`EquipmentPicker` 复用），新增 `ShopItemPicker` 多选选择器（按分类/子分类批量全选 + 单条点选，排除虚拟条目：生成器/卷轴泛条目/具体卷轴），`ShopComposer` 从「搜索下拉单条添加」改为调用选择器批量加入（保留已加条目定价）
+- [x] P8 任务投送（检定归入任务）：`TableRing` 用单个「任务」定向投送物替代独立「检定」+禁用占位「任务」；DM「发起任务」区分页签 检定/目标委托；新增 `type=task`（`taskKind=objective`）+ `type=task_result` 消息与端点 `table/task-assign`、`table/task-complete`（镜像 check-result 原子批+幂等）；DM/玩家任务 hub 统一「任务」分区；待办判定改看「状态 + 是否收到回执」修复 outbox 状态滞后
 
-当前：P1-P7 全部完成并推送 main，tsc + build + probe 全绿。
+当前：P1-P8 全部完成，tsc + build + probe 全绿。
 
 ## 已决策
 
@@ -32,19 +33,22 @@
 - 放弃方案：把宝藏做成可领取（玩家确认入库）——会与 DM 分配形成两套写入，违背既有约束。
 - 放弃方案：玩家端交易走 DM 审批落卡——与「自发购买直接入库」需求不符。
 - 商店选取：按分类/子分类批量全选 + 单条点选组合成商店模板（用户偏好），筛选 UI 抽 `EquipmentFilterBar` 受控组件供 `EquipmentPicker` 与新 `ShopItemPicker` 共用，选项从条目动态派生（`equipmentTaxonomy.ts`）避免硬编码漂移；`ShopItemPicker` 排除无法用 equipmentId 落库的虚拟条目（生成器/卷轴泛条目/具体卷轴）。
+- 任务与检定关系（用户 2026-12-15）：检定是任务的一类。在投送入口/信息架构层把检定收进「任务」伞下（`TableRing` 单一「任务」投送物、hub 统一「任务」分区），数据层保留各自 payload（`check_request`/`check_result` 不动，新增 `task`/`task_result` 承载目标委托），用 `taskKind` 判别，避免把掷骰语义与长驻目标语义混到一张表。
+- 目标委托生命周期：`pending`（已派发）→ `answered`（玩家标记完成，写 `task_result` 回 DM）/ `cancelled`（DM 撤回，复用 `/table/cancel`）。与 check-result 同构：`env.DB.batch` UPDATE 抢占 + INSERT 回执。
+- 成长任务（`growth-tasks` 子系统）保持独立分区，未并入「任务」hub（Phase B 候选）。
 
 ## 下一步
 
-1. 上线前置：D1 手动 apply `migrations/0023_shops.sql`（否则 `/shops` 相关端点全 500）。
-2. 手动 E2E（双浏览器）：建店→开放→购买→背包/货币/通知一致；余额不足与商店关闭报错；宝藏只读无领取入口；装备拖座位与面板入口等价。
-3. 二期候选：商店模板（武器店/魔药店）、库存追踪（`ShopItem.stock` 已预留）、玩家端商店分页。
+1. 上线前置：D1 手动 apply `migrations/0023_shops.sql`（否则 `/shops` 相关端点全 500）。任务投送复用 `table_messages`，无需新迁移。
+2. 手动 E2E（双浏览器）：建店→开放→购买→背包/货币/通知一致；余额不足与商店关闭报错；宝藏只读无领取入口；装备拖座位与面板入口等价；**任务投送**：DM 拖「任务」到座位 → 分页签发起检定/目标委托 → 玩家收到并答复/标记完成 → DM 侧待办转记录。
+3. 二期候选：商店模板（武器店/魔药店）、库存追踪（`ShopItem.stock` 已预留）、玩家端商店分页；成长任务并入「任务」hub（Phase B）。
 
 ## 验证方式
 
 - 构建：`npx tsc -p tsconfig.app.json --noEmit && npm run build`
 - functions 打包校验：对新增 `functions/**/*.ts` 逐个 `esbuild --bundle --packages=external`
 - 本功能探针：`NODE_PATH=$(npm root -g) BASE_URL=http://localhost:5174 node scripts/probes/probe-supplies.cjs`（12 项，纯函数层；SQL 原子批/乐观锁/广播条数需 wrangler pages dev 实测）
-- 回归：`round-table-checks` / `character-growth-tasks` 相关探针不回归
+- 回归：`round-table-checks` / `character-growth-tasks` / `probe-table-spell-api.cjs` 相关探针不回归
 
 ## 分支与提交
 
