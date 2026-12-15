@@ -36,6 +36,7 @@
 - 任务与检定关系（用户 2026-12-15）：检定是任务的一类。在投送入口/信息架构层把检定收进「任务」伞下（`TableRing` 单一「任务」投送物、hub 统一「任务」分区），数据层保留各自 payload（`check_request`/`check_result` 不动，新增 `task`/`task_result` 承载目标委托），用 `taskKind` 判别，避免把掷骰语义与长驻目标语义混到一张表。
 - 目标委托生命周期：`pending`（已派发）→ `answered`（玩家标记完成，写 `task_result` 回 DM）/ `cancelled`（DM 撤回，复用 `/table/cancel`）。与 check-result 同构：`env.DB.batch` UPDATE 抢占 + INSERT 回执。
 - 成长任务（`growth-tasks` 子系统）保持独立分区，未并入「任务」hub（Phase B 候选）。
+- 装备投送面板复用 `EquipmentPicker`（用户 2026-12-15）：面板不再自建搜索下拉，改为弹 `EquipmentPicker` 挑选条目，统一用装备库三层筛选；给 `EquipmentPicker` 新增可选 `filterSelectable` 仅约束可选列表（不影响筛选条选项），投送侧传入排除生成器与卷轴的谓词（这两类无法用 `equipmentId` 落库，与 `ShopItemPicker` 口径一致）。投送仍以 `equipmentId` + 数量提交，与商店创建同构。
 
 ## 下一步
 

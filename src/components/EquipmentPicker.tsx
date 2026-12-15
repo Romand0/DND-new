@@ -25,9 +25,11 @@ interface EquipmentPickerProps {
   /** quantity 仅对卷轴等可批量物化的虚拟条目有意义，缺省 1 */
   onSelect: (item: EquipmentItem, quantity?: number) => void;
   onClose: () => void;
+  /** 可选：限制可选条目（如装备投送只允许真实装备库条目，排除生成器/卷轴），不影响筛选条选项 */
+  filterSelectable?: (item: EquipmentItem) => boolean;
 }
 
-export default function EquipmentPicker({ onSelect, onClose }: EquipmentPickerProps) {
+export default function EquipmentPicker({ onSelect, onClose, filterSelectable }: EquipmentPickerProps) {
   // 三层分类筛选（与装备库页同一口径），筛选条抽到 EquipmentFilterBar 与商店商品选择器共用
   const [filters, setFilters] = useState<EquipmentFilters>(() => emptyEquipmentFilters());
   const [equipments, setEquipments] = useState<EquipmentItem[]>([]);
@@ -66,7 +68,9 @@ export default function EquipmentPicker({ onSelect, onClose }: EquipmentPickerPr
   };
 
   const filteredEquipments = useMemo(() => {
-    const result = equipments.filter((item) => matchesEquipmentFilters(item, filters));
+    const result = equipments.filter((item) =>
+      matchesEquipmentFilters(item, filters) && (!filterSelectable || filterSelectable(item)),
+    );
 
     // 排序：魔法泛条目生成器恒置顶；其余按跨域品类权重，同品类按 ID
     result.sort((a, b) => {
@@ -86,7 +90,7 @@ export default function EquipmentPicker({ onSelect, onClose }: EquipmentPickerPr
     });
 
     return result;
-  }, [equipments, filters]);
+  }, [equipments, filters, filterSelectable]);
 
   const formatPrice = (item: EquipmentItem) => {
     return `${item.price.amount} ${item.price.unit}`;
