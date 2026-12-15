@@ -15,8 +15,9 @@
 - [x] P4 装备定向投送：`functions/api/table/equipment-deliver.ts` + `EquipmentDeliverPicker` + `TableRing` deliverable 扩展 + 玩家通知卡
 - [x] P5 圆桌接线与回归：`RoundTable` / `PlayerRoundTable` 分区接入、`src/lib/api.ts`、`src/types/roundTable.ts` 扩展
 - [x] P6 数据级探针：`scripts/probes/probe-supplies.cjs` 12 项（定价换算前后端+characterStore 一致、实例构造/childId 唯一/源快照不变、商店投影与快照冻结、损坏 items 容错、货币换算与扣款 pp 保留）；变异测试（ep 改 50）确认断言非空
+- [x] P7 商店商品选择重构：抽受控 `EquipmentFilterBar`（`EquipmentPicker` 复用），新增 `ShopItemPicker` 多选选择器（按分类/子分类批量全选 + 单条点选，排除虚拟条目：生成器/卷轴泛条目/具体卷轴），`ShopComposer` 从「搜索下拉单条添加」改为调用选择器批量加入（保留已加条目定价）
 
-当前：P1-P6 全部完成并推送 main（`b813ff4`），tsc + build + functions esbuild --bundle + probe 全绿。
+当前：P1-P7 全部完成并推送 main，tsc + build + probe 全绿。
 
 ## 已决策
 
@@ -30,6 +31,7 @@
 - 消息模型：复用 `table_messages`，新增 `type=supply` 携带 `supplyKind`；不新建消息表。
 - 放弃方案：把宝藏做成可领取（玩家确认入库）——会与 DM 分配形成两套写入，违背既有约束。
 - 放弃方案：玩家端交易走 DM 审批落卡——与「自发购买直接入库」需求不符。
+- 商店选取：按分类/子分类批量全选 + 单条点选组合成商店模板（用户偏好），筛选 UI 抽 `EquipmentFilterBar` 受控组件供 `EquipmentPicker` 与新 `ShopItemPicker` 共用，选项从条目动态派生（`equipmentTaxonomy.ts`）避免硬编码漂移；`ShopItemPicker` 排除无法用 equipmentId 落库的虚拟条目（生成器/卷轴泛条目/具体卷轴）。
 
 ## 下一步
 
