@@ -5,11 +5,16 @@ import { Plus, Trash2, Link2, X, Search } from 'lucide-react';
 import type { Character } from '@/types/character';
 import type {
   StoryArc,
+  StoryDowntimeActivity,
+  StoryDowntimeInfo,
   StoryEntityRef,
   StoryObjectiveKind,
   StoryObjectiveOutcome,
   StoryScene,
   StorySceneStatus,
+  StorySceneType,
+  StoryTravelInfo,
+  TravelPace,
 } from '@/types/story';
 import { characterStore } from '@/data/characterStore';
 import { equipmentStore } from '@/data/equipmentStore';
@@ -23,6 +28,8 @@ interface Props {
   scene: StoryScene;
   characters: Character[];
   onChange: (patch: Partial<StoryScene>) => void;
+  /** 休整活动投送回调（API 由页面层负责，组件只触发） */
+  onDispatchDowntime?: (activityId: string) => void;
 }
 
 const inputCls = 'w-full px-2 py-1.5 rounded-lg bg-black/20 border border-border-dark text-sm dark:text-text-dark light:text-text-light focus:border-primary outline-none';
@@ -42,8 +49,15 @@ const OBJECTIVE_OUTCOME: Record<StoryObjectiveOutcome, string> = {
   missed: '未达成',
   dropped: '放弃',
 };
+const SCENE_TYPE_LABEL: Record<StorySceneType, string> = {
+  standard: '标准',
+  travel: '旅行',
+  encounter: '战斗遭遇',
+  downtime: '休整',
+};
+const PACE_LABEL: Record<TravelPace, string> = { fast: '快速', normal: '常规', slow: '慢速' };
 
-export default function SceneEditor({ arc, scene, characters, onChange }: Props) {
+export default function SceneEditor({ arc, scene, characters, onChange, onDispatchDowntime }: Props) {
   const [refSearch, setRefSearch] = useState('');
   const [refSnippetId, setRefSnippetId] = useState<string | null>(null);
   const scenes = arc.chapters.flatMap(ch => ch.scenes).filter(s => s.id !== scene.id);
@@ -105,6 +119,38 @@ export default function SceneEditor({ arc, scene, characters, onChange }: Props)
   }
 
   const planned = scene.plannedReward;
+  const travel = scene.travelInfo ?? {};
+  const downtime = scene.downtimeInfo ?? {};
+
+  function patchTravel(patch: Partial<StoryTravelInfo>) {
+    onChange({ travelInfo: { ...travel, ...patch } });
+  }
+  function patchDowntime(patch: Partial<StoryDowntimeInfo>) {
+    onChange({ downtimeInfo: { ...downtime, ...patch } });
+  }
+  function addActivity() {
+    const activity: StoryDowntimeActivity = {
+      id: crypto.randomUUID(),
+      label: '',
+      assigneeCharacterIds: [],
+      costDays: 1,
+    };
+    patchDowntime({ activities: [...(downtime.activities ?? []), activity] });
+  }
+  function updateActivity(id: string, patch: Partial<StoryDowntimeActivity>) {
+    patchDowntime({ activities: (downtime.activities ?? []).map(a => (a.id === id ? { ...a, ...patch } : a)) });
+  }
+  function removeActivity(id: string) {
+    patchDowntime({ activities: (downtime.activities ?? []).filter(a => a.id !== id) });
+  }
+  function toggleActivityAssignee(activity: StoryDowntimeActivity, characterId: string) {
+    const has = activity.assigneeCharacterIds.includes(characterId);
+    updateActivity(activity.id, {
+      assigneeCharacterIds: has
+        ? activity.assigneeCharacterIds.filter(x => x !== characterId)
+        : [...activity.assigneeCharacterIds, characterId],
+    });
+  }
 
   return (
     <div className="space-y-4">
@@ -136,6 +182,22 @@ export default function SceneEditor({ arc, scene, characters, onChange }: Props)
           </div>
         )}
       </div>
+
+      <section>
+        <h4 className="text-xs font-semibold text-primary mb-2">场景类型</h4>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className={labelCls}>类型</label>
+            <select
+              className={inputCls}
+              value={scene.sceneType ?? 'standard'}
+              onChange={e => onChange({ sceneType: e.target.value as StorySceneType })}
+            >
+              {Object.entries(SCENE_TYPE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select>
+          </div>
+        </div>
+      </section>
 
       <section>
         <h4 className="text-xs font-semibold text-primary mb-2">时间 / 地点</h4>
@@ -231,6 +293,145 @@ export default function SceneEditor({ arc, scene, characters, onChange }: Props)
           {scenes.length === 0 && <span className="text-xs text-gray-500">暂无其他场景</span>}
         </div>
       </section>
+
+      {scene.sceneType === 'travel' && (
+        <section>
+          <h4 className="text-xs font-semibold text-primary mb-2">旅行</h4>
+          <div className="grid grid-cols-4 gap-2">
+            <div>
+              <label className={labelCls}>起点</label>
+              <input className={inputCls} value={travel.fromLocation ?? ''} onChange={e => patchTravel({ fromLocation: e.target.value || undefined })} />
+            </div>
+            <div>
+              <label className={labelCls}>终点</label>
+              <input className={inputCls} value={travel.toLocation ?? ''} onChange={e => patchTravel({ toLocation: e.target.value || undefined })} />
+            </div>
+            <div>
+              <label className={labelCls}>行进天数</label>
+              <input
+                type="number"
+                min={0}
+                className={inputCls}
+                value={travel.days ?? ''}
+                onChange={e => patchTravel({ days: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value) || 0) })}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>步速</label>
+              <select className={inputCls} value={travel.pace ?? 'normal'} onChange={e => patchTravel({ pace: e.target.value as TravelPace })}>
+                {Object.entries(PACE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </select>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {scene.sceneType === 'downtime' && (
+        <section>
+          <div className="flex items-center justify-between mb-2">
+            <h4 className="text-xs font-semibold text-primary">休整</h4>
+            <button className={btnCls} onClick={addActivity}>
+              <Plus className="w-3 h-3" /> 活动
+            </button>
+          </div>
+          <div className="grid grid-cols-4 gap-2 mb-2">
+            <div>
+              <label className={labelCls}>休整天数</label>
+              <input
+                type="number"
+                min={0}
+                className={inputCls}
+                value={downtime.days ?? ''}
+                onChange={e => patchDowntime({ days: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value) || 0) })}
+              />
+            </div>
+          </div>
+          <div className="space-y-2">
+            {(downtime.activities ?? []).map(act => (
+              <div key={act.id} className="rounded-lg border border-border-dark p-2 space-y-2">
+                <div className="flex items-center gap-2">
+                  <input
+                    className={inputCls}
+                    placeholder="活动（制作 / 训练 / 研究 / 社交…）"
+                    value={act.label}
+                    onChange={e => updateActivity(act.id, { label: e.target.value })}
+                  />
+                  {onDispatchDowntime && (
+                    (act.taskMessageIds ?? []).length > 0 ? (
+                      <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] text-primary">已派发 {act.taskMessageIds!.length}</span>
+                    ) : (
+                      <button className={`${btnCls} shrink-0`} onClick={() => onDispatchDowntime(act.id)}>
+                        投送
+                      </button>
+                    )
+                  )}
+                  <button className="text-gray-500 hover:text-red-400" onClick={() => removeActivity(act.id)}>
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+                <div className="grid grid-cols-4 gap-2">
+                  <div>
+                    <label className={labelCls}>占用天数</label>
+                    <input
+                      type="number"
+                      min={0}
+                      className={inputCls}
+                      value={act.costDays}
+                      onChange={e => updateActivity(act.id, { costDays: Math.max(0, Number(e.target.value) || 0) })}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelCls}>检定（可选）</label>
+                    <input
+                      className={inputCls}
+                      placeholder="察觉 / 生存…"
+                      value={act.checkKind ?? ''}
+                      onChange={e => updateActivity(act.id, { checkKind: e.target.value || undefined })}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelCls}>DC（可选）</label>
+                    <input
+                      type="number"
+                      min={0}
+                      className={inputCls}
+                      value={act.dc ?? ''}
+                      onChange={e => updateActivity(act.id, { dc: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value) || 0) })}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelCls}>奖励备注</label>
+                    <input
+                      className={inputCls}
+                      value={act.rewardNote ?? ''}
+                      onChange={e => updateActivity(act.id, { rewardNote: e.target.value || undefined })}
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className={labelCls}>承担角色</label>
+                  <div className="flex flex-wrap gap-2">
+                    {characters.map(c => {
+                      const on = act.assigneeCharacterIds.includes(c.id);
+                      return (
+                        <button
+                          key={c.id}
+                          onClick={() => toggleActivityAssignee(act, c.id)}
+                          className={`px-2 py-1 rounded-lg text-xs border ${on ? 'border-primary text-primary bg-primary/10' : 'border-border-dark text-gray-400'}`}
+                        >
+                          {c.name}
+                        </button>
+                      );
+                    })}
+                    {characters.length === 0 && <span className="text-xs text-gray-500">当前团组暂无角色</span>}
+                  </div>
+                </div>
+              </div>
+            ))}
+            {(downtime.activities ?? []).length === 0 && <p className="text-xs text-gray-500">尚未添加休整活动</p>}
+          </div>
+        </section>
+      )}
 
       <section>
         <div className="flex items-center justify-between mb-2">

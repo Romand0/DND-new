@@ -21,6 +21,7 @@ import { characterStore } from '@/data/characterStore';
 import { getCampaignId } from '@/data/campaignScope';
 import { useAuth } from '@/contexts/AuthContext';
 import { parseStoryText } from '@/lib/storyImport';
+import { dispatchDowntimeActivity } from '@/lib/storyDispatch';
 import {
   createStoryArc,
   createStoryChapter,
@@ -79,6 +80,7 @@ export default function StoryBoard() {
   const [sceneId, setSceneId] = useState('');
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [saving, setSaving] = useState(false);
   const [showImport, setShowImport] = useState(false);
   const [showRead, setShowRead] = useState(false);
@@ -225,6 +227,35 @@ export default function StoryBoard() {
       .catch(() => undefined);
   }
 
+  async function handleDispatchDowntime(activityId: string) {
+    if (!selectedScene) return;
+    const activities = selectedScene.downtimeInfo?.activities ?? [];
+    const activity = activities.find(a => a.id === activityId);
+    if (!activity) return;
+    setError('');
+    setNotice('');
+    const result = await dispatchDowntimeActivity(selectedScene, activity);
+    if (result.skipped) {
+      setNotice('该活动已派发过，跳过重复投送');
+      return;
+    }
+    if (result.dispatched.length > 0) {
+      const newIds = result.dispatched.map(d => d.messageId);
+      patchScene({
+        downtimeInfo: {
+          ...selectedScene.downtimeInfo,
+          activities: activities.map(a =>
+            a.id === activityId ? { ...a, taskMessageIds: [...(a.taskMessageIds ?? []), ...newIds] } : a,
+          ),
+        },
+      });
+      setNotice(`已派发 ${result.dispatched.length} 条休整任务`);
+    }
+    if (result.failed.length > 0) {
+      setError(`${result.failed.length} 个角色派发失败（可能未绑定账号），可解除绑定后重试`);
+    }
+  }
+
   function handleOpenNowScene(targetArcId: string, targetSceneId: string) {
     if (targetArcId !== arcId) {
       if (dirty && !window.confirm('当前剧情线有未保存修改，切换将丢失，继续？')) return;
@@ -253,6 +284,13 @@ export default function StoryBoard() {
         <div className="flex items-center gap-2 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-300">
           <span className="flex-1">{error}</span>
           <button onClick={() => setError('')}><X className="w-3.5 h-3.5" /></button>
+        </div>
+      )}
+
+      {notice && (
+        <div className="flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
+          <span className="flex-1">{notice}</span>
+          <button onClick={() => setNotice('')}><X className="w-3.5 h-3.5" /></button>
         </div>
       )}
 
@@ -360,7 +398,7 @@ export default function StoryBoard() {
 
               <div className="border-t border-border-dark pt-3">
                 {selectedScene ? (
-                  <SceneEditor arc={draft} scene={selectedScene} characters={characters} onChange={patchScene} />
+                  <SceneEditor arc={draft} scene={selectedScene} characters={characters} onChange={patchScene} onDispatchDowntime={handleDispatchDowntime} />
                 ) : (
                   <p className="text-sm text-gray-500">请先选择一个场景开始编辑</p>
                 )}

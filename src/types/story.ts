@@ -7,6 +7,35 @@ export type StoryArcKind = 'main' | 'side' | 'personal';
 export type StoryObjectiveKind = 'main' | 'side' | 'personal';
 export type StoryObjectiveOutcome = 'pending' | 'met' | 'missed' | 'dropped';
 
+/** 场景类型：缺省 standard，旅行/战斗/休整为叙事场景的专用变体 */
+export type StorySceneType = 'standard' | 'travel' | 'encounter' | 'downtime';
+export type TravelPace = 'fast' | 'normal' | 'slow';
+
+export interface StoryTravelInfo {
+  fromLocation?: string;
+  toLocation?: string;
+  days?: number;
+  pace?: TravelPace;
+}
+
+/** 休整计划活动：投送时按承担角色生成目标委托任务，taskMessageId 回填用于对账 */
+export interface StoryDowntimeActivity {
+  id: string;
+  label: string;
+  assigneeCharacterIds: string[];
+  costDays: number;
+  checkKind?: string;
+  dc?: number;
+  rewardNote?: string;
+  /** 已投送生成的 task 消息 id 列表；非空视为已派发（幂等判据） */
+  taskMessageIds?: string[];
+}
+
+export interface StoryDowntimeInfo {
+  days?: number;
+  activities?: StoryDowntimeActivity[];
+}
+
 export interface StoryEntityRef {
   kind: 'equipment' | 'spell' | 'monster' | 'rule';
   id: string;
@@ -78,6 +107,10 @@ export interface StoryScene {
   settlementSummary?: string;
   combatRecordId?: string;
   skipReason?: string;
+  /** 场景类型；缺省按 standard 处理 */
+  sceneType?: StorySceneType;
+  travelInfo?: StoryTravelInfo;
+  downtimeInfo?: StoryDowntimeInfo;
   createdAt: number;
   updatedAt: number;
 }
@@ -123,7 +156,7 @@ export interface StoryNow {
   updatedAt: number;
 }
 
-export type LedgerSourceKind = 'check' | 'item' | 'treasure' | 'spell' | 'growth' | 'rest';
+export type LedgerSourceKind = 'check' | 'item' | 'treasure' | 'spell' | 'growth' | 'rest' | 'downtime';
 
 export interface StoryLedgerLink {
   id: string;

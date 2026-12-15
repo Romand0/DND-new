@@ -52,6 +52,7 @@ export default function StoryNowBar({ arcs, onOpenScene }: Props) {
   const [world, setWorld] = useState(() => readWorld());
   const [editing, setEditing] = useState(false);
   const [shortRestOpen, setShortRestOpen] = useState(false);
+  const [downtimeDays, setDowntimeDays] = useState(1);
   const [restSummary, setRestSummary] = useState('');
 
   useEffect(() => {
@@ -97,6 +98,12 @@ export default function StoryNowBar({ arcs, onOpenScene }: Props) {
     setRestSummary(hpDetail ? `${base}\n${hpDetail}` : base);
   }
 
+  function handleAdvanceDowntime(days: number) {
+    const d = Math.max(1, Math.floor(days));
+    advanceGameMinutes(d * 1440);
+    setRestSummary(`休整推进 ${d} 天（+${d * 1440} 分钟）`);
+  }
+
   return (
     <div className="rounded-xl border border-border-dark bg-bg-dark/40 p-3 space-y-2">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -139,6 +146,20 @@ export default function StoryNowBar({ arcs, onOpenScene }: Props) {
         <button className={btnCls} onClick={() => advanceGameMinutes(60)}><Plus className="w-3 h-3" /> 1 小时</button>
         <button className={btnCls} onClick={() => setShortRestOpen(true)} title="全团短休：花费生命骰恢复生命，恢复短休资源并推进 1 小时">短休（全团 +1 时）</button>
         <button className={btnCls} onClick={() => handleRest('long')} title="全团长休：恢复全部资源、生命与生命骰，并推进 8 小时">长休（全团 +8 时）</button>
+        {linkedScene?.sceneType === 'downtime' && (
+          <>
+            <input
+              type="number"
+              min={1}
+              value={downtimeDays}
+              onChange={e => setDowntimeDays(Math.max(1, Number(e.target.value) || 1))}
+              className="w-16 rounded-lg border border-border-dark bg-black/20 px-2 py-1 text-xs"
+            />
+            <button className={btnCls} onClick={() => handleAdvanceDowntime(downtimeDays)} title="休整场景：按天数推进游戏时钟">
+              推进 {downtimeDays} 天（休整）
+            </button>
+          </>
+        )}
         <span className="ml-auto text-[11px] text-gray-500">时间以游戏时钟为准，同步到全站</span>
       </div>
 

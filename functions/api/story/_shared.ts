@@ -1,9 +1,11 @@
 // 剧情模块纯函数层：默认值、结构校验、玩家投影。无 IO，探针可直接 import。
 
 export const STORY_KIND = 'story';
-export const LEDGER_SOURCE_KINDS = ['check', 'item', 'treasure', 'spell', 'growth', 'rest'];
+export const LEDGER_SOURCE_KINDS = ['check', 'item', 'treasure', 'spell', 'growth', 'rest', 'downtime'];
 export const HANDOUT_KINDS = ['letter', 'map', 'notice', 'other'];
 const SCENE_STATUSES = ['planned', 'active', 'done', 'skipped'];
+const SCENE_TYPES = ['standard', 'travel', 'encounter', 'downtime'];
+const TRAVEL_PACES = ['fast', 'normal', 'slow'];
 const ARC_STATUSES = ['planned', 'active', 'closed'];
 const ARC_KINDS = ['main', 'side', 'personal'];
 const OBJECTIVE_KINDS = ['main', 'side', 'personal'];
@@ -84,10 +86,51 @@ function normalizeReward(raw: any) {
   return reward;
 }
 
+function normalizeTravelInfo(raw: any) {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const pace = TRAVEL_PACES.includes(raw?.pace) ? raw.pace : undefined;
+  const days = optionalNum(raw?.days);
+  return {
+    ...(optionalStr(raw?.fromLocation) ? { fromLocation: raw.fromLocation } : {}),
+    ...(optionalStr(raw?.toLocation) ? { toLocation: raw.toLocation } : {}),
+    ...(days !== undefined ? { days: Math.max(0, Math.round(days)) } : {}),
+    ...(pace ? { pace } : {}),
+  };
+}
+
+function normalizeDowntimeActivity(raw: any) {
+  const dc = optionalNum(raw?.dc);
+  return {
+    id: str(raw?.id) || newId(),
+    label: str(raw?.label),
+    assigneeCharacterIds: arr(raw?.assigneeCharacterIds).filter((v): v is string => typeof v === 'string'),
+    costDays: Math.max(0, Math.round(num(raw?.costDays, 0))),
+    ...(optionalStr(raw?.checkKind) ? { checkKind: raw.checkKind } : {}),
+    ...(dc !== undefined ? { dc: Math.round(dc) } : {}),
+    ...(optionalStr(raw?.rewardNote) ? { rewardNote: raw.rewardNote } : {}),
+    ...(Array.isArray(raw?.taskMessageIds)
+      ? { taskMessageIds: raw.taskMessageIds.filter((v: unknown): v is string => typeof v === 'string') }
+      : {}),
+  };
+}
+
+function normalizeDowntimeInfo(raw: any) {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const days = optionalNum(raw?.days);
+  return {
+    ...(days !== undefined ? { days: Math.max(0, Math.round(days)) } : {}),
+    ...(Array.isArray(raw?.activities)
+      ? { activities: raw.activities.map(normalizeDowntimeActivity).filter((a: any) => a.label) }
+      : {}),
+  };
+}
+
 function normalizeScene(raw: any, chapterId: string, timestamp: number) {
   const time = raw?.time ?? {};
   const location = raw?.location ?? {};
   const roster = raw?.roster ?? {};
+  const travelInfo = normalizeTravelInfo(raw?.travelInfo);
+  const downtimeInfo = normalizeDowntimeInfo(raw?.downtimeInfo);
   return {
     id: str(raw?.id) || newId(),
     chapterId,
@@ -118,6 +161,9 @@ function normalizeScene(raw: any, chapterId: string, timestamp: number) {
     ...(optionalStr(raw?.settlementSummary) ? { settlementSummary: raw.settlementSummary } : {}),
     ...(optionalStr(raw?.combatRecordId) ? { combatRecordId: raw.combatRecordId } : {}),
     ...(optionalStr(raw?.skipReason) ? { skipReason: raw.skipReason } : {}),
+    ...(SCENE_TYPES.includes(raw?.sceneType) ? { sceneType: raw.sceneType } : {}),
+    ...(travelInfo ? { travelInfo } : {}),
+    ...(downtimeInfo ? { downtimeInfo } : {}),
     createdAt: num(raw?.createdAt, timestamp),
     updatedAt: num(raw?.updatedAt, timestamp),
   };
