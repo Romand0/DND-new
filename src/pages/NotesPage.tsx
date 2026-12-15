@@ -250,7 +250,7 @@ export default function NotesPage() {
         </div>
 
         {hasScene && resolved.scene && (
-          <div className="mt-3 border-t border-border-dark/70 pt-3">
+          <div className="mt-3 border-t pt-3 dark:border-border-dark/70 light:border-border-light/70">
             <div className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold text-gray-400">
               <Sparkles className="h-3.5 w-3.5 text-primary" /> 本场景实时内容
             </div>

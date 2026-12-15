@@ -99,7 +99,7 @@ export default function Navbar({ variant = 'dm' }: { variant?: 'dm' | 'player' }
 
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 border-b backdrop-blur-md bg-bg-dark/90 border-border-dark">
+    <nav className="fixed top-0 left-0 right-0 z-50 border-b backdrop-blur-md dark:bg-bg-dark/90 dark:border-border-dark light:bg-card-light/90 light:border-border-light">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           <div className="flex items-center gap-2 shrink-0">
@@ -108,7 +108,7 @@ export default function Navbar({ variant = 'dm' }: { variant?: 'dm' | 'player' }
               <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-primary to-accent flex items-center justify-center">
                 <Swords className="w-6 h-6 text-white" />
               </div>
-              <span className="text-xl font-bold text-text-dark hidden sm:block" style={{ color: '#e8e6e3' }}>
+              <span className="text-xl font-bold hidden sm:block dark:text-text-dark light:text-text-light">
                 DM Toolkit
               </span>
             </Link>
@@ -132,7 +132,7 @@ export default function Navbar({ variant = 'dm' }: { variant?: 'dm' | 'player' }
                   className={`relative flex shrink-0 items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
                     isActive
                       ? 'bg-primary/20 text-primary'
-                      : 'text-gray-300 hover:text-white hover:bg-white/10'
+                      : 'dark:text-gray-300 dark:hover:text-white dark:hover:bg-white/10 light:text-text-light-muted light:hover:text-text-light light:hover:bg-bg-light-2'
                   }`}
                 >
                   <Icon className="w-4 h-4" />
@@ -150,19 +150,19 @@ export default function Navbar({ variant = 'dm' }: { variant?: 'dm' | 'player' }
             {user && (
               <button
                 onClick={() => navigate(variant === 'dm' ? '/account' : '/player/account')}
-                className="flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-lg transition-colors hover:bg-white/10"
+                className="flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-lg transition-colors dark:hover:bg-white/10 light:hover:bg-bg-light-2"
                 title="账号设置"
               >
                 {user.avatar ? (
                   <img
                     src={user.avatar}
                     alt={user.username}
-                    className="w-7 h-7 rounded-full object-cover border border-border-dark"
+                    className="w-7 h-7 rounded-full object-cover border dark:border-border-dark light:border-border-light"
                   />
                 ) : (
-                  <UserCircle className="w-7 h-7 text-gray-300" />
+                  <UserCircle className="w-7 h-7 dark:text-gray-300 light:text-text-light-muted" />
                 )}
-                <span className="hidden sm:inline text-sm font-medium text-gray-200 max-w-[120px] truncate">
+                <span className="hidden sm:inline text-sm font-medium max-w-[120px] truncate dark:text-gray-200 light:text-text-light">
                   {user.username}
                 </span>
               </button>
@@ -174,7 +174,7 @@ export default function Navbar({ variant = 'dm' }: { variant?: 'dm' | 'player' }
             {/* 主题切换（DM 和玩家端都可用） */}
             <button
               onClick={toggleTheme}
-              className="p-2 rounded-lg transition-colors hover:bg-white/10 text-gray-300 hover:text-white"
+              className="p-2 rounded-lg transition-colors dark:hover:bg-white/10 dark:text-gray-300 dark:hover:text-white light:hover:bg-bg-light-2 light:text-text-light-muted light:hover:text-text-light"
               title="切换主题"
             >
               {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
@@ -183,7 +183,7 @@ export default function Navbar({ variant = 'dm' }: { variant?: 'dm' | 'player' }
             {/* 移动端菜单开关 */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden p-2 rounded-lg transition-colors hover:bg-white/10 text-gray-300 hover:text-white"
+              className="md:hidden p-2 rounded-lg transition-colors dark:hover:bg-white/10 dark:text-gray-300 dark:hover:text-white light:hover:bg-bg-light-2 light:text-text-light-muted light:hover:text-text-light"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -192,7 +192,7 @@ export default function Navbar({ variant = 'dm' }: { variant?: 'dm' | 'player' }
       </div>
 
       {mobileMenuOpen && (
-        <div className="md:hidden max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-t border-border-dark bg-bg-dark">
+        <div className="md:hidden max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-t dark:border-border-dark dark:bg-bg-dark light:border-border-light light:bg-card-light">
           <div className="px-4 py-3 space-y-3">
             {/* 剧情工具领域：三个仅图标按钮并排挤满一行（玩家端无对应路由，隐藏） */}
             {!(variant === 'player' || isPlayerPath) && (
@@ -209,7 +209,7 @@ export default function Navbar({ variant = 'dm' }: { variant?: 'dm' | 'player' }
                     className={`flex items-center justify-center py-4 rounded-lg transition-colors ${
                       isActive
                         ? 'bg-primary/20 text-primary'
-                        : 'text-gray-300 hover:text-white hover:bg-white/10'
+                        : 'dark:text-gray-300 dark:hover:text-white dark:hover:bg-white/10 light:text-text-light-muted light:hover:text-text-light light:hover:bg-bg-light-2'
                     }`}
                   >
                     <Icon className="w-6 h-6" />
@@ -232,7 +232,7 @@ export default function Navbar({ variant = 'dm' }: { variant?: 'dm' | 'player' }
                     className={`relative flex items-center gap-3 px-3 py-3 rounded-lg text-sm font-medium transition-colors ${
                       isActive
                         ? 'bg-primary/20 text-primary'
-                        : 'text-gray-300 hover:text-white hover:bg-white/10'
+                        : 'dark:text-gray-300 dark:hover:text-white dark:hover:bg-white/10 light:text-text-light-muted light:hover:text-text-light light:hover:bg-bg-light-2'
                     }`}
                   >
                     <Icon className="w-5 h-5 shrink-0" />

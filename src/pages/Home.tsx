@@ -30,13 +30,13 @@ export default function Home() {
         <Link
           key={e.path}
           to={e.path}
-          className="group p-4 rounded-xl border border-border-dark bg-card-dark hover:border-primary/50 transition-all"
+          className="group p-4 rounded-xl border transition-all dark:border-border-dark dark:bg-card-dark light:border-border-light light:bg-card-light dark:hover:border-primary/50 light:hover:border-primary/50"
         >
           <div className="w-9 h-9 rounded-lg bg-primary/15 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
             <BookOpen className="w-4.5 h-4.5 text-primary" />
           </div>
-          <h3 className="text-sm font-semibold text-gray-200 mb-1">{e.label}</h3>
-          <p className="text-[11px] text-gray-500">{e.description}</p>
+          <h3 className="text-sm font-semibold mb-1 dark:text-gray-200 light:text-text-light">{e.label}</h3>
+          <p className="text-[11px] dark:text-gray-500 light:text-text-light-muted">{e.description}</p>
         </Link>
       ))}
     </div>
@@ -51,7 +51,7 @@ export default function Home() {
             <Swords className="w-9 h-9 text-white" />
           </div>
           <h1 className="text-3xl font-bold dark:text-text-dark light:text-text-light mb-3">DM Toolkit</h1>
-          <p className="text-sm text-gray-400 max-w-xl mx-auto mb-8 leading-relaxed">
+          <p className="text-sm max-w-xl mx-auto mb-8 leading-relaxed dark:text-gray-400 light:text-text-light-muted">
             龙与地下城 5e 跑团工作台：团组管理、角色卡、战斗追踪与法术流程编排。
             公共资料库对访客全量开放，注册后即可创建团组开始跑团。
           </p>
@@ -65,7 +65,7 @@ export default function Home() {
             </Link>
             <Link
               to="/login"
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg text-sm text-gray-200 bg-white/5 border border-border-dark hover:bg-white/10 transition-colors"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg text-sm border transition-colors dark:text-gray-200 dark:bg-white/5 dark:border-border-dark dark:hover:bg-white/10 light:text-text-light light:bg-bg-light-2 light:border-border-light light:hover:bg-bg-light-3"
             >
               <LogIn className="w-4 h-4" />
               登录
@@ -76,7 +76,7 @@ export default function Home() {
         <section>
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-xl font-bold dark:text-text-dark light:text-text-light">公共资料库</h2>
-            <span className="text-xs text-gray-500">出版物全量开放，无需登录即可浏览</span>
+            <span className="text-xs dark:text-gray-500 light:text-text-light-muted">出版物全量开放，无需登录即可浏览</span>
           </div>
           {libGrid}
         </section>
@@ -132,7 +132,7 @@ export default function Home() {
             <button
               onClick={handleJoin}
               disabled={busy}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-gray-300 bg-white/5 border border-border-dark hover:bg-white/10 transition-colors disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs border transition-colors disabled:opacity-50 dark:text-gray-300 dark:bg-white/5 dark:border-border-dark dark:hover:bg-white/10 light:text-text-light light:bg-bg-light-2 light:border-border-light light:hover:bg-bg-light-3"
             >
               凭邀请码加入
             </button>
@@ -140,14 +140,14 @@ export default function Home() {
         </div>
 
         {!initialized ? (
-          <div className="rounded-xl border border-border-dark bg-card-dark p-10 text-center">
-            <p className="text-gray-500 text-sm">正在加载团组列表...</p>
+          <div className="rounded-xl border p-10 text-center dark:border-border-dark dark:bg-card-dark light:border-border-light light:bg-card-light">
+            <p className="text-sm dark:text-gray-500 light:text-text-light-muted">正在加载团组列表...</p>
           </div>
         ) : campaigns.length === 0 ? (
-          <div className="rounded-xl border border-border-dark bg-card-dark p-10 text-center">
-            <Swords className="w-10 h-10 text-gray-600 mx-auto mb-4" />
-            <p className="text-gray-400 mb-2">尚未加入任何团组</p>
-            <p className="text-xs text-gray-500">
+          <div className="rounded-xl border p-10 text-center dark:border-border-dark dark:bg-card-dark light:border-border-light light:bg-card-light">
+            <Swords className="w-10 h-10 mx-auto mb-4 dark:text-gray-600 light:text-border-light-hover" />
+            <p className="mb-2 dark:text-gray-400 light:text-text-light-muted">尚未加入任何团组</p>
+            <p className="text-xs dark:text-gray-500 light:text-text-light-muted">
               创建团组成为 DM，或向你的 DM 索取邀请码加入；加入后即可使用角色卡、战斗记录等团组功能
             </p>
           </div>
@@ -157,29 +157,29 @@ export default function Home() {
               <button
                 key={c.id}
                 onClick={() => enterCampaign(c.id)}
-                className={`group text-left p-5 rounded-xl border transition-all hover:shadow-xl hover:-translate-y-0.5 bg-card-dark border-border-dark hover:border-primary/50 ${
+                className={`group text-left p-5 rounded-xl border transition-all hover:shadow-xl hover:-translate-y-0.5 dark:bg-card-dark dark:border-border-dark light:bg-card-light light:border-border-light dark:hover:border-primary/50 light:hover:border-primary/50 ${
                   current?.id === c.id ? 'ring-1 ring-primary/60' : ''
                 }`}
               >
                 <div className="flex items-start justify-between gap-2 mb-3">
-                  <h3 className="text-base font-semibold text-gray-200 truncate">{c.name}</h3>
+                  <h3 className="text-base font-semibold truncate dark:text-gray-200 light:text-text-light">{c.name}</h3>
                   <span
                     className={`shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] ${
-                      c.myRole === 'dm' ? 'bg-primary/15 text-primary' : 'bg-white/10 text-gray-300'
+                      c.myRole === 'dm' ? 'bg-primary/15 text-primary' : 'dark:bg-white/10 dark:text-gray-300 light:bg-bg-light-2 light:text-text-light-muted'
                     }`}
                   >
                     {c.myRole === 'dm' ? <Crown className="w-3 h-3" /> : <UserRound className="w-3 h-3" />}
                     {c.myRole === 'dm' ? 'DM' : '玩家'}
                   </span>
                 </div>
-                <div className="flex items-center gap-1.5 text-xs text-gray-500 mb-3">
+                <div className="flex items-center gap-1.5 text-xs mb-3 dark:text-gray-500 light:text-text-light-muted">
                   <BookOpen className="w-3.5 h-3.5 shrink-0" />
                   <span className="truncate">
                     {c.rulebooks.length > 0 ? c.rulebooks.join('、') : '未选择规则书'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-gray-500">{current?.id === c.id ? '上次使用的团组' : ''}</span>
+                  <span className="dark:text-gray-500 light:text-text-light-muted">{current?.id === c.id ? '上次使用的团组' : ''}</span>
                   <span className="inline-flex items-center gap-1 text-primary font-medium">
                     进入团组
                     <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
@@ -195,16 +195,16 @@ export default function Home() {
       <section>
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-xl font-bold dark:text-text-dark light:text-text-light">公共资料库</h2>
-          <span className="text-xs text-gray-500">出版物全量开放，访客亦可浏览</span>
+          <span className="text-xs dark:text-gray-500 light:text-text-light-muted">出版物全量开放，访客亦可浏览</span>
         </div>
         {libGrid}
       </section>
 
       {/* 账号区 */}
-      <section className="rounded-xl border border-border-dark bg-card-dark p-5 flex items-center justify-between">
+      <section className="rounded-xl border p-5 flex items-center justify-between dark:border-border-dark dark:bg-card-dark light:border-border-light light:bg-card-light">
         <div>
-          <h2 className="text-sm font-semibold text-gray-200 mb-1">账号</h2>
-          <p className="text-xs text-gray-500">个人资料、头像与密码管理</p>
+          <h2 className="text-sm font-semibold mb-1 dark:text-gray-200 light:text-text-light">账号</h2>
+          <p className="text-xs dark:text-gray-500 light:text-text-light-muted">个人资料、头像与密码管理</p>
         </div>
         <div className="flex items-center gap-2">
           {isAdmin && (
@@ -215,7 +215,7 @@ export default function Home() {
           )}
           <Link
             to="/account"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-gray-300 bg-white/5 border border-border-dark hover:bg-white/10 transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs border transition-colors dark:text-gray-300 dark:bg-white/5 dark:border-border-dark dark:hover:bg-white/10 light:text-text-light light:bg-bg-light-2 light:border-border-light light:hover:bg-bg-light-3"
           >
             <UserRound className="w-3.5 h-3.5" />
             个人设置

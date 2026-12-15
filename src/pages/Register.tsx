@@ -56,8 +56,8 @@ const Register: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-gray-900 px-4">
-      <div className="w-full max-w-md bg-white dark:bg-gray-800 rounded-xl shadow-lg p-8">
+    <div className="min-h-screen flex items-center justify-center dark:bg-gray-900 light:bg-bg-light px-4">
+      <div className="w-full max-w-md dark:bg-gray-800 light:bg-card-light rounded-xl shadow-lg p-8 border dark:border-transparent light:border-border-light">
         <h1 className="text-2xl font-bold text-center text-gray-800 dark:text-white mb-6">
           注册
         </h1>

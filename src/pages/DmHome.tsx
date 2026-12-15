@@ -76,7 +76,7 @@ export default function DmHome() {
           </Link>
           <Link
             to="/"
-            className="inline-flex items-center gap-2 px-8 py-3 bg-white/5 border border-border-dark hover:bg-white/10 text-gray-200 font-semibold rounded-lg transition-colors"
+            className="inline-flex items-center gap-2 px-8 py-3 border font-semibold dark:bg-white/5 dark:border-border-dark dark:hover:bg-white/10 dark:text-gray-200 light:bg-bg-light-2 light:border-border-light light:hover:bg-bg-light-3 light:text-text-light rounded-lg transition-colors"
             title="离开团组界面，回到团组外主页（成员身份保留）"
           >
             <Home className="w-5 h-5" />

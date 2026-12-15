@@ -197,10 +197,10 @@ export default function UserProfile() {
             <img
               src={user.avatar}
               alt={user.username}
-              className="w-24 h-24 rounded-full object-cover border-2 border-border-dark"
+              className="w-24 h-24 rounded-full object-cover border-2 dark:border-border-dark light:border-border-light"
             />
           ) : (
-            <div className="w-24 h-24 rounded-full bg-bg-dark-2 border-2 border-border-dark flex items-center justify-center">
+            <div className="w-24 h-24 rounded-full border-2 dark:bg-bg-dark-2 dark:border-border-dark light:bg-bg-light-2 light:border-border-light flex items-center justify-center">
               <UserCircle className="w-16 h-16 text-gray-400" />
             </div>
           )}
@@ -353,10 +353,10 @@ export default function UserProfile() {
                 <img
                   src={avatarDraft}
                   alt="头像预览"
-                  className="w-20 h-20 rounded-full object-cover border-2 border-border-dark"
+                  className="w-20 h-20 rounded-full object-cover border-2 dark:border-border-dark light:border-border-light"
                 />
               ) : (
-                <div className="w-20 h-20 rounded-full bg-bg-dark-2 border-2 border-border-dark flex items-center justify-center">
+                <div className="w-20 h-20 rounded-full border-2 dark:bg-bg-dark-2 dark:border-border-dark light:bg-bg-light-2 light:border-border-light flex items-center justify-center">
                   <UserCircle className="w-14 h-14 text-gray-400" />
                 </div>
               )}

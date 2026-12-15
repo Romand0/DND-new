@@ -47,7 +47,7 @@ function MechanicsBadges({ option }: { option: CharacterOption }) {
   return (
     <div className="flex flex-wrap gap-1.5 mb-3">
       {badges.map((b) => (
-        <span key={b} className="px-2 py-0.5 rounded-full bg-white/5 border border-border-dark text-gray-300 text-xs">
+        <span key={b} className="px-2 py-0.5 rounded-full dark:bg-white/5 light:bg-bg-light-2 border dark:border-border-dark light:border-border-light dark:text-gray-300 light:text-text-light text-xs">
           {b}
         </span>
       ))}
@@ -67,12 +67,12 @@ function ProficienciesCard({ option }: { option: CharacterOption }) {
   if (groups.length === 0) return null;
   return (
     <div className="mb-4">
-      <h4 className="text-sm font-semibold text-gray-300 mb-2">熟练项</h4>
-      <div className="p-3 rounded-lg bg-white/5 border border-border-dark space-y-2">
+      <h4 className="text-sm font-semibold dark:text-gray-300 light:text-text-light mb-2">熟练项</h4>
+      <div className="p-3 rounded-lg dark:bg-white/5 light:bg-bg-light-2 border dark:border-border-dark light:border-border-light space-y-2">
         {groups.map((g) => (
           <div key={g.label} className="text-sm">
-            <span className="text-xs text-gray-500 mr-2 inline-block w-20">{g.label}</span>
-            <span className="text-gray-300">{g.value}</span>
+            <span className="text-xs dark:text-gray-500 light:text-text-light-muted mr-2 inline-block w-20">{g.label}</span>
+            <span className="dark:text-gray-300 light:text-text-light">{g.value}</span>
           </div>
         ))}
       </div>
@@ -84,25 +84,25 @@ function TraitList({ traits, title }: { traits: OptionTrait[]; title: string }) 
   if (!traits.length) return null;
   return (
     <div className="mb-4">
-      <h4 className="text-sm font-semibold text-gray-300 mb-2">{title}</h4>
+      <h4 className="text-sm font-semibold dark:text-gray-300 light:text-text-light mb-2">{title}</h4>
       <div className="space-y-2">
         {traits.map((t) => (
-          <div key={t.name} className="p-3 rounded-lg bg-white/5 border border-border-dark">
-            <div className="text-sm font-medium text-gray-200">
+          <div key={t.name} className="p-3 rounded-lg dark:bg-white/5 light:bg-bg-light-2 border dark:border-border-dark light:border-border-light">
+            <div className="text-sm font-medium dark:text-gray-200 light:text-text-light">
               {t.name}
-              {t.nameEn && <span className="ml-2 text-xs text-gray-500">{t.nameEn}</span>}
+              {t.nameEn && <span className="ml-2 text-xs dark:text-gray-500 light:text-text-light-muted">{t.nameEn}</span>}
             </div>
-            {t.text && <p className="mt-1 text-sm text-gray-400 leading-relaxed whitespace-pre-wrap">{t.text}</p>}
+            {t.text && <p className="mt-1 text-sm dark:text-gray-400 light:text-text-light-muted leading-relaxed whitespace-pre-wrap">{t.text}</p>}
             {t.options && t.options.length > 0 && (
-              <div className="mt-2 pl-3 border-l-2 border-white/10 space-y-2">
-                <div className="text-xs text-gray-500">可选条目（{t.options.length}）</div>
+              <div className="mt-2 pl-3 border-l-2 dark:border-white/10 light:border-border-light space-y-2">
+                <div className="text-xs dark:text-gray-500 light:text-text-light-muted">可选条目（{t.options.length}）</div>
                 {t.options.map((o) => (
                   <div key={o.name}>
-                    <div className="text-sm text-gray-300">
+                    <div className="text-sm dark:text-gray-300 light:text-text-light">
                       {o.name}
-                      {o.nameEn && <span className="ml-2 text-xs text-gray-500">{o.nameEn}</span>}
+                      {o.nameEn && <span className="ml-2 text-xs dark:text-gray-500 light:text-text-light-muted">{o.nameEn}</span>}
                     </div>
-                    {o.text && <p className="text-xs text-gray-400 leading-relaxed whitespace-pre-wrap">{o.text}</p>}
+                    {o.text && <p className="text-xs dark:text-gray-400 light:text-text-light-muted leading-relaxed whitespace-pre-wrap">{o.text}</p>}
                   </div>
                 ))}
               </div>
@@ -134,27 +134,27 @@ function ClassTable({ table }: { table: ClassTableRow[] }) {
   });
   return (
     <div className="mb-4">
-      <h4 className="text-sm font-semibold text-gray-300 mb-2">职业表</h4>
-      <div className="overflow-x-auto rounded-lg border border-border-dark">
+      <h4 className="text-sm font-semibold dark:text-gray-300 light:text-text-light mb-2">职业表</h4>
+      <div className="overflow-x-auto rounded-lg border dark:border-border-dark light:border-border-light">
         <table className="w-full text-xs">
-          <thead className="bg-white/5">
+          <thead className="dark:bg-white/5 light:bg-bg-light-2">
             <tr>
-              <th className="px-2 py-1.5 text-left text-gray-300">等级</th>
-              <th className="px-2 py-1.5 text-left text-gray-300">熟练</th>
-              <th className="px-2 py-1.5 text-left text-gray-300">职业特性</th>
+              <th className="px-2 py-1.5 text-left dark:text-gray-300 light:text-text-light">等级</th>
+              <th className="px-2 py-1.5 text-left dark:text-gray-300 light:text-text-light">熟练</th>
+              <th className="px-2 py-1.5 text-left dark:text-gray-300 light:text-text-light">职业特性</th>
               {slotLabels.map((l) => (
-                <th key={l} className="px-2 py-1.5 text-left text-gray-300">{l}</th>
+                <th key={l} className="px-2 py-1.5 text-left dark:text-gray-300 light:text-text-light">{l}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {table.map((r) => (
-              <tr key={r.level} className="border-t border-border-dark/60">
-                <td className="px-2 py-1 text-gray-200">{r.level}</td>
-                <td className="px-2 py-1 text-gray-400">+{r.proficiency}</td>
-                <td className="px-2 py-1 text-gray-400">{r.features.join('，') || '—'}</td>
+              <tr key={r.level} className="border-t dark:border-border-dark/60 light:border-border-light/60">
+                <td className="px-2 py-1 dark:text-gray-200 light:text-text-light">{r.level}</td>
+                <td className="px-2 py-1 dark:text-gray-400 light:text-text-light-muted">+{r.proficiency}</td>
+                <td className="px-2 py-1 dark:text-gray-400 light:text-text-light-muted">{r.features.join('，') || '—'}</td>
                 {slotLabels.map((l) => (
-                  <td key={l} className="px-2 py-1 text-gray-500">{r.slots?.[l] ?? '—'}</td>
+                  <td key={l} className="px-2 py-1 dark:text-gray-500 light:text-text-light-muted">{r.slots?.[l] ?? '—'}</td>
                 ))}
               </tr>
             ))}
@@ -179,32 +179,32 @@ function OptionCard({ option, expanded, highlighted, onToggle }: { option: Chara
   return (
     <div
       id={`option-card-${option.id}`}
-      className={`scroll-mt-4 rounded-xl border bg-white/[0.03] overflow-hidden transition-shadow ${
-        highlighted ? 'border-primary ring-2 ring-primary/40' : 'border-border-dark'
+      className={`scroll-mt-4 rounded-xl border dark:bg-white/[0.03] light:bg-card-light overflow-hidden transition-shadow ${
+        highlighted ? 'border-primary ring-2 ring-primary/40' : 'dark:border-border-dark light:border-border-light'
       }`}
     >
-      <button onClick={onToggle} className="w-full flex items-center gap-3 p-4 text-left hover:bg-white/5 transition-colors">
+      <button onClick={onToggle} className="w-full flex items-center gap-3 p-4 text-left dark:hover:bg-white/5 light:hover:bg-bg-light-2 transition-colors">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-medium text-gray-200">{option.name}</span>
-            {option.nameEn && <span className="text-xs text-gray-500">{option.nameEn}</span>}
+            <span className="font-medium dark:text-gray-200 light:text-text-light">{option.name}</span>
+            {option.nameEn && <span className="text-xs dark:text-gray-500 light:text-text-light-muted">{option.nameEn}</span>}
             {option.parentName && (
               <span className="px-1.5 py-0.5 rounded bg-primary/10 text-primary text-xs">{option.parentName}</span>
             )}
           </div>
           {option.description && (
-            <p className="mt-1 text-xs text-gray-500 line-clamp-1">{option.description}</p>
+            <p className="mt-1 text-xs dark:text-gray-500 light:text-text-light-muted line-clamp-1">{option.description}</p>
           )}
         </div>
         <div className="flex items-center gap-2 flex-shrink-0">
           {(option.traits.length > 0 || option.table) && (
-            <span className="text-xs text-gray-500">{option.traits.length} 条特质</span>
+            <span className="text-xs dark:text-gray-500 light:text-text-light-muted">{option.traits.length} 条特质</span>
           )}
-          {expanded ? <ChevronDown className="w-4 h-4 text-gray-500" /> : <ChevronRight className="w-4 h-4 text-gray-500" />}
+          {expanded ? <ChevronDown className="w-4 h-4 dark:text-gray-500 light:text-text-light-muted" /> : <ChevronRight className="w-4 h-4 dark:text-gray-500 light:text-text-light-muted" />}
         </div>
       </button>
       {expanded && (
-        <div className="px-4 pb-4 border-t border-border-dark/60 pt-3">
+        <div className="px-4 pb-4 border-t dark:border-border-dark/60 light:border-border-light/60 pt-3">
           <MechanicsBadges option={option} />
           {option.mechanics?.abilityBonus && (
             <div className="mb-3">
@@ -220,7 +220,7 @@ function OptionCard({ option, expanded, highlighted, onToggle }: { option: Chara
           )}
           {option.characteristics && option.characteristics.length > 0 && (
             <div>
-              <h4 className="text-sm font-semibold text-gray-300 mb-2">建议特征</h4>
+              <h4 className="text-sm font-semibold dark:text-gray-300 light:text-text-light mb-2">建议特征</h4>
               <div className="grid gap-2 sm:grid-cols-2">
                 {option.characteristics.map((c, i) => {
                   const open = openChars.has(i);
@@ -228,18 +228,18 @@ function OptionCard({ option, expanded, highlighted, onToggle }: { option: Chara
                   <div
                     key={i}
                     onClick={() => c.entries.length > 3 && toggleChar(i)}
-                    className={`p-2.5 rounded-lg bg-white/5 border border-border-dark ${c.entries.length > 3 ? 'cursor-pointer hover:border-primary/40 transition-colors' : ''}`}
+                    className={`p-2.5 rounded-lg dark:bg-white/5 light:bg-bg-light-2 border dark:border-border-dark light:border-border-light ${c.entries.length > 3 ? 'cursor-pointer dark:hover:border-primary/40 light:hover:border-primary/40 transition-colors' : ''}`}
                   >
-                    <div className="text-xs text-gray-500 mb-1 flex items-center justify-between">
+                    <div className="text-xs dark:text-gray-500 light:text-text-light-muted mb-1 flex items-center justify-between">
                       <span>
                         d{c.die.replace('d', '')}-{c.kind}
                       </span>
                       {c.entries.length > 3 && (
-                        <span className="text-gray-600">{open ? '收起' : `展开全部 ${c.entries.length} 条`}</span>
+                        <span className="dark:text-gray-600 light:text-text-light-muted">{open ? '收起' : `展开全部 ${c.entries.length} 条`}</span>
                       )}
                     </div>
                     {(open ? c.entries : c.entries.slice(0, 3)).map((e, j) => (
-                      <p key={j} className="text-xs text-gray-400 leading-relaxed">{e}</p>
+                      <p key={j} className="text-xs dark:text-gray-400 light:text-text-light-muted leading-relaxed">{e}</p>
                     ))}
                   </div>
                   );
@@ -249,10 +249,10 @@ function OptionCard({ option, expanded, highlighted, onToggle }: { option: Chara
           )}
           {option.subclasses && option.subclasses.length > 0 && (
             <div className="mt-2">
-              <h4 className="text-sm font-semibold text-gray-300 mb-2">子职业</h4>
+              <h4 className="text-sm font-semibold dark:text-gray-300 light:text-text-light mb-2">子职业</h4>
               <div className="flex flex-wrap gap-1.5">
                 {option.subclasses.map((s) => (
-                  <span key={s} className="px-2 py-0.5 rounded-full bg-white/5 border border-border-dark text-xs text-gray-300">
+                  <span key={s} className="px-2 py-0.5 rounded-full dark:bg-white/5 light:bg-bg-light-2 border dark:border-border-dark light:border-border-light text-xs dark:text-gray-300 light:text-text-light">
                     {s}
                   </span>
                 ))}
@@ -342,8 +342,8 @@ export default function OptionsPage() {
   return (
     <div className="max-w-5xl mx-auto">
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-gray-100">角色选项</h1>
-        <span className="text-sm text-gray-500">{sorted.length} 条 · 玩家手册 2014</span>
+        <h1 className="text-2xl font-bold dark:text-gray-100 light:text-text-light">角色选项</h1>
+        <span className="text-sm dark:text-gray-500 light:text-text-light-muted">{sorted.length} 条 · 玩家手册 2014</span>
       </div>
 
       {/* 分类切换 */}
@@ -358,12 +358,12 @@ export default function OptionsPage() {
               className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
                 category === t.key
                   ? 'bg-primary text-white'
-                  : 'bg-white/5 text-gray-400 hover:bg-white/10 hover:text-gray-200'
+                  : 'dark:bg-white/5 light:bg-bg-light-2 dark:text-gray-400 light:text-text-light-muted dark:hover:bg-white/10 light:hover:bg-bg-light-3 dark:hover:text-gray-200 light:hover:text-text-light'
               }`}
             >
               <Icon className="w-4 h-4" />
               {t.label}
-              <span className={`text-xs ${category === t.key ? 'text-white/70' : 'text-gray-600'}`}>{count}</span>
+              <span className={`text-xs ${category === t.key ? 'text-white/70' : 'dark:text-gray-600 light:text-text-light-muted'}`}>{count}</span>
             </button>
           );
         })}
@@ -371,12 +371,12 @@ export default function OptionsPage() {
 
       {/* 搜索 */}
       <div className="relative mb-4">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 dark:text-gray-500 light:text-text-light-muted" />
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="搜索名称…"
-          className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-white/5 border border-border-dark text-sm text-gray-200 placeholder:text-gray-600 focus:outline-none focus:border-primary/50"
+          className="w-full pl-10 pr-4 py-2.5 rounded-lg dark:bg-white/5 light:bg-bg-light-2 border dark:border-border-dark light:border-border-light text-sm dark:text-gray-200 light:text-text-light dark:placeholder:text-gray-600 light:placeholder:text-text-light-muted focus:outline-none focus:border-primary/50"
         />
       </div>
 
@@ -398,7 +398,7 @@ export default function OptionsPage() {
           />
         ))}
         {sorted.length === 0 && (
-          <div className="text-center py-16 text-gray-500 text-sm">暂无{CATEGORY_LABEL[category]}数据</div>
+          <div className="text-center py-16 dark:text-gray-500 light:text-text-light-muted text-sm">暂无{CATEGORY_LABEL[category]}数据</div>
         )}
       </div>
     </div>

@@ -19,7 +19,7 @@ export default function NotificationBell() {
     <button
       type="button"
       onClick={() => navigate(target)}
-      className="relative p-2 rounded-lg transition-colors hover:bg-white/10 text-gray-300 hover:text-white"
+      className="relative p-2 rounded-lg transition-colors dark:hover:bg-white/10 dark:text-gray-300 dark:hover:text-white light:hover:bg-bg-light-2 light:text-text-light-muted light:hover:text-text-light"
       title="通知中心"
     >
       <Bell className="w-5 h-5" />

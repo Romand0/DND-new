@@ -59,7 +59,7 @@ export default function CampaignSwitcher() {
     <div ref={rootRef} className="relative">
       <button
         onClick={() => setOpen(!open)}
-        className="flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg text-xs max-w-[180px] bg-white/5 border border-border-dark hover:bg-white/10 transition-colors"
+        className="flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg text-xs max-w-[180px] border transition-colors dark:bg-white/5 dark:border-border-dark dark:hover:bg-white/10 light:bg-bg-light-2 light:border-border-light light:hover:bg-bg-light-3"
         title={current ? `当前团组：${current.name}（点击切换）` : '切换团组（一场跑团战役的数据空间）'}
       >
         <Users className="w-3.5 h-3.5 text-primary flex-shrink-0" />
@@ -68,7 +68,7 @@ export default function CampaignSwitcher() {
         <ChevronDown className="w-3.5 h-3.5 text-gray-500 flex-shrink-0" />
       </button>
       {open && (
-        <div className="absolute left-0 top-full mt-1 w-64 max-w-[calc(100vw-2rem)] rounded-xl border border-border-dark bg-bg-dark shadow-xl z-50 overflow-hidden">
+        <div className="absolute left-0 top-full mt-1 w-64 max-w-[calc(100vw-2rem)] rounded-xl border shadow-xl dark:border-border-dark dark:bg-bg-dark light:border-border-light light:bg-card-light z-50 overflow-hidden">
           <div className="max-h-60 overflow-y-auto">
             {campaigns.length === 0 && (
               <div className="px-3 py-4 text-xs text-gray-500 text-center">
@@ -96,7 +96,7 @@ export default function CampaignSwitcher() {
               </button>
             ))}
           </div>
-          <div className="border-t border-border-dark p-1.5 flex gap-1.5">
+          <div className="border-t p-1.5 flex gap-1.5 dark:border-border-dark light:border-border-light">
             <button
               onClick={handleCreate}
               disabled={busy}
@@ -117,7 +117,7 @@ export default function CampaignSwitcher() {
             <Link
               to="/campaign"
               onClick={() => setOpen(false)}
-              className="border-t border-border-dark px-3 py-2 flex items-center gap-2 text-xs text-gray-400 hover:text-primary transition-colors"
+              className="border-t px-3 py-2 flex items-center gap-2 text-xs hover:text-primary transition-colors dark:border-border-dark light:border-border-light dark:text-gray-400 light:text-text-light-muted"
             >
               <Settings2 className="w-3.5 h-3.5" />
               团组设置（成员 / 规则书集 / 邀请码）
