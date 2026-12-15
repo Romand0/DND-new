@@ -15,9 +15,9 @@ interface Props {
   sceneId?: string;
 }
 
-const inputCls = 'w-full px-2 py-1.5 rounded-lg bg-black/20 border border-border-dark text-sm dark:text-text-dark light:text-text-light focus:border-primary outline-none';
-const labelCls = 'block text-xs text-gray-400 mb-1';
-const btnCls = 'flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs border border-border-dark hover:border-primary/60 hover:text-primary transition-colors disabled:opacity-40';
+const inputCls = 'w-full px-2 py-1.5 rounded-lg dark:bg-black/20 light:bg-bg-light-2 border dark:border-border-dark light:border-border-light text-sm dark:text-text-dark light:text-text-light focus:border-primary outline-none';
+const labelCls = 'block text-xs dark:text-gray-400 light:text-text-light-muted mb-1';
+const btnCls = 'flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs border dark:border-border-dark light:border-border-light hover:border-primary/60 hover:text-primary transition-colors disabled:opacity-40';
 
 const KIND_LABEL: Record<HandoutKind, string> = {
   letter: '信件',
@@ -152,7 +152,7 @@ export default function HandoutPanel({ sceneId }: Props) {
       {notice && <p className="rounded border border-green-500/40 bg-green-500/10 px-2 py-1 text-[11px] text-green-300">{notice}</p>}
 
       {showComposer && (
-        <div className="space-y-2 rounded-lg border border-border-dark bg-black/10 p-2">
+        <div className="space-y-2 rounded-lg border dark:border-border-dark light:border-border-light dark:bg-black/10 light:bg-bg-light-2 p-2">
           <div className="grid grid-cols-2 gap-2">
             <div>
               <label className={labelCls}>类别</label>
@@ -174,20 +174,20 @@ export default function HandoutPanel({ sceneId }: Props) {
             <input className={inputCls} value={imageUrl} onChange={e => setImageUrl(e.target.value)} placeholder="https://…" />
           </div>
           <div className="space-y-1">
-            <label className="flex items-center gap-2 text-xs text-gray-300">
+            <label className="flex items-center gap-2 text-xs dark:text-gray-300 light:text-text-light">
               <input type="checkbox" checked={wholeGroup} onChange={e => setWholeGroup(e.target.checked)} />
               全团可见
             </label>
             {!wholeGroup && (
-              <div className="max-h-28 space-y-1 overflow-y-auto rounded border border-border-dark p-1.5">
+              <div className="max-h-28 space-y-1 overflow-y-auto rounded border dark:border-border-dark light:border-border-light p-1.5">
                 {members.map(m => (
-                  <label key={m.userId} className="flex items-center gap-2 text-[11px] text-gray-300">
+                  <label key={m.userId} className="flex items-center gap-2 text-[11px] dark:text-gray-300 light:text-text-light">
                     <input type="checkbox" checked={picked.includes(m.userId)} onChange={() => togglePick(m.userId)} />
                     <span className="truncate">{m.username}</span>
                     {m.role === 'dm' && <span className="text-[10px] text-primary">DM</span>}
                   </label>
                 ))}
-                {members.length === 0 && <p className="text-[11px] text-gray-500">暂无成员</p>}
+                {members.length === 0 && <p className="text-[11px] dark:text-gray-500 light:text-text-light-muted">暂无成员</p>}
               </div>
             )}
           </div>
@@ -208,19 +208,19 @@ export default function HandoutPanel({ sceneId }: Props) {
             ? '全团'
             : h.targetUserIds.map(memberName).join('、');
           return (
-            <div key={h.id} className={`rounded-lg border p-2 ${h.recalledAt ? 'border-border-dark/60 opacity-60' : 'border-border-dark'}`}>
+            <div key={h.id} className={`rounded-lg border p-2 ${h.recalledAt ? 'dark:border-border-dark/60 light:border-border-light/60 opacity-60' : 'dark:border-border-dark light:border-border-light'}`}>
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="truncate text-xs font-medium dark:text-text-dark light:text-text-light">
                     <span className="mr-1 text-[10px] text-primary">{KIND_LABEL[h.kind]}</span>
                     {h.title}
                   </p>
-                  <p className="truncate text-[10px] text-gray-500">
+                  <p className="truncate text-[10px] dark:text-gray-500 light:text-text-light-muted">
                     {targetText} · 已读 {h.readCount ?? 0}/{targetCount} · {fmtTime(h.createdAt)}
                   </p>
                 </div>
                 {!h.recalledAt && (h.readCount ?? 0) === 0 && (
-                  <button className="shrink-0 text-gray-500 hover:text-red-400" onClick={() => void handleRecall(h.id)} title="撤回">
+                  <button className="shrink-0 dark:text-gray-500 light:text-text-light-muted hover:text-red-400" onClick={() => void handleRecall(h.id)} title="撤回">
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 )}
@@ -229,7 +229,7 @@ export default function HandoutPanel({ sceneId }: Props) {
             </div>
           );
         })}
-        {handouts.length === 0 && <p className="text-xs text-gray-500">尚未投送道具</p>}
+        {handouts.length === 0 && <p className="text-xs dark:text-gray-500 light:text-text-light-muted">尚未投送道具</p>}
       </div>
     </div>
   );

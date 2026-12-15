@@ -54,9 +54,9 @@ export default function StoryGuide() {
       >
         <HelpCircle className="h-4 w-4 shrink-0 text-primary" />
         <span className="text-sm font-semibold text-primary">使用指引</span>
-        <span className="hidden text-[11px] text-gray-500 sm:inline">按 1 → 5 步即可完成一次剧情准备</span>
+        <span className="hidden text-[11px] dark:text-gray-500 light:text-text-light-muted sm:inline">按 1 → 5 步即可完成一次剧情准备</span>
         <ChevronDown
-          className={`ml-auto h-4 w-4 shrink-0 text-gray-400 transition-transform ${collapsed ? '-rotate-90' : ''}`}
+          className={`ml-auto h-4 w-4 shrink-0 dark:text-gray-400 light:text-text-light-muted transition-transform ${collapsed ? '-rotate-90' : ''}`}
         />
       </button>
       {!collapsed && (
@@ -64,7 +64,7 @@ export default function StoryGuide() {
           {STEPS.map((step) => {
             const Icon = step.icon;
             return (
-              <div key={step.title} className="rounded-lg border border-border-dark/60 bg-black/10 p-2.5">
+              <div key={step.title} className="rounded-lg border dark:border-border-dark/60 light:border-border-light/60 dark:bg-black/10 light:bg-bg-light-2 p-2.5">
                 <div className="flex items-center gap-1.5">
                   <Icon className="h-3.5 w-3.5 text-primary" />
                   <span className="text-xs font-medium dark:text-text-dark light:text-text-light">{step.title}</span>

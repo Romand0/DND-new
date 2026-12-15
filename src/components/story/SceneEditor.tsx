@@ -32,9 +32,9 @@ interface Props {
   onDispatchDowntime?: (activityId: string) => void;
 }
 
-const inputCls = 'w-full px-2 py-1.5 rounded-lg bg-black/20 border border-border-dark text-sm dark:text-text-dark light:text-text-light focus:border-primary outline-none';
-const labelCls = 'block text-xs text-gray-400 mb-1';
-const btnCls = 'flex items-center gap-1 px-2 py-1 rounded-lg text-xs border border-border-dark hover:border-primary/60 hover:text-primary transition-colors';
+const inputCls = 'w-full px-2 py-1.5 rounded-lg dark:bg-black/20 light:bg-bg-light-2 border dark:border-border-dark light:border-border-light text-sm dark:text-text-dark light:text-text-light focus:border-primary outline-none';
+const labelCls = 'block text-xs dark:text-gray-400 light:text-text-light-muted mb-1';
+const btnCls = 'flex items-center gap-1 px-2 py-1 rounded-lg text-xs border dark:border-border-dark light:border-border-light hover:border-primary/60 hover:text-primary transition-colors';
 
 const STATUS_LABEL: Record<StorySceneStatus, string> = {
   planned: '计划中',
@@ -245,7 +245,7 @@ export default function SceneEditor({ arc, scene, characters, onChange, onDispat
 
       <section>
         <h4 className="text-xs font-semibold text-primary mb-2">在场 / 缺席</h4>
-        <div className="max-h-40 overflow-y-auto rounded-lg border border-border-dark divide-y divide-border-dark/60">
+        <div className="max-h-40 overflow-y-auto rounded-lg border dark:border-border-dark light:border-border-light divide-y divide-border-dark/60">
           {characters.map(c => (
             <div key={c.id} className="flex items-center justify-between px-2 py-1.5 text-sm">
               <span className="truncate dark:text-text-dark light:text-text-light">{c.name}</span>
@@ -269,7 +269,7 @@ export default function SceneEditor({ arc, scene, characters, onChange, onDispat
               </div>
             </div>
           ))}
-          {characters.length === 0 && <p className="px-2 py-2 text-xs text-gray-500">当前团组暂无角色</p>}
+          {characters.length === 0 && <p className="px-2 py-2 text-xs dark:text-gray-500 light:text-text-light-muted">当前团组暂无角色</p>}
         </div>
       </section>
 
@@ -284,13 +284,13 @@ export default function SceneEditor({ arc, scene, characters, onChange, onDispat
                 onClick={() =>
                   onChange({ dependsOn: on ? scene.dependsOn.filter(id => id !== s.id) : [...scene.dependsOn, s.id] })
                 }
-                className={`px-2 py-1 rounded-lg text-xs border ${on ? 'border-primary text-primary bg-primary/10' : 'border-border-dark text-gray-400'}`}
+                className={`px-2 py-1 rounded-lg text-xs border ${on ? 'border-primary text-primary bg-primary/10' : 'dark:border-border-dark light:border-border-light dark:text-gray-400 light:text-text-light-muted'}`}
               >
                 {s.title}
               </button>
             );
           })}
-          {scenes.length === 0 && <span className="text-xs text-gray-500">暂无其他场景</span>}
+          {scenes.length === 0 && <span className="text-xs dark:text-gray-500 light:text-text-light-muted">暂无其他场景</span>}
         </div>
       </section>
 
@@ -474,7 +474,7 @@ export default function SceneEditor({ arc, scene, characters, onChange, onDispat
                 {Object.entries(OBJECTIVE_OUTCOME).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </select>
               <button
-                className="text-gray-500 hover:text-red-400"
+                className="dark:text-gray-500 light:text-text-light-muted hover:text-red-400"
                 onClick={() => onChange({ plannedObjectives: scene.plannedObjectives.filter(o => o.id !== obj.id) })}
               >
                 <Trash2 className="w-4 h-4" />
@@ -538,14 +538,14 @@ export default function SceneEditor({ arc, scene, characters, onChange, onDispat
         </div>
         <div className="space-y-3">
           {scene.snippets.map((sn, idx) => (
-            <div key={sn.id} className="rounded-lg border border-border-dark p-2 space-y-2">
+            <div key={sn.id} className="rounded-lg border dark:border-border-dark light:border-border-light p-2 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] text-gray-500">片段 {idx + 1}</span>
+                <span className="text-[11px] dark:text-gray-500 light:text-text-light-muted">片段 {idx + 1}</span>
                 <div className="flex items-center gap-2">
                   <button className={btnCls} onClick={() => setRefSnippetId(refSnippetId === sn.id ? null : sn.id)}>
                     <Link2 className="w-3 h-3" /> 引用
                   </button>
-                  <button className="text-gray-500 hover:text-red-400" onClick={() => onChange({ snippets: scene.snippets.filter(s => s.id !== sn.id) })}>
+                  <button className="dark:text-gray-500 light:text-text-light-muted hover:text-red-400" onClick={() => onChange({ snippets: scene.snippets.filter(s => s.id !== sn.id) })}>
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
@@ -567,9 +567,9 @@ export default function SceneEditor({ arc, scene, characters, onChange, onDispat
                 </div>
               )}
               {refSnippetId === sn.id && (
-                <div className="rounded-lg border border-border-dark p-2 space-y-2">
+                <div className="rounded-lg border dark:border-border-dark light:border-border-light p-2 space-y-2">
                   <div className="flex items-center gap-1">
-                    <Search className="w-3.5 h-3.5 text-gray-500" />
+                    <Search className="w-3.5 h-3.5 dark:text-gray-500 light:text-text-light-muted" />
                     <input
                       autoFocus
                       className={inputCls}
@@ -580,17 +580,17 @@ export default function SceneEditor({ arc, scene, characters, onChange, onDispat
                   </div>
                   <div className="max-h-32 overflow-y-auto space-y-1">
                     {refResults.map(r => (
-                      <button key={`${r.kind}:${r.id}`} className="block w-full text-left px-2 py-1 rounded text-xs hover:bg-white/10" onClick={() => addRef(sn.id, r)}>
-                        <span className="text-gray-500 mr-2">{[r.kind]}</span>{r.label}
+                      <button key={`${r.kind}:${r.id}`} className="block w-full text-left px-2 py-1 rounded text-xs dark:hover:bg-white/10 light:hover:bg-bg-light-2" onClick={() => addRef(sn.id, r)}>
+                        <span className="dark:text-gray-500 light:text-text-light-muted mr-2">{[r.kind]}</span>{r.label}
                       </button>
                     ))}
-                    {refSearch && refResults.length === 0 && <p className="text-xs text-gray-500">无匹配</p>}
+                    {refSearch && refResults.length === 0 && <p className="text-xs dark:text-gray-500 light:text-text-light-muted">无匹配</p>}
                   </div>
                 </div>
               )}
             </div>
           ))}
-          {scene.snippets.length === 0 && <p className="text-xs text-gray-500">尚未添加片段</p>}
+          {scene.snippets.length === 0 && <p className="text-xs dark:text-gray-500 light:text-text-light-muted">尚未添加片段</p>}
         </div>
       </section>
 
@@ -633,14 +633,14 @@ export default function SceneEditor({ arc, scene, characters, onChange, onDispat
             )}
           </div>
           <label className={`${labelCls} mt-2`}>下一场景顺序参考</label>
-          <p className="text-xs text-gray-500">当前章节下一个空位：{nextSceneOrder(arc.chapters.flatMap(c => c.scenes))}</p>
+          <p className="text-xs dark:text-gray-500 light:text-text-light-muted">当前章节下一个空位：{nextSceneOrder(arc.chapters.flatMap(c => c.scenes))}</p>
         </div>
       </section>
 
       {scene.settlementSummary && (
         <section>
           <label className={labelCls}>结算摘要（完成场景时自动生成）</label>
-          <p className="rounded-lg border border-border-dark bg-black/10 px-2 py-1.5 text-xs text-gray-300">{scene.settlementSummary}</p>
+          <p className="rounded-lg border dark:border-border-dark light:border-border-light dark:bg-black/10 light:bg-bg-light-2 px-2 py-1.5 text-xs dark:text-gray-300 light:text-text-light">{scene.settlementSummary}</p>
         </section>
       )}
     </div>

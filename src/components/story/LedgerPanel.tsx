@@ -122,12 +122,12 @@ export default function LedgerPanel({ sceneId }: Props) {
         <h4 className="text-xs font-semibold text-primary">经济账本</h4>
         <div className="flex items-center gap-2">
           <button
-            className="flex items-center gap-1 px-2 py-1 rounded-lg text-xs border border-border-dark hover:border-primary/60 hover:text-primary"
+            className="flex items-center gap-1 px-2 py-1 rounded-lg text-xs border dark:border-border-dark light:border-border-light hover:border-primary/60 hover:text-primary"
             onClick={() => setShowPicker(v => !v)}
           >
             <Plus className="w-3 h-3" /> 挂载
           </button>
-          <button className="text-gray-400 hover:text-primary" onClick={() => void reload()} title="刷新">
+          <button className="dark:text-gray-400 light:text-text-light-muted hover:text-primary" onClick={() => void reload()} title="刷新">
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           </button>
         </div>
@@ -136,45 +136,45 @@ export default function LedgerPanel({ sceneId }: Props) {
       {error && <p className="text-xs text-red-400">{error}</p>}
 
       <div className="grid grid-cols-2 gap-1.5 text-[11px]">
-        <div className="flex items-center gap-1 px-2 py-1 rounded bg-black/20 text-gray-300">
+        <div className="flex items-center gap-1 px-2 py-1 rounded dark:bg-black/20 light:bg-bg-light-2 dark:text-gray-300 light:text-text-light">
           <Coins className="w-3 h-3 text-yellow-500" />
           {currency.length ? currency.map(k => `${summary.currency[k]}${k}`).join(' ') : '无钱币'}
         </div>
-        <div className="flex items-center gap-1 px-2 py-1 rounded bg-black/20 text-gray-300">
+        <div className="flex items-center gap-1 px-2 py-1 rounded dark:bg-black/20 light:bg-bg-light-2 dark:text-gray-300 light:text-text-light">
           <Package className="w-3 h-3 text-primary" /> 物资 {summary.itemCount}
         </div>
-        <div className="flex items-center gap-1 px-2 py-1 rounded bg-black/20 text-gray-300">
+        <div className="flex items-center gap-1 px-2 py-1 rounded dark:bg-black/20 light:bg-bg-light-2 dark:text-gray-300 light:text-text-light">
           <TrendingUp className="w-3 h-3 text-green-400" /> 经验 {summary.experience}
         </div>
-        <div className="flex items-center gap-1 px-2 py-1 rounded bg-black/20 text-gray-300">
+        <div className="flex items-center gap-1 px-2 py-1 rounded dark:bg-black/20 light:bg-bg-light-2 dark:text-gray-300 light:text-text-light">
           <Sparkles className="w-3 h-3 text-accent" />
           {slots.length ? slots.map(([lv, n]) => `${lv}环×${n}`).join(' ') : '无法术位'}
         </div>
       </div>
 
       {showPicker && (
-        <div className="rounded-lg border border-border-dark p-2 space-y-1">
-          <p className="text-[11px] text-gray-500">本场次最近记录（已挂载的自动隐藏）</p>
+        <div className="rounded-lg border dark:border-border-dark light:border-border-light p-2 space-y-1">
+          <p className="text-[11px] dark:text-gray-500 light:text-text-light-muted">本场次最近记录（已挂载的自动隐藏）</p>
           <div className="max-h-40 overflow-y-auto space-y-0.5">
             {available.map(c => (
               <button
                 key={`${c.kind}:${c.id}`}
-                className="flex w-full items-center gap-2 px-2 py-1 rounded text-left text-xs hover:bg-white/10"
+                className="flex w-full items-center gap-2 px-2 py-1 rounded text-left text-xs dark:hover:bg-white/10 light:hover:bg-bg-light-2"
                 onClick={() => void mount(c)}
               >
                 <span className="shrink-0 px-1 rounded bg-primary/10 text-primary text-[10px]">{KIND_LABEL[c.sourceKind]}</span>
                 <span className="truncate dark:text-text-dark light:text-text-light">{c.title}</span>
-                <span className="ml-auto shrink-0 text-[10px] text-gray-500">{fmtTime(c.createdAt)}</span>
+                <span className="ml-auto shrink-0 text-[10px] dark:text-gray-500 light:text-text-light-muted">{fmtTime(c.createdAt)}</span>
               </button>
             ))}
-            {available.length === 0 && <p className="text-xs text-gray-500 px-2 py-1">暂无可挂载记录</p>}
+            {available.length === 0 && <p className="text-xs dark:text-gray-500 light:text-text-light-muted px-2 py-1">暂无可挂载记录</p>}
           </div>
         </div>
       )}
 
       <div className="space-y-1.5">
         {entries.map(e => (
-          <div key={e.linkId} className={`rounded-lg border p-2 ${e.invalid ? 'border-red-500/40' : 'border-border-dark'}`}>
+          <div key={e.linkId} className={`rounded-lg border p-2 ${e.invalid ? 'border-red-500/40' : 'dark:border-border-dark light:border-border-light'}`}>
             <div className="flex items-start gap-2">
               <span className="shrink-0 mt-0.5 px-1 rounded bg-primary/10 text-primary text-[10px]">{KIND_LABEL[e.sourceKind]}</span>
               <div className="min-w-0 flex-1">
@@ -182,17 +182,17 @@ export default function LedgerPanel({ sceneId }: Props) {
                   {e.title}
                   {e.invalid && '（失效引用）'}
                 </p>
-                {e.amountText && <p className="text-[11px] text-gray-400 truncate">{e.amountText}</p>}
-                {e.note && <p className="text-[11px] text-gray-500 truncate">{e.note}</p>}
-                <p className="text-[10px] text-gray-500">{fmtTime(e.occurredAt)}</p>
+                {e.amountText && <p className="text-[11px] dark:text-gray-400 light:text-text-light-muted truncate">{e.amountText}</p>}
+                {e.note && <p className="text-[11px] dark:text-gray-500 light:text-text-light-muted truncate">{e.note}</p>}
+                <p className="text-[10px] dark:text-gray-500 light:text-text-light-muted">{fmtTime(e.occurredAt)}</p>
               </div>
-              <button className="text-gray-500 hover:text-red-400 shrink-0" onClick={() => void unmount(e.linkId)} title="解除挂载">
+              <button className="dark:text-gray-500 light:text-text-light-muted hover:text-red-400 shrink-0" onClick={() => void unmount(e.linkId)} title="解除挂载">
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
         ))}
-        {entries.length === 0 && !loading && <p className="text-xs text-gray-500">尚未挂载经济事件</p>}
+        {entries.length === 0 && !loading && <p className="text-xs dark:text-gray-500 light:text-text-light-muted">尚未挂载经济事件</p>}
       </div>
     </div>
   );

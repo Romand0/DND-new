@@ -24,11 +24,11 @@ const TRACK_CLS: Record<StoryTrack, string> = {
   main: 'border-primary/50 bg-primary/10 text-primary',
   side: 'border-sky-500/40 bg-sky-500/10 text-sky-300',
   personal: 'border-purple-500/40 bg-purple-500/10 text-purple-300',
-  free: 'border-gray-500/40 bg-gray-500/10 text-gray-300',
+  free: 'border-gray-500/40 bg-gray-500/10 dark:text-gray-300 light:text-text-light',
 };
 
-const inputCls = 'w-full px-2 py-1.5 rounded-lg bg-black/20 border border-border-dark text-sm dark:text-text-dark light:text-text-light focus:border-primary outline-none';
-const btnCls = 'flex items-center gap-1 px-2 py-1 rounded-lg text-xs border border-border-dark hover:border-primary/60 hover:text-primary transition-colors';
+const inputCls = 'w-full px-2 py-1.5 rounded-lg dark:bg-black/20 light:bg-bg-light-2 border dark:border-border-dark light:border-border-light text-sm dark:text-text-dark light:text-text-light focus:border-primary outline-none';
+const btnCls = 'flex items-center gap-1 px-2 py-1 rounded-lg text-xs border dark:border-border-dark light:border-border-light hover:border-primary/60 hover:text-primary transition-colors';
 
 function pad(n: number): string {
   return String(n).padStart(2, '0');
@@ -105,18 +105,18 @@ export default function StoryNowBar({ arcs, onOpenScene }: Props) {
   }
 
   return (
-    <div className="rounded-xl border border-border-dark bg-bg-dark/40 p-3 space-y-2">
+    <div className="rounded-xl border dark:border-border-dark light:border-border-light dark:bg-bg-dark/40 light:bg-card-light p-3 space-y-2">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <span className="flex items-center gap-1.5 text-xs font-semibold text-primary">
           <Clock className="w-4 h-4" /> 现在
         </span>
         <span className="text-sm font-semibold dark:text-text-dark light:text-text-light">
-          {world.dateText} · {pad(world.hour)}:{pad(world.minute)} <span className="text-xs text-gray-400">（{world.timeOfDay}）</span>
+          {world.dateText} · {pad(world.hour)}:{pad(world.minute)} <span className="text-xs dark:text-gray-400 light:text-text-light-muted">（{world.timeOfDay}）</span>
         </span>
         {resolved.sessionNo !== undefined && (
-          <span className="text-[11px] text-gray-400">第 {resolved.sessionNo} 场</span>
+          <span className="text-[11px] dark:text-gray-400 light:text-text-light-muted">第 {resolved.sessionNo} 场</span>
         )}
-        <span className="flex items-center gap-1 text-xs text-gray-400">
+        <span className="flex items-center gap-1 text-xs dark:text-gray-400 light:text-text-light-muted">
           <MapPin className="w-3.5 h-3.5" />
           {resolved.location.name || '地点未定'}
           {resolved.location.region ? ` · ${resolved.location.region}` : ''}
@@ -124,7 +124,7 @@ export default function StoryNowBar({ arcs, onOpenScene }: Props) {
         <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] ${TRACK_CLS[resolved.track]}`}>
           <Route className="w-3 h-3" /> {TRACK_LABEL[resolved.track]}
         </span>
-        <span className="flex min-w-0 items-center gap-1 text-xs text-gray-300">
+        <span className="flex min-w-0 items-center gap-1 text-xs dark:text-gray-300 light:text-text-light">
           <Target className="w-3.5 h-3.5 shrink-0" />
           <span className="truncate">{nodeText}</span>
         </span>
@@ -140,8 +140,8 @@ export default function StoryNowBar({ arcs, onOpenScene }: Props) {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5 border-t border-border-dark/70 pt-2">
-        <span className="text-[11px] text-gray-500">时间推进</span>
+      <div className="flex flex-wrap items-center gap-1.5 border-t dark:border-border-dark/70 light:border-border-light/70 pt-2">
+        <span className="text-[11px] dark:text-gray-500 light:text-text-light-muted">时间推进</span>
         <button className={btnCls} onClick={() => advanceGameMinutes(10)}><Plus className="w-3 h-3" /> 10 分钟</button>
         <button className={btnCls} onClick={() => advanceGameMinutes(60)}><Plus className="w-3 h-3" /> 1 小时</button>
         <button className={btnCls} onClick={() => setShortRestOpen(true)} title="全团短休：花费生命骰恢复生命，恢复短休资源并推进 1 小时">短休（全团 +1 时）</button>
@@ -153,14 +153,14 @@ export default function StoryNowBar({ arcs, onOpenScene }: Props) {
               min={1}
               value={downtimeDays}
               onChange={e => setDowntimeDays(Math.max(1, Number(e.target.value) || 1))}
-              className="w-16 rounded-lg border border-border-dark bg-black/20 px-2 py-1 text-xs"
+              className="w-16 rounded-lg border dark:border-border-dark light:border-border-light dark:bg-black/20 light:bg-bg-light-2 px-2 py-1 text-xs"
             />
             <button className={btnCls} onClick={() => handleAdvanceDowntime(downtimeDays)} title="休整场景：按天数推进游戏时钟">
               推进 {downtimeDays} 天（休整）
             </button>
           </>
         )}
-        <span className="ml-auto text-[11px] text-gray-500">时间以游戏时钟为准，同步到全站</span>
+        <span className="ml-auto text-[11px] dark:text-gray-500 light:text-text-light-muted">时间以游戏时钟为准，同步到全站</span>
       </div>
 
       {restSummary && (
@@ -223,15 +223,15 @@ function NowEditor({ arcs, now, onClose, onSave }: EditorProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={onClose}>
-      <div className="w-full max-w-lg space-y-3 rounded-xl border border-border-dark bg-bg-dark p-4" onClick={e => e.stopPropagation()}>
+      <div className="w-full max-w-lg space-y-3 rounded-xl border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-card-light p-4" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-semibold dark:text-text-dark light:text-text-light">编辑「现在」</h3>
-          <button onClick={onClose}><X className="w-4 h-4 text-gray-400" /></button>
+          <button onClick={onClose}><X className="w-4 h-4 dark:text-gray-400 light:text-text-light-muted" /></button>
         </div>
 
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <label className="block text-xs text-gray-400 mb-1">剧情线</label>
+            <label className="block text-xs dark:text-gray-400 light:text-text-light-muted mb-1">剧情线</label>
             <select
               className={inputCls}
               value={arcId}
@@ -242,7 +242,7 @@ function NowEditor({ arcs, now, onClose, onSave }: EditorProps) {
             </select>
           </div>
           <div>
-            <label className="block text-xs text-gray-400 mb-1">当前场景</label>
+            <label className="block text-xs dark:text-gray-400 light:text-text-light-muted mb-1">当前场景</label>
             <select className={inputCls} value={sceneId} onChange={e => setSceneId(e.target.value)} disabled={!selectedArc}>
               <option value="">未指定场景</option>
               {sceneOptions.map(({ chapter, scene }) => (
@@ -253,20 +253,20 @@ function NowEditor({ arcs, now, onClose, onSave }: EditorProps) {
         </div>
 
         {selectedScene ? (
-          <div className="rounded-lg border border-border-dark bg-black/10 px-2.5 py-2 text-xs text-gray-400">
-            <span className="text-gray-500">派生自场景：</span>
+          <div className="rounded-lg border dark:border-border-dark light:border-border-light dark:bg-black/10 light:bg-bg-light-2 px-2.5 py-2 text-xs dark:text-gray-400 light:text-text-light-muted">
+            <span className="dark:text-gray-500 light:text-text-light-muted">派生自场景：</span>
             <span className="ml-1 dark:text-text-dark light:text-text-light">{selectedScene.title}</span>
             <span className="ml-2">{selectedScene.location.name || '地点未定'}</span>
             {selectedScene.time.sessionNo !== undefined && <span className="ml-2">第 {selectedScene.time.sessionNo} 场</span>}
           </div>
         ) : (
           <div>
-            <label className="block text-xs text-gray-400 mb-1">自由推进标签</label>
+            <label className="block text-xs dark:text-gray-400 light:text-text-light-muted mb-1">自由推进标签</label>
             <input className={inputCls} value={freeLabel} onChange={e => setFreeLabel(e.target.value)} placeholder="例如：夜探灰港仓库" />
           </div>
         )}
 
-        <p className="text-[11px] text-gray-500">「现在」指向场景后，标题、地点、场次与轨道均由场景派生；未选场景即为自由推进。时间在顶部按行动推进，不在此处预设。</p>
+        <p className="text-[11px] dark:text-gray-500 light:text-text-light-muted">「现在」指向场景后，标题、地点、场次与轨道均由场景派生；未选场景即为自由推进。时间在顶部按行动推进，不在此处预设。</p>
 
         <div className="flex justify-end gap-2">
           <button className={btnCls} onClick={onClose}>取消</button>

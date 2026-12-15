@@ -47,9 +47,9 @@ import StoryReviewPanel from '@/components/story/StoryReviewPanel';
 import { fetchStoryLedger } from '@/lib/storyApi';
 import { buildSettlementSummary } from '@/lib/storyReview';
 
-const inputCls = 'w-full px-2 py-1.5 rounded-lg bg-black/20 border border-border-dark text-sm dark:text-text-dark light:text-text-light focus:border-primary outline-none';
-const panelCls = 'rounded-xl border border-border-dark bg-bg-dark/40 p-3';
-const btnCls = 'flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs border border-border-dark hover:border-primary/60 hover:text-primary transition-colors disabled:opacity-40';
+const inputCls = 'w-full px-2 py-1.5 rounded-lg dark:bg-black/20 light:bg-bg-light-2 border dark:border-border-dark light:border-border-light text-sm dark:text-text-dark light:text-text-light focus:border-primary outline-none';
+const panelCls = 'rounded-xl border dark:border-border-dark light:border-border-light dark:bg-bg-dark/40 light:bg-card-light p-3';
+const btnCls = 'flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs border dark:border-border-dark light:border-border-light hover:border-primary/60 hover:text-primary transition-colors disabled:opacity-40';
 
 const STATUS_LABEL: Record<StoryScene['status'], string> = {
   planned: '计划',
@@ -58,10 +58,10 @@ const STATUS_LABEL: Record<StoryScene['status'], string> = {
   skipped: '跳过',
 };
 const STATUS_CLS: Record<StoryScene['status'], string> = {
-  planned: 'text-gray-400',
-  active: 'text-yellow-400',
-  done: 'text-green-400',
-  skipped: 'text-gray-500 line-through',
+  planned: 'dark:text-gray-400 light:text-text-light-muted',
+  active: 'dark:text-yellow-400 light:text-yellow-700',
+  done: 'dark:text-green-400 light:text-green-700',
+  skipped: 'dark:text-gray-500 light:text-text-light-muted line-through',
 };
 const ARC_KIND_LABEL: Record<StoryArc['kind'], string> = {
   main: '主线',
@@ -281,7 +281,7 @@ export default function StoryBoard() {
       </div>
 
       {error && (
-        <div className="flex items-center gap-2 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-300">
+        <div className="flex items-center gap-2 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs dark:text-red-300 light:text-red-700">
           <span className="flex-1">{error}</span>
           <button onClick={() => setError('')}><X className="w-3.5 h-3.5" /></button>
         </div>
@@ -300,26 +300,26 @@ export default function StoryBoard() {
 
 
       <div className="grid grid-cols-12 gap-4">
-        <div className="col-span-12 rounded-xl border border-border-dark bg-bg-dark/40 p-3 lg:col-span-8 lg:contents lg:border-0 lg:bg-transparent lg:p-0">
+        <div className="col-span-12 rounded-xl border dark:border-border-dark light:border-border-light dark:bg-bg-dark/40 light:bg-card-light p-3 lg:col-span-8 lg:contents lg:border-0 lg:bg-transparent lg:p-0">
           <aside className="space-y-3 lg:col-span-3 lg:rounded-xl lg:border lg:border-border-dark lg:bg-bg-dark/40 lg:p-3">
           <h2 className="text-xs font-semibold text-primary">剧情线</h2>
           <div className="space-y-1">
             {arcs.map(arc => (
-              <div key={arc.id} className={`group flex items-center gap-1 rounded-lg px-2 py-1.5 ${arcId === arc.id ? 'bg-primary/15' : 'hover:bg-white/5'}`}>
+              <div key={arc.id} className={`group flex items-center gap-1 rounded-lg px-2 py-1.5 ${arcId === arc.id ? 'bg-primary/15' : 'dark:hover:bg-white/5 light:hover:bg-bg-light-2'}`}>
                 <button className="min-w-0 flex-1 text-left text-sm truncate" onClick={() => selectArc(arc.id)}>
                   <span className={arcId === arc.id ? 'text-primary' : 'dark:text-text-dark light:text-text-light'}>{arc.title}</span>
-                  <span className="ml-1.5 text-[10px] text-gray-500">{ARC_KIND_LABEL[arc.kind]}</span>
+                  <span className="ml-1.5 text-[10px] dark:text-gray-500 light:text-text-light-muted">{ARC_KIND_LABEL[arc.kind]}</span>
                 </button>
-                <button className="opacity-0 group-hover:opacity-100 text-gray-500 hover:text-red-400" onClick={() => void handleDeleteArc(arc.id)}>
+                <button className="opacity-0 group-hover:opacity-100 dark:text-gray-500 light:text-text-light-muted hover:text-red-400" onClick={() => void handleDeleteArc(arc.id)}>
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
               </div>
             ))}
-            {arcs.length === 0 && <p className="text-xs text-gray-500">尚无剧情线</p>}
+            {arcs.length === 0 && <p className="text-xs dark:text-gray-500 light:text-text-light-muted">尚无剧情线</p>}
           </div>
 
           {draft && (
-            <div className="border-t border-border-dark pt-3 space-y-2">
+            <div className="border-t dark:border-border-dark light:border-border-light pt-3 space-y-2">
               <div className="flex items-center justify-between">
                 <h2 className="text-xs font-semibold text-primary">章节 / 场景</h2>
                 <button className={btnCls} onClick={handleAddChapter}><Plus className="w-3 h-3" /> 章节</button>
@@ -327,32 +327,32 @@ export default function StoryBoard() {
               <div className="space-y-1">
                 {sortArc(draft).chapters.map(ch => (
                   <div key={ch.id}>
-                    <div className="group flex items-center gap-1 px-1 py-1 rounded hover:bg-white/5">
-                      <button className="text-gray-500" onClick={() => setExpanded(v => ({ ...v, [ch.id]: !v[ch.id] }))}>
+                    <div className="group flex items-center gap-1 px-1 py-1 rounded dark:hover:bg-white/5 light:hover:bg-bg-light-2">
+                      <button className="dark:text-gray-500 light:text-text-light-muted" onClick={() => setExpanded(v => ({ ...v, [ch.id]: !v[ch.id] }))}>
                         {expanded[ch.id] ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
                       </button>
                       <span className="min-w-0 flex-1 truncate text-xs dark:text-text-dark light:text-text-light">{ch.title}</span>
-                      <button className="opacity-0 group-hover:opacity-100 text-gray-500 hover:text-primary" onClick={() => handleAddScene(ch)} title="添加场景">
+                      <button className="opacity-0 group-hover:opacity-100 dark:text-gray-500 light:text-text-light-muted hover:text-primary" onClick={() => handleAddScene(ch)} title="添加场景">
                         <Plus className="w-3.5 h-3.5" />
                       </button>
-                      <button className="opacity-0 group-hover:opacity-100 text-gray-500 hover:text-red-400" onClick={() => handleDeleteChapter(ch.id)}>
+                      <button className="opacity-0 group-hover:opacity-100 dark:text-gray-500 light:text-text-light-muted hover:text-red-400" onClick={() => handleDeleteChapter(ch.id)}>
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
                     {expanded[ch.id] && (
                       <div className="ml-5 space-y-0.5">
                         {[...ch.scenes].sort((a, b) => a.time.order - b.time.order).map(sc => (
-                          <div key={sc.id} className={`group flex items-center gap-1 rounded px-2 py-1 ${sceneId === sc.id ? 'bg-primary/15' : 'hover:bg-white/5'}`}>
+                          <div key={sc.id} className={`group flex items-center gap-1 rounded px-2 py-1 ${sceneId === sc.id ? 'bg-primary/15' : 'dark:hover:bg-white/5 light:hover:bg-bg-light-2'}`}>
                             <button className="min-w-0 flex-1 text-left text-xs truncate" onClick={() => setSceneId(sc.id)}>
                               <span className={sceneId === sc.id ? 'text-primary' : 'dark:text-text-dark light:text-text-light'}>{sc.title}</span>
                               <span className={`ml-1.5 text-[10px] ${STATUS_CLS[sc.status]}`}>{STATUS_LABEL[sc.status]}</span>
                             </button>
-                            <button className="opacity-0 group-hover:opacity-100 text-gray-500 hover:text-red-400" onClick={() => handleDeleteScene(sc.id)}>
+                            <button className="opacity-0 group-hover:opacity-100 dark:text-gray-500 light:text-text-light-muted hover:text-red-400" onClick={() => handleDeleteScene(sc.id)}>
                               <Trash2 className="w-3 h-3" />
                             </button>
                           </div>
                         ))}
-                        {ch.scenes.length === 0 && <p className="px-2 text-[11px] text-gray-500">暂无场景</p>}
+                        {ch.scenes.length === 0 && <p className="px-2 text-[11px] dark:text-gray-500 light:text-text-light-muted">暂无场景</p>}
                       </div>
                     )}
                   </div>
@@ -362,11 +362,11 @@ export default function StoryBoard() {
           )}
           </aside>
 
-          <div className="my-3 border-t border-border-dark lg:hidden" />
+          <div className="my-3 border-t dark:border-border-dark light:border-border-light lg:hidden" />
 
           <main className="space-y-4 lg:col-span-5 lg:rounded-xl lg:border lg:border-border-dark lg:bg-bg-dark/40 lg:p-3">
           {!draft ? (
-            <p className="text-sm text-gray-500">选择或新建一条剧情线</p>
+            <p className="text-sm dark:text-gray-500 light:text-text-light-muted">选择或新建一条剧情线</p>
           ) : (
             <>
               <div className="flex flex-wrap items-center gap-2">
@@ -392,15 +392,15 @@ export default function StoryBoard() {
                 <button className={btnCls} onClick={() => setShowImport(true)}><Upload className="w-3.5 h-3.5" /> 导入文本</button>
                 <button className={btnCls} onClick={() => setShowRead(true)}><FileText className="w-3.5 h-3.5" /> 阅读视图</button>
                 <button className={btnCls} onClick={() => setShowReview(true)}><LineChart className="w-3.5 h-3.5" /> 回顾</button>
-                {dirty && <span className="self-center text-[11px] text-yellow-400">有未保存修改</span>}
+                {dirty && <span className="self-center text-[11px] dark:text-yellow-400 light:text-yellow-700">有未保存修改</span>}
               </div>
               <textarea className={`${inputCls} min-h-14`} value={draft.summary} onChange={e => mutate({ ...draft, summary: e.target.value })} placeholder="剧情线概要" />
 
-              <div className="border-t border-border-dark pt-3">
+              <div className="border-t dark:border-border-dark light:border-border-light pt-3">
                 {selectedScene ? (
                   <SceneEditor arc={draft} scene={selectedScene} characters={characters} onChange={patchScene} onDispatchDowntime={handleDispatchDowntime} />
                 ) : (
-                  <p className="text-sm text-gray-500">请先选择一个场景开始编辑</p>
+                  <p className="text-sm dark:text-gray-500 light:text-text-light-muted">请先选择一个场景开始编辑</p>
                 )}
               </div>
             </>
@@ -411,7 +411,7 @@ export default function StoryBoard() {
         <aside className={`${panelCls} col-span-12 lg:col-span-4 space-y-4`}>
           {selectedScene ? (
             dirty ? (
-              <div className="text-xs text-gray-500">
+              <div className="text-xs dark:text-gray-500 light:text-text-light-muted">
                 <p className="mb-2">账本挂载需要场景已保存到云端。</p>
                 <button className={btnCls} onClick={() => void handleSave()} disabled={saving}><Save className="w-3.5 h-3.5" /> 先保存</button>
               </div>
@@ -419,9 +419,9 @@ export default function StoryBoard() {
               <LedgerPanel sceneId={selectedScene.id} />
             )
           ) : (
-            <p className="text-sm text-gray-500">选择场景后查看经济账本</p>
+            <p className="text-sm dark:text-gray-500 light:text-text-light-muted">选择场景后查看经济账本</p>
           )}
-          <div className="border-t border-border-dark pt-3">
+          <div className="border-t dark:border-border-dark light:border-border-light pt-3">
             <HandoutPanel sceneId={selectedScene?.id} />
           </div>
         </aside>
@@ -429,19 +429,19 @@ export default function StoryBoard() {
 
       {showImport && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => setShowImport(false)}>
-          <div className="w-full max-w-3xl rounded-xl border border-border-dark bg-bg-dark p-4 space-y-3" onClick={e => e.stopPropagation()}>
+          <div className="w-full max-w-3xl rounded-xl border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-card-light p-4 space-y-3" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold dark:text-text-dark light:text-text-light">导入既有剧情文本</h3>
-              <button onClick={() => setShowImport(false)}><X className="w-4 h-4 text-gray-400" /></button>
+              <button onClick={() => setShowImport(false)}><X className="w-4 h-4 dark:text-gray-400 light:text-text-light-muted" /></button>
             </div>
-            <p className="text-[11px] text-gray-500">按分隔行切分为场景；每个场景首行 <code># 标题</code> 作为场景名，其余作为讲述片段。</p>
+            <p className="text-[11px] dark:text-gray-500 light:text-text-light-muted">按分隔行切分为场景；每个场景首行 <code># 标题</code> 作为场景名，其余作为讲述片段。</p>
             <div className="grid grid-cols-2 gap-2">
               <input className={inputCls} placeholder="章节标题" value={importTitle} onChange={e => setImportTitle(e.target.value)} />
               <input className={inputCls} placeholder="分隔符（默认 ---）" value={importDelimiter} onChange={e => setImportDelimiter(e.target.value)} />
             </div>
             <textarea className={`${inputCls} min-h-64 font-mono`} placeholder={'# 港口之夜\n海风裹着咸腥…\n---\n# 地窖\n…'} value={importText} onChange={e => setImportText(e.target.value)} />
             <div className="flex items-center justify-between">
-              <span className="text-[11px] text-gray-500">解析出 {parseStoryText(importText, importDelimiter).length} 个场景</span>
+              <span className="text-[11px] dark:text-gray-500 light:text-text-light-muted">解析出 {parseStoryText(importText, importDelimiter).length} 个场景</span>
               <div className="flex gap-2">
                 <button className={btnCls} onClick={() => setShowImport(false)}>取消</button>
                 <button className={btnCls} onClick={handleImport}><Upload className="w-3.5 h-3.5" /> 导入为新章节</button>
@@ -453,23 +453,23 @@ export default function StoryBoard() {
 
       {showRead && draft && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-black/70 p-4" onClick={() => setShowRead(false)}>
-          <div className="mx-auto max-w-4xl rounded-xl border border-border-dark bg-bg-dark p-6 space-y-6" onClick={e => e.stopPropagation()}>
+          <div className="mx-auto max-w-4xl rounded-xl border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-card-light p-6 space-y-6" onClick={e => e.stopPropagation()}>
             <div className="flex items-start justify-between">
               <div>
                 <h2 className="text-2xl font-bold dark:text-text-dark light:text-text-light">{draft.title}</h2>
-                {draft.summary && <p className="text-sm text-gray-400 mt-1">{draft.summary}</p>}
+                {draft.summary && <p className="text-sm dark:text-gray-400 light:text-text-light-muted mt-1">{draft.summary}</p>}
               </div>
-              <button onClick={() => setShowRead(false)}><X className="w-5 h-5 text-gray-400" /></button>
+              <button onClick={() => setShowRead(false)}><X className="w-5 h-5 dark:text-gray-400 light:text-text-light-muted" /></button>
             </div>
             {sortArc(draft).chapters.map(ch => (
               <section key={ch.id} className="space-y-4">
-                <h3 className="text-lg font-semibold text-primary border-b border-border-dark pb-1">{ch.title}</h3>
+                <h3 className="text-lg font-semibold text-primary border-b dark:border-border-dark light:border-border-light pb-1">{ch.title}</h3>
                 {[...ch.scenes].sort((a, b) => a.time.order - b.time.order).map(sc => (
                   <article key={sc.id} className="space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <h4 className="text-base font-semibold dark:text-text-dark light:text-text-light">{sc.title}</h4>
                       <span className={`text-[11px] ${STATUS_CLS[sc.status]}`}>{STATUS_LABEL[sc.status]}</span>
-                      {sc.location.name && <span className="text-[11px] text-gray-500">{sc.location.name}</span>}
+                      {sc.location.name && <span className="text-[11px] dark:text-gray-500 light:text-text-light-muted">{sc.location.name}</span>}
                     </div>
                     {sc.snippets.map(sn => (
                       <div key={sn.id} className="text-sm leading-relaxed whitespace-pre-wrap dark:text-text-dark light:text-text-light">
@@ -485,11 +485,11 @@ export default function StoryBoard() {
                     ))}
                     {sc.dmNotes && <p className="rounded border-l-2 border-yellow-500/60 pl-2 text-xs text-yellow-200/80 whitespace-pre-wrap">DM：{sc.dmNotes}</p>}
                     {sc.plannedObjectives.length > 0 && (
-                      <p className="text-xs text-gray-500">目标：{sc.plannedObjectives.map(o => `${o.title}（${o.outcome}）`).join('；')}</p>
+                      <p className="text-xs dark:text-gray-500 light:text-text-light-muted">目标：{sc.plannedObjectives.map(o => `${o.title}（${o.outcome}）`).join('；')}</p>
                     )}
                   </article>
                 ))}
-                {ch.scenes.length === 0 && <p className="text-xs text-gray-500">本章暂无场景</p>}
+                {ch.scenes.length === 0 && <p className="text-xs dark:text-gray-500 light:text-text-light-muted">本章暂无场景</p>}
               </section>
             ))}
           </div>

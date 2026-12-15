@@ -17,9 +17,9 @@ interface Props {
   onClose: () => void;
 }
 
-const inputCls = 'w-full px-2 py-1.5 rounded-lg bg-black/20 border border-border-dark text-sm dark:text-text-dark light:text-text-light focus:border-primary outline-none';
-const labelCls = 'block text-xs text-gray-400 mb-1';
-const btnCls = 'flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs border border-border-dark hover:border-primary/60 hover:text-primary transition-colors disabled:opacity-40';
+const inputCls = 'w-full px-2 py-1.5 rounded-lg dark:bg-black/20 light:bg-bg-light-2 border dark:border-border-dark light:border-border-light text-sm dark:text-text-dark light:text-text-light focus:border-primary outline-none';
+const labelCls = 'block text-xs dark:text-gray-400 light:text-text-light-muted mb-1';
+const btnCls = 'flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs border dark:border-border-dark light:border-border-light hover:border-primary/60 hover:text-primary transition-colors disabled:opacity-40';
 
 function fmtTimestamp(ts: number): string {
   if (!ts) return '';
@@ -106,13 +106,13 @@ export default function StoryReviewPanel({ characters, onClose }: Props) {
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 p-4" onClick={onClose}>
       <div
-        className="my-4 w-full max-w-5xl space-y-3 rounded-xl border border-border-dark bg-bg-dark p-4"
+        className="my-4 w-full max-w-5xl space-y-3 rounded-xl border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-card-light p-4"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-2">
           <div>
             <h2 className="text-lg font-semibold dark:text-text-dark light:text-text-light">战役经济回顾</h2>
-            <p className="text-[11px] text-gray-500">{filtered.length} / {entries.length} 条事件</p>
+            <p className="text-[11px] dark:text-gray-500 light:text-text-light-muted">{filtered.length} / {entries.length} 条事件</p>
           </div>
           <div className="flex items-center gap-2">
             <button className={btnCls} onClick={() => void load()} disabled={loading}>
@@ -121,7 +121,7 @@ export default function StoryReviewPanel({ characters, onClose }: Props) {
             <button className={btnCls} onClick={handleExport} disabled={loading || filtered.length === 0}>
               <Download className="w-3.5 h-3.5" /> 导出 Markdown
             </button>
-            <button onClick={onClose} title="关闭"><X className="w-5 h-5 text-gray-400" /></button>
+            <button onClick={onClose} title="关闭"><X className="w-5 h-5 dark:text-gray-400 light:text-text-light-muted" /></button>
           </div>
         </div>
 
@@ -170,7 +170,7 @@ export default function StoryReviewPanel({ characters, onClose }: Props) {
 
         <div className="max-h-[60vh] overflow-y-auto space-y-1.5">
           {filtered.map(entry => (
-            <div key={entry.linkId} className={`rounded-lg border p-2 ${entry.invalid ? 'border-red-500/40' : 'border-border-dark'}`}>
+            <div key={entry.linkId} className={`rounded-lg border p-2 ${entry.invalid ? 'border-red-500/40' : 'dark:border-border-dark light:border-border-light'}`}>
               <div className="flex items-start gap-2">
                 <span className="mt-0.5 shrink-0 rounded bg-primary/10 px-1 text-[10px] text-primary">
                   {SOURCE_KIND_LABEL[entry.sourceKind]}
@@ -180,9 +180,9 @@ export default function StoryReviewPanel({ characters, onClose }: Props) {
                     {entry.title}
                     {entry.invalid && '（失效引用）'}
                   </p>
-                  {entry.amountText && <p className="truncate text-[11px] text-gray-400">{entry.amountText}</p>}
-                  {entry.note && <p className="truncate text-[11px] text-gray-500">{entry.note}</p>}
-                  <p className="text-[10px] text-gray-500">
+                  {entry.amountText && <p className="truncate text-[11px] dark:text-gray-400 light:text-text-light-muted">{entry.amountText}</p>}
+                  {entry.note && <p className="truncate text-[11px] dark:text-gray-500 light:text-text-light-muted">{entry.note}</p>}
+                  <p className="text-[10px] dark:text-gray-500 light:text-text-light-muted">
                     {entry.sceneTitle} · {entry.chapterTitle}
                     {fmtGameTime(entry) ? ` · ${fmtGameTime(entry)}` : ''}
                     {entry.characterId ? ` · ${characterNames[entry.characterId] || '未知角色'}` : ''}
@@ -192,7 +192,7 @@ export default function StoryReviewPanel({ characters, onClose }: Props) {
               </div>
             </div>
           ))}
-          {filtered.length === 0 && !loading && <p className="py-8 text-center text-sm text-gray-500">没有符合筛选条件的事件</p>}
+          {filtered.length === 0 && !loading && <p className="py-8 text-center text-sm dark:text-gray-500 light:text-text-light-muted">没有符合筛选条件的事件</p>}
         </div>
       </div>
     </div>

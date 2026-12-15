@@ -26,8 +26,8 @@ import {
   markStoryHandoutRead,
 } from '@/lib/storyApi';
 
-const cardCls = 'rounded-xl border border-border-dark bg-bg-dark/40 p-4';
-const chipCls = 'px-2.5 py-1 rounded-lg text-xs border border-border-dark transition-colors';
+const cardCls = 'rounded-xl border dark:border-border-dark light:border-border-light dark:bg-bg-dark/40 light:bg-card-light p-4';
+const chipCls = 'px-2.5 py-1 rounded-lg text-xs border dark:border-border-dark light:border-border-light transition-colors';
 
 const KIND_LABEL: Record<HandoutKind, string> = {
   letter: '信件',
@@ -171,7 +171,7 @@ export default function PlayerStory() {
           </p>
         </div>
         <button
-          className="flex items-center gap-1.5 rounded-lg border border-border-dark px-3 py-1.5 text-xs hover:border-primary/60 hover:text-primary transition-colors disabled:opacity-40"
+          className="flex items-center gap-1.5 rounded-lg border dark:border-border-dark light:border-border-light px-3 py-1.5 text-xs hover:border-primary/60 hover:text-primary transition-colors disabled:opacity-40"
           onClick={() => void load()}
           disabled={loading}
         >
@@ -180,7 +180,7 @@ export default function PlayerStory() {
       </div>
 
       {error && (
-        <div className="flex items-center gap-2 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-300">
+        <div className="flex items-center gap-2 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs dark:text-red-300 light:text-red-700">
           <AlertCircle className="w-4 h-4" /> {error}
         </div>
       )}
@@ -190,10 +190,10 @@ export default function PlayerStory() {
           <h2 className="flex items-center gap-1.5 text-sm font-semibold dark:text-text-dark light:text-text-light">
             <Package className="w-4 h-4 text-primary" /> 道具箱
           </h2>
-          <span className="text-xs text-gray-500">{unreadCount} 件未读</span>
+          <span className="text-xs dark:text-gray-500 light:text-text-light-muted">{unreadCount} 件未读</span>
         </div>
         {sortedHandouts.length === 0 ? (
-          <p className="text-sm text-gray-500">暂无道具</p>
+          <p className="text-sm dark:text-gray-500 light:text-text-light-muted">暂无道具</p>
         ) : (
           <div className="space-y-2">
             {sortedHandouts.map(h => {
@@ -203,7 +203,7 @@ export default function PlayerStory() {
                 <article
                   key={h.id}
                   className={`cursor-pointer rounded-lg border p-3 transition-colors ${
-                    open ? 'border-primary/60 bg-primary/5' : 'border-border-dark hover:border-primary/40'
+                    open ? 'border-primary/60 bg-primary/5' : 'dark:border-border-dark light:border-border-light hover:border-primary/40'
                   }`}
                   onClick={() => void openHandout(h)}
                 >
@@ -215,13 +215,13 @@ export default function PlayerStory() {
                           {!h.readAt && <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-primary align-middle" />}
                           {h.title}
                         </p>
-                        <p className="text-[11px] text-gray-500">
+                        <p className="text-[11px] dark:text-gray-500 light:text-text-light-muted">
                           {KIND_LABEL[h.kind]} · {fmtTime(h.createdAt)}
                         </p>
                       </div>
                     </div>
                     <button
-                      className={`shrink-0 ${h.favoritedAt ? 'text-yellow-400' : 'text-gray-500 hover:text-yellow-400'}`}
+                      className={`shrink-0 ${h.favoritedAt ? 'text-yellow-400' : 'dark:text-gray-500 light:text-text-light-muted hover:text-yellow-400'}`}
                       onClick={e => void toggleFavorite(e, h)}
                       title={h.favoritedAt ? '取消收藏' : '收藏'}
                     >
@@ -229,14 +229,14 @@ export default function PlayerStory() {
                     </button>
                   </div>
                   {open && (
-                    <div className="mt-3 space-y-2 border-t border-border-dark pt-2">
+                    <div className="mt-3 space-y-2 border-t dark:border-border-dark light:border-border-light pt-2">
                       {h.body && (
                         <p className="whitespace-pre-wrap text-sm leading-relaxed dark:text-text-dark light:text-text-light">
                           {h.body}
                         </p>
                       )}
                       {h.imageUrl && (
-                        <img src={h.imageUrl} alt={h.title} className="max-h-80 rounded-lg border border-border-dark object-contain" />
+                        <img src={h.imageUrl} alt={h.title} className="max-h-80 rounded-lg border dark:border-border-dark light:border-border-light object-contain" />
                       )}
                     </div>
                   )}
@@ -252,15 +252,15 @@ export default function PlayerStory() {
           <h2 className="flex items-center gap-1.5 text-sm font-semibold dark:text-text-dark light:text-text-light">
             <Coins className="w-4 h-4 text-primary" /> 经济事件
           </h2>
-          <span className="text-xs text-gray-500">合计 {moneyText(totalCurrency)}</span>
+          <span className="text-xs dark:text-gray-500 light:text-text-light-muted">合计 {moneyText(totalCurrency)}</span>
         </div>
 
         {characters.length > 0 && (
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {characters.map(c => (
-              <div key={c.id} className="rounded-lg border border-border-dark bg-black/10 p-2.5">
+              <div key={c.id} className="rounded-lg border dark:border-border-dark light:border-border-light dark:bg-black/10 light:bg-bg-light-2 p-2.5">
                 <p className="truncate text-sm font-medium dark:text-text-dark light:text-text-light">{c.name}</p>
-                <p className="text-[11px] text-gray-500">
+                <p className="text-[11px] dark:text-gray-500 light:text-text-light-muted">
                   {c.profession?.class || '未知职业'} · {characterStore.getEffectiveLevel(c)} 级
                 </p>
                 <p className="mt-1 text-xs text-primary">{moneyText(c.currency)}</p>
@@ -271,7 +271,7 @@ export default function PlayerStory() {
 
         <div className="flex flex-wrap gap-1.5">
           <button
-            className={`${chipCls} ${category === 'all' ? 'border-primary/60 text-primary' : 'text-gray-400 hover:text-primary'}`}
+            className={`${chipCls} ${category === 'all' ? 'border-primary/60 text-primary' : 'dark:text-gray-400 light:text-text-light-muted hover:text-primary'}`}
             onClick={() => setCategory('all')}
           >
             全部 {logs.length}
@@ -281,7 +281,7 @@ export default function PlayerStory() {
             return (
               <button
                 key={key}
-                className={`${chipCls} flex items-center gap-1 ${category === key ? 'border-primary/60 text-primary' : 'text-gray-400 hover:text-primary'}`}
+                className={`${chipCls} flex items-center gap-1 ${category === key ? 'border-primary/60 text-primary' : 'dark:text-gray-400 light:text-text-light-muted hover:text-primary'}`}
                 onClick={() => setCategory(key)}
               >
                 <Icon className="w-3 h-3" /> {CATEGORY_LABEL[key]} {logs.filter(l => l.category === key).length}
@@ -291,17 +291,17 @@ export default function PlayerStory() {
         </div>
 
         {filteredLogs.length === 0 ? (
-          <p className="text-sm text-gray-500">暂无经济事件</p>
+          <p className="text-sm dark:text-gray-500 light:text-text-light-muted">暂无经济事件</p>
         ) : (
           <ol className="space-y-2">
             {filteredLogs.map(log => {
               const Icon = CATEGORY_ICON[log.category as EconomyCategory] ?? Package;
               return (
-                <li key={log.id} className="flex items-start gap-2 rounded-lg border border-border-dark p-2.5">
+                <li key={log.id} className="flex items-start gap-2 rounded-lg border dark:border-border-dark light:border-border-light p-2.5">
                   <Icon className="mt-0.5 w-4 h-4 shrink-0 text-primary" />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm dark:text-text-dark light:text-text-light">{log.title}</p>
-                    <p className="text-[11px] text-gray-500">
+                    <p className="text-[11px] dark:text-gray-500 light:text-text-light-muted">
                       {log.characterName} · {CATEGORY_LABEL[log.category as EconomyCategory] ?? log.category} · {fmtTime(log.createdAt)}
                     </p>
                   </div>
