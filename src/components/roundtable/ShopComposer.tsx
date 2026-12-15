@@ -1,10 +1,10 @@
-// DM 商店管理：从装备库挑选商品并逐件定价组装商店，保存为草稿后可开放/关闭。
+// DM 商店管理：从装备库按分类/子分类批量挑选或单条点选商品，逐件定价组装商店，保存为草稿后可开放/关闭。
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Plus, Trash2, ShoppingBag, Lock, Unlock, Send } from 'lucide-react';
 import type { EquipmentItem } from '@/types/equipment';
 import type { Shop, ShopPrice } from '@/types/shop';
-import { equipmentStore } from '@/data/equipmentStore';
 import * as api from '@/lib/api';
+import ShopItemPicker from '@/components/roundtable/ShopItemPicker';
 
 const PRICE_UNITS: ShopPrice['unit'][] = ['cp', 'sp', 'ep', 'gp', 'pp'];
 
@@ -20,11 +20,10 @@ interface Props {
 }
 
 export default function ShopComposer({ onNotice }: Props) {
-  const [equipments, setEquipments] = useState<EquipmentItem[]>(() => equipmentStore.getAll());
   const [shops, setShops] = useState<Shop[]>([]);
   const [title, setTitle] = useState('');
-  const [search, setSearch] = useState('');
   const [items, setItems] = useState<DraftItem[]>([]);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -33,24 +32,25 @@ export default function ShopComposer({ onNotice }: Props) {
   }, []);
 
   useEffect(() => {
-    let active = true;
-    equipmentStore.fetchAll()
-      .then(list => { if (active) setEquipments(list); })
-      .catch(() => { /* 保持本地种子 */ });
     loadShops();
-    return equipmentStore.subscribe(() => setEquipments(equipmentStore.getAll()));
   }, [loadShops]);
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    const list = q ? equipments.filter(e => e.name.toLowerCase().includes(q) || (e.nameEn || '').toLowerCase().includes(q)) : equipments;
-    return list.slice(0, 40);
-  }, [equipments, search]);
+  const existingIds = useMemo(() => items.map(it => it.equipmentId), [items]);
 
-  const addItem = (eq: EquipmentItem) => {
+  // 批量加入：不改动已在草稿中的条目定价，新条目沿用装备库默认价
+  const addItems = (picked: EquipmentItem[]) => {
+    if (picked.length === 0) return;
     setItems(prev => {
-      if (prev.some(it => it.equipmentId === eq.id)) return prev;
-      return [...prev, { equipmentId: eq.id, name: eq.name, amountText: String(eq.price?.amount ?? 1), unit: eq.price?.unit ?? 'gp' }];
+      const known = new Set(prev.map(it => it.equipmentId));
+      const additions = picked
+        .filter(eq => !known.has(eq.id))
+        .map(eq => ({
+          equipmentId: eq.id,
+          name: eq.name,
+          amountText: String(eq.price?.amount ?? 1),
+          unit: eq.price?.unit ?? 'gp',
+        }));
+      return [...prev, ...additions];
     });
   };
 
@@ -111,37 +111,20 @@ export default function ShopComposer({ onNotice }: Props) {
           />
         </div>
 
-        <div>
-          <label className="text-xs dark:text-text-dark-muted light:text-text-light-muted mb-1 block">从装备库添加商品</label>
-          <input
-            type="text"
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            placeholder="搜索装备名称"
-            className="w-full px-2.5 py-2 rounded-lg border text-sm dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light dark:text-text-dark light:text-text-light outline-none focus:border-primary mb-2"
-          />
-          <div className="max-h-40 overflow-y-auto rounded-lg border dark:border-border-dark light:border-border-light divide-y dark:divide-border-dark light:divide-border-light">
-            {filtered.map(eq => (
-              <button
-                key={eq.id}
-                type="button"
-                onClick={() => addItem(eq)}
-                className="flex w-full items-center justify-between gap-2 px-2.5 py-1.5 text-left text-xs transition-colors hover:bg-primary/10"
-              >
-                <span className="truncate dark:text-text-dark light:text-text-light">{eq.name}</span>
-                <span className="flex items-center gap-1 shrink-0 text-primary">
-                  <Plus className="w-3.5 h-3.5" />
-                  {eq.price?.amount ?? 0} {eq.price?.unit ?? 'gp'}
-                </span>
-              </button>
-            ))}
-            {filtered.length === 0 && <div className="px-2.5 py-3 text-xs text-center dark:text-text-dark-muted light:text-text-light-muted">未找到匹配装备</div>}
-          </div>
+        <div className="flex items-center justify-between gap-2">
+          <label className="text-xs dark:text-text-dark-muted light:text-text-light-muted">商品（{items.length}）</label>
+          <button
+            type="button"
+            onClick={() => setPickerOpen(true)}
+            className="flex items-center gap-1 rounded-lg border px-2 py-1 text-xs transition-colors hover:text-primary dark:border-border-dark light:border-border-light dark:text-text-dark-muted light:text-text-light-muted"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            从装备库挑选
+          </button>
         </div>
 
-        {items.length > 0 && (
+        {items.length > 0 ? (
           <div className="space-y-2">
-            <label className="text-xs dark:text-text-dark-muted light:text-text-light-muted block">商品与定价（{items.length}）</label>
             {items.map(it => (
               <div key={it.equipmentId} className="flex items-center gap-2">
                 <span className="min-w-0 flex-1 truncate text-xs dark:text-text-dark light:text-text-light">{it.name}</span>
@@ -169,6 +152,10 @@ export default function ShopComposer({ onNotice }: Props) {
                 </button>
               </div>
             ))}
+          </div>
+        ) : (
+          <div className="rounded-lg border border-dashed p-4 text-center text-xs dark:border-border-dark light:border-border-light dark:text-text-dark-muted light:text-text-light-muted">
+            还没有商品，点「从装备库挑选」按分类批量加入或单条选择
           </div>
         )}
 
@@ -240,6 +227,15 @@ export default function ShopComposer({ onNotice }: Props) {
         <Send className="w-3 h-3" />
         开放后全桌已绑定玩家会收到商店通知
       </div>
+
+      {pickerOpen && (
+        <ShopItemPicker
+          excludeIds={existingIds}
+          onConfirm={addItems}
+          onClose={() => setPickerOpen(false)}
+        />
+      )}
     </div>
   );
 }
+

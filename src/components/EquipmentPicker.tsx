@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { X, Search, Package, ScrollText, Minus, Plus } from 'lucide-react';
+import { X, Package, ScrollText, Minus, Plus } from 'lucide-react';
 import type { EquipmentItem } from '@/types/equipment';
 import type { Spell } from '@/types/spell';
 import { equipmentStore } from '@/data/equipmentStore';
@@ -11,18 +11,14 @@ import {
 import { isMagicGenerator, GENERATOR_CARD_CLASS } from '@/data/magicGenerators';
 import {
   type EquipmentFilters,
-  MAGIC_KIND_OPTIONS,
-  TRADE_OPTIONS,
-  SUBCATEGORY_MAP,
+  emptyEquipmentFilters,
   isMagicItem,
   matchesEquipmentFilters,
   magicCategoryLabel,
   functionCategoryLabel,
-  magicCategoryOptions,
-  rarityOptions,
-  functionCategoryOptions,
   TAXONOMY_CATEGORY_ORDER,
 } from '@/data/equipmentTaxonomy';
+import EquipmentFilterBar from '@/components/EquipmentFilterBar';
 import SpellPicker from '@/components/SpellPicker';
 
 interface EquipmentPickerProps {
@@ -32,14 +28,8 @@ interface EquipmentPickerProps {
 }
 
 export default function EquipmentPicker({ onSelect, onClose }: EquipmentPickerProps) {
-  const [searchQuery, setSearchQuery] = useState('');
-  // 三层分类筛选（与装备库页同一口径）：第一级魔法/非魔法，第二级品类·稀有度·功能·交易，第三级子分类
-  const [magicFilter, setMagicFilter] = useState<string[]>([]);
-  const [magicCatFilter, setMagicCatFilter] = useState<string>('全部');
-  const [rarityFilter, setRarityFilter] = useState<string[]>([]);
-  const [funcFilter, setFuncFilter] = useState<string>('全部');
-  const [tradeFilter, setTradeFilter] = useState<string[]>([]);
-  const [subFilter, setSubFilter] = useState<string[]>([]);
+  // 三层分类筛选（与装备库页同一口径），筛选条抽到 EquipmentFilterBar 与商店商品选择器共用
+  const [filters, setFilters] = useState<EquipmentFilters>(() => emptyEquipmentFilters());
   const [equipments, setEquipments] = useState<EquipmentItem[]>([]);
   const [loading, setLoading] = useState(true);
   // 卷轴选中后的数量确认（点击卷轴不立即加入，先选张数）
@@ -75,21 +65,6 @@ export default function EquipmentPicker({ onSelect, onClose }: EquipmentPickerPr
     setScrollPick({ item: buildScrollFromTemplate(tpl, spell), qty: 1 });
   };
 
-  const filters: EquipmentFilters = useMemo(() => ({
-    magicKinds: magicFilter,
-    magicCategory: magicCatFilter,
-    rarity: rarityFilter,
-    functionCategory: funcFilter,
-    trade: tradeFilter,
-    subcategories: subFilter,
-    search: searchQuery,
-  }), [magicFilter, magicCatFilter, rarityFilter, funcFilter, tradeFilter, subFilter, searchQuery]);
-
-  // 从实际条目派生各维度选项（以库中现有分类为准）
-  const magicCatOptions = useMemo(() => magicCategoryOptions(equipments), [equipments]);
-  const rarityOpts = useMemo(() => rarityOptions(equipments), [equipments]);
-  const funcOptions = useMemo(() => functionCategoryOptions(equipments), [equipments]);
-
   const filteredEquipments = useMemo(() => {
     const result = equipments.filter((item) => matchesEquipmentFilters(item, filters));
 
@@ -113,19 +88,6 @@ export default function EquipmentPicker({ onSelect, onClose }: EquipmentPickerPr
     return result;
   }, [equipments, filters]);
 
-  const toggleTag = (list: string[], value: string): string[] =>
-    list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
-
-  const showMagicFilters = magicFilter.length === 0 || magicFilter.includes('魔法物品');
-  const showNonMagicFilters = magicFilter.length === 0 || magicFilter.includes('非魔法物品');
-
-  const pill = (active: boolean) =>
-    `px-3 py-1 text-sm rounded-full transition-colors ${
-      active
-        ? 'bg-primary text-white'
-        : 'dark:bg-bg-dark light:bg-bg-light-2 dark:text-text-dark light:text-text-light hover:bg-white/10'
-    }`;
-
   const formatPrice = (item: EquipmentItem) => {
     return `${item.price.amount} ${item.price.unit}`;
   };
@@ -147,82 +109,9 @@ export default function EquipmentPicker({ onSelect, onClose }: EquipmentPickerPr
           </button>
         </div>
 
-        {/* 搜索和筛选 */}
+        {/* 搜索和筛选（共用 EquipmentFilterBar） */}
         <div className="p-4 border-b dark:border-border-dark light:border-border-light space-y-3 max-h-[46vh] overflow-y-auto shrink-0">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 dark:text-text-dark-muted light:text-text-light-muted" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="搜索名称或描述..."
-              className="w-full pl-10 pr-4 py-2 rounded-lg border bg-transparent outline-none dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light focus:border-primary"
-            />
-          </div>
-          {/* 第一级：魔法 / 非魔法 */}
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs dark:text-text-dark-muted light:text-text-light-muted w-8 shrink-0">类别</span>
-            <button onClick={() => setMagicFilter([])} className={pill(magicFilter.length === 0)}>全部</button>
-            {MAGIC_KIND_OPTIONS.map((m) => (
-              <button key={m} onClick={() => setMagicFilter(toggleTag(magicFilter, m))}
-                className={pill(magicFilter.includes(m))}>{m}</button>
-            ))}
-          </div>
-
-          {/* 第二级 · 魔法：品类 + 稀有度 */}
-          {showMagicFilters && (
-            <>
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs dark:text-text-dark-muted light:text-text-light-muted w-8 shrink-0">品类</span>
-                <button onClick={() => setMagicCatFilter('全部')} className={pill(magicCatFilter === '全部')}>全部</button>
-                {magicCatOptions.map((c) => (
-                  <button key={c} onClick={() => setMagicCatFilter(magicCatFilter === c ? '全部' : c)}
-                    className={pill(magicCatFilter === c)}>{c}</button>
-                ))}
-              </div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs dark:text-text-dark-muted light:text-text-light-muted w-8 shrink-0">稀有</span>
-                {rarityOpts.map((r) => (
-                  <button key={r} onClick={() => setRarityFilter(toggleTag(rarityFilter, r))}
-                    className={pill(rarityFilter.includes(r))}>{r}</button>
-                ))}
-              </div>
-            </>
-          )}
-
-          {/* 第二级 · 非魔法：功能 + 交易；第三级子分类 */}
-          {showNonMagicFilters && (
-            <>
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs dark:text-text-dark-muted light:text-text-light-muted w-8 shrink-0">功能</span>
-                <button onClick={() => setFuncFilter('全部')} className={pill(funcFilter === '全部')}>全部</button>
-                {funcOptions.map((c) => (
-                  <button key={c} onClick={() => {
-                    const next = funcFilter === c ? '全部' : c;
-                    setFuncFilter(next);
-                    setSubFilter([]);
-                  }}
-                    className={pill(funcFilter === c)}>{c}</button>
-                ))}
-              </div>
-              {funcFilter !== '全部' && SUBCATEGORY_MAP[funcFilter] && (
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-xs dark:text-text-dark-muted light:text-text-light-muted w-8 shrink-0">子类</span>
-                  {SUBCATEGORY_MAP[funcFilter].map((s) => (
-                    <button key={s} onClick={() => setSubFilter(toggleTag(subFilter, s))}
-                      className={pill(subFilter.includes(s))}>{s}</button>
-                  ))}
-                </div>
-              )}
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs dark:text-text-dark-muted light:text-text-light-muted w-8 shrink-0">交易</span>
-                {TRADE_OPTIONS.map((t) => (
-                  <button key={t} onClick={() => setTradeFilter(toggleTag(tradeFilter, t))}
-                    className={pill(tradeFilter.includes(t))}>{t}</button>
-                ))}
-              </div>
-            </>
-          )}
+          <EquipmentFilterBar filters={filters} onChange={setFilters} equipments={equipments} />
         </div>
 
         {/* 列表区：loading / 空 / 有数据 三者互斥 */}
