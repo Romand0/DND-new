@@ -66,7 +66,6 @@ export default function RoundTable() {
   const { current: campaign } = useCampaign();
   const { user } = useAuth();
   const { overview: spectateOverview, loading: overviewLoading, refresh: refreshOverview } = useSpectateOverview(campaign?.id, Boolean(user));
-  const activeRooms = spectateOverview?.rooms ?? [];
 
   const [boundChars, setBoundChars] = useState<BoundCharacterInfo[]>([]);
   const [members, setMembers] = useState<CampaignMember[]>([]);
@@ -538,8 +537,7 @@ export default function RoundTable() {
         <JumpCard
           icon={Eye}
           title="战斗投送"
-          subtitle={activeRooms.length > 0 ? `${activeRooms.length} 场进行中` : '管理各角色当前战局'}
-          badge={activeRooms.length || undefined}
+          subtitle="管理各角色当前战局"
           tone="emerald"
           onClick={() => goTab('battle')}
         />
@@ -652,9 +650,6 @@ export default function RoundTable() {
                   >
                     <TabIcon className="h-4 w-4" />
                     {tab.label}
-                    {tab.id === 'battle' && activeRooms.length > 0 && (
-                      <span className="rounded-full bg-black/20 px-1.5 text-[10px] leading-tight">{activeRooms.length}</span>
-                    )}
                   </button>
                 );
               })}
