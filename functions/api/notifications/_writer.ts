@@ -12,6 +12,8 @@ export const NOTIFICATION_EVENT_TYPES = [
   'growth_task_submitted',
   'growth_task_reviewed',
   'handout_sent',
+  'downtime_assigned',
+  'downtime_completed',
   'workshop_proposal',
   'workshop_reviewed',
   'workshop_published',

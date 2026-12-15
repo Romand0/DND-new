@@ -17,6 +17,8 @@ export type TableMessageType =
 
 /** 任务子类型：检定（一次性掷骰）/ 目标委托（长驻，可标记完成）。检定是任务的一类。 */
 export type ObjectiveTaskKind = 'objective';
+/** 任务类别：缺省 objective；downtime/travel 供剧情场景派生的任务归类 */
+export type ObjectiveTaskCategory = 'objective' | 'downtime' | 'travel';
 export type TableMessageStatus = 'pending' | 'processing' | 'answered' | 'cancelled';
 
 /** 检定类别：属性检定 / 技能检定 / 豁免检定 */
@@ -56,6 +58,8 @@ export interface CheckResultPayload {
 /** 目标委托任务（type=task, taskKind=objective）：DM 定向投给角色绑定玩家，玩家可标记完成 */
 export interface ObjectiveTaskPayload {
   taskKind: ObjectiveTaskKind;
+  /** 任务类别，缺省按 objective 处理 */
+  taskCategory?: ObjectiveTaskCategory;
   characterId: string;
   characterName: string;
   title: string;

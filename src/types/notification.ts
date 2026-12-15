@@ -21,6 +21,8 @@ export type NotificationEventType =
   | 'growth_task_submitted'
   | 'growth_task_reviewed'
   | 'handout_sent'
+  | 'downtime_assigned'
+  | 'downtime_completed'
   | 'workshop_proposal'
   | 'workshop_reviewed'
   | 'workshop_published';
@@ -34,6 +36,8 @@ export const NOTIFICATION_EVENT_TYPE_LABELS: Record<NotificationEventType, strin
   growth_task_submitted: '成长任务提交',
   growth_task_reviewed: '成长任务审核',
   handout_sent: '道具投送',
+  downtime_assigned: '休整活动指派',
+  downtime_completed: '休整活动完成',
   workshop_proposal: '工坊提案',
   workshop_reviewed: '工坊审核',
   workshop_published: '工坊发布',

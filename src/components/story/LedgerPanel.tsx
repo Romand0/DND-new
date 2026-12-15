@@ -21,6 +21,7 @@ const KIND_LABEL: Record<LedgerSourceKind, string> = {
   spell: '施法',
   growth: '成长',
   rest: '休息',
+  downtime: '休整',
 };
 
 const EMPTY_SUMMARY: LedgerSummary = {

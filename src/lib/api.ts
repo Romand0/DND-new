@@ -642,6 +642,7 @@ export async function assignObjectiveTask(body: {
   detail?: string;
   reward?: string;
   dueNote?: string;
+  taskCategory?: 'objective' | 'downtime' | 'travel';
 }): Promise<{ ok: boolean; id: string }> {
   return apiFetch('/table/task-assign', { method: 'POST', headers: authHeaders(), body: JSON.stringify(body) });
 }

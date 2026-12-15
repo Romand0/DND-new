@@ -22,6 +22,7 @@ export async function onRequestPost(context: { request: Request; env: EnvWithDb 
   const detail = typeof body.detail === 'string' ? body.detail.trim().slice(0, 1000) : '';
   const reward = typeof body.reward === 'string' ? body.reward.trim().slice(0, 200) : '';
   const dueNote = typeof body.dueNote === 'string' ? body.dueNote.trim().slice(0, 200) : '';
+  const taskCategory = ['objective', 'downtime', 'travel'].includes(body.taskCategory) ? body.taskCategory : undefined;
 
   if (!characterId) return errorResponse('缺少目标角色卡', 400);
   if (!title) return errorResponse('缺少任务标题', 400);
@@ -39,6 +40,7 @@ export async function onRequestPost(context: { request: Request; env: EnvWithDb 
   const id = crypto.randomUUID();
   const payload = JSON.stringify({
     taskKind: 'objective',
+    ...(taskCategory ? { taskCategory } : {}),
     characterId,
     characterName: charRow.name || '未命名',
     title,
