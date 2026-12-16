@@ -78,3 +78,14 @@ export function createDowntimeState(characterId: string, isolated = true): Chara
 export function setIsolated(state: CharacterDowntimeState, isolated: boolean): CharacterDowntimeState {
   return { ...state, isolated };
 }
+
+/** 解析施法时间文本为分钟数（如「1 小时」「10 分钟」）；动作/回合/反应级无法计时的返回 0 */
+export function parseCastingTimeMinutes(text: string): number {
+  const t = String(text ?? '');
+  let minutes = 0;
+  const hour = t.match(/(\d+)\s*小时/);
+  if (hour) minutes += parseInt(hour[1], 10) * 60;
+  const min = t.match(/(\d+)\s*分钟/);
+  if (min) minutes += parseInt(min[1], 10);
+  return Number.isFinite(minutes) && minutes > 0 ? minutes : 0;
+}

@@ -1,10 +1,29 @@
 // 玩家标记目标委托任务完成：写 task_result + 原子回填 task 状态（UPDATE 抢占实现幂等）
+// 休整类任务（taskCategory=downtime 且带 sceneId）追加完成日志并自动挂账本索引；
+// 账本校验失败时软跳过挂载，任务完成主流程不受影响。
 // 权限：JWT（登录账号），消息 to_user_id 必须等于当前账号。与 check-result 同构。
 import { jsonResponse, errorResponse, handleOptions, authenticateRequest, readJsonBody, now, type Env } from '../../_utils';
 import { toApiMessage } from './_shared';
 
 interface EnvWithDb extends Env {
   DB: D1Database;
+}
+
+async function sceneInCampaign(env: EnvWithDb, campaignId: string, sceneId: string): Promise<boolean> {
+  const rows = await env.DB
+    .prepare('SELECT data FROM campaign_artifacts WHERE campaign_id = ? AND kind = ?')
+    .bind(campaignId, 'story')
+    .all<any>();
+  for (const row of rows.results || []) {
+    try {
+      const arc = JSON.parse(row.data);
+      const scenes = (arc.chapters ?? []).flatMap((c: any) => c.scenes ?? []);
+      if (scenes.some((s: any) => s?.id === sceneId)) return true;
+    } catch {
+      // 损坏数据跳过
+    }
+  }
+  return false;
 }
 
 export async function onRequestPost(context: { request: Request; env: EnvWithDb }): Promise<Response> {
@@ -30,6 +49,36 @@ export async function onRequestPost(context: { request: Request; env: EnvWithDb 
   if (!requestRow) return errorResponse('任务不存在', 404);
   if (requestRow.to_user_id !== auth.sub) return errorResponse('该任务属于其他账号', 403);
 
+  let taskPayload: any = {};
+  try {
+    taskPayload = JSON.parse(requestRow.payload) ?? {};
+  } catch {
+    taskPayload = {};
+  }
+  const isDowntime = taskPayload.taskCategory === 'downtime';
+  const sceneId = typeof taskPayload.sceneId === 'string' ? taskPayload.sceneId : '';
+  const characterId = typeof taskPayload.characterId === 'string' ? taskPayload.characterId : '';
+  const taskTitle = typeof taskPayload.title === 'string' ? taskPayload.title : '休整活动';
+
+  // 休整任务自动挂账：场景与角色归属校验通过才挂载；任一失败仅跳过，不阻断完成
+  let ledgerLogId: string | null = null;
+  if (isDowntime && sceneId && characterId) {
+    try {
+      const sceneOk = await sceneInCampaign(env, requestRow.campaign_id, sceneId);
+      const charRow = sceneOk
+        ? await env.DB
+            .prepare('SELECT 1 AS ok FROM characters WHERE campaign_id = ? AND id = ?')
+            .bind(requestRow.campaign_id, characterId)
+            .first<{ ok: number }>()
+        : null;
+      if (charRow?.ok === 1) {
+        ledgerLogId = crypto.randomUUID();
+      }
+    } catch {
+      ledgerLogId = null;
+    }
+  }
+
   const resultPayload = JSON.stringify({ replyTo, note, completedAt: ts });
 
   const statements = [
@@ -46,6 +95,29 @@ export async function onRequestPost(context: { request: Request; env: EnvWithDb 
       )
       .bind(resultId, requestRow.campaign_id, auth.sub, requestRow.from_user_id, resultPayload, ts, ts),
   ];
+  if (ledgerLogId) {
+    const detail = JSON.stringify({
+      taskId: replyTo,
+      taskTitle,
+      note: note || undefined,
+      sceneId,
+      completedAt: ts,
+    });
+    statements.push(
+      env.DB
+        .prepare(
+          `INSERT INTO character_logs (id, campaign_id, character_id, category, kind, title, detail, source, actor_id, battle_id, created_at)
+           VALUES (?, ?, ?, 'downtime', 'task_complete', ?, ?, 'downtime', ?, NULL, ?)`
+        )
+        .bind(ledgerLogId, requestRow.campaign_id, characterId, `休整活动完成：${taskTitle}`, detail, auth.sub, ts),
+      env.DB
+        .prepare(
+          `INSERT INTO story_ledger_links (id, campaign_id, scene_id, source_kind, source_id, character_id, note, occurred_at, created_by, created_at)
+           VALUES (?, ?, ?, 'downtime', ?, ?, NULL, ?, ?, ?)`
+        )
+        .bind(crypto.randomUUID(), requestRow.campaign_id, sceneId, ledgerLogId, characterId, ts, auth.sub, ts),
+    );
+  }
 
   const results = await env.DB.batch(statements);
   const updated = results[0]?.meta?.changes ?? 0;

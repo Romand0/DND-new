@@ -16,14 +16,17 @@
 - [x] P5（部分）事件类型注册 `downtime_assigned`/`downtime_completed`（前后端）；账本 `downtime` 类别与回顾标签
 - [x] P6 日预算引擎：`src/data/downtimeBudget.ts`（16h 门槛 / 派生工日 / 独立计时器）；边界探针断言 OK
 - [x] P7 角色级隔离态：`StoryDowntimeInfo.isolations` + 后端归一化（探针断言 OK）；`downtimeIsolation` 助手；`restService` 默认目标排除隔离角色；`SceneEditor` 隔离/计时器/非休整耗时 UI
-- [~] P8 非休整耗时自动采集：长/短休、小时级施法结算自动入 entries；战斗不记条目；DM 手动补记已实现
-- [~] P9 账本与通知生产者接线：待 notification-center P3 落地，及 `task` payload 带 `sceneId` 后 `task-complete` 落账
+- [x] P8 非休整耗时自动采集：`restService.performRest` 隔离角色长/短休入 entries（剧情层入口，`advanceTime:false` 不记）；施法审批通过后按 `castingTime` 解析分钟入 entries（`downtimeBudget.parseCastingTimeMinutes`）；战斗不记条目；DM 手动补记已实现
+- [~] P9 账本与通知生产者接线：`task` payload 带 `sceneId` 已落地，`task-complete` 自动写 `downtime`/`task_complete` 日志并挂 `story_ledger_links`（场景/角色归属校验失败软跳过）；仅剩通知生产者接线待 notification-center P3
 
-当前：P0-P7 已实现；最新改动（日预算+隔离）未提交。
+当前：P0-P8 已实现；P9 仅剩通知生产者接线。
 
 ## 已决策
 
-- **日预算规则**：一日 24h 为预算；非休整耗时 ≤16h 记 1 工日（8h 休整工时），>16h 记 0。工日总数由 `entries` 派生，不存独立计数器。
+- **日预算规则**：一日 24h 为预算；非休整耗时 ≤16h 记 1 工日（8h 休整工时），>16h 记 0。工日总数由 `entries` 派生，不存独立计数器；无条目天默认整天休整也记 1。
+- **自动采集写入走前端剧情弧通道**：休息/施法耗时经 `downtimeIsolation.recordIsolatedTimeEntry` → `storyStore.saveArc`（DM 独占写入 + 乐观锁），后端不改 `campaign_artifacts`。
+- **施法时长口径**：`parseCastingTimeMinutes` 解析「N 小时/分钟」，动作/回合/附赠级返回 0 不记；仪式按原施法时间计（+10 分钟由 DM 裁定）。
+- **休整任务自动挂账**：`task-complete` 在同一 D1 batch 写 `character_logs(kind='task_complete')` + `story_ledger_links(source_kind='downtime')`；场景/角色归属校验失败时软跳过挂载，任务完成不受影响；UPDATE 抢占保证幂等不重复挂。
 - **隔离作用域为角色**（非玩家账号）：同账号其他角色不受影响。
 - **通知不受隔离影响**：隔离角色仍正常接收通知（大量通知跨场景）。
 - **战斗耗时忽略不计**：由 DM 决定隔离角色是否参战；战斗本身不加非休整耗时。
@@ -38,19 +41,18 @@
 
 ## 下一步
 
-1. P8：在 `restService.performRest`（隔离角色）、小时级施法结算处自动写入 `entries`；明确战斗不加条目。
-2. P9：`task` payload 带 `sceneId`，`task-complete` 写 `sourceKind='downtime'` 账本条目；待 notification-center P3 接线通知。
-3. P6 探针补齐：`scripts/probes/probe-travel-downtime.cjs` 覆盖日预算/隔离/投送幂等；双浏览器人工 E2E。
+1. P9 收尾：通知生产者接线（`downtime_assigned`/`downtime_completed` 事件实际下发）待 notification-center P3。
+2. 双浏览器人工 E2E：投送 → 玩家完成 → 账本出现「休整活动完成」条目；休整场景隔离角色长休后 SceneEditor 计时器条目自动增加。
+3. 基线探针债：`probe-econ`/`probe-seed-query`/`probe-reaction`/`probe-wildshape`/`probe-vision-p3` 等 11 个失败为其他 spec 领域既有失败（基线 stash 对照已确认），与本功能无关，归属各功能会话处理。
 
 ## 验证方式
 
-- 基线：`sh scripts/probes/run.sh`（期望末行 `ALL PROBES OK`）
-- 本功能探针：`scripts/probes/probe-travel-downtime.cjs`
+- 本功能探针：`QUIET=1 node scripts/probes/probe-travel-downtime.cjs`（21 passed）+ `probe-rest-service.cjs`（31 passed）
 - 构建：`npx tsc -p tsconfig.app.json --noEmit && sh scripts/qbuild.sh`
 - functions 改动：`npx esbuild <file> --bundle --packages=external --format=esm --outfile=/tmp/x.mjs`
-- 已手工断言：`downtimeBudget`（960→1 / 961→0 / timer）；`normalizeArc` 隔离条目往返。
+- 全量基线：`sh scripts/probes/run.sh`（当前非全绿；dev server 腐化时先 `--force` 冷重启）
 
 ## 分支与提交
 
-- 分支：`feature/travel-and-downtime`（P1-P5 已合并 `1f4afc6` 并推送 main）
-- 本次（日预算+隔离模型）：待提交
+- 分支：`feature/travel-and-downtime`（P1-P5 已合并 `1f4afc6`；日预算+隔离已随 `aae8457` 入 main）
+- 本次（P8 自动采集 + P9 自动挂账 + 探针）：分支 `feature/downtime-p8-p9`

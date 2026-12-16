@@ -51,6 +51,7 @@ export async function dispatchDowntimeActivity(
         detail: buildDetail(scene, activity),
         reward: activity.rewardNote ?? '',
         taskCategory: 'downtime',
+        sceneId: scene.id,
       });
       dispatched.push({ characterId, messageId: res.id });
     } catch (err) {
