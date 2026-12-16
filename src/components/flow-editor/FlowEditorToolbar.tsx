@@ -28,7 +28,7 @@ export const FlowEditorToolbar: React.FC<FlowEditorToolbarProps> = ({
   return (
     <div className="flex items-center justify-between h-12 border-b dark:border-border-dark light:border-border-light flex-shrink-0 dark:bg-bg-dark-2 light:bg-white overflow-hidden">
       <div className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-4 min-w-0 flex-1">
-        <button onClick={onExit} className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-medium transition-colors shrink-0 dark:text-text-dark light:text-text-light hover:bg-white/5">
+        <button onClick={onExit} className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-medium transition-colors shrink-0 dark:text-text-dark light:text-text-light hover:bg-white/5 light:hover:bg-bg-light-3">
           <ArrowLeft className="w-3.5 h-3.5" />
           <span className="hidden sm:inline">退出</span>
         </button>

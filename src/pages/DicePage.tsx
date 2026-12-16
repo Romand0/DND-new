@@ -432,7 +432,7 @@ function BatchRollModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 light:bg-black/40 backdrop-blur-sm p-4">
       <div className="w-full max-w-md rounded-2xl border dark:border-border-dark light:border-border-light dark:bg-card-dark light:bg-card-light p-6 shadow-2xl max-h-[85vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-5">
           <h2 className="text-lg font-bold dark:text-text-dark light:text-text-light">
@@ -440,7 +440,7 @@ function BatchRollModal({
           </h2>
           <button
             onClick={onClose}
-            className="p-1 rounded-lg hover:bg-white/5 dark:text-text-dark-muted light:text-text-light-muted"
+            className="p-1 rounded-lg hover:bg-white/5 dark:text-text-dark-muted light:text-text-light-muted light:hover:bg-bg-light-3"
           >
             <X className="w-5 h-5" />
           </button>
@@ -458,7 +458,7 @@ function BatchRollModal({
                 className={`flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                   mode === 'sum'
                     ? 'bg-primary text-white'
-                    : 'dark:bg-bg-dark-2 light:bg-bg-light-2 dark:text-text-dark light:text-text-light hover:bg-white/10'
+                    : 'dark:bg-bg-dark-2 light:bg-bg-light-2 dark:text-text-dark light:text-text-light hover:bg-white/10 light:hover:bg-bg-light-3'
                 }`}
               >
                 <Sigma className="w-4 h-4" />
@@ -469,7 +469,7 @@ function BatchRollModal({
                 className={`flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                   mode === 'independent'
                     ? 'bg-primary text-white'
-                    : 'dark:bg-bg-dark-2 light:bg-bg-light-2 dark:text-text-dark light:text-text-light hover:bg-white/10'
+                    : 'dark:bg-bg-dark-2 light:bg-bg-light-2 dark:text-text-dark light:text-text-light hover:bg-white/10 light:hover:bg-bg-light-3'
                 }`}
               >
                 <List className="w-4 h-4" />
@@ -642,7 +642,7 @@ export default function DicePage() {
           {history.length > 0 && (
             <button
               onClick={clearHistory}
-              className="flex items-center gap-1 px-2 py-1 rounded-lg text-sm dark:text-text-dark-muted light:text-text-light-muted hover:bg-white/5 transition-colors"
+              className="flex items-center gap-1 px-2 py-1 rounded-lg text-sm dark:text-text-dark-muted light:text-text-light-muted hover:bg-white/5 transition-colors light:hover:bg-bg-light-3"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               清空

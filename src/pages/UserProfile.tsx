@@ -214,7 +214,7 @@ export default function UserProfile() {
           </div>
           <button
             onClick={openEdit}
-            className="absolute top-0 right-0 flex items-center gap-1 px-3 py-1.5 rounded-lg border dark:border-border-dark light:border-border-light text-sm dark:text-text-dark light:text-text-light hover:bg-white/5 transition-colors"
+            className="absolute top-0 right-0 flex items-center gap-1 px-3 py-1.5 rounded-lg border dark:border-border-dark light:border-border-light text-sm dark:text-text-dark light:text-text-light hover:bg-white/5 transition-colors light:hover:bg-bg-light-3"
           >
             <Pencil className="w-3.5 h-3.5" />
             编辑
@@ -223,7 +223,7 @@ export default function UserProfile() {
 
         {/* 权限 / 类型 */}
         <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-lg dark:bg-bg-dark-2 light:bg-gray-100 p-3">
+          <div className="rounded-lg dark:bg-bg-dark-2 light:bg-bg-light-2 p-3">
             <div className="flex items-center gap-1.5 text-xs text-gray-400">
               <ShieldCheck className="w-3.5 h-3.5" />
               权限
@@ -232,7 +232,7 @@ export default function UserProfile() {
               {permissionLabel}
             </div>
           </div>
-          <div className="rounded-lg dark:bg-bg-dark-2 light:bg-gray-100 p-3">
+          <div className="rounded-lg dark:bg-bg-dark-2 light:bg-bg-light-2 p-3">
             <div className="flex items-center gap-1.5 text-xs text-gray-400">
               <UserIcon className="w-3.5 h-3.5" />
               类型
@@ -247,7 +247,7 @@ export default function UserProfile() {
         {!isPlayerPage && (
           <button
             onClick={() => navigate('/settings')}
-            className="w-full flex items-center justify-between px-3 py-2.5 rounded-lg dark:bg-bg-dark-2 light:bg-gray-100 hover:bg-white/5 transition-colors"
+            className="w-full flex items-center justify-between px-3 py-2.5 rounded-lg dark:bg-bg-dark-2 light:bg-bg-light-2 hover:bg-white/5 transition-colors light:hover:bg-bg-light-3"
           >
             <span className="flex items-center gap-2 text-sm font-medium dark:text-text-dark light:text-text-light">
               <Settings className="w-4 h-4" />
@@ -261,7 +261,7 @@ export default function UserProfile() {
         <div className="space-y-3">
           <button
             onClick={() => setPwOpen(!pwOpen)}
-            className="w-full flex items-center justify-between px-3 py-2.5 rounded-lg dark:bg-bg-dark-2 light:bg-gray-100 hover:bg-white/5 transition-colors"
+            className="w-full flex items-center justify-between px-3 py-2.5 rounded-lg dark:bg-bg-dark-2 light:bg-bg-light-2 hover:bg-white/5 transition-colors light:hover:bg-bg-light-3"
           >
             <span className="flex items-center gap-2 text-sm font-medium dark:text-text-dark light:text-text-light">
               <KeyRound className="w-4 h-4" />
@@ -276,21 +276,21 @@ export default function UserProfile() {
                 value={oldPassword}
                 onChange={(e) => setOldPassword(e.target.value)}
                 placeholder="原密码"
-                className="w-full px-3 py-2 rounded-lg dark:bg-bg-dark-2 light:bg-gray-100 dark:border-border-dark light:border-border-light border text-sm dark:text-text-dark light:text-text-light placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-primary"
+                className="w-full px-3 py-2 rounded-lg dark:bg-bg-dark-2 light:bg-bg-light-2 dark:border-border-dark light:border-border-light border text-sm dark:text-text-dark light:text-text-light placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-primary"
               />
               <input
                 type="password"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="新密码（至少 6 位）"
-                className="w-full px-3 py-2 rounded-lg dark:bg-bg-dark-2 light:bg-gray-100 dark:border-border-dark light:border-border-light border text-sm dark:text-text-dark light:text-text-light placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-primary"
+                className="w-full px-3 py-2 rounded-lg dark:bg-bg-dark-2 light:bg-bg-light-2 dark:border-border-dark light:border-border-light border text-sm dark:text-text-dark light:text-text-light placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-primary"
               />
               <input
                 type="password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="确认新密码"
-                className="w-full px-3 py-2 rounded-lg dark:bg-bg-dark-2 light:bg-gray-100 dark:border-border-dark light:border-border-light border text-sm dark:text-text-dark light:text-text-light placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-primary"
+                className="w-full px-3 py-2 rounded-lg dark:bg-bg-dark-2 light:bg-bg-light-2 dark:border-border-dark light:border-border-light border text-sm dark:text-text-dark light:text-text-light placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-primary"
               />
               {pwError && (
                 <div className="flex items-center gap-1.5 text-xs text-danger">
@@ -329,7 +329,7 @@ export default function UserProfile() {
       {/* 编辑资料弹窗 */}
       {editOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 light:bg-black/40"
           onClick={() => !editing && setEditOpen(false)}
         >
           <div
@@ -341,7 +341,7 @@ export default function UserProfile() {
               <button
                 onClick={() => setEditOpen(false)}
                 disabled={editing}
-                className="p-1 rounded hover:bg-white/10 text-gray-400 disabled:opacity-50"
+                className="p-1 rounded hover:bg-white/10 text-gray-400 disabled:opacity-50 light:hover:bg-bg-light-3"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -364,7 +364,7 @@ export default function UserProfile() {
                 <button
                   onClick={() => fileInputRef.current?.click()}
                   disabled={editing}
-                  className="px-3 py-1.5 rounded-lg border dark:border-border-dark light:border-border-light text-xs dark:text-text-dark light:text-text-light hover:bg-white/5 disabled:opacity-50"
+                  className="px-3 py-1.5 rounded-lg border dark:border-border-dark light:border-border-light text-xs dark:text-text-dark light:text-text-light hover:bg-white/5 disabled:opacity-50 light:hover:bg-bg-light-3"
                 >
                   上传头像
                 </button>
@@ -372,7 +372,7 @@ export default function UserProfile() {
                   <button
                     onClick={() => setAvatarDraft(null)}
                     disabled={editing}
-                    className="px-3 py-1.5 rounded-lg border dark:border-border-dark light:border-border-light text-xs text-gray-400 hover:bg-white/5 disabled:opacity-50"
+                    className="px-3 py-1.5 rounded-lg border dark:border-border-dark light:border-border-light text-xs text-gray-400 hover:bg-white/5 disabled:opacity-50 light:hover:bg-bg-light-3"
                   >
                     移除头像
                   </button>
@@ -402,7 +402,7 @@ export default function UserProfile() {
                   setUsernameDraft(e.target.value);
                   setEditError('');
                 }}
-                className="w-full px-3 py-2 rounded-lg dark:bg-bg-dark-2 light:bg-gray-100 dark:border-border-dark light:border-border-light border text-sm dark:text-text-dark light:text-text-light focus:outline-none focus:ring-1 focus:ring-primary"
+                className="w-full px-3 py-2 rounded-lg dark:bg-bg-dark-2 light:bg-bg-light-2 dark:border-border-dark light:border-border-light border text-sm dark:text-text-dark light:text-text-light focus:outline-none focus:ring-1 focus:ring-primary"
               />
             </div>
 
@@ -417,7 +417,7 @@ export default function UserProfile() {
               <button
                 onClick={() => setEditOpen(false)}
                 disabled={editing}
-                className="flex-1 px-4 py-2 rounded-lg dark:border-border-dark light:border-border-light border text-sm dark:text-text-dark light:text-text-light hover:bg-white/5 disabled:opacity-50"
+                className="flex-1 px-4 py-2 rounded-lg dark:border-border-dark light:border-border-light border text-sm dark:text-text-dark light:text-text-light hover:bg-white/5 disabled:opacity-50 light:hover:bg-bg-light-3"
               >
                 取消
               </button>

@@ -319,13 +319,13 @@ export default function NpcCreator({ onClose, onCreate, onBatchCreate }: Props) 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 light:bg-black/40 backdrop-blur-sm">
       <div className="w-full max-w-lg rounded-xl p-4 dark:bg-card-dark light:bg-card-light border dark:border-border-dark light:border-border-light max-h-[90vh] overflow-y-auto">
         {/* 顶部栏 */}
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             {stage !== 'choose' && (
-              <button onClick={goBack} className="p-1 rounded hover:bg-white/10 dark:text-text-dark light:text-text-light">
+              <button onClick={goBack} className="p-1 rounded hover:bg-white/10 dark:text-text-dark light:text-text-light light:hover:bg-bg-light-3">
                 <ArrowLeft className="w-5 h-5" />
               </button>
             )}
@@ -337,7 +337,7 @@ export default function NpcCreator({ onClose, onCreate, onBatchCreate }: Props) 
               {stage === 'edit-template' && `编辑模板`}
             </h3>
           </div>
-          <button onClick={onClose} className="p-1 rounded hover:bg-white/10 dark:text-text-dark-muted light:text-text-light-muted">
+          <button onClick={onClose} className="p-1 rounded hover:bg-white/10 dark:text-text-dark-muted light:text-text-light-muted light:hover:bg-bg-light-3">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -418,7 +418,7 @@ export default function NpcCreator({ onClose, onCreate, onBatchCreate }: Props) 
                   </button>
                   <button
                     onClick={startBatch}
-                    className="flex items-center justify-center gap-2 py-3 rounded-lg border dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light font-medium hover:bg-white/5 transition-colors"
+                    className="flex items-center justify-center gap-2 py-3 rounded-lg border dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light font-medium hover:bg-white/5 transition-colors light:hover:bg-bg-light-3"
                   >
                     <Users className="w-4 h-4" />
                     批量
@@ -1037,7 +1037,7 @@ function NpcEditor(props: NpcEditorProps) {
 
       <div className="pt-2">
         <button onClick={onCancel}
-          className="w-full px-3 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light text-sm hover:bg-white/5 transition-colors">
+          className="w-full px-3 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light text-sm hover:bg-white/5 transition-colors light:hover:bg-bg-light-3">
           取消
         </button>
       </div>
@@ -1155,7 +1155,7 @@ function TemplateEditor({ template, onCancel, onSave }: TemplateEditorProps) {
     <div className="space-y-4">
       <div className="flex items-center justify-between mb-2">
         <h3 className="text-lg font-bold dark:text-text-dark light:text-text-light">编辑模板</h3>
-        <button onClick={onCancel} className="p-1 rounded hover:bg-white/10">
+        <button onClick={onCancel} className="p-1 rounded hover:bg-white/10 light:hover:bg-bg-light-3">
           <X className="w-5 h-5 dark:text-text-dark light:text-text-light" />
         </button>
       </div>
@@ -1371,7 +1371,7 @@ function TemplateEditor({ template, onCancel, onSave }: TemplateEditorProps) {
 
       <div className="pt-2">
         <button onClick={onCancel}
-          className="w-full px-3 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light text-sm hover:bg-white/5 transition-colors">
+          className="w-full px-3 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light text-sm hover:bg-white/5 transition-colors light:hover:bg-bg-light-3">
           取消
         </button>
       </div>

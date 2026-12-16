@@ -91,7 +91,7 @@ export default function SettingsPage() {
             <button
               key={item.path}
               onClick={() => navigate(item.path)}
-              className="rounded-xl border dark:bg-card-dark dark:border-border-dark light:bg-card-light light:border-border-light p-5 text-left hover:opacity-80 transition-opacity"
+              className="rounded-xl border dark:bg-card-dark dark:border-border-dark light:bg-bg-light-2 light:border-border-light p-5 text-left hover:opacity-80 transition-opacity"
             >
               <div className="flex items-start gap-4">
                 <div className="p-2 rounded-lg dark:bg-bg-dark light:bg-bg-light-2">

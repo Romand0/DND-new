@@ -88,7 +88,7 @@ export default function SpellIdPicker({ value, onChange, onNameHint, className =
       {/* 弹窗 */}
       {open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => setOpen(false)}>
-          <div className="absolute inset-0 bg-black/50" />
+          <div className="absolute inset-0 bg-black/50 light:bg-black/35" />
           <div
             className="relative w-full max-w-lg max-h-[75vh] flex flex-col rounded-xl border dark:bg-bg-dark dark:border-border-dark light:bg-bg-light light:border-border-light shadow-2xl"
             onClick={e => e.stopPropagation()}
@@ -99,7 +99,7 @@ export default function SpellIdPicker({ value, onChange, onNameHint, className =
                 <Sparkles className="w-4 h-4 text-primary" />
                 从法术库选取 ID
               </h3>
-              <button onClick={() => setOpen(false)} className="p-1 rounded hover:bg-white/10 dark:text-text-dark-muted light:text-text-light-muted">
+              <button onClick={() => setOpen(false)} className="p-1 rounded hover:bg-white/10 dark:text-text-dark-muted light:text-text-light-muted light:hover:bg-bg-light-3">
                 <X className="w-4 h-4" />
               </button>
             </div>

@@ -119,7 +119,7 @@ export default function TreasureEdit() {
       <div className="flex items-center gap-4">
         <button
           onClick={goBack}
-          className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light"
+          className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light light:hover:bg-bg-light-3"
         >
           <ChevronLeft className="w-5 h-5" />
         </button>
@@ -283,7 +283,7 @@ export default function TreasureEdit() {
               <div className="flex gap-2 pt-1">
                 <button
                   onClick={() => setShowCustomForm(false)}
-                  className="flex-1 py-1.5 rounded-lg border dark:border-border-dark light:border-border-light text-sm dark:text-text-dark light:text-text-light hover:bg-white/5 transition-colors"
+                  className="flex-1 py-1.5 rounded-lg border dark:border-border-dark light:border-border-light text-sm dark:text-text-dark light:text-text-light hover:bg-white/5 transition-colors light:hover:bg-bg-light-3"
                 >
                   取消
                 </button>

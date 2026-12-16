@@ -25,13 +25,13 @@ export default function InitiativeTiebreakerDialog(props: Props) {
   const initiative = tiedOrder[0]?.initiative ?? '-';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 light:bg-black/35">
       <div className="w-full max-w-sm rounded-xl p-4 dark:bg-card-dark light:bg-card-light border dark:border-border-dark light:border-border-light">
         <div className="flex items-center justify-between mb-2">
           <h3 className="text-lg font-bold dark:text-text-dark light:text-text-light">先攻平局</h3>
           <button
             onClick={onClose}
-            className="p-1 rounded hover:bg-white/10"
+            className="p-1 rounded hover:bg-white/10 light:hover:bg-bg-light-3"
           >
             <X className="w-5 h-5" />
           </button>
@@ -80,7 +80,7 @@ export default function InitiativeTiebreakerDialog(props: Props) {
         <div className="flex gap-2 mt-4">
           <button
             onClick={onClose}
-            className="flex-1 px-3 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light text-sm hover:bg-white/5 transition-colors"
+            className="flex-1 px-3 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light text-sm hover:bg-white/5 transition-colors light:hover:bg-bg-light-3"
           >
             取消
           </button>

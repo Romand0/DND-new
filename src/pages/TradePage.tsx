@@ -51,7 +51,7 @@ export default function TradePage() {
       <div className="flex items-center gap-4">
         <button
           onClick={goBack}
-          className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light"
+          className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light light:hover:bg-bg-light-3"
         >
           <ChevronLeft className="w-5 h-5" />
         </button>
@@ -86,7 +86,7 @@ export default function TradePage() {
             <button
               key={c.id}
               onClick={() => setSelectedId(c.id)}
-              className="w-full text-left p-4 rounded-xl border transition-all hover:scale-[1.01] dark:bg-card-dark dark:border-border-dark light:bg-card-light light:border-border-light hover:border-primary group"
+              className="w-full text-left p-4 rounded-xl border transition-all hover:scale-[1.01] dark:bg-card-dark dark:border-border-dark light:bg-bg-light-2 light:border-border-light hover:border-primary group"
             >
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
@@ -98,7 +98,7 @@ export default function TradePage() {
                       <span className="font-semibold dark:text-text-dark light:text-text-light group-hover:text-primary transition-colors truncate">
                         {c.name}
                       </span>
-                      <span className="text-xs px-1.5 py-0.5 rounded dark:bg-white/10 light:bg-white/60 dark:text-text-dark-muted light:text-text-light-muted">
+                      <span className="text-xs px-1.5 py-0.5 rounded dark:bg-white/10 light:bg-bg-light-2 dark:text-text-dark-muted light:text-text-light-muted">
                         Lv.{c ? characterStore.getEffectiveLevel(c) : 1}
                       </span>
                     </div>
@@ -133,7 +133,7 @@ export default function TradePage() {
       {/* 角色未找到兜底 */}
       {selectedId && !selectedCharacter && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 light:bg-black/35 p-4"
           onClick={() => setSelectedId(null)}
         >
           <div
@@ -142,7 +142,7 @@ export default function TradePage() {
           >
             <div className="flex items-center justify-between mb-3">
               <span className="font-bold dark:text-text-dark light:text-text-light">角色未找到</span>
-              <button onClick={() => setSelectedId(null)} className="p-1 rounded hover:bg-white/10">
+              <button onClick={() => setSelectedId(null)} className="p-1 rounded hover:bg-white/10 light:hover:bg-bg-light-3">
                 <X className="w-4 h-4 dark:text-text-dark light:text-text-light" />
               </button>
             </div>

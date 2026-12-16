@@ -35,7 +35,7 @@ export default function NodeListPanel({ flow, statistics, onNodeSelect, onNodeEd
     const nodeColor = getNodeColor(node.type);
     
     return (
-      <div className="p-3 rounded-lg hover:bg-white/5 transition-colors">
+      <div className="p-3 rounded-lg hover:bg-white/5 transition-colors light:hover:bg-bg-light-3">
         {/* 颜色徽记 - 使用类型对应的颜色 */}
         <div 
           className="w-4 h-4 rounded-full mb-2"
@@ -147,7 +147,7 @@ export default function NodeListPanel({ flow, statistics, onNodeSelect, onNodeEd
     if (!node) return null;
     
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 light:bg-black/35">
         <div className="rounded-lg p-6 max-w-sm w-full mx-4 bg-white dark:bg-card-dark border dark:border-border-dark light:border-border-light shadow-xl">
           <h3 className="text-base font-bold mb-2">确认删除</h3>
           <p className="text-sm opacity-60 mb-4">
@@ -167,7 +167,7 @@ export default function NodeListPanel({ flow, statistics, onNodeSelect, onNodeEd
             </button>
             <button 
               onClick={() => setDeleteConfirmOpen(null)} 
-              className="px-4 py-2 text-sm rounded-lg border dark:border-border-dark light:border-border-light hover:bg-white/5"
+              className="px-4 py-2 text-sm rounded-lg border dark:border-border-dark light:border-border-light hover:bg-white/5 light:hover:bg-bg-light-3"
             >
               取消
             </button>
@@ -196,7 +196,7 @@ export default function NodeListPanel({ flow, statistics, onNodeSelect, onNodeEd
           <div key={group.id} className="border dark:border-border-dark light:border-border-light rounded-lg overflow-hidden">
             {/* 组标题 - 显示组名和第一个节点信息 */}
             <button
-              className="w-full text-left hover:bg-white/5 transition-colors"
+              className="w-full text-left hover:bg-white/5 transition-colors light:hover:bg-bg-light-3"
               onClick={() => toggleGroup(group.id)}
             >
               {renderGroupTitle(group)}

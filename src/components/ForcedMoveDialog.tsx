@@ -71,7 +71,7 @@ export default function ForcedMoveDialog({ target, candidates, combatantPosition
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={onClose}>
+    <div className="fixed inset-0 bg-black/50 light:bg-black/35 flex items-center justify-center p-4 z-50" onClick={onClose}>
       <div
         className="bg-white dark:bg-bg-dark rounded-lg border dark:border-border-dark light:border-border-light w-full max-w-md relative flex flex-col max-h-[85vh]"
         onClick={(e) => e.stopPropagation()}
@@ -110,11 +110,11 @@ export default function ForcedMoveDialog({ target, candidates, combatantPosition
             <div className="flex gap-2">
               <button
                 onClick={() => setDirectionMode('away')}
-                className={`flex-1 py-1.5 text-xs rounded transition-colors ${directionMode === 'away' ? 'bg-primary/20 text-primary' : 'dark:bg-bg-dark-2 light:bg-gray-100 dark:text-text-dark light:text-text-light'}`}
+                className={`flex-1 py-1.5 text-xs rounded transition-colors ${directionMode === 'away' ? 'bg-primary/20 text-primary' : 'dark:bg-bg-dark-2 light:bg-bg-light-2 dark:text-text-dark light:text-text-light'}`}
               >远离参照</button>
               <button
                 onClick={() => setDirectionMode('toward')}
-                className={`flex-1 py-1.5 text-xs rounded transition-colors ${directionMode === 'toward' ? 'bg-primary/20 text-primary' : 'dark:bg-bg-dark-2 light:bg-gray-100 dark:text-text-dark light:text-text-light'}`}
+                className={`flex-1 py-1.5 text-xs rounded transition-colors ${directionMode === 'toward' ? 'bg-primary/20 text-primary' : 'dark:bg-bg-dark-2 light:bg-bg-light-2 dark:text-text-dark light:text-text-light'}`}
               >朝向参照</button>
             </div>
           </div>
@@ -182,7 +182,7 @@ export default function ForcedMoveDialog({ target, candidates, combatantPosition
         <div className="flex gap-2 p-3 border-t dark:border-border-dark light:border-border-light shrink-0">
           <button
             onClick={onClose}
-            className="flex-1 py-1.5 text-xs rounded dark:bg-bg-dark-2 light:bg-gray-100 dark:text-text-dark light:text-text-light"
+            className="flex-1 py-1.5 text-xs rounded dark:bg-bg-dark-2 light:bg-bg-light-2 dark:text-text-dark light:text-text-light"
           >取消</button>
           <button
             onClick={handleConfirm}

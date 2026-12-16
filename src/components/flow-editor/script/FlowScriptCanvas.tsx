@@ -75,7 +75,7 @@ export const FlowScriptCanvas: React.FC<FlowScriptCanvasProps> = ({
 
         {/* 顶部序列：插槽 + 块递归 */}
         <div
-          className={`rounded-b-xl border border-t-0 px-2 py-2 ${isDark ? 'border-border-dark bg-white/[0.02]' : 'border-border-light bg-white/60'}`}
+          className={`rounded-b-xl border border-t-0 px-2 py-2 ${isDark ? 'border-border-dark bg-white/[0.02]' : 'border-border-light bg-bg-light-2'}`}
         >
           {script.body.map((b: ScriptBlock, i: number) => (
             <React.Fragment key={b.id}>

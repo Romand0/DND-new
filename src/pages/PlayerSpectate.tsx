@@ -483,7 +483,7 @@ export default function PlayerSpectate() {
               onChange={(e) => setRoomIdInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && join()}
               placeholder="combat-xxxxxxxx"
-              className="flex-1 min-w-56 px-4 py-2.5 rounded-lg border font-mono text-sm dark:bg-card-dark-hover dark:border-border-dark dark:text-text-dark light:bg-card-light-hover light:border-border-light light:text-text-light"
+              className="flex-1 min-w-56 px-4 py-2.5 rounded-lg border font-mono text-sm dark:bg-card-dark-hover dark:border-border-dark dark:text-text-dark light:bg-bg-light-2-hover light:border-border-light light:text-text-light"
             />
             <button
               onClick={() => join()}
@@ -1068,7 +1068,7 @@ export default function PlayerSpectate() {
               setAoePick(null);
             };
             return (
-              <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={() => setAoePick(null)}>
+              <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 light:bg-black/35" onClick={() => setAoePick(null)}>
                 <div
                   className="dark:bg-card-dark light:bg-card-light rounded-xl shadow-2xl w-[92vw] max-w-lg max-h-[85vh] overflow-y-auto p-4 space-y-3"
                   onClick={(e) => e.stopPropagation()}

@@ -63,7 +63,7 @@ export default function CombatantSkillCard({
         className={`rounded-lg border overflow-hidden transition-colors ${
           expanded
             ? 'border-primary/30 dark:bg-primary/[0.04] light:bg-primary/[0.04]'
-            : 'dark:border-border-dark light:border-border-light dark:bg-bg-dark-2 light:bg-gray-100'
+            : 'dark:border-border-dark light:border-border-light dark:bg-bg-dark-2 light:bg-bg-light-2'
         }`}
       >
         <button

@@ -125,7 +125,7 @@ export default function QuickCreateCombatDialog(props: Props) {
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 light:bg-black/35">
       <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-xl p-4 dark:bg-card-dark light:bg-card-light border dark:border-border-dark light:border-border-light">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-bold dark:text-text-dark light:text-text-light flex items-center gap-2">
@@ -134,7 +134,7 @@ export default function QuickCreateCombatDialog(props: Props) {
           </h3>
           <button
             onClick={handleCancel}
-            className="p-1 rounded hover:bg-white/10 dark:text-text-dark light:text-text-light"
+            className="p-1 rounded hover:bg-white/10 dark:text-text-dark light:text-text-light light:hover:bg-bg-light-3"
           >
             <X className="w-5 h-5" />
           </button>
@@ -177,7 +177,7 @@ export default function QuickCreateCombatDialog(props: Props) {
             <button
               onClick={rollAllInitiative}
               disabled={selectedChars.length === 0}
-              className="px-3 py-1.5 text-xs rounded-lg border dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:bg-white/5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              className="px-3 py-1.5 text-xs rounded-lg border dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:bg-white/5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed light:hover:bg-bg-light-3"
             >
               🎲 随机先攻（d20+敏捷）
             </button>
@@ -243,7 +243,7 @@ export default function QuickCreateCombatDialog(props: Props) {
           <div className="flex gap-2 pt-2">
             <button
               onClick={handleCancel}
-              className="flex-1 px-3 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light text-sm hover:bg-white/5 transition-colors"
+              className="flex-1 px-3 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light text-sm hover:bg-white/5 transition-colors light:hover:bg-bg-light-3"
             >
               取消
             </button>

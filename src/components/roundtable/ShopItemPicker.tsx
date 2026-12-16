@@ -95,14 +95,14 @@ export default function ShopItemPicker({ excludeIds, onConfirm, onClose }: Props
   const selectedCount = [...selected].filter((id) => !exclude.has(id)).length;
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+    <div className="fixed inset-0 bg-black/50 light:bg-black/35 flex items-center justify-center z-50 p-4">
       <div className="rounded-xl border w-full max-w-2xl max-h-[85vh] flex flex-col dark:bg-card-dark dark:border-border-dark light:bg-card-light light:border-border-light">
         <div className="flex items-center justify-between p-4 border-b dark:border-border-dark light:border-border-light">
           <h2 className="text-lg font-bold dark:text-text-dark light:text-text-light flex items-center gap-2">
             <Package className="w-5 h-5" />
             从装备库挑选商品
           </h2>
-          <button onClick={onClose} className="p-1 rounded hover:bg-white/10 dark:text-text-dark light:text-text-light">
+          <button onClick={onClose} className="p-1 rounded hover:bg-white/10 dark:text-text-dark light:text-text-light light:hover:bg-bg-light-3">
             <X className="w-5 h-5" />
           </button>
         </div>

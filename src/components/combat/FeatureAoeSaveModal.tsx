@@ -72,11 +72,11 @@ export default function FeatureAoeSaveModal({ caster, featureName, capability: c
 
   if (!spec || !aoeSpec) {
     return (
-      <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50" onClick={onClose}>
+      <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50 light:bg-black/35" onClick={onClose}>
         <div className="w-full max-w-md rounded-xl p-4 dark:bg-card-dark light:bg-card-light border dark:border-border-dark light:border-border-light" onClick={e => e.stopPropagation()}>
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-lg font-bold dark:text-text-dark light:text-text-light">{featureName}</h3>
-            <button onClick={onClose} className="p-1 rounded hover:bg-white/10"><X className="w-5 h-5" /></button>
+            <button onClick={onClose} className="p-1 rounded hover:bg-white/10 light:hover:bg-bg-light-3"><X className="w-5 h-5" /></button>
           </div>
           <p className="text-sm text-amber-400">
             {capability.hint}
@@ -146,14 +146,14 @@ export default function FeatureAoeSaveModal({ caster, featureName, capability: c
   const previewResults = stage === 'settle' ? buildResults() : [];
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50" onClick={onClose}>
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50 light:bg-black/35" onClick={onClose}>
       <div
         className="w-full max-w-lg rounded-xl p-4 dark:bg-card-dark light:bg-card-light border dark:border-border-dark light:border-border-light max-h-[85vh] overflow-y-auto"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-lg font-bold dark:text-text-dark light:text-text-light">{featureName}</h3>
-          <button onClick={onClose} className="p-1 rounded hover:bg-white/10"><X className="w-5 h-5" /></button>
+          <button onClick={onClose} className="p-1 rounded hover:bg-white/10 light:hover:bg-bg-light-3"><X className="w-5 h-5" /></button>
         </div>
 
         {stage === 'pick' && (
@@ -187,7 +187,7 @@ export default function FeatureAoeSaveModal({ caster, featureName, capability: c
                 <select
                   value={damageType}
                   onChange={e => setDamageType(e.target.value)}
-                  className="px-2 py-1 rounded border text-xs dark:bg-card-dark dark:border-border-dark dark:text-text-dark light:bg-card-light light:border-border-light light:text-text-light"
+                  className="px-2 py-1 rounded border text-xs dark:bg-card-dark dark:border-border-dark dark:text-text-dark light:bg-bg-light-2 light:border-border-light light:text-text-light"
                 >
                   {DAMAGE_TYPE_OPTIONS.map(o => (
                     <option key={o.value} value={o.value}>{o.label}</option>
@@ -199,7 +199,7 @@ export default function FeatureAoeSaveModal({ caster, featureName, capability: c
                   min={0}
                   value={damageAmount}
                   onChange={e => setDamageAmount(Math.max(0, Number(e.target.value) || 0))}
-                  className="w-16 px-1.5 py-1 rounded border text-xs font-mono dark:bg-card-dark dark:border-border-dark dark:text-text-dark light:bg-card-light light:border-border-light light:text-text-light"
+                  className="w-16 px-1.5 py-1 rounded border text-xs font-mono dark:bg-card-dark dark:border-border-dark dark:text-text-dark light:bg-bg-light-2 light:border-border-light light:text-text-light"
                 />
                 <button
                   onClick={() => setDamageAmount(rollAoeDamage(spec.damage.dice) ?? damageAmount)}

@@ -196,7 +196,7 @@ function Section({
       <button
         data-section-toggle
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full flex items-center justify-between p-4 transition-colors dark:hover:bg-card-dark-hover light:hover:bg-card-light-hover"
+        className="w-full flex items-center justify-between p-4 transition-colors dark:hover:bg-card-dark-hover light:hover:bg-bg-light-2"
       >
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center">
@@ -341,7 +341,7 @@ function AbilityBreakdownDialog({ character, onClose, onSave }: AbilityBreakdown
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
+      <div className="absolute inset-0 bg-black/50 light:bg-black/35" onClick={onClose} />
       <div className="relative w-full max-w-md rounded-xl border p-6 dark:bg-bg-dark dark:border-border-dark light:bg-bg-light light:border-border-light shadow-2xl max-h-[90vh] overflow-y-auto">
         <h3 className="text-lg font-bold mb-1 dark:text-text-dark light:text-text-light">属性值解析</h3>
         <p className="text-sm mb-4 dark:text-text-dark-muted light:text-text-light-muted">
@@ -351,7 +351,7 @@ function AbilityBreakdownDialog({ character, onClose, onSave }: AbilityBreakdown
           {ABILITY_KEYS.map((key) => {
             const entry = preview.entries[key];
             return (
-              <div key={key} className="flex items-center gap-2 text-sm p-2 rounded-lg dark:bg-white/5 light:bg-white/50">
+              <div key={key} className="flex items-center gap-2 text-sm p-2 rounded-lg dark:bg-white/5 light:bg-bg-light-2">
                 <span className="w-12 shrink-0 font-medium dark:text-text-dark light:text-text-light">{abilityLabels[key]}</span>
                 <input
                   type="number"
@@ -383,7 +383,7 @@ function AbilityBreakdownDialog({ character, onClose, onSave }: AbilityBreakdown
               const chosen = draftChoices[rule.id] ?? [];
               const complete = chosen.length >= (rule.count ?? 1);
               return (
-                <div key={rule.id} className="flex flex-wrap items-center justify-between gap-2 p-2 rounded-lg dark:bg-white/5 light:bg-white/50">
+                <div key={rule.id} className="flex flex-wrap items-center justify-between gap-2 p-2 rounded-lg dark:bg-white/5 light:bg-bg-light-2">
                   <div className="text-sm">
                     <span className="dark:text-text-dark light:text-text-light">{rule.sourceLabel}</span>
                     <span className={`ml-2 text-xs ${complete ? 'dark:text-text-dark-muted light:text-text-light-muted' : 'text-warning'}`}>
@@ -424,7 +424,7 @@ function AbilityBreakdownDialog({ character, onClose, onSave }: AbilityBreakdown
         )}
         <div className="flex justify-end gap-3 mt-5">
           <button onClick={onClose}
-            className="px-4 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/10">
+            className="px-4 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/10 light:hover:bg-bg-light-3">
             取消
           </button>
           <button onClick={handleSave}
@@ -610,7 +610,7 @@ function ProficienciesDialog({ character, onClose, onSave }: ProficienciesDialog
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
+      <div className="absolute inset-0 bg-black/50 light:bg-black/35" onClick={onClose} />
       <div className="relative w-full max-w-2xl rounded-xl border p-6 dark:bg-bg-dark dark:border-border-dark light:bg-bg-light light:border-border-light shadow-2xl max-h-[90vh] overflow-y-auto">
         <h3 className="text-lg font-bold mb-1 dark:text-text-dark light:text-text-light">熟练项解析</h3>
         <p className="text-sm mb-4 dark:text-text-dark-muted light:text-text-light-muted">
@@ -628,7 +628,7 @@ function ProficienciesDialog({ character, onClose, onSave }: ProficienciesDialog
           ) : (
             <div className="space-y-1.5">
               {rules.filter((r) => r.mode === 'fixed').map((rule) => (
-                <div key={rule.id} className="flex flex-wrap items-center gap-2 p-2 rounded-lg dark:bg-white/5 light:bg-white/50">
+                <div key={rule.id} className="flex flex-wrap items-center gap-2 p-2 rounded-lg dark:bg-white/5 light:bg-bg-light-2">
                   <span className="text-xs text-primary">{rule.sourceLabel}</span>
                   <span className="text-sm dark:text-text-dark light:text-text-light">
                     {PROF_KIND_LABEL[rule.kind]}
@@ -649,7 +649,7 @@ function ProficienciesDialog({ character, onClose, onSave }: ProficienciesDialog
           {groups.map((group) => {
             const saveSources = final.saveSources[group.save.key];
             return (
-            <div key={group.attribute} className="p-3 rounded-xl border dark:bg-white/5 light:bg-white/50 dark:border-border-dark light:border-border-light">
+            <div key={group.attribute} className="p-3 rounded-xl border dark:bg-white/5 light:bg-bg-light-2 dark:border-border-dark light:border-border-light">
               <div className="flex items-center gap-2 mb-2 pb-2 border-b dark:border-border-dark light:border-border-light">
                 <span className="text-sm font-bold dark:text-text-dark light:text-text-light">{group.attributeLabel}</span>
                 <span className="text-xs text-primary font-mono">
@@ -813,7 +813,7 @@ function ProficienciesDialog({ character, onClose, onSave }: ProficienciesDialog
                 return null; // 自由文本
               };
               return (
-                <div key={rule.id} className="flex flex-wrap items-center justify-between gap-2 p-2 rounded-lg dark:bg-white/5 light:bg-white/50">
+                <div key={rule.id} className="flex flex-wrap items-center justify-between gap-2 p-2 rounded-lg dark:bg-white/5 light:bg-bg-light-2">
                   <div className="text-sm">
                     <span className="text-primary">{rule.sourceLabel}</span>
                     <span className={`ml-2 dark:text-text-dark light:text-text-light`}>
@@ -951,7 +951,7 @@ function ProficienciesDialog({ character, onClose, onSave }: ProficienciesDialog
 
         <div className="flex justify-end gap-3 mt-5">
           <button onClick={onClose}
-            className="px-4 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/10">
+            className="px-4 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/10 light:hover:bg-bg-light-3">
             取消
           </button>
           <button onClick={handleSave}
@@ -2122,7 +2122,7 @@ if (character) {
         />
         <button
           onClick={() => setGenderPickerOpen(true)}
-          className="flex-shrink-0 p-1 rounded hover:bg-white/10 dark:text-text-dark-muted light:text-text-light-muted transition-colors"
+          className="flex-shrink-0 p-1 rounded hover:bg-white/10 dark:text-text-dark-muted light:text-text-light-muted transition-colors light:hover:bg-bg-light-3"
           title={getGenderDisplay()?.label || '设置性别'}
         >
           {getGenderDisplay() ? (
@@ -2476,7 +2476,7 @@ if (character) {
           </span>
           <div className="flex gap-2">
             <button onClick={() => setBreakdownOpen(true)} title="查看并编辑初始值、特性加值与任选选择"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-sm dark:border-border-dark dark:text-text-dark hover:bg-white/10 light:border-border-light light:text-text-light">
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-sm dark:border-border-dark dark:text-text-dark hover:bg-white/10 light:border-border-light light:text-text-light light:hover:bg-bg-light-3">
               <ScrollText className="w-4 h-4" /> 属性解析
             </button>
           </div>
@@ -2526,7 +2526,7 @@ if (character) {
         {!readOnly && (
           <div className="flex justify-end mb-3">
             <button onClick={() => setProficienciesOpen(true)} title="编辑技能/豁免熟练、专精与四类熟练项"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-sm dark:border-border-dark dark:text-text-dark hover:bg-white/10 light:border-border-light light:text-text-light">
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-sm dark:border-border-dark dark:text-text-dark hover:bg-white/10 light:border-border-light light:text-text-light light:hover:bg-bg-light-3">
               <ScrollText className="w-4 h-4" /> 编辑熟练项
             </button>
           </div>
@@ -2985,7 +2985,7 @@ if (character) {
                       }
                     }}
                     placeholder="0"
-                    className="w-full py-1 text-lg font-bold text-center rounded bg-white/50 dark:bg-white/10 outline-none dark:text-text-dark light:text-text-light"
+                    className="w-full py-1 text-lg font-bold text-center rounded bg-white/50 dark:bg-white/10 outline-none dark:text-text-dark light:text-text-light light:bg-bg-light-2"
                   />
                 </div>
               ))}
@@ -3807,7 +3807,7 @@ if (character) {
       <div className="flex justify-between items-center pt-4">
         <button
           onClick={goBack}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border transition-colors dark:border-border-dark dark:text-text-dark dark:hover:bg-card-dark light:border-border-light light:text-text-light light:hover:bg-card-light"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border transition-colors dark:border-border-dark dark:text-text-dark dark:hover:bg-card-dark light:border-border-light light:text-text-light light:hover:bg-bg-light-2"
         >
           <ArrowLeft className="w-4 h-4" />
           返回列表
@@ -3815,7 +3815,7 @@ if (character) {
         <div className="flex items-center gap-2">
           <button
             onClick={() => characterStore.exportSingleCharacter(character.id)}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border transition-colors dark:border-border-dark dark:text-text-dark dark:hover:bg-card-dark light:border-border-light light:text-text-light light:hover:bg-card-light"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border transition-colors dark:border-border-dark dark:text-text-dark dark:hover:bg-card-dark light:border-border-light light:text-text-light light:hover:bg-bg-light-2"
           >
             <Download className="w-4 h-4" />
             导出此角色
@@ -3901,7 +3901,7 @@ if (character) {
             : { label: '机制·DM裁定', chip: 'bg-amber-500/15 text-amber-500', desc: '引擎暂未表达该机制，按现状由 DM 手动裁定' };
         return (
           <div
-            className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-black/50 light:bg-black/35 flex items-center justify-center p-4"
             onClick={() => setInfoFeatureId('')}
           >
             <div
@@ -4038,7 +4038,7 @@ if (character) {
 
       {hideConfirmKey && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setHideConfirmKey(null)} />
+          <div className="absolute inset-0 bg-black/50 light:bg-black/35" onClick={() => setHideConfirmKey(null)} />
           <div className="relative w-full max-w-xs rounded-xl border dark:bg-bg-dark dark:border-border-dark light:bg-bg-light light:border-border-light shadow-2xl p-6">
             <h3 className="text-lg font-bold mb-4 text-center dark:text-text-dark light:text-text-light">
               隐藏此条目
@@ -4072,7 +4072,7 @@ if (character) {
 
       {deleteConfirmId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setDeleteConfirmId(null)} />
+          <div className="absolute inset-0 bg-black/50 light:bg-black/35" onClick={() => setDeleteConfirmId(null)} />
           <div className="relative w-full max-w-xs rounded-xl border dark:bg-bg-dark dark:border-border-dark light:bg-bg-light light:border-border-light shadow-2xl p-6">
             <h3 className="text-lg font-bold mb-4 text-center dark:text-text-dark light:text-text-light">
               确认删除
@@ -4100,7 +4100,7 @@ if (character) {
 
       {statsEditorOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setStatsEditorOpen(false)} />
+          <div className="absolute inset-0 bg-black/50 light:bg-black/35" onClick={() => setStatsEditorOpen(false)} />
           <div className="relative w-full max-w-md rounded-xl border dark:bg-bg-dark dark:border-border-dark light:bg-bg-light light:border-border-light shadow-2xl p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-bold dark:text-text-dark light:text-text-light">
@@ -4108,7 +4108,7 @@ if (character) {
               </h3>
               <button
                 onClick={() => setStatsEditorOpen(false)}
-                className="p-1 rounded hover:bg-white/10 dark:text-text-dark-muted light:text-text-light-muted transition-colors"
+                className="p-1 rounded hover:bg-white/10 dark:text-text-dark-muted light:text-text-light-muted transition-colors light:hover:bg-bg-light-3"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -4203,7 +4203,7 @@ if (character) {
 
       {genderPickerOpen && !readOnly && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setGenderPickerOpen(false)} />
+          <div className="absolute inset-0 bg-black/50 light:bg-black/35" onClick={() => setGenderPickerOpen(false)} />
           <div className="relative w-full max-w-xs rounded-xl border dark:bg-bg-dark dark:border-border-dark light:bg-bg-light light:border-border-light shadow-2xl p-6">
             <h3 className="text-lg font-bold mb-4 text-center dark:text-text-dark light:text-text-light">
               选择性别
@@ -4230,7 +4230,7 @@ if (character) {
             </div>
             <button
               onClick={() => setGenderPickerOpen(false)}
-              className="w-full mt-4 py-2 text-sm rounded-lg border transition-colors dark:border-border-dark dark:text-text-dark dark:hover:bg-card-dark light:border-border-light light:text-text-light light:hover:bg-card-light"
+              className="w-full mt-4 py-2 text-sm rounded-lg border transition-colors dark:border-border-dark dark:text-text-dark dark:hover:bg-card-dark light:border-border-light light:text-text-light light:hover:bg-bg-light-2"
             >
               取消
             </button>
@@ -4273,7 +4273,7 @@ if (character) {
       {/* 数据来源弹窗（页面只读区徽标点击展开；解析授予与手动标记分区展示） */}
       {sourceDialog && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setSourceDialog(null)} />
+          <div className="absolute inset-0 bg-black/50 light:bg-black/35" onClick={() => setSourceDialog(null)} />
           <div className="relative w-full max-w-sm rounded-xl border p-5 dark:bg-bg-dark dark:border-border-dark light:bg-bg-light light:border-border-light shadow-2xl">
             <div className="flex items-center gap-2 mb-3">
               <Tag className="w-4 h-4 text-primary flex-shrink-0" />
@@ -4328,7 +4328,7 @@ if (character) {
 
       {/* 变更提交弹窗：diff 明细 + 玩家说明（draftMode 专用） */}
       {submitDialogOpen && draftMode && character && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60" onClick={() => setSubmitDialogOpen(false)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 light:bg-black/40" onClick={() => setSubmitDialogOpen(false)}>
           <div
             className="w-full max-w-2xl max-h-[85vh] overflow-hidden rounded-xl border dark:bg-card-dark dark:border-border-dark light:bg-card-light light:border-border-light flex flex-col"
             onClick={(e) => e.stopPropagation()}
@@ -4340,7 +4340,7 @@ if (character) {
                   {summarizeDiff(draftDiffRows)}，DM 批准后写入正式角色卡
                 </p>
               </div>
-              <button onClick={() => setSubmitDialogOpen(false)} className="p-1.5 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light">
+              <button onClick={() => setSubmitDialogOpen(false)} className="p-1.5 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light light:hover:bg-bg-light-3">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -4361,12 +4361,12 @@ if (character) {
                 onChange={(e) => setSubmitNote(e.target.value)}
                 placeholder="变更说明（可选）：告诉 DM 这次改动的缘由，如「升级后属性重排」「买了新装备」"
                 rows={2}
-                className="w-full px-3 py-2 text-sm rounded-lg border resize-none outline-none focus:border-primary dark:bg-card-dark-hover dark:border-border-dark dark:text-text-dark light:bg-card-light-hover light:border-border-light light:text-text-light"
+                className="w-full px-3 py-2 text-sm rounded-lg border resize-none outline-none focus:border-primary dark:bg-card-dark-hover dark:border-border-dark dark:text-text-dark light:bg-bg-light-2-hover light:border-border-light light:text-text-light"
               />
               <div className="flex justify-end gap-2">
                 <button
                   onClick={() => setSubmitDialogOpen(false)}
-                  className="px-3 py-1.5 text-sm rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/10"
+                  className="px-3 py-1.5 text-sm rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/10 light:hover:bg-bg-light-3"
                 >
                   取消
                 </button>
@@ -4386,7 +4386,7 @@ if (character) {
       {/* 成长路径窗口：由等级/经验面板按钮打开，替代原独立的「成长路径」区块 */}
       {growthPathOpen && character && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 light:bg-black/40"
           onClick={() => setGrowthPathOpen(false)}
         >
           <div
@@ -4407,7 +4407,7 @@ if (character) {
               </div>
               <button
                 onClick={() => setGrowthPathOpen(false)}
-                className="p-1.5 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light"
+                className="p-1.5 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light light:hover:bg-bg-light-3"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -4422,7 +4422,7 @@ if (character) {
       {/* 基础信息变更确认：身份类变更影响面大，落库前先充分声明影响 */}
       {pendingBaseChange && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 light:bg-black/40"
           onClick={() => setPendingBaseChange(null)}
         >
           <div
@@ -4457,7 +4457,7 @@ if (character) {
             <div className="flex justify-end gap-2 p-4 border-t dark:border-border-dark light:border-border-light">
               <button
                 onClick={() => setPendingBaseChange(null)}
-                className="px-3 py-1.5 text-sm rounded-lg border transition-colors dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/10"
+                className="px-3 py-1.5 text-sm rounded-lg border transition-colors dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/10 light:hover:bg-bg-light-3"
               >
                 取消
               </button>

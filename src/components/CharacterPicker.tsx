@@ -62,7 +62,7 @@ export default function CharacterPicker({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
+      <div className="absolute inset-0 bg-black/70 light:bg-black/40 backdrop-blur-sm" onClick={onClose} />
       <div className="relative w-full h-full max-w-4xl max-h-[90vh] m-4 flex flex-col rounded-2xl border dark:bg-bg-dark dark:border-border-dark light:bg-bg-light light:border-border-light shadow-2xl overflow-hidden">
         <div className="flex items-center justify-between px-6 py-4 border-b dark:border-border-dark light:border-border-light flex-shrink-0">
           <h2 className="text-xl font-bold flex items-center gap-2 dark:text-text-dark light:text-text-light">
@@ -71,7 +71,7 @@ export default function CharacterPicker({
           </h2>
           <button
             onClick={onClose}
-            className="p-1 rounded-lg hover:bg-white/10 dark:text-text-dark-muted light:text-text-light-muted"
+            className="p-1 rounded-lg hover:bg-white/10 dark:text-text-dark-muted light:text-text-light-muted light:hover:bg-bg-light-3"
           >
             <X className="w-5 h-5" />
           </button>
@@ -107,7 +107,7 @@ export default function CharacterPicker({
                 <button
                   key={character.id}
                   onClick={() => handleSelect(character)}
-                  className="w-full text-left p-4 rounded-xl border transition-colors hover:border-primary dark:border-border-dark dark:bg-bg-dark dark:hover:bg-white/5 light:border-border-light light:bg-bg-light-2 light:hover:bg-white/70"
+                  className="w-full text-left p-4 rounded-xl border transition-colors hover:border-primary dark:border-border-dark dark:bg-bg-dark dark:hover:bg-white/5 light:border-border-light light:bg-bg-light-2 light:hover:bg-bg-light-3"
                 >
                   <div className="flex items-center justify-between gap-4">
                     <div className="flex-1 min-w-0">

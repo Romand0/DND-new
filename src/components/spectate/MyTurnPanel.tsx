@@ -77,14 +77,14 @@ function DialogShell({ title, onClose, children, footer }: {
   footer?: React.ReactNode;
 }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 light:bg-black/35" onClick={onClose}>
       <div
         className="dark:bg-card-dark light:bg-card-light rounded-xl shadow-2xl w-[92vw] max-w-md max-h-[85vh] overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-4 py-3 border-b dark:border-border-dark light:border-border-light shrink-0">
           <h4 className="font-bold dark:text-text-dark light:text-text-light">{title}</h4>
-          <button onClick={onClose} className="p-1 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light">
+          <button onClick={onClose} className="p-1 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light light:hover:bg-bg-light-3">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -526,7 +526,7 @@ export default function MyTurnPanel({ actor, roster, round, baseSeq, send, resul
           <select
             value={target?.id ?? ''}
             onChange={(e) => setTargetId(e.target.value)}
-            className="px-2 py-1.5 rounded-lg border text-sm dark:bg-card-dark dark:border-border-dark dark:text-text-dark light:bg-card-light light:border-border-light light:text-text-light"
+            className="px-2 py-1.5 rounded-lg border text-sm dark:bg-card-dark dark:border-border-dark dark:text-text-dark light:bg-bg-light-2 light:border-border-light light:text-text-light"
             title="攻击目标（施法目标在施法弹窗内选择）"
           >
             {targets.map((t) => (

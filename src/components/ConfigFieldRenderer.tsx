@@ -167,7 +167,7 @@ export default function ConfigFieldRenderer({ schema, value, onChange, isDark, p
           <button
             type="button"
             onClick={() => onChange([...rows, itemDefaults()])}
-            className="w-full py-1 text-[10px] rounded border border-dashed dark:border-border-dark light:border-border-light dark:text-text-dark-muted light:text-text-light-muted hover:bg-white/5"
+            className="w-full py-1 text-[10px] rounded border border-dashed dark:border-border-dark light:border-border-light dark:text-text-dark-muted light:text-text-light-muted hover:bg-white/5 light:hover:bg-bg-light-3"
           >
             + 添加一档
           </button>

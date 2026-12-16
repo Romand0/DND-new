@@ -1096,7 +1096,7 @@ export default function CombatantInfoPanel({ combatant, onClose, combatants = []
                 <div className="rounded-lg border border-amber-500/40 overflow-hidden">
                   <button
                     onClick={() => toggleStatusExpand('concentration')}
-                    className="w-full flex items-center justify-between px-3 py-2 text-left hover:bg-white/5 transition-colors"
+                    className="w-full flex items-center justify-between px-3 py-2 text-left hover:bg-white/5 transition-colors light:hover:bg-bg-light-3"
                   >
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-medium dark:text-text-dark light:text-text-light">专注</span>
@@ -1151,7 +1151,7 @@ export default function CombatantInfoPanel({ combatant, onClose, combatants = []
                 <div className="rounded-lg border border-sky-500/40 overflow-hidden">
                   <button
                     onClick={() => toggleStatusExpand('bardic')}
-                    className="w-full flex items-center justify-between px-3 py-2 text-left hover:bg-white/5 transition-colors"
+                    className="w-full flex items-center justify-between px-3 py-2 text-left hover:bg-white/5 transition-colors light:hover:bg-bg-light-3"
                   >
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-medium dark:text-text-dark light:text-text-light">激励骰</span>
@@ -1205,7 +1205,7 @@ export default function CombatantInfoPanel({ combatant, onClose, combatants = []
                 <div className="rounded-lg border dark:border-border-dark light:border-border-light overflow-hidden">
                   <button
                     onClick={() => toggleStatusExpand('incapacitated')}
-                    className="w-full flex items-center justify-between px-3 py-2 text-left hover:bg-white/5 transition-colors"
+                    className="w-full flex items-center justify-between px-3 py-2 text-left hover:bg-white/5 transition-colors light:hover:bg-bg-light-3"
                   >
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-medium dark:text-text-dark light:text-text-light">失能</span>
@@ -1398,7 +1398,7 @@ export default function CombatantInfoPanel({ combatant, onClose, combatants = []
                           type="button"
                           title="授予 1 个附赠动作（特性/法术赋予时使用）"
                           onClick={() => combatStore.grantBonusAction(record.id, combatant.id)}
-                          className="p-0.5 rounded hover:bg-white/10 dark:text-text-dark-muted light:text-text-light-muted"
+                          className="p-0.5 rounded hover:bg-white/10 dark:text-text-dark-muted light:text-text-light-muted light:hover:bg-bg-light-3"
                         >
                           <Plus className="w-3.5 h-3.5" />
                         </button>
@@ -1429,7 +1429,7 @@ export default function CombatantInfoPanel({ combatant, onClose, combatants = []
                             type="button"
                             disabled={disabled}
                             onClick={onClick}
-                            className={`rounded px-1.5 py-0.5 text-[10px] ${disabled ? 'bg-text-dark/10 text-text-dark/40' : 'bg-violet-500/20 text-violet-300 hover:bg-violet-500/30'}`}
+                            className={`rounded px-1.5 py-0.5 text-[10px] ${disabled ? 'bg-text-dark/10 dark:text-text-dark/40 light:bg-bg-light-3 light:text-text-light-muted' : 'bg-violet-500/20 dark:text-violet-300 light:text-violet-700 hover:bg-violet-500/30'}`}
                           >
                             消耗
                           </button>
@@ -1541,10 +1541,10 @@ export default function CombatantInfoPanel({ combatant, onClose, combatants = []
                         disabled={!clickable}
                         className={`flex items-center justify-between px-2 py-1.5 rounded text-xs text-left transition-colors ${
                           clickable
-                            ? 'dark:bg-bg-dark-2 light:bg-gray-100 dark:text-text-dark light:text-text-light hover:bg-primary/15 active:scale-[0.98]'
+                            ? 'dark:bg-bg-dark-2 light:bg-bg-light-2 dark:text-text-dark light:text-text-light hover:bg-primary/15 active:scale-[0.98]'
                             : implemented
-                              ? 'dark:bg-bg-dark-2/50 light:bg-gray-50 dark:text-text-dark light:text-text-light opacity-80 cursor-default'
-                              : 'dark:bg-bg-dark-2/50 light:bg-gray-50 dark:text-text-dark-muted light:text-text-light-muted opacity-70 cursor-not-allowed'
+                              ? 'dark:bg-bg-dark-2/50 light:bg-bg-light-2 dark:text-text-dark light:text-text-light opacity-80 cursor-default'
+                              : 'dark:bg-bg-dark-2/50 light:bg-bg-light-2 dark:text-text-dark-muted light:text-text-light-muted opacity-70 cursor-not-allowed'
                         }`}
                       >
                         <span>{ACTION_LABELS[type]}</span>
@@ -1565,8 +1565,8 @@ export default function CombatantInfoPanel({ combatant, onClose, combatants = []
                         disabled={!clickable}
                         className={`col-span-2 flex items-center justify-between px-2 py-1.5 rounded text-xs text-left transition-colors ${
                           clickable
-                            ? 'dark:bg-bg-dark-2 light:bg-gray-100 dark:text-text-dark light:text-text-light hover:bg-violet-500/15 active:scale-[0.98]'
-                            : 'dark:bg-bg-dark-2/50 light:bg-gray-50 dark:text-text-dark-muted light:text-text-light-muted opacity-70 cursor-not-allowed'
+                            ? 'dark:bg-bg-dark-2 light:bg-bg-light-2 dark:text-text-dark light:text-text-light hover:bg-violet-500/15 active:scale-[0.98]'
+                            : 'dark:bg-bg-dark-2/50 light:bg-bg-light-2 dark:text-text-dark-muted light:text-text-light-muted opacity-70 cursor-not-allowed'
                         }`}
                       >
                         <span>多重攻击</span>
@@ -1588,8 +1588,8 @@ export default function CombatantInfoPanel({ combatant, onClose, combatants = []
                         title={[b.recharge, b.shape, b.dc ? `DC${b.dc}${b.ability ?? ''}豁免` : '', b.halfOnSave ? '豁免成功则伤害减半' : ''].filter(Boolean).join(' · ')}
                         className={`col-span-2 flex items-center justify-between px-2 py-1.5 rounded text-xs text-left transition-colors ${
                           blocked
-                            ? 'dark:bg-bg-dark-2/50 light:bg-gray-50 dark:text-text-dark-muted light:text-text-light-muted opacity-70 cursor-not-allowed'
-                            : 'dark:bg-bg-dark-2 light:bg-gray-100 dark:text-text-dark light:text-text-light hover:bg-orange-500/15 active:scale-[0.98]'
+                            ? 'dark:bg-bg-dark-2/50 light:bg-bg-light-2 dark:text-text-dark-muted light:text-text-light-muted opacity-70 cursor-not-allowed'
+                            : 'dark:bg-bg-dark-2 light:bg-bg-light-2 dark:text-text-dark light:text-text-light hover:bg-orange-500/15 active:scale-[0.98]'
                         }`}
                       >
                         <span className="truncate">吐息武器：{b.name}</span>
@@ -1610,7 +1610,7 @@ export default function CombatantInfoPanel({ combatant, onClose, combatants = []
                     type="button"
                     onClick={onForcedMoveClick}
                     disabled={sealed || actionsLocked}
-                    className={`mt-1.5 w-full px-2 py-1.5 rounded text-xs text-left transition-colors dark:bg-bg-dark-2 light:bg-gray-100 dark:text-text-dark light:text-text-light active:scale-[0.98] ${sealed || actionsLocked ? 'opacity-50 cursor-not-allowed' : 'hover:bg-primary/15'}`}
+                    className={`mt-1.5 w-full px-2 py-1.5 rounded text-xs text-left transition-colors dark:bg-bg-dark-2 light:bg-bg-light-2 dark:text-text-dark light:text-text-light active:scale-[0.98] ${sealed || actionsLocked ? 'opacity-50 cursor-not-allowed' : 'hover:bg-primary/15'}`}
                   >
                     强制位移（推离/推近）
                   </button>
@@ -1645,7 +1645,7 @@ export default function CombatantInfoPanel({ combatant, onClose, combatants = []
         </div>
 
         {selectingHand && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setSelectingHand(null)}>
+          <div className="fixed inset-0 bg-black/50 light:bg-black/35 flex items-center justify-center p-4 z-50" onClick={() => setSelectingHand(null)}>
             <div className="bg-white dark:bg-bg-dark rounded-lg border dark:border-border-dark light:border-border-light w-full max-w-sm relative flex flex-col max-h-[80vh]" onClick={(e) => e.stopPropagation()}>
               {/* 头部 */}
               <div className="flex items-center justify-between p-3 border-b dark:border-border-dark light:border-border-light shrink-0">
@@ -1740,7 +1740,7 @@ export default function CombatantInfoPanel({ combatant, onClose, combatants = []
 
         {/* 变更信息编辑弹窗 */}
         {showChangesEditor && equipmentChanges && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setShowChangesEditor(false)}>
+          <div className="fixed inset-0 bg-black/50 light:bg-black/35 flex items-center justify-center p-4 z-50" onClick={() => setShowChangesEditor(false)}>
             <div className="bg-white dark:bg-bg-dark rounded-lg border dark:border-border-dark light:border-border-light w-full max-w-sm relative flex flex-col max-h-[80vh]" onClick={(e) => e.stopPropagation()}>
               {/* 头部 */}
               <div className="flex items-center justify-between p-3 border-b dark:border-border-dark light:border-border-light shrink-0">

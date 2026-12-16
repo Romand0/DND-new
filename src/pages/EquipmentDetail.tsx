@@ -88,7 +88,7 @@ export default function EquipmentDetail() {
     return (
       <div className="max-w-2xl mx-auto space-y-6">
         <div className="flex items-center gap-4">
-          <button onClick={goBack} className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light">
+          <button onClick={goBack} className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light light:hover:bg-bg-light-3">
             <ChevronLeft className="w-5 h-5" />
           </button>
           <h1 className="text-2xl font-bold dark:text-text-dark light:text-text-light">装备详情</h1>
@@ -112,7 +112,7 @@ export default function EquipmentDetail() {
   return (
     <div className="max-w-2xl mx-auto space-y-6">
       <div className="flex items-center gap-4">
-        <button onClick={goBack} className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light">
+        <button onClick={goBack} className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light light:hover:bg-bg-light-3">
           <ChevronLeft className="w-5 h-5" />
         </button>
         <div className="flex-1 min-w-0">
@@ -163,7 +163,7 @@ export default function EquipmentDetail() {
             ) : (
               <>
                 <button onClick={() => setEditorOpen(true)}
-                  className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light">
+                  className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light light:hover:bg-bg-light-3">
                   <Edit className="w-5 h-5" />
                 </button>
                 <button onClick={() => setDeleteConfirm(true)}
@@ -308,7 +308,7 @@ export default function EquipmentDetail() {
       )}
 
       {deleteConfirm && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 light:bg-black/35 flex items-center justify-center z-50 p-4">
           <div className="rounded-xl border p-6 dark:bg-card-dark dark:border-border-dark light:bg-card-light light:border-border-light max-w-sm w-full">
             <h3 className="text-lg font-bold mb-2 dark:text-text-dark light:text-text-light">确认删除</h3>
             <p className="text-sm dark:text-text-dark-muted light:text-text-light-muted mb-4">
@@ -316,7 +316,7 @@ export default function EquipmentDetail() {
             </p>
             <div className="flex gap-3">
               <button onClick={() => setDeleteConfirm(false)} disabled={saving}
-                className="flex-1 px-4 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/10 disabled:opacity-50">
+                className="flex-1 px-4 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/10 disabled:opacity-50 light:hover:bg-bg-light-3">
                 取消
               </button>
               <button onClick={handleDelete} disabled={saving}

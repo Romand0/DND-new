@@ -35,7 +35,7 @@ export default function ReviewPanel({ submission, onClose, onResolved }: Props) 
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+    <div className="fixed inset-0 bg-black/50 light:bg-black/35 flex items-center justify-center z-50 p-4">
       <div className="w-full max-w-lg rounded-xl border dark:bg-card-dark dark:border-border-dark light:bg-card-light light:border-border-light">
         <div className="flex items-center justify-between gap-3 px-5 py-4 border-b dark:border-border-dark light:border-border-light">
           <div className="flex items-center gap-2 min-w-0">
@@ -46,7 +46,7 @@ export default function ReviewPanel({ submission, onClose, onResolved }: Props) 
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light"
+            className="p-1.5 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light light:hover:bg-bg-light-3"
           >
             <X className="w-5 h-5" />
           </button>

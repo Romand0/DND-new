@@ -171,7 +171,7 @@ export default function TableRing({ seats, selectedUserId, readOnly = false, cen
             ? 'cursor-not-allowed bg-black/10 text-white/45 line-through dark:bg-white/5'
             : isArmed
               ? 'bg-white text-primary shadow'
-              : 'bg-white/15 text-white hover:bg-white/25'
+              : 'bg-white/15 light:bg-bg-light-2 text-white hover:bg-white/25 light:hover:bg-bg-light-3'
         }`}
       >
         <Icon className="h-3.5 w-3.5" />

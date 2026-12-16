@@ -122,7 +122,7 @@ export default function MonsterPicker({ isOpen, onClose, onSelect, selectedId, e
 
   return createPortal(
     <div className="fixed inset-0 z-[60] flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
+      <div className="absolute inset-0 bg-black/70 light:bg-black/40 backdrop-blur-sm" onClick={onClose} />
       <div className="relative w-full h-full max-w-4xl max-h-[90vh] m-4 flex flex-col rounded-2xl border dark:bg-bg-dark dark:border-border-dark light:bg-bg-light light:border-border-light shadow-2xl overflow-hidden">
         {/* 顶部栏 */}
         <div className="flex items-center justify-between px-6 py-4 border-b dark:border-border-dark light:border-border-light flex-shrink-0">
@@ -132,7 +132,7 @@ export default function MonsterPicker({ isOpen, onClose, onSelect, selectedId, e
           </h2>
           <button
             onClick={onClose}
-            className="p-1 rounded-lg hover:bg-white/10 dark:text-text-dark-muted light:text-text-light-muted"
+            className="p-1 rounded-lg hover:bg-white/10 dark:text-text-dark-muted light:text-text-light-muted light:hover:bg-bg-light-3"
           >
             <X className="w-5 h-5" />
           </button>
@@ -213,7 +213,7 @@ export default function MonsterPicker({ isOpen, onClose, onSelect, selectedId, e
                     className={`flex items-center gap-3 px-4 py-3 rounded-xl border cursor-pointer transition-colors ${
                       selected
                         ? 'border-primary bg-primary/10'
-                        : 'dark:border-border-dark light:border-border-light hover:border-primary dark:hover:bg-white/5 light:hover:bg-white/70'
+                        : 'dark:border-border-dark light:border-border-light hover:border-primary dark:hover:bg-white/5 light:hover:bg-bg-light-3'
                     }`}
                   >
                     <div className="flex-1 min-w-0">

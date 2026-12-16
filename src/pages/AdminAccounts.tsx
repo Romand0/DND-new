@@ -251,7 +251,7 @@ export default function AdminAccounts() {
                   return (
                     <tr
                       key={u.id}
-                      className="border-b dark:border-border-dark/40 light:border-border-light/40 hover:bg-white/5"
+                      className="border-b dark:border-border-dark/40 light:border-border-light/40 hover:bg-white/5 light:hover:bg-bg-light-3"
                     >
                       <td className="py-2 pr-6 font-medium dark:text-text-dark light:text-text-light whitespace-nowrap">
                         {u.username}
@@ -392,7 +392,7 @@ export default function AdminAccounts() {
       {/* 操作弹窗 */}
       {modal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 light:bg-black/40"
           onClick={closeModal}
         >
           <div
@@ -406,7 +406,7 @@ export default function AdminAccounts() {
                 {modal.type === 'password' && '重置密码'}
                 {modal.type === 'unbind' && '解绑角色'}
               </h3>
-              <button onClick={closeModal} className="p-1 rounded hover:bg-white/10 text-gray-400">
+              <button onClick={closeModal} className="p-1 rounded hover:bg-white/10 text-gray-400 light:hover:bg-bg-light-3">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -427,7 +427,7 @@ export default function AdminAccounts() {
                       className={`flex-1 px-3 py-2 rounded-lg border text-sm transition-colors ${
                         pendingAdmin === v
                           ? 'border-primary bg-primary/10 text-primary'
-                          : 'dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:bg-white/5'
+                          : 'dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:bg-white/5 light:hover:bg-bg-light-3'
                       }`}
                     >
                       {v ? '管理员' : '成员'}
@@ -479,7 +479,7 @@ export default function AdminAccounts() {
             <div className="flex justify-end gap-2 pt-1">
               <button
                 onClick={closeModal}
-                className="px-4 py-2 text-sm rounded-lg border dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:bg-white/5 transition-colors"
+                className="px-4 py-2 text-sm rounded-lg border dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:bg-white/5 transition-colors light:hover:bg-bg-light-3"
               >
                 取消
               </button>

@@ -14,7 +14,7 @@ export default function RewindDialog(props: Props) {
   const [firstClickDone, setFirstClickDone] = useState(false);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 light:bg-black/40">
       <div className="w-full max-w-md rounded-xl p-5 dark:bg-card-dark light:bg-card-light border dark:border-border-dark light:border-border-light">
         <div className="flex items-start justify-between mb-3">
           <div>
@@ -26,7 +26,7 @@ export default function RewindDialog(props: Props) {
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded hover:bg-white/10"
+            className="p-1 rounded hover:bg-white/10 light:hover:bg-bg-light-3"
           >
             <X className="w-5 h-5" />
           </button>
@@ -63,7 +63,7 @@ export default function RewindDialog(props: Props) {
           <button
             type="button"
             onClick={onClose}
-            className="w-full px-3 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light text-sm hover:bg-white/5 transition-colors"
+            className="w-full px-3 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light text-sm hover:bg-white/5 transition-colors light:hover:bg-bg-light-3"
           >
             取消
           </button>

@@ -566,7 +566,7 @@ export default function SpellCheckStep({
             </button>
             <button
               onClick={() => finalizeSave(legendaryOffer, false)}
-              className="py-2 rounded-lg dark:bg-bg-dark light:bg-bg-light-2 dark:text-text-dark light:text-text-light text-xs font-medium hover:bg-white/10 transition-colors"
+              className="py-2 rounded-lg dark:bg-bg-dark light:bg-bg-light-2 dark:text-text-dark light:text-text-light text-xs font-medium hover:bg-white/10 transition-colors light:hover:bg-bg-light-3"
             >
               接受失败
             </button>

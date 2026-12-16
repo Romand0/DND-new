@@ -62,7 +62,7 @@ export default function CombatantTraitPanel(props: Props) {
                     <button
                       type="button"
                       onClick={() => onUse(f)}
-                      className="flex-shrink-0 flex items-center gap-1 px-2 py-1 rounded text-xs transition-colors dark:bg-bg-dark-2 light:bg-gray-100 dark:text-text-dark light:text-text-light hover:bg-primary/15 active:scale-[0.98]"
+                      className="flex-shrink-0 flex items-center gap-1 px-2 py-1 rounded text-xs transition-colors dark:bg-bg-dark-2 light:bg-bg-light-2 dark:text-text-dark light:text-text-light hover:bg-primary/15 active:scale-[0.98]"
                       title="使用该特性（未接引擎的跳转手动记录）"
                     >
                       <Wand2 className="w-3 h-3" />

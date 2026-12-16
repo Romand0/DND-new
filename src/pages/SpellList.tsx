@@ -112,7 +112,7 @@ const SpellRow = memo(function SpellRow(props: SpellRowProps) {
   const { spell, isAdmin, onOpen, onEdit, onDelete } = props;
   return (
     <div
-      className="grid items-center h-12 border-b last:border-0 dark:border-border-dark/50 light:border-border-light/50 hover:bg-white/5 transition-colors"
+      className="grid items-center h-12 border-b last:border-0 dark:border-border-dark/50 light:border-border-light/50 hover:bg-white/5 transition-colors light:hover:bg-bg-light-3"
       style={{ gridTemplateColumns: isAdmin ? GRID_TMPL_DM : GRID_TMPL_BASE }}
     >
       <div className="px-4 min-w-0">
@@ -132,7 +132,7 @@ const SpellRow = memo(function SpellRow(props: SpellRowProps) {
       <div className="justify-self-center text-xs font-mono dark:text-text-dark-muted light:text-text-light-muted">{getComponentAbbr(spell.components)}</div>
       {isAdmin && (
         <div className="px-4 flex items-center justify-end gap-1">
-          <button onClick={() => onEdit(spell)} className="p-1.5 rounded hover:bg-white/10 dark:text-text-dark-muted light:text-text-light-muted hover:text-primary" title="编辑"><Edit2 className="w-4 h-4" /></button>
+          <button onClick={() => onEdit(spell)} className="p-1.5 rounded hover:bg-white/10 dark:text-text-dark-muted light:text-text-light-muted hover:text-primary light:hover:bg-bg-light-3" title="编辑"><Edit2 className="w-4 h-4" /></button>
           <button onClick={() => onDelete(spell.id)} className="p-1.5 rounded hover:bg-danger/20 dark:text-text-dark-muted light:text-text-light-muted hover:text-danger" title="删除"><Trash2 className="w-4 h-4" /></button>
         </div>
       )}
@@ -159,7 +159,7 @@ const SpellCard = memo(function SpellCard(props: SpellCardProps) {
         </button>
         {isAdmin && (
           <div className="flex items-center gap-1">
-            <button onClick={() => onEdit(spell)} className="p-1.5 rounded hover:bg-white/10 dark:text-text-dark-muted light:text-text-light-muted hover:text-primary" title="编辑"><Edit2 className="w-4 h-4" /></button>
+            <button onClick={() => onEdit(spell)} className="p-1.5 rounded hover:bg-white/10 dark:text-text-dark-muted light:text-text-light-muted hover:text-primary light:hover:bg-bg-light-3" title="编辑"><Edit2 className="w-4 h-4" /></button>
             <button onClick={() => onDelete(spell.id)} className="p-1.5 rounded hover:bg-danger/20 dark:text-text-dark-muted light:text-text-light-muted hover:text-danger" title="删除"><Trash2 className="w-4 h-4" /></button>
           </div>
         )}
@@ -454,13 +454,13 @@ export default function SpellList() {
           <span className="text-xs font-medium dark:text-text-dark-muted light:text-text-light-muted shrink-0 w-10">环级</span>
           <button
             onClick={() => setLevelFilter('all')}
-            className={`px-2.5 py-1 rounded-full text-xs transition-colors ${levelFilter === 'all' ? 'bg-primary text-white' : 'dark:bg-white/5 light:bg-white/60 dark:text-text-dark light:text-text-light hover:bg-primary/10'}`}
+            className={`px-2.5 py-1 rounded-full text-xs transition-colors ${levelFilter === 'all' ? 'bg-primary text-white' : 'dark:bg-white/5 light:bg-bg-light-2 dark:text-text-dark light:text-text-light hover:bg-primary/10'}`}
           >全部</button>
           {[0,1,2,3,4,5,6,7,8,9].map(l => (
             <button
               key={l}
               onClick={() => setLevelFilter(levelFilter === l ? 'all' : l)}
-              className={`px-2.5 py-1 rounded-full text-xs transition-colors ${levelFilter === l ? 'bg-primary text-white' : 'dark:bg-white/5 light:bg-white/60 dark:text-text-dark light:text-text-light hover:bg-primary/10'}`}
+              className={`px-2.5 py-1 rounded-full text-xs transition-colors ${levelFilter === l ? 'bg-primary text-white' : 'dark:bg-white/5 light:bg-bg-light-2 dark:text-text-dark light:text-text-light hover:bg-primary/10'}`}
             >{levelLabels[l]}</button>
           ))}
         </div>
@@ -472,7 +472,7 @@ export default function SpellList() {
               <button
                 key={cls}
                 onClick={() => setClassesFilter(prev => toggleTag(prev, cls))}
-                className={`px-2.5 py-1 rounded-full text-xs transition-colors ${classesFilter.includes(cls) ? 'bg-primary text-white' : 'dark:bg-white/5 light:bg-white/60 dark:text-text-dark light:text-text-light hover:bg-primary/10'}`}
+                className={`px-2.5 py-1 rounded-full text-xs transition-colors ${classesFilter.includes(cls) ? 'bg-primary text-white' : 'dark:bg-white/5 light:bg-bg-light-2 dark:text-text-dark light:text-text-light hover:bg-primary/10'}`}
               >{cls}</button>
             ))}
           </div>
@@ -485,7 +485,7 @@ export default function SpellList() {
               <button
                 key={sch}
                 onClick={() => setSchoolFilter(prev => toggleTag(prev, sch))}
-                className={`px-2.5 py-1 rounded-full text-xs transition-colors ${schoolFilter.includes(sch) ? 'bg-primary text-white' : 'dark:bg-white/5 light:bg-white/60 dark:text-text-dark light:text-text-light hover:bg-primary/10'}`}
+                className={`px-2.5 py-1 rounded-full text-xs transition-colors ${schoolFilter.includes(sch) ? 'bg-primary text-white' : 'dark:bg-white/5 light:bg-bg-light-2 dark:text-text-dark light:text-text-light hover:bg-primary/10'}`}
               >{sch}</button>
             ))}
           </div>
@@ -516,7 +516,7 @@ export default function SpellList() {
 
       {deleteConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setDeleteConfirm(null)} />
+          <div className="absolute inset-0 bg-black/50 light:bg-black/35" onClick={() => setDeleteConfirm(null)} />
           <div className="relative w-full max-w-sm rounded-xl border p-6 dark:bg-bg-dark dark:border-border-dark light:bg-bg-light light:border-border-light shadow-2xl">
             <h3 className="text-lg font-bold mb-2 dark:text-text-dark light:text-text-light">确认删除</h3>
             <p className="text-sm mb-6 dark:text-text-dark-muted light:text-text-light-muted">
@@ -524,7 +524,7 @@ export default function SpellList() {
             </p>
             <div className="flex justify-end gap-3">
               <button onClick={() => setDeleteConfirm(null)} disabled={saving}
-                className="px-4 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/10 disabled:opacity-50">
+                className="px-4 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/10 disabled:opacity-50 light:hover:bg-bg-light-3">
                 取消
               </button>
               <button onClick={() => handleDeleteSpell(deleteConfirm)} disabled={saving}

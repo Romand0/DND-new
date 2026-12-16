@@ -145,7 +145,7 @@ export default function FlowGraphView({ flow }: FlowGraphViewProps) {
 
       <div
         ref={containerRef}
-        className="w-full h-[65vh] overflow-auto rounded-xl border dark:bg-bg-dark light:bg-gray-50 dark:border-border-dark light:border-border-light select-none"
+        className="w-full h-[65vh] overflow-auto rounded-xl border dark:bg-bg-dark light:bg-bg-light-2 dark:border-border-dark light:border-border-light select-none"
       >
         <div style={{ width: layout.width * scale, height: layout.height * scale, position: 'relative' }}>
           <div

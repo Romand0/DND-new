@@ -128,7 +128,7 @@ export default function SpectatorTable({
                   key={roundIndex}
                   onClick={() => toggleRound(roundIndex)}
                   className={`border-t dark:border-border-dark/50 light:border-border-light/50 cursor-pointer select-none ${
-                    isCurrentRound ? 'bg-yellow-400/5 dark:bg-yellow-300/5' : 'hover:bg-white/5'
+                    isCurrentRound ? 'bg-yellow-400/5 dark:bg-yellow-300/5' : 'hover:bg-white/5 light:hover:bg-bg-light-3'
                   }`}
                 >
                   <td

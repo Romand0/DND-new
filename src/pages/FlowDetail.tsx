@@ -62,7 +62,7 @@ export default function FlowDetail() {
     return (
       <div className="space-y-6">
         <button onClick={goBack}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border transition-colors dark:border-border-dark dark:text-text-dark dark:hover:bg-card-dark light:border-border-light light:text-text-light light:hover:bg-card-light">
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border transition-colors dark:border-border-dark dark:text-text-dark dark:hover:bg-card-dark light:border-border-light light:text-text-light light:hover:bg-bg-light-2">
           <ArrowLeft className="w-4 h-4" /> 返回列表
         </button>
         <div className="text-center py-20">
@@ -77,13 +77,13 @@ export default function FlowDetail() {
       {/* 顶部导航 + DM 操作 */}
       <div className="flex items-center justify-between">
         <button onClick={goBack}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border transition-colors dark:border-border-dark dark:text-text-dark dark:hover:bg-card-dark light:border-border-light light:text-text-light light:hover:bg-card-light">
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border transition-colors dark:border-border-dark dark:text-text-dark dark:hover:bg-card-dark light:border-border-light light:text-text-light light:hover:bg-bg-light-2">
           <ArrowLeft className="w-4 h-4" /> 返回列表
         </button>
         {isAdmin && (
           <div className="flex gap-2">
             <button onClick={() => navigate(`/flow-editor/${id}`)}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark hover:bg-white/10 light:border-border-light light:text-text-light">
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark hover:bg-white/10 light:border-border-light light:text-text-light light:hover:bg-bg-light-3">
               <Edit2 className="w-4 h-4" /> 编辑
             </button>
             <button onClick={() => setDeleteConfirm(true)}
@@ -121,7 +121,7 @@ export default function FlowDetail() {
           {/* 流程描述 */}
           <div>
             <h3 className="text-sm font-semibold mb-2 dark:text-text-dark light:text-text-light">描述</h3>
-            <div className="p-4 rounded-lg dark:bg-white/5 light:bg-white/50 text-sm leading-relaxed dark:text-text-dark light:text-text-light">
+            <div className="p-4 rounded-lg dark:bg-white/5 light:bg-bg-light-2 text-sm leading-relaxed dark:text-text-dark light:text-text-light">
               {flow.description || '暂无描述'}
             </div>
           </div>
@@ -157,7 +157,7 @@ export default function FlowDetail() {
                 </h3>
                 <button
                   onClick={() => setBindingTab(!bindingTab)}
-                  className="px-4 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/10"
+                  className="px-4 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/10 light:hover:bg-bg-light-3"
                 >
                   {bindingTab ? '隐藏' : '显示'}
                 </button>
@@ -181,7 +181,7 @@ export default function FlowDetail() {
       {/* 删除确认 */}
       {deleteConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setDeleteConfirm(false)} />
+          <div className="absolute inset-0 bg-black/50 light:bg-black/35" onClick={() => setDeleteConfirm(false)} />
           <div className="relative w-full max-w-sm rounded-xl border p-6 dark:bg-bg-dark dark:border-border-dark light:bg-bg-light light:border-border-light shadow-2xl">
             <h3 className="text-lg font-bold mb-2 dark:text-text-dark light:text-text-light">确认删除</h3>
             <p className="text-sm mb-6 dark:text-text-dark-muted light:text-text-light-muted">
@@ -189,7 +189,7 @@ export default function FlowDetail() {
             </p>
             <div className="flex justify-end gap-3">
               <button onClick={() => setDeleteConfirm(false)} disabled={saving}
-                className="px-4 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/10 disabled:opacity-50">
+                className="px-4 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/10 disabled:opacity-50 light:hover:bg-bg-light-3">
                 取消
               </button>
               <button onClick={handleDelete} disabled={saving}

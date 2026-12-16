@@ -154,7 +154,7 @@ export default function CheckCalculator() {
             className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
               checkKind === kind
                 ? 'bg-primary text-white'
-                : 'border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/5'
+                : 'border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/5 light:hover:bg-bg-light-3'
             }`}
           >
             {label}
@@ -196,7 +196,7 @@ export default function CheckCalculator() {
               className={`flex-1 px-3 py-2 rounded-lg text-sm transition-colors ${
                 manualMode === m
                   ? 'bg-accent/15 text-accent border border-accent/50'
-                  : 'border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/5'
+                  : 'border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/5 light:hover:bg-bg-light-3'
               }`}
             >
               {MODE_LABEL[m]}

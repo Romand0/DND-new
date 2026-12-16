@@ -207,7 +207,7 @@ export default function OutOfCombatCastDialog({ character, spells, onSubmitted, 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 light:bg-black/35">
       <div className="w-full max-w-3xl rounded-xl p-5 dark:bg-card-dark light:bg-card-light border dark:border-border-dark light:border-border-light max-h-[90vh] overflow-y-auto">
         <div className="flex items-start justify-between mb-4 gap-2">
           <div>
@@ -219,7 +219,7 @@ export default function OutOfCombatCastDialog({ character, spells, onSubmitted, 
               {character.name} · 由 DM 在圆桌审批，通过才扣费
             </div>
           </div>
-          <button onClick={onClose} className="p-1 rounded hover:bg-white/10 shrink-0">
+          <button onClick={onClose} className="p-1 rounded hover:bg-white/10 shrink-0 light:hover:bg-bg-light-3">
             <X className="w-5 h-5" />
           </button>
         </div>

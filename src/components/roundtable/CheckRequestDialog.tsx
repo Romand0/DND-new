@@ -89,7 +89,7 @@ export default function CheckRequestDialog({ message, payload, character, onSubm
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 light:bg-black/35">
       <div className="w-full max-w-md rounded-xl p-5 dark:bg-card-dark light:bg-card-light border dark:border-border-dark light:border-border-light max-h-[90vh] overflow-y-auto">
         <div className="flex items-start justify-between mb-4 gap-2">
           <div>
@@ -98,7 +98,7 @@ export default function CheckRequestDialog({ message, payload, character, onSubm
               DM 发给「{payload.characterName}」
             </div>
           </div>
-          <button onClick={onClose} className="p-1 rounded hover:bg-white/10 shrink-0">
+          <button onClick={onClose} className="p-1 rounded hover:bg-white/10 shrink-0 light:hover:bg-bg-light-3">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -231,7 +231,7 @@ export default function CheckRequestDialog({ message, payload, character, onSubm
             <div className="flex gap-2">
               <button
                 onClick={onClose}
-                className="flex-1 px-3 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light text-sm hover:bg-white/5 transition-colors"
+                className="flex-1 px-3 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light text-sm hover:bg-white/5 transition-colors light:hover:bg-bg-light-3"
               >
                 稍后答复
               </button>

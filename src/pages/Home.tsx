@@ -157,7 +157,7 @@ export default function Home() {
               <button
                 key={c.id}
                 onClick={() => enterCampaign(c.id)}
-                className={`group text-left p-5 rounded-xl border transition-all hover:shadow-xl hover:-translate-y-0.5 dark:bg-card-dark dark:border-border-dark light:bg-card-light light:border-border-light dark:hover:border-primary/50 light:hover:border-primary/50 ${
+                className={`group text-left p-5 rounded-xl border transition-all hover:shadow-xl hover:-translate-y-0.5 dark:bg-card-dark dark:border-border-dark light:bg-bg-light-2 light:border-border-light dark:hover:border-primary/50 light:hover:border-primary/50 ${
                   current?.id === c.id ? 'ring-1 ring-primary/60' : ''
                 }`}
               >

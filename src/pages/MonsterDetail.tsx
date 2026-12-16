@@ -70,7 +70,7 @@ export default function MonsterDetail() {
         <div className="flex items-center gap-3">
           <button
             onClick={goBack}
-            className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light"
+            className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light light:hover:bg-bg-light-3"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
@@ -101,7 +101,7 @@ export default function MonsterDetail() {
               <>
                 <button
                   onClick={() => setEditorOpen(true)}
-                  className="flex items-center gap-2 px-4 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:bg-white/5 transition-colors"
+                  className="flex items-center gap-2 px-4 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:bg-white/5 transition-colors light:hover:bg-bg-light-3"
                 >
                   <Edit2 className="w-4 h-4" /> 编辑
                 </button>
@@ -317,7 +317,7 @@ export default function MonsterDetail() {
       {/* 删除确认 */}
       {deleteConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setDeleteConfirm(false)} />
+          <div className="absolute inset-0 bg-black/50 light:bg-black/35" onClick={() => setDeleteConfirm(false)} />
           <div className="relative w-full max-w-sm rounded-xl border p-6 dark:bg-bg-dark dark:border-border-dark light:bg-bg-light light:border-border-light shadow-2xl">
             <h3 className="text-lg font-bold mb-2 dark:text-text-dark light:text-text-light">确认删除</h3>
             <p className="text-sm mb-6 dark:text-text-dark-muted light:text-text-light-muted">
@@ -326,7 +326,7 @@ export default function MonsterDetail() {
             <div className="flex justify-end gap-3">
               <button
                 onClick={() => setDeleteConfirm(false)}
-                className="px-4 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/10"
+                className="px-4 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/10 light:hover:bg-bg-light-3"
               >
                 取消
               </button>

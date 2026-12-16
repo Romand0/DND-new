@@ -48,7 +48,7 @@ export default function TreasureList() {
       <div className="flex items-center gap-4">
         <button
           onClick={goBack}
-          className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light"
+          className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light light:hover:bg-bg-light-3"
         >
           <ChevronLeft className="w-5 h-5" />
         </button>
@@ -129,7 +129,7 @@ export default function TreasureList() {
 
       {/* 删除确认 */}
       {deleteId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 light:bg-black/35 p-4">
           <div className="dark:bg-card-dark light:bg-card-light rounded-xl p-6 max-w-sm w-full">
             <h3 className="font-bold dark:text-text-dark light:text-text-light mb-2">确认删除</h3>
             <p className="text-sm dark:text-text-dark-muted light:text-text-light-muted mb-4">

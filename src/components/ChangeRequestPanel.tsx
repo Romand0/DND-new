@@ -152,7 +152,7 @@ export default function ChangeRequestPanel({ characters, onChanged }: {
     <>
       <button
         onClick={handleOpen}
-        className="relative inline-flex items-center gap-1.5 px-3 py-2 text-sm rounded-lg border transition-colors dark:border-border-dark dark:text-text-dark dark:hover:bg-card-dark light:border-border-light light:text-text-light light:hover:bg-card-light whitespace-nowrap"
+        className="relative inline-flex items-center gap-1.5 px-3 py-2 text-sm rounded-lg border transition-colors dark:border-border-dark dark:text-text-dark dark:hover:bg-card-dark light:border-border-light light:text-text-light light:hover:bg-bg-light-2 whitespace-nowrap"
       >
         <GitPullRequest className="w-3.5 h-3.5" />
         变更审批
@@ -164,7 +164,7 @@ export default function ChangeRequestPanel({ characters, onChanged }: {
       </button>
 
       {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60" onClick={() => { setOpen(false); setSelected(null); }}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 light:bg-black/40" onClick={() => { setOpen(false); setSelected(null); }}>
           <div
             className="w-full max-w-2xl max-h-[85vh] overflow-hidden rounded-xl border dark:bg-card-dark dark:border-border-dark light:bg-card-light light:border-border-light flex flex-col"
             onClick={(e) => e.stopPropagation()}
@@ -173,7 +173,7 @@ export default function ChangeRequestPanel({ characters, onChanged }: {
             <div className="flex items-center justify-between p-4 border-b dark:border-border-dark light:border-border-light">
               <div className="flex items-center gap-2">
                 {selected && (
-                  <button onClick={() => setSelected(null)} className="p-1 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light">
+                  <button onClick={() => setSelected(null)} className="p-1 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light light:hover:bg-bg-light-3">
                     <ChevronLeft className="w-5 h-5" />
                   </button>
                 )}
@@ -181,7 +181,7 @@ export default function ChangeRequestPanel({ characters, onChanged }: {
                   {selected ? `变更详情 · ${selected.characterName || selected.characterId.slice(0, 8)}` : '玩家变更审批'}
                 </h3>
               </div>
-              <button onClick={() => { setOpen(false); setSelected(null); }} className="p-1.5 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light">
+              <button onClick={() => { setOpen(false); setSelected(null); }} className="p-1.5 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light light:hover:bg-bg-light-3">
                 <XCircle className="w-5 h-5" />
               </button>
             </div>
@@ -315,7 +315,7 @@ export default function ChangeRequestPanel({ characters, onChanged }: {
                       value={rejectNote}
                       onChange={(e) => setRejectNote(e.target.value)}
                       placeholder="驳回理由（驳回时必填，玩家可见）"
-                      className="w-full px-3 py-2 text-sm rounded-lg border outline-none focus:border-primary dark:bg-card-dark-hover dark:border-border-dark dark:text-text-dark light:bg-card-light-hover light:border-border-light light:text-text-light"
+                      className="w-full px-3 py-2 text-sm rounded-lg border outline-none focus:border-primary dark:bg-card-dark-hover dark:border-border-dark dark:text-text-dark light:bg-bg-light-2-hover light:border-border-light light:text-text-light"
                     />
                     <div className="flex justify-end gap-2">
                       <button

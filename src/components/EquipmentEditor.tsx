@@ -331,7 +331,7 @@ const [formData, setFormData] = useState<
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+    <div className="fixed inset-0 bg-black/50 light:bg-black/35 flex items-center justify-center z-50 p-4">
       <div className="rounded-xl border w-full max-w-2xl max-h-[90vh] overflow-y-auto dark:bg-card-dark dark:border-border-dark light:bg-card-light light:border-border-light">
         <div className="sticky top-0 bg-inherit p-4 border-b dark:border-border-dark light:border-border-light flex items-center justify-between">
           <h2 className="text-lg font-bold dark:text-text-dark light:text-text-light">
@@ -339,7 +339,7 @@ const [formData, setFormData] = useState<
           </h2>
           <button
             onClick={onClose}
-            className="p-1 rounded hover:bg-white/10 dark:text-text-dark light:text-text-light"
+            className="p-1 rounded hover:bg-white/10 dark:text-text-dark light:text-text-light light:hover:bg-bg-light-3"
           >
             <X className="w-5 h-5" />
           </button>
@@ -1016,7 +1016,7 @@ const [formData, setFormData] = useState<
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/10"
+              className="px-4 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/10 light:hover:bg-bg-light-3"
             >
               取消
             </button>
@@ -1031,7 +1031,7 @@ const [formData, setFormData] = useState<
         </form>
 
         {showDeleteConfirm && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60] p-4">
+          <div className="fixed inset-0 bg-black/50 light:bg-black/35 flex items-center justify-center z-[60] p-4">
             <div className="rounded-xl border p-6 dark:bg-card-dark dark:border-border-dark light:bg-card-light light:border-border-light max-w-sm w-full">
               <h3 className="text-lg font-bold mb-2 dark:text-text-dark light:text-text-light">
                 确认删除
@@ -1042,7 +1042,7 @@ const [formData, setFormData] = useState<
               <div className="flex gap-3">
                 <button
                   onClick={() => setShowDeleteConfirm(false)}
-                  className="flex-1 px-4 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/10"
+                  className="flex-1 px-4 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/10 light:hover:bg-bg-light-3"
                 >
                   取消
                 </button>

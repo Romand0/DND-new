@@ -26,7 +26,7 @@ export default function QuiveringPalmModal({ attackerName, targetName, dc, damag
   const successReady = succeeded && damage != null && damage >= 0;
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50" onClick={onClose}>
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50 light:bg-black/35" onClick={onClose}>
       <div
         data-testid="quivering-palm-modal"
         className="w-full max-w-md rounded-xl p-4 space-y-3 dark:bg-card-dark light:bg-card-light border dark:border-border-dark light:border-border-light"
@@ -36,7 +36,7 @@ export default function QuiveringPalmModal({ attackerName, targetName, dc, damag
           <h3 className="text-lg font-bold dark:text-text-dark light:text-text-light flex items-center gap-1.5">
             <Zap className="w-5 h-5 text-accent" /> 渗透劲·引爆
           </h3>
-          <button onClick={onClose} className="p-1 rounded hover:bg-white/10" data-testid="quivering-close">
+          <button onClick={onClose} className="p-1 rounded hover:bg-white/10 light:hover:bg-bg-light-3" data-testid="quivering-close">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -56,7 +56,7 @@ export default function QuiveringPalmModal({ attackerName, targetName, dc, damag
               const v = parseInt(e.target.value, 10);
               setRoll(Number.isNaN(v) || v < 0 || v > 20 ? null : v);
             }}
-            className="w-full px-2 py-1.5 rounded border dark:bg-bg-dark-2 light:bg-white dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light text-sm"
+            className="w-full px-2 py-1.5 rounded border dark:bg-bg-dark-2 light:bg-bg-light-2 dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light text-sm"
             placeholder="填入线下 d20 结果"
           />
           {roll != null && (
@@ -77,7 +77,7 @@ export default function QuiveringPalmModal({ attackerName, targetName, dc, damag
                 const v = parseInt(e.target.value, 10);
                 setDamage(Number.isNaN(v) || v < 0 ? null : v);
               }}
-              className="w-full px-2 py-1.5 rounded border dark:bg-bg-dark-2 light:bg-white dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light text-sm"
+              className="w-full px-2 py-1.5 rounded border dark:bg-bg-dark-2 light:bg-bg-light-2 dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light text-sm"
               placeholder="填入线下伤害合计"
             />
           </div>

@@ -256,13 +256,13 @@ export default function MonsterList() {
           <span className="text-xs font-medium dark:text-text-dark-muted light:text-text-light-muted shrink-0 w-10">种类</span>
           <button
             onClick={() => setTypeFilter('all')}
-            className={`px-2.5 py-1 rounded-full text-xs transition-colors ${typeFilter === 'all' ? 'bg-primary text-white' : 'dark:bg-white/5 light:bg-white/60 dark:text-text-dark light:text-text-light hover:bg-primary/10'}`}
+            className={`px-2.5 py-1 rounded-full text-xs transition-colors ${typeFilter === 'all' ? 'bg-primary text-white' : 'dark:bg-white/5 light:bg-bg-light-2 dark:text-text-dark light:text-text-light hover:bg-primary/10'}`}
           >全部</button>
           {ALL_CREATURE_TYPES.map(ct => (
             <button
               key={ct}
               onClick={() => setTypeFilter(typeFilter === ct ? 'all' : ct)}
-              className={`px-2.5 py-1 rounded-full text-xs transition-colors ${typeFilter === ct ? 'bg-primary text-white' : 'dark:bg-white/5 light:bg-white/60 dark:text-text-dark light:text-text-light hover:bg-primary/10'}`}
+              className={`px-2.5 py-1 rounded-full text-xs transition-colors ${typeFilter === ct ? 'bg-primary text-white' : 'dark:bg-white/5 light:bg-bg-light-2 dark:text-text-dark light:text-text-light hover:bg-primary/10'}`}
             >{CREATURE_TYPE_LABELS[ct]}</button>
           ))}
         </div>
@@ -271,13 +271,13 @@ export default function MonsterList() {
           <span className="text-xs font-medium dark:text-text-dark-muted light:text-text-light-muted shrink-0 w-10">CR</span>
           <button
             onClick={() => setCrFilter('all')}
-            className={`px-2.5 py-1 rounded-full text-xs transition-colors ${crFilter === 'all' ? 'bg-primary text-white' : 'dark:bg-white/5 light:bg-white/60 dark:text-text-dark light:text-text-light hover:bg-primary/10'}`}
+            className={`px-2.5 py-1 rounded-full text-xs transition-colors ${crFilter === 'all' ? 'bg-primary text-white' : 'dark:bg-white/5 light:bg-bg-light-2 dark:text-text-dark light:text-text-light hover:bg-primary/10'}`}
           >全部</button>
           {CR_FILTER_VALUES.map(cr => (
             <button
               key={cr}
               onClick={() => setCrFilter(crFilter === cr ? 'all' : cr)}
-              className={`px-2.5 py-1 rounded-full text-xs transition-colors ${crFilter === cr ? 'bg-primary text-white' : 'dark:bg-white/5 light:bg-white/60 dark:text-text-dark light:text-text-light hover:bg-primary/10'}`}
+              className={`px-2.5 py-1 rounded-full text-xs transition-colors ${crFilter === cr ? 'bg-primary text-white' : 'dark:bg-white/5 light:bg-bg-light-2 dark:text-text-dark light:text-text-light hover:bg-primary/10'}`}
             >{crLabels[cr] || cr}</button>
           ))}
         </div>
@@ -286,13 +286,13 @@ export default function MonsterList() {
           <span className="text-xs font-medium dark:text-text-dark-muted light:text-text-light-muted shrink-0 w-10">尺寸</span>
           <button
             onClick={() => setSizeFilter('all')}
-            className={`px-2.5 py-1 rounded-full text-xs transition-colors ${sizeFilter === 'all' ? 'bg-primary text-white' : 'dark:bg-white/5 light:bg-white/60 dark:text-text-dark light:text-text-light hover:bg-primary/10'}`}
+            className={`px-2.5 py-1 rounded-full text-xs transition-colors ${sizeFilter === 'all' ? 'bg-primary text-white' : 'dark:bg-white/5 light:bg-bg-light-2 dark:text-text-dark light:text-text-light hover:bg-primary/10'}`}
           >全部</button>
           {ALL_CREATURE_SIZES.map(cs => (
             <button
               key={cs}
               onClick={() => setSizeFilter(sizeFilter === cs ? 'all' : cs)}
-              className={`px-2.5 py-1 rounded-full text-xs transition-colors ${sizeFilter === cs ? 'bg-primary text-white' : 'dark:bg-white/5 light:bg-white/60 dark:text-text-dark light:text-text-light hover:bg-primary/10'}`}
+              className={`px-2.5 py-1 rounded-full text-xs transition-colors ${sizeFilter === cs ? 'bg-primary text-white' : 'dark:bg-white/5 light:bg-bg-light-2 dark:text-text-dark light:text-text-light hover:bg-primary/10'}`}
             >{CREATURE_SIZE_LABELS[cs]}</button>
           ))}
         </div>
@@ -327,7 +327,7 @@ export default function MonsterList() {
               <tr><td colSpan={isAdmin ? 7 : 6} className="px-4 py-12 text-center text-sm dark:text-text-dark-muted light:text-text-light-muted">暂无匹配的怪物</td></tr>
             ) : (
               sortedTemplates.map(template => (
-                <tr key={template.id} className="border-b last:border-0 dark:border-border-dark/50 light:border-border-light/50 hover:bg-white/5 transition-colors">
+                <tr key={template.id} className="border-b last:border-0 dark:border-border-dark/50 light:border-border-light/50 hover:bg-white/5 transition-colors light:hover:bg-bg-light-3">
                   <td className="px-4 py-3">
                     <button onClick={() => navigate(`/monsters/${template.id}`)} className="text-left font-medium hover:text-primary dark:text-text-dark light:text-text-light">
                       {template.name}
@@ -369,7 +369,7 @@ export default function MonsterList() {
                         )
                       ) : (
                         <div className="flex items-center justify-end gap-1">
-                          <button onClick={() => handleEdit(template)} className="p-1.5 rounded hover:bg-white/10 dark:text-text-dark-muted light:text-text-light-muted hover:text-primary" title="编辑"><Edit2 className="w-4 h-4" /></button>
+                          <button onClick={() => handleEdit(template)} className="p-1.5 rounded hover:bg-white/10 dark:text-text-dark-muted light:text-text-light-muted hover:text-primary light:hover:bg-bg-light-3" title="编辑"><Edit2 className="w-4 h-4" /></button>
                           <button onClick={() => setDeleteConfirm(template.id)} className="p-1.5 rounded hover:bg-danger/20 dark:text-text-dark-muted light:text-text-light-muted hover:text-danger" title="删除"><Trash2 className="w-4 h-4" /></button>
                         </div>
                       )}
@@ -404,7 +404,7 @@ export default function MonsterList() {
 
       {deleteConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setDeleteConfirm(null)} />
+          <div className="absolute inset-0 bg-black/50 light:bg-black/35" onClick={() => setDeleteConfirm(null)} />
           <div className="relative w-full max-w-sm rounded-xl border p-6 dark:bg-bg-dark dark:border-border-dark light:bg-bg-light light:border-border-light shadow-2xl">
             <h3 className="text-lg font-bold mb-2 dark:text-text-dark light:text-text-light">确认删除</h3>
             <p className="text-sm mb-6 dark:text-text-dark-muted light:text-text-light-muted">
@@ -412,7 +412,7 @@ export default function MonsterList() {
             </p>
             <div className="flex justify-end gap-3">
               <button onClick={() => setDeleteConfirm(null)} disabled={saving}
-                className="px-4 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/10 disabled:opacity-50">
+                className="px-4 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/10 disabled:opacity-50 light:hover:bg-bg-light-3">
                 取消
               </button>
               <button onClick={() => handleDeleteTemplate(deleteConfirm)} disabled={saving}

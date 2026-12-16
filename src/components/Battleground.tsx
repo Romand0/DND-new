@@ -1036,7 +1036,7 @@ export default function Battleground({ sessionId, combatants, onRequestAttack, o
                 className={`px-2 py-1 text-xs transition-colors ${
                   bg.size === s
                     ? 'bg-primary text-white'
-                    : 'dark:text-text-dark light:text-text-light hover:bg-white/5'
+                    : 'dark:text-text-dark light:text-text-light hover:bg-white/5 light:hover:bg-bg-light-3'
                 }`}
               >
                 {s === 'small' ? '小' : s === 'medium' ? '中' : '大'}
@@ -1056,7 +1056,7 @@ export default function Battleground({ sessionId, combatants, onRequestAttack, o
             className={`px-2 py-1 text-xs rounded-lg border flex items-center gap-1 transition-colors ${
               eraserMode
                 ? 'bg-danger text-white border-danger'
-                : 'dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/5'
+                : 'dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/5 light:hover:bg-bg-light-3'
             } disabled:opacity-40 disabled:cursor-not-allowed`}
           >
             <Eraser className="w-3.5 h-3.5" />
@@ -1091,21 +1091,21 @@ export default function Battleground({ sessionId, combatants, onRequestAttack, o
           <div className="flex items-center gap-1 ml-1">
             <button
               onClick={() => handleZoom(-0.2)}
-              className="px-1.5 py-1 text-xs rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/5 transition-colors"
+              className="px-1.5 py-1 text-xs rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/5 transition-colors light:hover:bg-bg-light-3"
               title="缩小"
             >
               <ZoomOut className="w-3.5 h-3.5" />
             </button>
             <button
               onClick={handleResetView}
-              className="px-1.5 py-1 text-xs rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/5 transition-colors min-w-[2.5rem] text-center"
+              className="px-1.5 py-1 text-xs rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/5 transition-colors min-w-[2.5rem] text-center light:hover:bg-bg-light-3"
               title="重置视图"
             >
               {Math.round(scale * 100)}%
             </button>
             <button
               onClick={() => handleZoom(0.2)}
-              className="px-1.5 py-1 text-xs rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/5 transition-colors"
+              className="px-1.5 py-1 text-xs rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/5 transition-colors light:hover:bg-bg-light-3"
               title="放大"
             >
               <ZoomIn className="w-3.5 h-3.5" />
@@ -1593,7 +1593,7 @@ export default function Battleground({ sessionId, combatants, onRequestAttack, o
             z-50：浮在掉落物对话框之上，白圈不被对话框遮挡。 */}
         <div
           ref={dragCircleRef}
-          className="absolute pointer-events-none z-50 rounded-full border-2 border-white/60 bg-white/15 transition-opacity duration-100"
+          className="absolute pointer-events-none z-50 rounded-full border-2 border-white/60 bg-white/15 transition-opacity duration-100 light:bg-bg-light-2"
           style={{
             width: cellSize * scale * 2,
             height: cellSize * scale * 2,
@@ -1635,7 +1635,7 @@ export default function Battleground({ sessionId, combatants, onRequestAttack, o
                   setPinnedInspectId(null);
                   setHoverInspectId(null);
                 }}
-                className="shrink-0 p-0.5 rounded hover:bg-white/20 transition-colors pointer-events-auto"
+                className="shrink-0 p-0.5 rounded hover:bg-white/20 transition-colors pointer-events-auto light:hover:bg-bg-light-3"
                 title="关闭"
               >
                 <X style={{ width: 14, height: 14 }} />
@@ -1707,7 +1707,7 @@ export default function Battleground({ sessionId, combatants, onRequestAttack, o
                     key={item.id}
                     ref={setDialogItemRef(item.id)}
                     className={`flex items-center gap-2 px-2 py-1.5 rounded text-white text-xs transition-colors ${
-                      dragLock?.hoveredItemTokenId === item.id ? 'bg-white/25 ring-1 ring-yellow-400' : ''
+                      dragLock?.hoveredItemTokenId === item.id ? 'bg-white/25 light:bg-bg-light-2 ring-1 ring-yellow-400' : ''
                     }`}
                   >
                     <span className="w-3 h-3 rounded bg-amber-600 flex items-center justify-center">

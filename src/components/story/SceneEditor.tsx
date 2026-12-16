@@ -373,7 +373,7 @@ export default function SceneEditor({ arc, scene, characters, onChange, onDispat
           </div>
           <div className="space-y-2">
             {(downtime.activities ?? []).map(act => (
-              <div key={act.id} className="rounded-lg border border-border-dark p-2 space-y-2">
+              <div key={act.id} className="rounded-lg border dark:border-border-dark light:border-border-light p-2 space-y-2">
                 <div className="flex items-center gap-2">
                   <input
                     className={inputCls}
@@ -442,7 +442,7 @@ export default function SceneEditor({ arc, scene, characters, onChange, onDispat
                         <button
                           key={c.id}
                           onClick={() => toggleActivityAssignee(act, c.id)}
-                          className={`px-2 py-1 rounded-lg text-xs border ${on ? 'border-primary text-primary bg-primary/10' : 'border-border-dark text-gray-400'}`}
+                          className={`px-2 py-1 rounded-lg text-xs border ${on ? 'border-primary text-primary bg-primary/10' : 'dark:border-border-dark light:border-border-light dark:text-gray-400 light:text-text-light-muted'}`}
                         >
                           {c.name}
                         </button>

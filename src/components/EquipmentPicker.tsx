@@ -97,7 +97,7 @@ export default function EquipmentPicker({ onSelect, onClose, filterSelectable }:
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+    <div className="fixed inset-0 bg-black/50 light:bg-black/35 flex items-center justify-center z-50 p-4">
       <div className="rounded-xl border w-full max-w-2xl max-h-[80vh] flex flex-col dark:bg-card-dark dark:border-border-dark light:bg-card-light light:border-border-light">
         {/* 头部 */}
         <div className="flex items-center justify-between p-4 border-b dark:border-border-dark light:border-border-light">
@@ -107,7 +107,7 @@ export default function EquipmentPicker({ onSelect, onClose, filterSelectable }:
           </h2>
           <button
             onClick={onClose}
-            className="p-1 rounded hover:bg-white/10 dark:text-text-dark light:text-text-light"
+            className="p-1 rounded hover:bg-white/10 dark:text-text-dark light:text-text-light light:hover:bg-bg-light-3"
           >
             <X className="w-5 h-5" />
           </button>
@@ -134,7 +134,7 @@ export default function EquipmentPicker({ onSelect, onClose, filterSelectable }:
                 <span className="text-xs dark:text-text-dark-muted light:text-text-light-muted">获得张数</span>
                 <button
                   onClick={() => setScrollPick(p => p ? { ...p, qty: Math.max(1, p.qty - 1) } : p)}
-                  className="p-1 rounded border dark:border-border-dark light:border-border-light hover:bg-white/10"
+                  className="p-1 rounded border dark:border-border-dark light:border-border-light hover:bg-white/10 light:hover:bg-bg-light-3"
                 ><Minus className="w-3.5 h-3.5" /></button>
                 <input
                   type="number"
@@ -148,7 +148,7 @@ export default function EquipmentPicker({ onSelect, onClose, filterSelectable }:
                 />
                 <button
                   onClick={() => setScrollPick(p => p ? { ...p, qty: p.qty + 1 } : p)}
-                  className="p-1 rounded border dark:border-border-dark light:border-border-light hover:bg-white/10"
+                  className="p-1 rounded border dark:border-border-dark light:border-border-light hover:bg-white/10 light:hover:bg-bg-light-3"
                 ><Plus className="w-3.5 h-3.5" /></button>
                 <button
                   onClick={() => {

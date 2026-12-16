@@ -24,14 +24,14 @@ export default function FeatureCheckModifierModal({ from, featureName, capabilit
   const sceneText = spec.scene === 'any' ? '能力检定 / 攻击检定 / 豁免检定' : '适用的检定场景';
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50" onClick={onClose}>
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50 light:bg-black/35" onClick={onClose}>
       <div
         className="w-full max-w-md rounded-xl p-4 dark:bg-card-dark light:bg-card-light border dark:border-border-dark light:border-border-light"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-lg font-bold dark:text-text-dark light:text-text-light">{featureName}</h3>
-          <button onClick={onClose} className="p-1 rounded hover:bg-white/10">
+          <button onClick={onClose} className="p-1 rounded hover:bg-white/10 light:hover:bg-bg-light-3">
             <X className="w-5 h-5" />
           </button>
         </div>

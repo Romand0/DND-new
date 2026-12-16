@@ -20,7 +20,7 @@ function PaletteDragItem({ meta }: PaletteDragItemProps) {
       className={`node-card flex-shrink-0 inline-flex flex-row items-center gap-2 px-3 py-2.5 rounded-lg text-xs text-left transition-all duration-200
         hover:bg-primary/10 hover:border-primary hover:shadow-md hover:scale-105
         border border-transparent dark:border-transparent light:border-transparent
-        bg-white/8 dark:bg-white/8 light:bg-gray-100/60
+        bg-white/8 dark:bg-white/8 light:bg-bg-light-2/60
         active:scale-[0.95] active:shadow-inner
         ${isDragging ? 'opacity-50 scale-95 shadow-lg border-primary/30' : ''}
         min-w-[100px] h-[44px] w-auto`}

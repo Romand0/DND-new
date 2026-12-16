@@ -267,7 +267,7 @@ export default function SettlementDialog({ record, onClose, onSettled }: Props) 
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 light:bg-black/40" onClick={onClose}>
       <div
         className="relative w-full max-w-md max-h-[85vh] rounded-xl border dark:bg-bg-dark dark:border-border-dark light:bg-bg-light light:border-border-light shadow-2xl overflow-hidden flex flex-col"
         onClick={e => e.stopPropagation()}

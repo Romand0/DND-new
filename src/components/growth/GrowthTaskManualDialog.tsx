@@ -60,7 +60,7 @@ export default function GrowthTaskManualDialog(props: Props) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 light:bg-black/35 p-4">
       <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border dark:border-border-dark light:border-border-light dark:bg-card-dark light:bg-card-light">
         <div className="sticky top-0 z-10 flex items-center justify-between border-b px-4 py-3 dark:border-border-dark light:border-border-light dark:bg-card-dark light:bg-card-light">
           <div>

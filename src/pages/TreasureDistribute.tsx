@@ -545,7 +545,7 @@ export default function TreasureDistribute() {
       <div className="flex items-center gap-4">
         <button
           onClick={goBack}
-          className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light"
+          className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light light:hover:bg-bg-light-3"
         >
           <ChevronLeft className="w-5 h-5" />
         </button>
@@ -752,7 +752,7 @@ export default function TreasureDistribute() {
                       prev.filter((d) => d.characterId !== dist.characterId)
                     );
                   }}
-                  className="p-1 rounded hover:bg-white/10 dark:text-text-dark-muted light:text-text-light-muted"
+                  className="p-1 rounded hover:bg-white/10 dark:text-text-dark-muted light:text-text-light-muted light:hover:bg-bg-light-3"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -867,13 +867,13 @@ export default function TreasureDistribute() {
 
       {/* ── 角色选择弹窗 ── */}
       {showCharPicker && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 light:bg-black/35 flex items-center justify-center z-50 p-4">
           <div className="w-full max-w-md rounded-xl border dark:bg-card-dark dark:border-border-dark light:bg-card-light light:border-border-light p-4 max-h-[80vh] overflow-auto">
             <div className="flex items-center justify-between mb-4">
               <h3 className="font-semibold dark:text-text-dark light:text-text-light">选择角色</h3>
               <button
                 onClick={() => setShowCharPicker(false)}
-                className="p-1 rounded hover:bg-white/10"
+                className="p-1 rounded hover:bg-white/10 light:hover:bg-bg-light-3"
               >
                 <X className="w-5 h-5 dark:text-text-dark light:text-text-light" />
               </button>
@@ -914,7 +914,7 @@ export default function TreasureDistribute() {
 
       {/* ── 滑动游标弹窗 ── */}
       {sliderData && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 light:bg-black/35 flex items-center justify-center z-50 p-4">
           <div className="w-full max-w-sm rounded-xl border dark:bg-card-dark dark:border-border-dark light:bg-card-light light:border-border-light p-6">
             <h3 className="font-semibold dark:text-text-dark light:text-text-light mb-1">
               {sliderData.name}
@@ -943,7 +943,7 @@ export default function TreasureDistribute() {
             <div className="grid grid-cols-2 gap-3">
               <button
                 onClick={() => setSliderData(null)}
-                className="px-4 py-2.5 rounded-lg border dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:bg-white/5 transition-colors"
+                className="px-4 py-2.5 rounded-lg border dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:bg-white/5 transition-colors light:hover:bg-bg-light-3"
               >
                 取消
               </button>
@@ -960,7 +960,7 @@ export default function TreasureDistribute() {
 
       {/* ── 确认弹窗 ── */}
       {showConfirm && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 light:bg-black/35 flex items-center justify-center z-50 p-4">
           <div className="w-full max-w-lg rounded-xl border dark:bg-card-dark dark:border-border-dark light:bg-card-light light:border-border-light p-6 max-h-[80vh] overflow-auto">
             <div className="flex items-center gap-2 mb-4">
               <AlertCircle className="w-5 h-5 text-primary" />
@@ -1007,7 +1007,7 @@ export default function TreasureDistribute() {
             <div className="grid grid-cols-2 gap-3">
               <button
                 onClick={() => setShowConfirm(false)}
-                className="px-4 py-2.5 rounded-lg border dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:bg-white/5 transition-colors"
+                className="px-4 py-2.5 rounded-lg border dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:bg-white/5 transition-colors light:hover:bg-bg-light-3"
               >
                 返回修改
               </button>
