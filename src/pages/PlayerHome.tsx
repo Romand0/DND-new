@@ -1,18 +1,35 @@
-// 玩家主页  -  从后端 API 读取角色列表供选择
+// 玩家主页  -  从后端 API 读取角色列表供选择；已绑定玩家只展示自己的角色
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Eye, RefreshCw, AlertCircle, Users, Shield, Inbox, BookOpen, Package, Sparkles, ChevronRight, Calculator } from 'lucide-react';
+import { Eye, RefreshCw, AlertCircle, Users, Inbox, BookOpen, Package, Sparkles, ChevronRight, Calculator, UserRound } from 'lucide-react';
 import type { Character } from '@/types/character';
-import { fetchAllCharacters } from '@/lib/api';
+import { fetchAllCharacters, fetchMyCharacters } from '@/lib/api';
 import { useCampaign } from '@/contexts/CampaignContext';
 import { characterStore } from '@/data/characterStore';
 import { useRoundTableInbox } from '@/hooks/useRoundTableInbox';
+import PlayerCharacterCard from '@/components/PlayerCharacterCard';
+
+// 绑定角色 id 集合的本地缓存键：首屏用缓存即时过滤，云端结果到达后更新
+const MY_CHARACTER_IDS_KEY = 'dnd-my-character-ids';
+
+function loadMyCharacterIds(): Set<string> | null {
+  try {
+    const raw = localStorage.getItem(MY_CHARACTER_IDS_KEY);
+    if (!raw) return null;
+    const ids = JSON.parse(raw);
+    return Array.isArray(ids) && ids.length > 0 ? new Set(ids) : null;
+  } catch {
+    return null;
+  }
+}
 
 export default function PlayerHome() {
   const { current } = useCampaign();
   const [players, setPlayers] = useState<Character[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // null = 无绑定信息（展示全部角色）；非空 Set = 只展示绑定角色
+  const [boundIds, setBoundIds] = useState<Set<string> | null>(() => loadMyCharacterIds());
   const { messages: tableMessages } = useRoundTableInbox();
   const pendingChecks = tableMessages.filter(
     (m) => m.type === 'check_request' && m.status === 'pending',
@@ -45,22 +62,33 @@ export default function PlayerHome() {
         setPlayers([]);
       }
     }
+    // 绑定关系：有绑定时只展示自己的角色；未绑定/接口异常回退展示全部
+    try {
+      const mine = await fetchMyCharacters();
+      const ids = (mine.characters ?? []).map((c) => c.id).filter(Boolean);
+      if (ids.length > 0) {
+        setBoundIds(new Set(ids));
+        try {
+          localStorage.setItem(MY_CHARACTER_IDS_KEY, JSON.stringify(ids));
+        } catch { /* 存储失败只影响下次首屏速度 */ }
+      } else {
+        setBoundIds(null);
+        try {
+          localStorage.removeItem(MY_CHARACTER_IDS_KEY);
+        } catch { /* 同上 */ }
+      }
+    } catch { /* 绑定查询失败保持现状，不阻塞角色列表 */ }
   };
 
   useEffect(() => {
     loadPlayers();
   }, []);
 
-  const hpPercentage = (char: Character) => {
-    if (char.maxHp === 0) return 0;
-    return Math.max(0, Math.min(100, (char.currentHp / char.maxHp) * 100));
-  };
-
-  const getHpColor = (percentage: number) => {
-    if (percentage > 60) return 'bg-success';
-    if (percentage > 30) return 'bg-warning';
-    return 'bg-danger';
-  };
+  // 有绑定 → 只展示自己的角色；无绑定信息 → 展示全部（DM/新账号兼容）
+  const visiblePlayers =
+    boundIds && boundIds.size > 0
+      ? players.filter((c) => boundIds.has(c.id))
+      : players;
 
   if (loading) {
     return (
@@ -97,12 +125,22 @@ export default function PlayerHome() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center">
-            <Users className="w-5 h-5 text-primary" />
+            {boundIds && boundIds.size > 0 ? (
+              <UserRound className="w-5 h-5 text-primary" />
+            ) : (
+              <Users className="w-5 h-5 text-primary" />
+            )}
           </div>
           <div>
-            <h1 className="text-2xl font-bold dark:text-text-dark light:text-text-light">玩家角色列表</h1>
+            <h1 className="text-2xl font-bold dark:text-text-dark light:text-text-light">
+              {boundIds && boundIds.size > 0 ? '我的角色' : '玩家角色列表'}
+            </h1>
             <p className="text-sm dark:text-text-dark-muted light:text-text-light-muted">
-              {current ? `团组「${current.name}」 · 只读模式 · 数据来自 DM 同步` : '只读模式 · 数据来自 DM 同步'}
+              {boundIds && boundIds.size > 0
+                ? current
+                  ? `团组「${current.name}」 · 只读模式 · 数据来自 DM 同步`
+                  : '只读模式 · 数据来自 DM 同步'
+                : '未绑定角色账号 · 显示团组全部角色（绑定后仅显示你的角色）'}
             </p>
           </div>
         </div>
@@ -185,117 +223,22 @@ export default function PlayerHome() {
         </Link>
       </div>
 
-      {players.length === 0 && (
+      {visiblePlayers.length === 0 && (
         <div className="text-center py-16 rounded-xl border dark:bg-card-dark dark:border-border-dark light:bg-card-light light:border-border-light">
           <Users className="w-12 h-12 mx-auto mb-4 dark:text-text-dark-muted light:text-text-light-muted" />
-          <p className="dark:text-text-dark-muted light:text-text-light-muted">暂无角色卡数据</p>
+          <p className="dark:text-text-dark-muted light:text-text-light-muted">
+            {boundIds && boundIds.size > 0 ? '暂无绑定的角色卡数据' : '暂无角色卡数据'}
+          </p>
           <p className="text-sm mt-2 dark:text-text-dark-muted light:text-text-light-muted">
             请等待 DM 同步角色数据
           </p>
         </div>
       )}
 
-      {players.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {players.map((player) => (
-            <div
-              key={player.id}
-              className="group rounded-xl border overflow-hidden transition-all hover:shadow-lg dark:bg-card-dark dark:border-border-dark dark:hover:border-primary/50 light:bg-card-light light:border-border-light light:hover:border-primary/50"
-            >
-              <Link to={`/player/${player.id}`} className="block">
-                <div className="h-24 bg-gradient-to-br from-primary/30 via-accent/20 to-transparent relative">
-                  <div className="absolute bottom-3 left-4">
-                    <div className="text-xl font-bold dark:text-text-dark light:text-text-light drop-shadow-lg">
-                      {player.name || '未命名角色'}
-                    </div>
-                    <div className="text-sm dark:text-text-dark/80 light:text-text-light/80">
-                      {player.race || '未知种族'} · {player.profession?.class || '未知职业'}
-                    </div>
-                  </div>
-                  <div className="absolute top-3 right-3 flex items-center gap-1 px-2 py-1 rounded-full bg-black/30 text-white text-sm font-medium">
-                    <Shield className="w-3.5 h-3.5" />
-                    Lv.{player.level}
-                  </div>
-                </div>
-              </Link>
-
-              <div className="p-4 space-y-4">
-                <div className="grid grid-cols-3 gap-3 text-center">
-                  <div className="p-2 rounded-lg dark:bg-bg-dark light:bg-bg-light-2">
-                    <div className="text-xs dark:text-text-dark-muted light:text-text-light-muted">生命</div>
-                    <div className="font-bold dark:text-text-dark light:text-text-light">
-                      {player.currentHp}/{player.maxHp}
-                    </div>
-                  </div>
-                  <div className="p-2 rounded-lg dark:bg-bg-dark light:bg-bg-light-2">
-                    <div className="text-xs dark:text-text-dark-muted light:text-text-light-muted">护甲</div>
-                    <div className="font-bold dark:text-text-dark light:text-text-light">
-                      {player.armorClass}
-                    </div>
-                  </div>
-                  <div className="p-2 rounded-lg dark:bg-bg-dark light:bg-bg-light-2">
-                    <div className="text-xs dark:text-text-dark-muted light:text-text-light-muted">速度</div>
-                    <div className="font-bold dark:text-text-dark light:text-text-light">
-                      {player.speed}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <div className="flex justify-between text-xs">
-                    <span className="dark:text-text-dark-muted light:text-text-light-muted">生命值</span>
-                    <span className="font-medium dark:text-text-dark light:text-text-light">
-                      {player.currentHp}/{player.maxHp}
-                    </span>
-                  </div>
-                  <div className="h-2 rounded-full dark:bg-bg-dark light:bg-bg-light-2 overflow-hidden">
-                    <div
-                      className={`h-full rounded-full transition-all ${getHpColor(hpPercentage(player))}`}
-                      style={{ width: `${hpPercentage(player)}%` }}
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-6 gap-1">
-                  {(['strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma'] as const).map(
-                    (ability) => (
-                      <div key={ability} className="text-center">
-                        <div className="text-xs uppercase dark:text-text-dark-muted light:text-text-light-muted">
-                          {ability === 'strength'
-                            ? '力'
-                            : ability === 'dexterity'
-                            ? '敏'
-                            : ability === 'constitution'
-                            ? '体'
-                            : ability === 'intelligence'
-                            ? '智'
-                            : ability === 'wisdom'
-                            ? '感'
-                            : '魅'}
-                        </div>
-                        <div className="text-sm font-bold dark:text-text-dark light:text-text-light">
-                          {player.abilities?.[ability]?.modifier !== undefined
-                            ? player.abilities[ability].modifier >= 0
-                              ? `+${player.abilities[ability].modifier}`
-                              : player.abilities[ability].modifier
-                            : '+0'}
-                        </div>
-                      </div>
-                    )
-                  )}
-                </div>
-
-                <div className="flex gap-2 pt-2 border-t dark:border-border-dark light:border-border-light">
-                  <Link
-                    to={`/player/${player.id}`}
-                    className="flex-1 text-center py-2 text-sm font-medium rounded-lg transition-colors dark:bg-bg-dark dark:hover:bg-border-dark dark:text-text-dark light:bg-bg-light-2 light:hover:bg-bg-light-3 light:text-text-light flex items-center justify-center gap-1.5"
-                  >
-                    <Eye className="w-4 h-4" />
-                    查看详情
-                  </Link>
-                </div>
-              </div>
-            </div>
+      {visiblePlayers.length > 0 && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          {visiblePlayers.map((player) => (
+            <PlayerCharacterCard key={player.id} character={player} />
           ))}
         </div>
       )}
