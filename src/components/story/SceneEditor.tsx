@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { Plus, Trash2, Link2, X, Search } from 'lucide-react';
 import type { Character } from '@/types/character';
 import type {
+  CharacterDowntimeState,
   StoryArc,
   StoryDowntimeActivity,
   StoryDowntimeInfo,
@@ -16,6 +17,13 @@ import type {
   StoryTravelInfo,
   TravelPace,
 } from '@/types/story';
+import {
+  advanceTimer,
+  createDowntimeState,
+  recordTimeEntry,
+  setIsolated,
+  totalCreditedWorkdays,
+} from '@/data/downtimeBudget';
 import { characterStore } from '@/data/characterStore';
 import { equipmentStore } from '@/data/equipmentStore';
 import { spellStore } from '@/data/spellStore';
@@ -150,6 +158,23 @@ export default function SceneEditor({ arc, scene, characters, onChange, onDispat
         ? activity.assigneeCharacterIds.filter(x => x !== characterId)
         : [...activity.assigneeCharacterIds, characterId],
     });
+  }
+
+  const isolations = downtime.isolations ?? {};
+  function patchIsolation(characterId: string, next: CharacterDowntimeState) {
+    patchDowntime({ isolations: { ...isolations, [characterId]: next } });
+  }
+  function ensureIsolation(characterId: string): CharacterDowntimeState {
+    return isolations[characterId] ?? createDowntimeState(characterId, false);
+  }
+  function toggleIsolated(characterId: string) {
+    patchIsolation(characterId, setIsolated(ensureIsolation(characterId), !ensureIsolation(characterId).isolated));
+  }
+  function advanceIsolated(characterId: string, days: number) {
+    patchIsolation(characterId, advanceTimer(ensureIsolation(characterId), days));
+  }
+  function logNonDowntime(characterId: string, minutes: number, note?: string) {
+    patchIsolation(characterId, recordTimeEntry(ensureIsolation(characterId), 'dm_manual', minutes, note));
   }
 
   return (
@@ -429,6 +454,64 @@ export default function SceneEditor({ arc, scene, characters, onChange, onDispat
               </div>
             ))}
             {(downtime.activities ?? []).length === 0 && <p className="text-xs text-gray-500">尚未添加休整活动</p>}
+          </div>
+
+          <div className="mt-3 space-y-2">
+            <h4 className="text-xs font-semibold text-primary">隔离态与独立计时器</h4>
+            {characters.map(c => {
+              const state = isolations[c.id];
+              const isolated = Boolean(state?.isolated);
+              const timerDays = state?.timerDays ?? 0;
+              const credited = totalCreditedWorkdays(state?.entries ?? [], timerDays);
+              const overDays = Array.from({ length: timerDays }, (_, i) => i + 1)
+                .filter(d => (state?.entries ?? []).filter(e => e.downtimeDay === d).reduce((s, e) => s + (e.minutes || 0), 0) > 960)
+                .length;
+              return (
+                <div key={c.id} className="rounded-lg border border-border-dark p-2 space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-medium dark:text-text-dark light:text-text-light">{c.name}</span>
+                    <label className="flex items-center gap-1 text-xs cursor-pointer">
+                      <input type="checkbox" checked={isolated} onChange={() => toggleIsolated(c.id)} />
+                      隔离
+                    </label>
+                    <span className="text-[11px] text-gray-400">
+                      计时器 {timerDays} 天 · 已记工日 {credited}/{timerDays}
+                      {overDays > 0 ? ` · ${overDays} 天超 16h 未记` : ''}
+                    </span>
+                    <div className="ml-auto flex items-center gap-1">
+                      <button className={btnCls} onClick={() => advanceIsolated(c.id, 1)} title="推进该角色独立计时器 1 天（不推进团队时钟）">+1 天</button>
+                      <button className={btnCls} onClick={() => logNonDowntime(c.id, 60)} title="按 1 小时记一条非休整耗时">记 1h 非休整</button>
+                      <button className={btnCls} onClick={() => logNonDowntime(c.id, 480, '长休')} title="按 8 小时长休记非休整耗时">记长休 8h</button>
+                    </div>
+                  </div>
+                  {(state?.entries ?? []).length > 0 && (
+                    <div className="text-[11px] text-gray-400 space-y-0.5">
+                      {(state?.entries ?? []).map(e => (
+                        <div key={e.id} className="flex items-center gap-2">
+                          <span>第 {e.downtimeDay} 天</span>
+                          <span>{e.minutes} 分钟</span>
+                          <span>
+                            {e.source === 'rest_short' ? '短休' : e.source === 'rest_long' ? '长休'
+                              : e.source === 'spell_hourly' ? '小时级施法' : 'DM 补记'}
+                          </span>
+                          {e.note && <span>· {e.note}</span>}
+                          <button
+                            className="text-gray-500 hover:text-red-400"
+                            onClick={() => patchIsolation(c.id, {
+                              ...ensureIsolation(c.id),
+                              entries: (state?.entries ?? []).filter(x => x.id !== e.id),
+                            })}
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+            {characters.length === 0 && <p className="text-xs text-gray-500">当前团组暂无角色</p>}
           </div>
         </section>
       )}

@@ -1,0 +1,80 @@
+// 休整日预算纯引擎：以日为单位的 24h 预算，非休整耗时 ≤16h 记 1 工日（8h）。
+// 无 IO；工日总数始终由 entries 逐日派生，不另存计数器。
+import type { CharacterDowntimeState, DowntimeTimeEntry, DowntimeTimeSource } from '@/types/story';
+
+export const MINUTES_PER_DAY = 1440;
+/** 一个工日 = 一日内累计 8 小时休整工时 */
+export const DOWNTIME_WORK_MINUTES = 480;
+/** 明确的非休整耗时上限：一日 24h 中留出 8h 休整，即最多 16h */
+export const MAX_NON_DOWNTIME_MINUTES = 960;
+
+export interface DayBudget {
+  day: number;
+  nonDowntimeMinutes: number;
+  /** 0 或 1：非休整耗时 ≤16h 记 1 工日，否则 0 */
+  creditedWorkdays: number;
+  overBudget: boolean;
+}
+
+export function evaluateDayBudget(entries: DowntimeTimeEntry[], day: number): DayBudget {
+  const nonDowntimeMinutes = (entries ?? [])
+    .filter(e => e.downtimeDay === day)
+    .reduce((sum, e) => sum + Math.max(0, e.minutes || 0), 0);
+  const overBudget = nonDowntimeMinutes > MAX_NON_DOWNTIME_MINUTES;
+  return {
+    day,
+    nonDowntimeMinutes,
+    creditedWorkdays: overBudget ? 0 : 1,
+    overBudget,
+  };
+}
+
+export function totalCreditedWorkdays(entries: DowntimeTimeEntry[], days: number): number {
+  const d = Math.max(0, Math.floor(days));
+  let total = 0;
+  for (let day = 1; day <= d; day++) {
+    total += evaluateDayBudget(entries, day).creditedWorkdays;
+  }
+  return total;
+}
+
+/** 追加一条非休整耗时条目（返回新状态，不修改入参） */
+export function recordTimeEntry(
+  state: CharacterDowntimeState,
+  source: DowntimeTimeSource,
+  minutes: number,
+  note?: string,
+  idle?: string,
+): CharacterDowntimeState {
+  const min = Math.max(0, Math.round(minutes));
+  if (min <= 0) return state;
+  const day = Math.max(1, state.timerDays);
+  return {
+    ...state,
+    entries: [
+      ...(state.entries ?? []),
+      {
+        id: idle ?? crypto.randomUUID(),
+        downtimeDay: day,
+        minutes: min,
+        source,
+        ...(note ? { note } : {}),
+      },
+    ],
+  };
+}
+
+/** 推进角色独立计时器（仅改 timerDays，不触碰团队游戏时钟） */
+export function advanceTimer(state: CharacterDowntimeState, days: number): CharacterDowntimeState {
+  const d = Math.max(0, Math.floor(days));
+  if (d === 0) return state;
+  return { ...state, timerDays: Math.max(0, state.timerDays) + d };
+}
+
+export function createDowntimeState(characterId: string, isolated = true): CharacterDowntimeState {
+  return { characterId, isolated, timerDays: 0, entries: [] };
+}
+
+export function setIsolated(state: CharacterDowntimeState, isolated: boolean): CharacterDowntimeState {
+  return { ...state, isolated };
+}

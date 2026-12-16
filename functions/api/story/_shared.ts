@@ -114,14 +114,48 @@ function normalizeDowntimeActivity(raw: any) {
   };
 }
 
+const DOWNTIME_TIME_SOURCES = ['rest_short', 'rest_long', 'spell_hourly', 'dm_manual'];
+
+function normalizeDowntimeEntry(raw: any) {
+  const minutes = Math.max(0, Math.round(num(raw?.minutes, 0)));
+  const source = DOWNTIME_TIME_SOURCES.includes(raw?.source) ? raw.source : 'dm_manual';
+  const downtimeDay = Math.max(1, Math.round(num(raw?.downtimeDay, 1)));
+  return {
+    id: str(raw?.id) || newId(),
+    downtimeDay,
+    minutes,
+    source,
+    ...(optionalStr(raw?.note) ? { note: raw.note } : {}),
+  };
+}
+
+function normalizeDowntimeIsolation(characterId: string, raw: any) {
+  return {
+    characterId,
+    isolated: Boolean(raw?.isolated),
+    timerDays: Math.max(0, Math.round(num(raw?.timerDays, 0))),
+    entries: arr(raw?.entries).map(normalizeDowntimeEntry),
+  };
+}
+
 function normalizeDowntimeInfo(raw: any) {
   if (!raw || typeof raw !== 'object') return undefined;
   const days = optionalNum(raw?.days);
+  let isolations: Record<string, any> | undefined;
+  if (raw?.isolations && typeof raw.isolations === 'object' && !Array.isArray(raw.isolations)) {
+    const out: Record<string, any> = {};
+    for (const [characterId, state] of Object.entries(raw.isolations)) {
+      if (!characterId || !state || typeof state !== 'object') continue;
+      out[characterId] = normalizeDowntimeIsolation(characterId, state);
+    }
+    if (Object.keys(out).length > 0) isolations = out;
+  }
   return {
     ...(days !== undefined ? { days: Math.max(0, Math.round(days)) } : {}),
     ...(Array.isArray(raw?.activities)
       ? { activities: raw.activities.map(normalizeDowntimeActivity).filter((a: any) => a.label) }
       : {}),
+    ...(isolations ? { isolations } : {}),
   };
 }
 

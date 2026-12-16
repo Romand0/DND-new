@@ -31,9 +31,32 @@ export interface StoryDowntimeActivity {
   taskMessageIds?: string[];
 }
 
+/** 非休整耗时条目：角色某休整日用于明确非休整活动的时间 */
+export type DowntimeTimeSource = 'rest_short' | 'rest_long' | 'spell_hourly' | 'dm_manual';
+
+export interface DowntimeTimeEntry {
+  id: string;
+  /** 该角色独立计时器上的第几天（1-based） */
+  downtimeDay: number;
+  minutes: number;
+  source: DowntimeTimeSource;
+  note?: string;
+}
+
+/** 角色级隔离态：独立计时器 + 该角色的日预算条目 */
+export interface CharacterDowntimeState {
+  characterId: string;
+  isolated: boolean;
+  /** 独立计时器：已推进的休整日数 */
+  timerDays: number;
+  entries: DowntimeTimeEntry[];
+}
+
 export interface StoryDowntimeInfo {
   days?: number;
   activities?: StoryDowntimeActivity[];
+  /** 角色级隔离态；key = characterId */
+  isolations?: Record<string, CharacterDowntimeState>;
 }
 
 export interface StoryEntityRef {

@@ -9,6 +9,7 @@ import gameTimeStore from './gameTimeStore';
 import calendarStore from './calendarStore';
 import { rollDice, type DiceType } from './diceService';
 import { pushCharacterLog } from '@/lib/characterLog';
+import { getActiveIsolatedCharacterIds } from './downtimeIsolation';
 
 export type RestKind = 'short' | 'long';
 
@@ -157,7 +158,12 @@ function songOfRestSides(level: number): number {
 
 function resolveTargetIds(characterIds?: string[]): string[] {
   const explicit = characterIds?.filter(Boolean) ?? [];
-  return (explicit.length > 0 ? explicit : characterStore.getAllVisible().map((char) => char.id))
+  if (explicit.length > 0) return explicit.filter((id, index, list) => list.indexOf(id) === index);
+  // 默认全团可见角色：排除当前休整隔离态角色（其在独立计时器下，不随团队长/短休）
+  const isolated = getActiveIsolatedCharacterIds();
+  return characterStore.getAllVisible()
+    .map((char) => char.id)
+    .filter((id) => !isolated.has(id))
     .filter((id, index, list) => list.indexOf(id) === index);
 }
 
