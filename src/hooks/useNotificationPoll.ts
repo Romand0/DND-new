@@ -17,6 +17,8 @@ export const NOTIFICATION_REFRESH_EVENT = 'notifications:refresh';
 interface Options {
   /** false = 停止轮询（未登录 / 页面不需要时） */
   enabled?: boolean;
+  /** 首载游标基线建立后的真增量批次回调（历史未读不算新到达）；供热点铃铛消费 */
+  onNewItems?: (batch: NotificationItem[]) => void;
 }
 
 interface State {
@@ -27,7 +29,7 @@ interface State {
 }
 
 export function useNotificationPoll(options: Options = {}): State & { refresh: () => void } {
-  const { enabled = true } = options;
+  const { enabled = true, onNewItems } = options;
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [connectionLost, setConnectionLost] = useState(false);
@@ -36,12 +38,19 @@ export function useNotificationPoll(options: Options = {}): State & { refresh: (
   const hiddenRef = useRef<boolean>(typeof document !== 'undefined' ? document.hidden : false);
   const fetchingRef = useRef(false);
   const timerRef = useRef<number | null>(null);
+  // 回调走 ref：fetchOnce 闭包稳定，避免轮询 effect 因回调身份变化反复重建
+  const onNewItemsRef = useRef<Options['onNewItems']>(onNewItems);
+  onNewItemsRef.current = onNewItems;
 
   /** 增量拉取：循环直到不足一页（防一次增量超过 limit 漏通知） */
   const fetchOnce = useCallback(async (): Promise<number> => {
     if (fetchingRef.current || !hasToken()) return 0;
     fetchingRef.current = true;
     let received = 0;
+    // 首载（游标为空）返回的整页是历史基线，只建游标不触发 onNewItems
+    const isBaseline = cursorRef.current === '';
+    const freshAll: NotificationItem[] = [];
+    const seenLocal = new Set<string>();
     try {
       for (let round = 0; round < MAX_ROUNDS; round++) {
         const res = await fetchNotificationPoll(cursorRef.current, PAGE_LIMIT);
@@ -49,6 +58,12 @@ export function useNotificationPoll(options: Options = {}): State & { refresh: (
         received += batch.length;
         cursorRef.current = res.cursor || cursorRef.current;
         setUnreadCount(res.unreadCount ?? 0);
+        for (const n of batch) {
+          if (!seenLocal.has(n.id)) {
+            seenLocal.add(n.id);
+            freshAll.push(n);
+          }
+        }
         if (batch.length > 0) {
           // 按 id 去重合并（游标回退或重复拉取兜底）
           setItems(prev => {
@@ -59,6 +74,7 @@ export function useNotificationPoll(options: Options = {}): State & { refresh: (
         }
         if (batch.length < PAGE_LIMIT) break;
       }
+      if (!isBaseline && freshAll.length > 0) onNewItemsRef.current?.(freshAll);
       emptyRoundsRef.current = received === 0 ? emptyRoundsRef.current + 1 : 0;
       setConnectionLost(false);
     } catch {

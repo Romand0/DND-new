@@ -25,7 +25,14 @@ export type NotificationEventType =
   | 'downtime_completed'
   | 'workshop_proposal'
   | 'workshop_reviewed'
-  | 'workshop_published';
+  | 'workshop_published'
+  | 'decision_request'
+  | 'decision_result'
+  | 'spell_request'
+  | 'spell_result'
+  | 'task_assigned'
+  | 'task_completed'
+  | 'spectate_invite';
 
 export const NOTIFICATION_EVENT_TYPE_LABELS: Record<NotificationEventType, string> = {
   check_request: '检定请求',
@@ -41,6 +48,13 @@ export const NOTIFICATION_EVENT_TYPE_LABELS: Record<NotificationEventType, strin
   workshop_proposal: '工坊提案',
   workshop_reviewed: '工坊审核',
   workshop_published: '工坊发布',
+  decision_request: '决策请求',
+  decision_result: '决策结果',
+  spell_request: '施法申报',
+  spell_result: '施法裁定',
+  task_assigned: '任务指派',
+  task_completed: '任务完成',
+  spectate_invite: '观战邀请',
 };
 
 export interface NotificationPrefs {
@@ -53,4 +67,28 @@ export interface NotificationPollResult {
   notifications: NotificationItem[];
   cursor: string;
   unreadCount: number;
+}
+
+/** 热点事件类型：需本人立即处理的 DM 请求/结果/指派（悬浮铃铛弹出的全集） */
+export const HOTSPOT_EVENT_TYPES: readonly NotificationEventType[] = [
+  'check_request',
+  'check_result',
+  'decision_request',
+  'decision_result',
+  'spell_request',
+  'spell_result',
+  'task_assigned',
+  'task_completed',
+  'downtime_assigned',
+  'downtime_completed',
+  'growth_task_assigned',
+  'growth_task_submitted',
+  'growth_task_reviewed',
+  'change_request_submitted',
+  'change_request_reviewed',
+  'spectate_invite',
+];
+
+export function isHotspotEventType(eventType: NotificationEventType): boolean {
+  return HOTSPOT_EVENT_TYPES.includes(eventType);
 }
