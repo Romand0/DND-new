@@ -4,36 +4,43 @@
 
 ## 目标
 
-在现有「剧情笔记 + 圆桌」架构上新增旅行遭遇与休整期活动两个叙事场景，最大化复用场景树、圆桌投送、账本、时间线、游戏时钟与通知中心，只做最小类型扩展。
+在现有「剧情笔记 + 圆桌」架构上新增旅行遭遇与休整期活动两个叙事场景。休整期按标准规则建模：一日 24h 内累计做足 8h 记 1 工日，期间明确的非休整活动占用合计 ≤16h；部分角色休整时进入**角色级隔离态**，持有独立计时器，团队战斗/长短休/遭遇不计入其计时。
 
 ## 阶段状态
 
-- [x] P0 需求与设计：`requirements.md` + `design.md` 初稿（2026-12-15），确立「场景类型变体 + 圆桌执行 + 账本沉淀」三边界
-- [x] P1 类型扩展：`src/types/story.ts` 加 `sceneType`/`travelInfo`/`downtimeInfo`/`StoryDowntimeActivity`（`taskMessageIds:string[]`）；`ObjectiveTaskPayload` 加可选 `taskCategory`；`LEDGER_SOURCE_KINDS` 与 `LedgerSourceKind` 加 `downtime`；`_shared.ts` 扩展 `normalizeScene` 透传（已验证往返）
-- [x] P2 场景编辑：`SceneEditor` 加类型切换 + 旅行区块 + 休整活动列表（承担角色用 chips），新增 `onDispatchDowntime` 回调（组件不直连 API）
-- [x] P3 投送桥：新增 `src/lib/storyDispatch.ts`（`dispatchDowntimeActivity`，幂等 + 部分失败隔离）；`task-assign.ts` 接收并透传 `taskCategory`；`StoryBoard.handleDispatchDowntime` 接线 + 回填 `taskMessageIds` + 成功/失败提示
-- [x] P4 时间与恢复：`StoryNowBar` 休整场景下按天数「推进 N 天」，复用 `restService.advanceGameMinutes`
-- [~] P5 通知与账本：已注册事件类型 `downtime_assigned`/`downtime_completed`（前后端）；**生产者接线延后到 notification-center P3**（该功能 P3 统一接事件源，避免冲突）；账本 on-complete 落账（需求 9.1）待做——需在 task payload 携带 sceneId
-- [ ] P6 探针与回归：`scripts/probes/probe-travel-downtime.cjs` 数据级断言；双浏览器人工 E2E
+- [x] P0 需求与设计（2026-12-15 修订为日预算 + 角色隔离模型）
+- [x] P1 类型扩展：`sceneType`/`travelInfo`/`downtimeInfo`、`StoryDowntimeActivity`、`LedgerSourceKind` + `downtime`、`ObjectiveTaskPayload.taskCategory`；后端 `normalizeScene` 透传
+- [x] P2 场景编辑：类型切换 + 旅行区块 + 活动列表（承担角色 chips + 投送回调）
+- [x] P3 投送桥：`src/lib/storyDispatch.ts`（幂等 + 失败隔离）+ `task-assign` 透传 `taskCategory` + `StoryBoard` 接线与 `taskMessageIds` 回填
+- [x] P4 时间推进：`StoryNowBar` 休整场景按天推进（复用 `advanceGameMinutes`）
+- [x] P5（部分）事件类型注册 `downtime_assigned`/`downtime_completed`（前后端）；账本 `downtime` 类别与回顾标签
+- [x] P6 日预算引擎：`src/data/downtimeBudget.ts`（16h 门槛 / 派生工日 / 独立计时器）；边界探针断言 OK
+- [x] P7 角色级隔离态：`StoryDowntimeInfo.isolations` + 后端归一化（探针断言 OK）；`downtimeIsolation` 助手；`restService` 默认目标排除隔离角色；`SceneEditor` 隔离/计时器/非休整耗时 UI
+- [~] P8 非休整耗时自动采集：长/短休、小时级施法结算自动入 entries；战斗不记条目；DM 手动补记已实现
+- [~] P9 账本与通知生产者接线：待 notification-center P3 落地，及 `task` payload 带 `sceneId` 后 `task-complete` 落账
 
-当前：P0-P4 已实现并构建通过（`BUILD OK`，tsc 0），待 P5 收尾 + P6 探针。
+当前：P0-P7 已实现；最新改动（日预算+隔离）未提交。
 
 ## 已决策
 
-- 旅行/休整不新建顶层实体：作为 `StoryScene.sceneType` 变体，持久化仍走 `campaign_artifacts(kind='story')`。
-- 计划与执行分离：场景存「计划」（`travelInfo`/`downtimeInfo`/`plannedObjectives`），圆桌存「执行」（`check_request`/`task`），账本存「结果」。
-- 投送复用既有端点：旅行检定走 `sendCheckRequest`、休整活动走 `assignObjectiveTask`（新增可选 `taskCategory`），不新增 table 端点。
-- 承担角色多选：SceneEditor 内用与「前置场景」一致的 chips（`Character` 无绑定信息，直接复用 `CharacterRecipientPicker` 会显示「未绑定」产生误导）。
-- 幂等判据用 `taskMessageIds:string[]`（一条活动可派给多角色）：非空即整条视为已派发、跳过。已知限制：部分失败后无法只重试失败角色（v1 接受，后续可改为 characterId→messageId 映射）。
-- 通知生产者接线归属 notification-center P3（其规划 T3.x 统一 `pushNotifications` 接任务/检定等事件源），本功能只注册事件类型，避免与并行功能冲突。
-- 放弃方案：为旅行/休整各建独立数据库实体与页面 —— 与既有场景树重复，违背最大化复用目标。
-- 放弃方案：休整活动另起一套 messages 表 —— 复用 `task` + `taskCategory` 即可承载。
+- **日预算规则**：一日 24h 为预算；非休整耗时 ≤16h 记 1 工日（8h 休整工时），>16h 记 0。工日总数由 `entries` 派生，不存独立计数器。
+- **隔离作用域为角色**（非玩家账号）：同账号其他角色不受影响。
+- **通知不受隔离影响**：隔离角色仍正常接收通知（大量通知跨场景）。
+- **战斗耗时忽略不计**：由 DM 决定隔离角色是否参战；战斗本身不加非休整耗时。
+- 小时级动作（战斗外施法等）有相应时长数据时计入非休整耗时（`spell_hourly`）。
+- 旅行/休整不新建顶层实体：作为 `StoryScene` 变体，存 `campaign_artifacts(kind='story')`。
+- 计划与执行分离：场景存计划，圆桌存执行（`check_request`/`task`），账本存结果。
+- 投送复用既有端点（`sendCheckRequest`/`assignObjectiveTask`），不新增 table 端点。
+- 承担角色多选用 chips（`Character` 无绑定信息）。
+- 幂等判据 `taskMessageIds:string[]` 非空即跳过（已知限制：部分失败无法只重试失败角色）。
+- 通知生产者接线归属 notification-center P3，避免并行冲突。
+- 放弃方案：为旅行/休整各建独立实体与页面；休整另起消息表。
 
 ## 下一步
 
-1. P5 收尾：休整活动完成后写 `sourceKind='downtime'` 账本条目（需求 9.1）——需在 `task-assign` payload 带上 `sceneId`，`task-complete` 据此挂账。
-2. 通知生产者接线等 notification-center P3 落地后，在 `task-assign`（`downtime_assigned`）/`task-complete`（`downtime_completed`）处调用 `pushNotifications`。
-3. P6：新增 `scripts/probes/probe-travel-downtime.cjs` 数据级断言；双浏览器人工 E2E。
+1. P8：在 `restService.performRest`（隔离角色）、小时级施法结算处自动写入 `entries`；明确战斗不加条目。
+2. P9：`task` payload 带 `sceneId`，`task-complete` 写 `sourceKind='downtime'` 账本条目；待 notification-center P3 接线通知。
+3. P6 探针补齐：`scripts/probes/probe-travel-downtime.cjs` 覆盖日预算/隔离/投送幂等；双浏览器人工 E2E。
 
 ## 验证方式
 
@@ -41,8 +48,9 @@
 - 本功能探针：`scripts/probes/probe-travel-downtime.cjs`
 - 构建：`npx tsc -p tsconfig.app.json --noEmit && sh scripts/qbuild.sh`
 - functions 改动：`npx esbuild <file> --bundle --packages=external --format=esm --outfile=/tmp/x.mjs`
+- 已手工断言：`downtimeBudget`（960→1 / 961→0 / timer）；`normalizeArc` 隔离条目往返。
 
 ## 分支与提交
 
-- 分支：`feature/travel-and-downtime`
-- 关键提交：（本次提交：P1-P5 类型/编辑器/投送桥/时间推进/事件类型注册）
+- 分支：`feature/travel-and-downtime`（P1-P5 已合并 `1f4afc6` 并推送 main）
+- 本次（日预算+隔离模型）：待提交
