@@ -5,6 +5,8 @@ import { Sparkles, Hourglass, Check, X, AlertTriangle, CheckCircle2, Ban, Dices 
 import type { TableMessage } from '@/types/roundTable';
 import type { SpellCastRequestPayload, SpellCastDecisionPayload } from '@/types/spellCast';
 import * as api from '@/lib/api';
+import { parseCastingTimeMinutes } from '@/data/downtimeBudget';
+import { recordIsolatedTimeEntry } from '@/data/downtimeIsolation';
 
 interface Props {
   message: TableMessage;
@@ -51,12 +53,19 @@ export default function SpellDeclarationCard({ message, payload, result, onResol
     setSending(true);
     setError('');
     try {
-      await api.sendSpellDecision({
+      const res = await api.sendSpellDecision({
         replyTo: message.id,
         approved,
         reason: reason.trim() || undefined,
         waiveMaterials: approved && waive,
       });
+      // 通过且有可计时施法时间：申报角色若在当前休整场景隔离态，时长计入其非休整耗时（幂等重放不重复记）
+      if (approved && !res.idempotent && payload.sceneId && payload.characterId) {
+        const minutes = parseCastingTimeMinutes(payload.spellMeta.castingTime);
+        if (minutes > 0) {
+          recordIsolatedTimeEntry(payload.characterId, 'spell_hourly', minutes, `施法：${payload.spellName}`);
+        }
+      }
       onResolved();
     } catch (e: any) {
       setError(e?.message || '裁定失败，请重试');

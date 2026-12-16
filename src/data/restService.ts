@@ -9,7 +9,7 @@ import gameTimeStore from './gameTimeStore';
 import calendarStore from './calendarStore';
 import { rollDice, type DiceType } from './diceService';
 import { pushCharacterLog } from '@/lib/characterLog';
-import { getActiveIsolatedCharacterIds } from './downtimeIsolation';
+import { getActiveIsolatedCharacterIds, recordIsolatedTimeEntry } from './downtimeIsolation';
 
 export type RestKind = 'short' | 'long';
 
@@ -263,6 +263,8 @@ function writeRestLog(result: RestCharacterResult, kind: RestKind): void {
 export function performRest(kind: RestKind, options: RestOptions = {}): RestResult {
   const targets = resolveTargetIds(options.characterIds);
   const songOfRestBonusSides = kind === 'short' ? songOfRestBonusSidesForRest(targets) : 0;
+  // 隔离角色在独立计时器下休息：休息时长计入其非休整耗时（仅剧情层推进时间的入口）
+  const isolatedIds = options.advanceTime === false ? new Set<string>() : getActiveIsolatedCharacterIds();
 
   const characters: RestCharacterResult[] = [];
   for (const characterId of targets) {
@@ -301,6 +303,14 @@ export function performRest(kind: RestKind, options: RestOptions = {}): RestResu
       statusesEnded,
     };
     writeRestLog(result, kind);
+    if (isolatedIds.has(characterId)) {
+      recordIsolatedTimeEntry(
+        characterId,
+        kind === 'long' ? 'rest_long' : 'rest_short',
+        REST_MINUTES[kind],
+        kind === 'long' ? '长休' : '短休',
+      );
+    }
     characters.push(result);
   }
 
