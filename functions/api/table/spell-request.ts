@@ -10,6 +10,7 @@ import {
   readJsonBody,
   type Env,
 } from '../../_utils';
+import { pushNotificationsQuietly } from '../notifications/_writer';
 import { findDmUserId, isCharacterBoundTo } from './_shared';
 import { buildSpellCastMeta, quoteSpellCast, type CharacterLike, type SpellCastMethod, type SpellLike } from './_spellCost';
 
@@ -147,6 +148,17 @@ export async function onRequestPost(context: { request: Request; env: EnvWithDb 
   } catch (error: any) {
     return errorResponse(500, error?.message || '创建申报失败');
   }
+
+  await pushNotificationsQuietly(env, [{
+    campaignId: ctx.campaignId,
+    eventType: 'spell_request',
+    sourceType: 'table_messages',
+    sourceId: id,
+    recipientIds: [toUserId],
+    actorId: auth.sub,
+    summary: `${character.name || '角色'} 提交施法申报：${spell.name}`,
+    link: '/table',
+  }]);
 
   return jsonResponse({ ok: true, id, cost: quote.cost });
 }

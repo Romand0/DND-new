@@ -3,6 +3,7 @@
 // 与 check-result 同构：batch 原子执行「UPDATE 抢占 + INSERT 回执」。
 import { jsonResponse, errorResponse, handleOptions, authenticateRequest, readJsonBody, now, type Env } from '../../_utils';
 import type { DecisionResultPayload } from './_shared';
+import { pushNotificationsQuietly } from '../notifications/_writer';
 
 interface EnvWithDb extends Env {
   DB: D1Database;
@@ -70,6 +71,19 @@ export async function onRequestPost(context: { request: Request; env: EnvWithDb 
   const results = await env.DB.batch(statements);
   const updated = results[0]?.meta?.changes ?? 0;
   if (updated === 0) return errorResponse('决策请求已被处理', 409);
+
+  if (requestRow.campaign_id) {
+    await pushNotificationsQuietly(env, [{
+      campaignId: requestRow.campaign_id,
+      eventType: 'decision_result',
+      sourceType: 'table_messages',
+      sourceId: resultId,
+      recipientIds: [requestRow.from_user_id],
+      actorId: auth.sub,
+      summary: `决策请求已${approved ? '批准' : '驳回'}${reason ? `：${reason}` : ''}`,
+      link: '/player/table',
+    }]);
+  }
 
   return jsonResponse({ ok: true, id: resultId });
 }

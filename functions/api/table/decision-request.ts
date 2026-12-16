@@ -3,6 +3,7 @@
 // 首个使用方：躲藏（decisionKind='hide'）。决策结果由 DM 走 decision-result 回填。
 import { jsonResponse, errorResponse, handleOptions, authenticateRequest, readJsonBody, now, type Env } from '../../_utils';
 import { findDmUserId, isCharacterBoundTo, type DecisionRequestPayload } from './_shared';
+import { pushNotificationsQuietly } from '../notifications/_writer';
 
 interface EnvWithDb extends Env {
   DB: D1Database;
@@ -63,6 +64,19 @@ export async function onRequestPost(context: { request: Request; env: EnvWithDb 
     )
     .bind(id, charRow.campaign_id, auth.sub, toUserId, JSON.stringify(payload), ts, ts)
     .run();
+
+  if (charRow.campaign_id) {
+    await pushNotificationsQuietly(env, [{
+      campaignId: charRow.campaign_id,
+      eventType: 'decision_request',
+      sourceType: 'table_messages',
+      sourceId: id,
+      recipientIds: [toUserId],
+      actorId: auth.sub,
+      summary: `${charRow.name || '角色'} 提交${decisionLabel}决策请求`,
+      link: '/table',
+    }]);
+  }
 
   return jsonResponse({ ok: true, id });
 }
