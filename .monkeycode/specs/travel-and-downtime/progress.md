@@ -17,9 +17,9 @@
 - [x] P6 日预算引擎：`src/data/downtimeBudget.ts`（16h 门槛 / 派生工日 / 独立计时器）；边界探针断言 OK
 - [x] P7 角色级隔离态：`StoryDowntimeInfo.isolations` + 后端归一化（探针断言 OK）；`downtimeIsolation` 助手；`restService` 默认目标排除隔离角色；`SceneEditor` 隔离/计时器/非休整耗时 UI
 - [x] P8 非休整耗时自动采集：`restService.performRest` 隔离角色长/短休入 entries（剧情层入口，`advanceTime:false` 不记）；施法审批通过后按 `castingTime` 解析分钟入 entries（`downtimeBudget.parseCastingTimeMinutes`）；战斗不记条目；DM 手动补记已实现
-- [~] P9 账本与通知生产者接线：`task` payload 带 `sceneId` 已落地，`task-complete` 自动写 `downtime`/`task_complete` 日志并挂 `story_ledger_links`（场景/角色归属校验失败软跳过）；仅剩通知生产者接线待 notification-center P3
+- [x] P9 账本与通知接线：`task` payload 带 `sceneId`，`task-complete` 自动写 `downtime`/`task_complete` 日志并挂 `story_ledger_links`（场景/角色归属校验失败软跳过）；通知生产者由 notification-hotspot 接入（task-assign/task-complete 已发 `downtime_assigned`/`downtime_completed`）
 
-当前：P0-P8 已实现；P9 仅剩通知生产者接线。
+当前：P0-P9 全部实现；剩人工 E2E 验收。
 
 ## 已决策
 
@@ -41,9 +41,8 @@
 
 ## 下一步
 
-1. P9 收尾：通知生产者接线（`downtime_assigned`/`downtime_completed` 事件实际下发）待 notification-center P3。
-2. 双浏览器人工 E2E：投送 → 玩家完成 → 账本出现「休整活动完成」条目；休整场景隔离角色长休后 SceneEditor 计时器条目自动增加。
-3. 基线探针债：`probe-econ`/`probe-seed-query`/`probe-reaction`/`probe-wildshape`/`probe-vision-p3` 等 11 个失败为其他 spec 领域既有失败（基线 stash 对照已确认），与本功能无关，归属各功能会话处理。
+1. 双浏览器人工 E2E：投送 → 玩家完成 → 账本出现「休整活动完成」条目 + 收到通知；休整场景隔离角色长休后 SceneEditor 计时器条目自动增加。
+2. 基线探针债：`probe-econ`/`probe-seed-query`/`probe-reaction`/`probe-wildshape`/`probe-vision-p3` 等 11 个失败为其他 spec 领域既有失败（基线 stash 对照已确认），与本功能无关，归属各功能会话处理。
 
 ## 验证方式
 
