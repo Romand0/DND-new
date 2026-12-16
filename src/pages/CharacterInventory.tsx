@@ -258,78 +258,80 @@ const handleUpdateEquipmentQuantity = (equipId: string, delta: number) => {
     }
   };
 
-  return (
-    <div className={`min-h-screen flex dark:bg-bg-dark light:bg-bg-light-1 ${readOnly ? 'read-only-mode' : ''}`}>
-      {/* 侧边栏 */}
-<div className="w-16 md:w-20 border-r dark:border-border-dark light:border-border-light dark:bg-card-dark light:bg-card-light flex flex-col items-center py-4 gap-2">
-  {!readOnly ? (
-    <button
-      onClick={goBack}
-      className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light mb-1 light:hover:bg-bg-light-3"
-      title="返回角色卡"
-    >
-      <ChevronLeft className="w-4 h-4" />
-    </button>
-  ) : (
-    <button
-      onClick={goBack}
-      className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light mb-1 light:hover:bg-bg-light-3"
-      title="返回角色卡"
-    >
-      <ArrowLeft className="w-4 h-4" />
-    </button>
-  )}
+  // 侧栏按钮集合：窄屏悬浮条与桌面常驻栏共用一份 JSX（尺寸用响应式 class 区分）
+  const renderSidebarButtons = () => (
+    <>
+      <button
+        onClick={goBack}
+        className="w-9 h-9 md:w-14 md:h-14 rounded-lg flex flex-col items-center justify-center hover:bg-white/10 dark:text-text-dark light:text-text-light mb-1 light:hover:bg-bg-light-3"
+        title="返回角色卡"
+      >
+        {readOnly ? <ArrowLeft className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+      </button>
 
-  {/* 状态栏按钮 */}
-  <button
-    data-readonly-keep
-    onClick={() => {
-      setViewMode(viewMode === 'equipped' ? 'inventory' : 'equipped');
-      setSelectedCategory('all');
-    }}
-    className={`w-12 h-12 md:w-14 md:h-14 rounded-lg flex flex-col items-center justify-center gap-0.5 transition-colors ${
-      viewMode === 'equipped'
-        ? 'bg-primary/20 text-primary'
-        : 'hover:bg-white/10 light:hover:bg-bg-light-3 dark:text-text-dark-muted light:text-text-light-muted'
-    }`}
-    title="状态栏"
-  >
-    <Shield className="w-5 h-5" />
-    <span className="text-xs leading-none">状态栏</span>
-  </button>
-
-  {CATEGORIES.map((cat) => {
-    const Icon = cat.icon;
-    const count =
-      cat.key === 'all'
-        ? character.equipment.length
-        : character.equipment.filter((e) => e.category === cat.key).length;
-    return (
+      {/* 状态栏按钮 */}
       <button
         data-readonly-keep
-        key={cat.key}
         onClick={() => {
-          setSelectedCategory(cat.key);
-          setViewMode('inventory');
+          setViewMode(viewMode === 'equipped' ? 'inventory' : 'equipped');
+          setSelectedCategory('all');
         }}
-        className={`w-12 h-12 md:w-14 md:h-14 rounded-lg flex flex-col items-center justify-center gap-0.5 transition-colors ${
-          selectedCategory === cat.key
+        className={`w-9 h-9 md:w-14 md:h-14 rounded-lg flex flex-col items-center justify-center gap-0.5 transition-colors ${
+          viewMode === 'equipped'
             ? 'bg-primary/20 text-primary'
             : 'hover:bg-white/10 light:hover:bg-bg-light-3 dark:text-text-dark-muted light:text-text-light-muted'
         }`}
-        title={cat.label}
+        title="状态栏"
       >
-        <Icon className="w-5 h-5" />
-        <span className="text-xs leading-none">{count}</span>
+        <Shield className="w-5 h-5" />
+        <span className="text-xs leading-none hidden md:block">状态栏</span>
       </button>
-    );
-  })}
-</div>
+
+      {CATEGORIES.map((cat) => {
+        const Icon = cat.icon;
+        const count =
+          cat.key === 'all'
+            ? character.equipment.length
+            : character.equipment.filter((e) => e.category === cat.key).length;
+        return (
+          <button
+            data-readonly-keep
+            key={cat.key}
+            onClick={() => {
+              setSelectedCategory(cat.key);
+              setViewMode('inventory');
+            }}
+            className={`w-9 h-9 md:w-14 md:h-14 rounded-lg flex flex-col items-center justify-center gap-0.5 transition-colors ${
+              selectedCategory === cat.key
+                ? 'bg-primary/20 text-primary'
+                : 'hover:bg-white/10 light:hover:bg-bg-light-3 dark:text-text-dark-muted light:text-text-light-muted'
+            }`}
+            title={cat.label}
+          >
+            <Icon className="w-5 h-5" />
+            <span className="text-xs leading-none">{count}</span>
+          </button>
+        );
+      })}
+    </>
+  );
+
+  return (
+    <div className={`min-h-screen flex dark:bg-bg-dark light:bg-bg-light-1 ${readOnly ? 'read-only-mode' : ''}`}>
+      {/* 窄屏：左侧长圆角悬浮分类栏（fixed 定位不占布局空间，主内容 pl-16 避让） */}
+      <div className="md:hidden fixed left-2 top-1/2 -translate-y-1/2 z-40 w-12 py-3 flex flex-col items-center gap-1.5 rounded-full border shadow-lg backdrop-blur dark:bg-card-dark/85 dark:border-border-dark light:bg-card-light/85 light:border-border-light">
+        {renderSidebarButtons()}
+      </div>
+
+      {/* 桌面：常驻侧栏 */}
+      <div className="hidden md:flex w-20 shrink-0 border-r dark:border-border-dark light:border-border-light dark:bg-card-dark light:bg-card-light flex-col items-center py-4 gap-2">
+        {renderSidebarButtons()}
+      </div>
 
 
 
-      {/* 主内容 */}
-      <div className="flex-1 p-6 overflow-y-auto">
+      {/* 主内容：窄屏 pl-16 避开左侧悬浮分类栏 */}
+      <div className="flex-1 p-4 pl-16 md:p-6 overflow-y-auto">
         {viewMode === 'inventory' ? (
           /* ---- 背包视图 ---- */
           <div className="max-w-3xl mx-auto space-y-6">
