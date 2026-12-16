@@ -152,14 +152,14 @@ export default function SandboxDummyDialog(props: Props) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 light:bg-black/35">
       <div className="w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-xl p-4 dark:bg-card-dark light:bg-card-light border dark:border-border-dark light:border-border-light">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-bold dark:text-text-dark light:text-text-light flex items-center gap-2">
             <Plus className="w-5 h-5 text-green-500" />
             己方人偶设置
           </h3>
-          <button onClick={onClose} className="p-1 rounded hover:bg-white/10">
+          <button onClick={onClose} className="p-1 rounded hover:bg-white/10 light:hover:bg-bg-light-3">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -174,7 +174,7 @@ export default function SandboxDummyDialog(props: Props) {
                 value={nameInput.text}
                 onChange={e => nameInput.onChange(e.target.value)}
                 onBlur={nameInput.onBlur}
-                className="w-full px-2 py-1.5 rounded border dark:bg-slate-900 dark:border-border-dark dark:text-text-dark light:bg-white light:border-border-light light:text-text-light text-sm"
+                className="w-full px-2 py-1.5 rounded border dark:bg-slate-900 dark:border-border-dark dark:text-text-dark light:bg-bg-light-2 light:border-border-light light:text-text-light text-sm"
               />
             </div>
             <div>
@@ -184,7 +184,7 @@ export default function SandboxDummyDialog(props: Props) {
                 value={levelInput.text}
                 onChange={e => levelInput.onChange(e.target.value)}
                 onBlur={levelInput.onBlur}
-                className="w-full px-2 py-1.5 rounded border dark:bg-slate-900 dark:border-border-dark dark:text-text-dark light:bg-white light:border-border-light light:text-text-light text-sm"
+                className="w-full px-2 py-1.5 rounded border dark:bg-slate-900 dark:border-border-dark dark:text-text-dark light:bg-bg-light-2 light:border-border-light light:text-text-light text-sm"
               />
             </div>
             <div>
@@ -194,7 +194,7 @@ export default function SandboxDummyDialog(props: Props) {
                 value={hpInput.text}
                 onChange={e => hpInput.onChange(e.target.value)}
                 onBlur={hpInput.onBlur}
-                className="w-full px-2 py-1.5 rounded border dark:bg-slate-900 dark:border-border-dark dark:text-text-dark light:bg-white light:border-border-light light:text-text-light text-sm"
+                className="w-full px-2 py-1.5 rounded border dark:bg-slate-900 dark:border-border-dark dark:text-text-dark light:bg-bg-light-2 light:border-border-light light:text-text-light text-sm"
               />
             </div>
             <div>
@@ -204,7 +204,7 @@ export default function SandboxDummyDialog(props: Props) {
                 value={speedInput.text}
                 onChange={e => speedInput.onChange(e.target.value)}
                 onBlur={speedInput.onBlur}
-                className="w-full px-2 py-1.5 rounded border dark:bg-slate-900 dark:border-border-dark dark:text-text-dark light:bg-white light:border-border-light light:text-text-light text-sm"
+                className="w-full px-2 py-1.5 rounded border dark:bg-slate-900 dark:border-border-dark dark:text-text-dark light:bg-bg-light-2 light:border-border-light light:text-text-light text-sm"
               />
             </div>
           </div>
@@ -216,7 +216,7 @@ export default function SandboxDummyDialog(props: Props) {
               <select
                 value={classId}
                 onChange={e => { setClassId(e.target.value); setSubclassId(''); }}
-                className="w-full px-2 py-1.5 rounded border dark:bg-slate-900 dark:border-border-dark dark:text-text-dark light:bg-white light:border-border-light light:text-text-light text-sm"
+                className="w-full px-2 py-1.5 rounded border dark:bg-slate-900 dark:border-border-dark dark:text-text-dark light:bg-bg-light-2 light:border-border-light light:text-text-light text-sm"
               >
                 <option value="">无（纯沙包）</option>
                 {classes.map(c => (
@@ -232,7 +232,7 @@ export default function SandboxDummyDialog(props: Props) {
                 value={subclassId}
                 onChange={e => setSubclassId(e.target.value)}
                 disabled={!selectedClass || level < 3 || subclasses.length === 0}
-                className="w-full px-2 py-1.5 rounded border dark:bg-slate-900 dark:border-border-dark dark:text-text-dark light:bg-white light:border-border-light light:text-text-light text-sm disabled:opacity-40"
+                className="w-full px-2 py-1.5 rounded border dark:bg-slate-900 dark:border-border-dark dark:text-text-dark light:bg-bg-light-2 light:border-border-light light:text-text-light text-sm disabled:opacity-40"
               >
                 <option value="">无</option>
                 {subclasses.map(s => (
@@ -259,7 +259,7 @@ export default function SandboxDummyDialog(props: Props) {
                       const n = parseInt(e.target.value, 10);
                       setScores(prev => ({ ...prev, [key]: isNaN(n) ? 10 : n }));
                     }}
-                    className="w-full px-2 py-1.5 rounded border dark:bg-slate-900 dark:border-border-dark dark:text-text-dark light:bg-white light:border-border-light light:text-text-light text-sm"
+                    className="w-full px-2 py-1.5 rounded border dark:bg-slate-900 dark:border-border-dark dark:text-text-dark light:bg-bg-light-2 light:border-border-light light:text-text-light text-sm"
                   />
                 </div>
               ))}
@@ -301,7 +301,7 @@ export default function SandboxDummyDialog(props: Props) {
             <button
               type="button"
               onClick={onClose}
-              className="px-3 py-1.5 rounded-lg border text-sm dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/5"
+              className="px-3 py-1.5 rounded-lg border text-sm dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/5 light:hover:bg-bg-light-3"
             >
               取消
             </button>

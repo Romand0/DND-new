@@ -57,7 +57,7 @@ export default function ShortRestDialog({ onClose, onConfirm }: Props) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 light:bg-black/40 p-4" onClick={onClose}>
       <div
         className="w-full max-w-2xl space-y-3 rounded-xl border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-card-light p-4"
         onClick={e => e.stopPropagation()}

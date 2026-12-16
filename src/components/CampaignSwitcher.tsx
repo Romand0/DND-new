@@ -82,7 +82,7 @@ export default function CampaignSwitcher() {
                   setOpen(false);
                   switchCampaign(c.id);
                 }}
-                className={`w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-white/10 transition-colors ${
+                className={`w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-white/10 light:hover:bg-bg-light-3 transition-colors ${
                   current?.id === c.id ? 'bg-primary/10' : ''
                 }`}
               >
@@ -108,7 +108,7 @@ export default function CampaignSwitcher() {
             <button
               onClick={handleJoin}
               disabled={busy}
-              className="flex-1 py-1.5 rounded-lg text-xs text-gray-300 bg-white/5 hover:bg-white/10 transition-colors disabled:opacity-50"
+              className="flex-1 py-1.5 rounded-lg text-xs text-gray-300 bg-white/5 hover:bg-white/10 transition-colors disabled:opacity-50 light:hover:bg-bg-light-3 light:bg-bg-light-2"
             >
               凭邀请码加入
             </button>

@@ -157,14 +157,14 @@ export default function MonsterEditor({ isOpen, onClose, onSave, template }: Mon
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 light:bg-black/40 backdrop-blur-sm">
       <div className="w-full max-w-2xl max-h-[90vh] rounded-xl p-4 dark:bg-bg-card dark:border-border-card light:bg-bg-card light:border-border-card shadow-2xl overflow-y-auto">
         {/* 顶部栏 */}
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-bold dark:text-text-dark light:text-text-light">
             {template ? '编辑怪物模板' : '新建怪物模板'}
           </h3>
-          <button onClick={onClose} className="p-1 rounded hover:bg-white/10 dark:text-text-dark light:text-text-light">
+          <button onClick={onClose} className="p-1 rounded hover:bg-white/10 dark:text-text-dark light:text-text-light light:hover:bg-bg-light-3">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -438,7 +438,7 @@ export default function MonsterEditor({ isOpen, onClose, onSave, template }: Mon
         <div className="flex justify-end gap-3 pt-4 border-t dark:border-border-dark light:border-border-light">
           <button
             onClick={onClose}
-            className="px-4 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:bg-white/5 transition-colors"
+            className="px-4 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:bg-white/5 transition-colors light:hover:bg-bg-light-3"
           >
             取消
           </button>

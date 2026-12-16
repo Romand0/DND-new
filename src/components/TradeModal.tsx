@@ -391,7 +391,7 @@ export default function TradeModal({ characterId, onClose }: Props) {
 
   if (!character) {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={onClose}>
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 light:bg-black/35" onClick={onClose}>
         <div className="dark:bg-card-dark light:bg-card-light rounded-xl p-6" onClick={e => e.stopPropagation()}>
           <p className="dark:text-text-dark light:text-text-light">角色未找到</p>
           <button onClick={onClose} className="mt-3 px-4 py-2 bg-primary text-white rounded-lg">关闭</button>
@@ -401,7 +401,7 @@ export default function TradeModal({ characterId, onClose }: Props) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 light:bg-black/35 p-4" onClick={onClose}>
       <div
         className="dark:bg-card-dark light:bg-card-light rounded-xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-hidden flex flex-col"
         onClick={e => e.stopPropagation()}
@@ -413,7 +413,7 @@ export default function TradeModal({ characterId, onClose }: Props) {
             <span className="font-bold dark:text-text-dark light:text-text-light">交易与物资分配</span>
             <span className="text-sm dark:text-text-dark-muted light:text-text-light-muted">· {character.name}</span>
           </div>
-          <button onClick={onClose} className="p-1 rounded hover:bg-white/10"><X className="w-5 h-5 dark:text-text-dark light:text-text-light" /></button>
+          <button onClick={onClose} className="p-1 rounded hover:bg-white/10 light:hover:bg-bg-light-3"><X className="w-5 h-5 dark:text-text-dark light:text-text-light" /></button>
         </div>
 
         {/* 当前现金 */}
@@ -533,7 +533,7 @@ export default function TradeModal({ characterId, onClose }: Props) {
                               <div className="flex items-center gap-1.5 flex-wrap">
                                 <span className="font-medium text-sm dark:text-text-dark light:text-text-light truncate">{item.name}</span>
                                 <span className="text-[10px] px-1 py-0.5 rounded bg-primary/10 text-primary">{item.category}</span>
-                                {item.subtype && <span className="text-[10px] px-1 py-0.5 rounded dark:bg-white/10 light:bg-white/60 dark:text-text-dark-muted light:text-text-light-muted">{item.subtype}</span>}
+                                {item.subtype && <span className="text-[10px] px-1 py-0.5 rounded dark:bg-white/10 light:bg-bg-light-2 dark:text-text-dark-muted light:text-text-light-muted">{item.subtype}</span>}
                               </div>
                               <div className="text-xs dark:text-text-dark-muted light:text-text-light-muted mt-0.5">
                                 {item.price.amount}{item.price.unit} · {(item.weight || 0).toFixed(1)}磅
@@ -548,7 +548,7 @@ export default function TradeModal({ characterId, onClose }: Props) {
                                 <div className="flex items-center gap-1">
                                   <button
                                     onClick={() => setDraftQty(item.id, draft - step)}
-                                    className="p-0.5 rounded hover:bg-white/10"
+                                    className="p-0.5 rounded hover:bg-white/10 light:hover:bg-bg-light-3"
                                   >
                                     <Minus className="w-3.5 h-3.5 dark:text-text-dark light:text-text-light" />
                                   </button>
@@ -560,7 +560,7 @@ export default function TradeModal({ characterId, onClose }: Props) {
                                   />
                                   <button
                                     onClick={() => setDraftQty(item.id, draft + step)}
-                                    className="p-0.5 rounded hover:bg-white/10"
+                                    className="p-0.5 rounded hover:bg-white/10 light:hover:bg-bg-light-3"
                                   >
                                     <Plus className="w-3.5 h-3.5 dark:text-text-dark light:text-text-light" />
                                   </button>
@@ -616,14 +616,14 @@ export default function TradeModal({ characterId, onClose }: Props) {
                           </div>
                           <div className="flex items-center gap-2 mt-1.5">
                             <span className="text-xs dark:text-text-dark-muted light:text-text-light-muted">数量</span>
-                            <button onClick={() => updateBuyQty(ci.item.id, -1)} className="p-0.5 rounded hover:bg-white/10"><Minus className="w-3.5 h-3.5 dark:text-text-dark light:text-text-light" /></button>
+                            <button onClick={() => updateBuyQty(ci.item.id, -1)} className="p-0.5 rounded hover:bg-white/10 light:hover:bg-bg-light-3"><Minus className="w-3.5 h-3.5 dark:text-text-dark light:text-text-light" /></button>
                             <input
                               type="number"
                               value={ci.quantity}
                               onChange={e => setBuyQty(ci.item.id, e.target.value)}
                               className="w-16 px-2 py-1 text-center text-sm rounded border bg-transparent dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light"
                             />
-                            <button onClick={() => updateBuyQty(ci.item.id, 1)} className="p-0.5 rounded hover:bg-white/10"><Plus className="w-3.5 h-3.5 dark:text-text-dark light:text-text-light" /></button>
+                            <button onClick={() => updateBuyQty(ci.item.id, 1)} className="p-0.5 rounded hover:bg-white/10 light:hover:bg-bg-light-3"><Plus className="w-3.5 h-3.5 dark:text-text-dark light:text-text-light" /></button>
                             {ci.item.packSize && ci.item.packSize > 0 && (
                               <span className="text-[10px] dark:text-text-dark-muted light:text-text-light-muted">±{ci.item.packSize}{ci.item.unit || '个'}/份</span>
                             )}
@@ -764,14 +764,14 @@ export default function TradeModal({ characterId, onClose }: Props) {
                           </div>
                           <div className="flex items-center gap-2 mt-1.5">
                             <span className="text-xs dark:text-text-dark-muted light:text-text-light-muted">数量</span>
-                            <button onClick={() => updateSellQty(key, -1)} className="p-0.5 rounded hover:bg-white/10"><Minus className="w-3.5 h-3.5 dark:text-text-dark light:text-text-light" /></button>
+                            <button onClick={() => updateSellQty(key, -1)} className="p-0.5 rounded hover:bg-white/10 light:hover:bg-bg-light-3"><Minus className="w-3.5 h-3.5 dark:text-text-dark light:text-text-light" /></button>
                             <input
                               type="number"
                               value={ci.quantity}
                               onChange={e => setSellQty(key, e.target.value)}
                               className="w-16 px-2 py-1 text-center text-sm rounded border bg-transparent dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light"
                             />
-                            <button onClick={() => updateSellQty(key, 1)} className="p-0.5 rounded hover:bg-white/10"><Plus className="w-3.5 h-3.5 dark:text-text-dark light:text-text-light" /></button>
+                            <button onClick={() => updateSellQty(key, 1)} className="p-0.5 rounded hover:bg-white/10 light:hover:bg-bg-light-3"><Plus className="w-3.5 h-3.5 dark:text-text-dark light:text-text-light" /></button>
                             <span className="text-[10px] dark:text-text-dark-muted light:text-text-light-muted">最多 {ci.item.quantity || 1}</span>
                           </div>
                           <div className="text-xs text-green-500 mt-1">
@@ -875,14 +875,14 @@ export default function TradeModal({ characterId, onClose }: Props) {
                               </div>
                               <div className="flex items-center gap-2 mt-1.5">
                                 <span className="text-xs dark:text-text-dark-muted light:text-text-light-muted">数量</span>
-                                <button onClick={() => updateTransferQty(key, -1)} className="p-0.5 rounded hover:bg-white/10"><Minus className="w-3.5 h-3.5 dark:text-text-dark light:text-text-light" /></button>
+                                <button onClick={() => updateTransferQty(key, -1)} className="p-0.5 rounded hover:bg-white/10 light:hover:bg-bg-light-3"><Minus className="w-3.5 h-3.5 dark:text-text-dark light:text-text-light" /></button>
                                 <input
                                   type="number"
                                   value={ti.quantity}
                                   onChange={e => setTransferQty(key, e.target.value)}
                                   className="w-16 px-2 py-1 text-center text-sm rounded border bg-transparent dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light"
                                 />
-                                <button onClick={() => updateTransferQty(key, 1)} className="p-0.5 rounded hover:bg-white/10"><Plus className="w-3.5 h-3.5 dark:text-text-dark light:text-text-light" /></button>
+                                <button onClick={() => updateTransferQty(key, 1)} className="p-0.5 rounded hover:bg-white/10 light:hover:bg-bg-light-3"><Plus className="w-3.5 h-3.5 dark:text-text-dark light:text-text-light" /></button>
                                 <span className="text-[10px] dark:text-text-dark-muted light:text-text-light-muted">最多 {ti.item.quantity || 1}</span>
                               </div>
                             </div>

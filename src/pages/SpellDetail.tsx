@@ -217,7 +217,7 @@ export default function SpellDetail() {
     return (
       <div className="space-y-6">
         <button onClick={goBack}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border transition-colors dark:border-border-dark dark:text-text-dark dark:hover:bg-card-dark light:border-border-light light:text-text-light light:hover:bg-card-light">
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border transition-colors dark:border-border-dark dark:text-text-dark dark:hover:bg-card-dark light:border-border-light light:text-text-light light:hover:bg-bg-light-2">
           <ArrowLeft className="w-4 h-4" /> 返回列表
         </button>
         <div className="text-center py-20">
@@ -238,19 +238,19 @@ export default function SpellDetail() {
       {/* 顶部导航 + DM 操作（移动端仅图标省空间，title 兜底语义） */}
       <div className="flex items-center justify-between">
         <button onClick={goBack} title="返回列表"
-          className="inline-flex items-center gap-2 px-2.5 sm:px-4 py-2 rounded-lg border transition-colors dark:border-border-dark dark:text-text-dark dark:hover:bg-card-dark light:border-border-light light:text-text-light light:hover:bg-card-light">
+          className="inline-flex items-center gap-2 px-2.5 sm:px-4 py-2 rounded-lg border transition-colors dark:border-border-dark dark:text-text-dark dark:hover:bg-card-dark light:border-border-light light:text-text-light light:hover:bg-bg-light-2">
           <ArrowLeft className="w-4 h-4" /> <span className="hidden sm:inline">返回列表</span>
         </button>
         <div className="flex gap-2">
           <button onClick={() => setCopyOpen(true)}
-            className="inline-flex items-center gap-2 px-2.5 sm:px-4 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark hover:bg-white/10 light:border-border-light light:text-text-light"
+            className="inline-flex items-center gap-2 px-2.5 sm:px-4 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark hover:bg-white/10 light:border-border-light light:text-text-light light:hover:bg-bg-light-3"
             title="复制法术全部信息到粘贴框">
             <Copy className="w-4 h-4" /> <span className="hidden sm:inline">复制法术</span>
           </button>
           {isAdmin && (
             <>
               <button onClick={() => setEditorOpen(true)} title="编辑"
-                className="inline-flex items-center gap-2 px-2.5 sm:px-4 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark hover:bg-white/10 light:border-border-light light:text-text-light">
+                className="inline-flex items-center gap-2 px-2.5 sm:px-4 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark hover:bg-white/10 light:border-border-light light:text-text-light light:hover:bg-bg-light-3">
                 <Edit2 className="w-4 h-4" /> <span className="hidden sm:inline">编辑</span>
               </button>
               <button onClick={() => setDeleteConfirm(true)} title="删除"
@@ -286,15 +286,15 @@ export default function SpellDetail() {
         <div className="p-6 space-y-6">
           {/* 四格基础信息 */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="p-3 rounded-lg dark:bg-white/5 light:bg-white/50">
+            <div className="p-3 rounded-lg dark:bg-white/5 light:bg-bg-light-2">
               <div className="flex items-center gap-2 text-xs dark:text-text-dark-muted light:text-text-light-muted mb-1"><Clock className="w-3.5 h-3.5" />施法时间</div>
               <div className="text-sm font-medium dark:text-text-dark light:text-text-light">{spell.castingTime}</div>
             </div>
-            <div className="p-3 rounded-lg dark:bg-white/5 light:bg-white/50">
+            <div className="p-3 rounded-lg dark:bg-white/5 light:bg-bg-light-2">
               <div className="flex items-center gap-2 text-xs dark:text-text-dark-muted light:text-text-light-muted mb-1"><Target className="w-3.5 h-3.5" />射程</div>
               <div className="text-sm font-medium dark:text-text-dark light:text-text-light">{spell.range}</div>
             </div>
-            <div className="p-3 rounded-lg dark:bg-white/5 light:bg-white/50">
+            <div className="p-3 rounded-lg dark:bg-white/5 light:bg-bg-light-2">
               <div className="flex items-center gap-2 text-xs dark:text-text-dark-muted light:text-text-light-muted mb-1"><Zap className="w-3.5 h-3.5" />成分</div>
               <div className="text-sm font-medium dark:text-text-dark light:text-text-light">
                 {[spell.components.verbal && 'V', spell.components.somatic && 'S', spell.components.material && 'M'].filter(Boolean).join(', ') || '无'}
@@ -303,7 +303,7 @@ export default function SpellDetail() {
                 <div className="mt-2 text-xs dark:text-text-dark-muted light:text-text-light-muted">{spell.materialInfo}</div>
               )}
             </div>
-            <div className="p-3 rounded-lg dark:bg-white/5 light:bg-white/50">
+            <div className="p-3 rounded-lg dark:bg-white/5 light:bg-bg-light-2">
               <div className="flex items-center gap-2 text-xs dark:text-text-dark-muted light:text-text-light-muted mb-1"><Hourglass className="w-3.5 h-3.5" />持续时间</div>
               <div className="text-sm font-medium dark:text-text-dark light:text-text-light">{spell.duration}</div>
             </div>
@@ -312,7 +312,7 @@ export default function SpellDetail() {
           {/* 描述 */}
           <div>
             <h3 className="text-sm font-semibold mb-2 dark:text-text-dark light:text-text-light">描述</h3>
-            <div className="p-4 rounded-lg dark:bg-white/5 light:bg-white/50 text-sm leading-relaxed dark:text-text-dark light:text-text-light">
+            <div className="p-4 rounded-lg dark:bg-white/5 light:bg-bg-light-2 text-sm leading-relaxed dark:text-text-dark light:text-text-light">
               {renderDescription(spell.description)}
             </div>
           </div>
@@ -385,7 +385,7 @@ export default function SpellDetail() {
               </h3>
               <button
                 onClick={() => setBindingTab(!bindingTab)}
-                className="px-4 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/10"
+                className="px-4 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/10 light:hover:bg-bg-light-3"
               >
                 {bindingTab ? '隐藏' : '显示'}
               </button>
@@ -418,7 +418,7 @@ export default function SpellDetail() {
       {/* 复制法术弹窗 */}
       {copyOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setCopyOpen(false)} />
+          <div className="absolute inset-0 bg-black/50 light:bg-black/35" onClick={() => setCopyOpen(false)} />
           <div className="relative w-full max-w-lg rounded-xl border p-6 dark:bg-bg-dark dark:border-border-dark light:bg-bg-light light:border-border-light shadow-2xl">
             <h3 className="text-lg font-bold mb-2 dark:text-text-dark light:text-text-light">复制法术</h3>
             <p className={`text-sm mb-4 ${
@@ -440,7 +440,7 @@ export default function SpellDetail() {
             />
             <div className="flex justify-end gap-3 mt-4">
               <button onClick={() => setCopyOpen(false)}
-                className="px-4 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/10">
+                className="px-4 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/10 light:hover:bg-bg-light-3">
                 关闭
               </button>
               <button onClick={handleCopyAgain}
@@ -455,7 +455,7 @@ export default function SpellDetail() {
       {/* 删除确认 */}
       {deleteConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setDeleteConfirm(false)} />
+          <div className="absolute inset-0 bg-black/50 light:bg-black/35" onClick={() => setDeleteConfirm(false)} />
           <div className="relative w-full max-w-sm rounded-xl border p-6 dark:bg-bg-dark dark:border-border-dark light:bg-bg-light light:border-border-light shadow-2xl">
             <h3 className="text-lg font-bold mb-2 dark:text-text-dark light:text-text-light">确认删除</h3>
             <p className="text-sm mb-6 dark:text-text-dark-muted light:text-text-light-muted">
@@ -463,7 +463,7 @@ export default function SpellDetail() {
             </p>
             <div className="flex justify-end gap-3">
               <button onClick={() => setDeleteConfirm(false)} disabled={saving}
-                className="px-4 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/10 disabled:opacity-50">
+                className="px-4 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/10 disabled:opacity-50 light:hover:bg-bg-light-3">
                 取消
               </button>
               <button onClick={handleDelete} disabled={saving}

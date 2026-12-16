@@ -163,14 +163,14 @@ export default function CharacterList() {
           <ChangeRequestPanel characters={characters} onChanged={loadCharacters} />
           <button
             onClick={handleImport}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-sm rounded-lg border transition-colors dark:border-border-dark dark:text-text-dark dark:hover:bg-card-dark light:border-border-light light:text-text-light light:hover:bg-card-light whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-sm rounded-lg border transition-colors dark:border-border-dark dark:text-text-dark dark:hover:bg-card-dark light:border-border-light light:text-text-light light:hover:bg-bg-light-2 whitespace-nowrap"
           >
             <Upload className="w-3.5 h-3.5" />
             导入
           </button>
           <button
             onClick={handleExportAll}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-sm rounded-lg border transition-colors dark:border-border-dark dark:text-text-dark dark:hover:bg-card-dark light:border-border-light light:text-text-light light:hover:bg-card-light whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-sm rounded-lg border transition-colors dark:border-border-dark dark:text-text-dark dark:hover:bg-card-dark light:border-border-light light:text-text-light light:hover:bg-bg-light-2 whitespace-nowrap"
           >
             <Download className="w-3.5 h-3.5" />
             导出全部
@@ -194,7 +194,7 @@ export default function CharacterList() {
             placeholder="搜索角色名称、职业、种族..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 rounded-lg border dark:bg-card-dark dark:border-border-dark dark:text-text-dark dark:placeholder:text-text-dark-muted light:bg-card-light light:border-border-light light:text-text-light light:placeholder:text-text-light-muted focus:outline-none focus:ring-2 focus:ring-primary/50"
+            className="w-full pl-10 pr-4 py-2.5 rounded-lg border dark:bg-card-dark dark:border-border-dark dark:text-text-dark dark:placeholder:text-text-dark-muted light:bg-bg-light-2 light:border-border-light light:text-text-light light:placeholder:text-text-light-muted focus:outline-none focus:ring-2 focus:ring-primary/50"
           />
         </div>
         {filteredCharacters.length > 0 && (
@@ -429,7 +429,7 @@ export default function CharacterList() {
 
       {/* 删除确认弹窗 */}
       {showDeleteConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 light:bg-black/35">
           <div className="w-full max-w-sm rounded-xl p-6 dark:bg-card-dark dark:border dark:border-border-dark light:bg-card-light light:border light:border-border-light">
             <div className="flex items-center gap-3 mb-4">
               <div className="w-12 h-12 rounded-full bg-danger/20 flex items-center justify-center">

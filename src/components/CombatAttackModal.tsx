@@ -849,7 +849,7 @@ export default function CombatAttackModal({ attacker, target, onClose, attackerP
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 light:bg-black/35" onClick={onClose}>
       <div
         className="dark:bg-card-dark light:bg-card-light rounded-xl shadow-2xl w-[90vw] max-w-md max-h-[80vh] overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
@@ -864,7 +864,7 @@ export default function CombatAttackModal({ attacker, target, onClose, attackerP
                   setRollResult(null);
                   setLockedDice(new Set());
                 }}
-                className="p-1 rounded hover:bg-white/10"
+                className="p-1 rounded hover:bg-white/10 light:hover:bg-bg-light-3"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -879,7 +879,7 @@ export default function CombatAttackModal({ attacker, target, onClose, attackerP
               </span>
             )}
           </div>
-          <button onClick={onClose} className="p-1 rounded hover:bg-white/10">
+          <button onClick={onClose} className="p-1 rounded hover:bg-white/10 light:hover:bg-bg-light-3">
             <X className="w-5 h-5" />
           </button>
         </div>

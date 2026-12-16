@@ -46,7 +46,7 @@ export function FlowPropertiesHeader({
         <h3 className="text-sm font-semibold dark:text-text-dark light:text-text-light">属性</h3>
         <button
           onClick={() => setShowRightPanel(false)}
-          className="p-1 rounded hover:bg-white/10 dark:text-text-dark light:text-text-light"
+          className="p-1 rounded hover:bg-white/10 dark:text-text-dark light:text-text-light light:hover:bg-bg-light-3"
         >
           <X className="w-4 h-4" />
         </button>

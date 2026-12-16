@@ -108,7 +108,7 @@ export default function PlayerHome() {
         </div>
         <button
           onClick={loadPlayers}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg border transition-colors dark:border-border-dark dark:text-text-dark dark:hover:bg-card-dark-hover light:border-border-light light:text-text-light light:hover:bg-card-light-hover"
+          className="flex items-center gap-2 px-4 py-2 rounded-lg border transition-colors dark:border-border-dark dark:text-text-dark dark:hover:bg-card-dark-hover light:border-border-light light:text-text-light light:hover:bg-bg-light-2"
         >
           <RefreshCw className="w-4 h-4" />
           刷新列表

@@ -120,14 +120,14 @@ export default function PlayerView() {
       <div className="flex items-center justify-between">
         <button
           onClick={goBack}
-          className="p-2 rounded-lg border transition-colors dark:border-border-dark dark:text-white dark:hover:bg-card-dark-hover light:border-border-light light:text-white light:hover:bg-card-light-hover"
+          className="p-2 rounded-lg border transition-colors dark:border-border-dark dark:text-white dark:hover:bg-card-dark-hover light:border-border-light light:text-text-light light:hover:bg-bg-light-2"
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
         <div className="flex items-center gap-2">
           <button
             onClick={() => { loadCharacter(); loadRequests(); }}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-lg border transition-colors dark:border-border-dark dark:text-text-dark-muted dark:hover:bg-card-dark-hover light:border-border-light light:text-text-light-muted light:hover:bg-card-light-hover"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-lg border transition-colors dark:border-border-dark dark:text-text-dark-muted dark:hover:bg-card-dark-hover light:border-border-light light:text-text-light-muted light:hover:bg-bg-light-2"
           >
             <RefreshCw className="w-4 h-4" />
             刷新数据

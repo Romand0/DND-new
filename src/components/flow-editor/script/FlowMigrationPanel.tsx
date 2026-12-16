@@ -35,7 +35,7 @@ export const FlowMigrationPanel: React.FC<FlowMigrationPanelProps> = ({
   return (
     <div className="flex-1 flex items-center justify-center p-6">
       <div
-        className={`max-w-lg w-full rounded-xl border p-5 ${isDark ? 'bg-bg-dark-2 border-border-dark' : 'bg-white border-border-light'} shadow-lg`}
+        className={`max-w-lg w-full rounded-xl border p-5 ${isDark ? 'bg-bg-dark-2 border-border-dark' : 'bg-bg-light-2 border-border-light'} shadow-lg`}
       >
         <div className="flex items-center gap-2 mb-3">
           {fatal ? (
@@ -79,7 +79,7 @@ export const FlowMigrationPanel: React.FC<FlowMigrationPanelProps> = ({
         <div className="flex justify-end gap-2">
           <button
             onClick={onCancel}
-            className="px-3 py-1.5 text-xs rounded-lg border dark:border-border-dark light:border-border-light hover:bg-white/5 inline-flex items-center gap-1"
+            className="px-3 py-1.5 text-xs rounded-lg border dark:border-border-dark light:border-border-light hover:bg-white/5 inline-flex items-center gap-1 light:hover:bg-bg-light-3"
           >
             <ArrowLeft className="w-3.5 h-3.5" />返回列表
           </button>

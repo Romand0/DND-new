@@ -66,7 +66,7 @@ export default function OperationLogPanel(props: Props) {
           <button
             type="button"
             onClick={onOpenManualRecord}
-            className="px-2 py-1.5 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light text-xs flex items-center gap-1 hover:bg-white/5 transition-colors"
+            className="px-2 py-1.5 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light text-xs flex items-center gap-1 hover:bg-white/5 transition-colors light:hover:bg-bg-light-3"
           >
             <PenLine className="w-3.5 h-3.5" />
             手动记录
@@ -87,7 +87,7 @@ export default function OperationLogPanel(props: Props) {
                 <button
                   type="button"
                   onClick={() => setConfirmClear(false)}
-                  className="px-2 py-1.5 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light text-xs hover:bg-white/5 transition-colors"
+                  className="px-2 py-1.5 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light text-xs hover:bg-white/5 transition-colors light:hover:bg-bg-light-3"
                 >
                   取消
                 </button>
@@ -97,7 +97,7 @@ export default function OperationLogPanel(props: Props) {
                 type="button"
                 onClick={() => setConfirmClear(true)}
                 title="清空日志"
-                className="p-1.5 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/5 transition-colors"
+                className="p-1.5 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/5 transition-colors light:hover:bg-bg-light-3"
               >
                 <Eraser className="w-3.5 h-3.5" />
               </button>

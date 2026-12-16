@@ -215,7 +215,7 @@ export default function Notifications() {
                 item.readAt == null
                   ? 'border-primary/40 bg-primary/5'
                   : 'dark:border-border-dark light:border-border-light'
-              } hover:bg-white/5`}
+              } hover:bg-white/5 light:hover:bg-bg-light-3`}
             >
               <span
                 className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${

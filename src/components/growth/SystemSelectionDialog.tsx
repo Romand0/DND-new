@@ -35,7 +35,7 @@ export default function SystemSelectionDialog(props: Props) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 light:bg-black/35 p-4" onClick={onClose}>
       <div
         className="w-full max-w-lg rounded-xl border p-4 shadow-xl dark:border-border-dark dark:bg-bg-dark light:border-border-light light:bg-bg-light"
         onClick={(event) => event.stopPropagation()}

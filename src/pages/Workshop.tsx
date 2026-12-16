@@ -353,7 +353,7 @@ export default function Workshop() {
   return (
     <div className="max-w-5xl mx-auto space-y-6">
       <div className="flex items-center gap-4">
-        <button onClick={goBack} className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light">
+        <button onClick={goBack} className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light light:hover:bg-bg-light-3">
           <ChevronLeft className="w-5 h-5" />
         </button>
         <div className="flex items-center gap-2">
@@ -363,7 +363,7 @@ export default function Workshop() {
         <button
           onClick={load}
           disabled={loading}
-          className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light disabled:opacity-50"
+          className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light disabled:opacity-50 light:hover:bg-bg-light-3"
           title="刷新"
         >
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />

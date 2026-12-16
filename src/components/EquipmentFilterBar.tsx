@@ -36,7 +36,7 @@ export default function EquipmentFilterBar({ filters, onChange, equipments }: Pr
     `px-3 py-1 text-sm rounded-full transition-colors ${
       active
         ? 'bg-primary text-white'
-        : 'dark:bg-bg-dark light:bg-bg-light-2 dark:text-text-dark light:text-text-light hover:bg-white/10'
+        : 'dark:bg-bg-dark light:bg-bg-light-2 dark:text-text-dark light:text-text-light hover:bg-white/10 light:hover:bg-bg-light-3'
     }`;
 
   return (

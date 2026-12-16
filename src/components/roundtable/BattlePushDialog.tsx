@@ -67,7 +67,7 @@ export default function BattlePushDialog({ record, onClose, onSent }: Props) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 light:bg-black/35 p-4">
       <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-xl border p-4 dark:border-border-dark light:border-border-light dark:bg-card-dark light:bg-card-light">
         <div className="mb-3 flex items-start justify-between gap-2">
           <div className="min-w-0">
@@ -80,7 +80,7 @@ export default function BattlePushDialog({ record, onClose, onSent }: Props) {
           <button
             type="button"
             onClick={onClose}
-            className="rounded p-1 hover:bg-white/10 dark:text-text-dark light:text-text-light"
+            className="rounded p-1 hover:bg-white/10 dark:text-text-dark light:text-text-light light:hover:bg-bg-light-3"
             title="关闭"
           >
             <X className="h-5 w-5" />
@@ -100,7 +100,7 @@ export default function BattlePushDialog({ record, onClose, onSent }: Props) {
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 rounded-lg border px-3 py-2 text-sm transition-colors hover:bg-white/5 dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light"
+            className="flex-1 rounded-lg border px-3 py-2 text-sm transition-colors hover:bg-white/5 dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light light:hover:bg-bg-light-3"
           >
             取消
           </button>

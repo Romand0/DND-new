@@ -172,7 +172,7 @@ export default function GlobalSearch({ className = '' }: Props) {
 
       {open && (
         <div
-          className="fixed inset-0 z-[80] flex items-stretch justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-start sm:p-6"
+          className="fixed inset-0 z-[80] flex items-stretch justify-center bg-black/60 light:bg-black/40 p-0 backdrop-blur-sm sm:items-start sm:p-6"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) setOpen(false);
           }}

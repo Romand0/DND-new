@@ -31,7 +31,7 @@ export default function AdvDisadvToggle({ manualMode, onChange, mode, reasons, o
         className={`p-1 rounded transition-colors ${
           showMenu || manualMode !== 'none'
             ? 'bg-primary/20 text-primary'
-            : 'dark:text-text-dark-muted light:text-text-light-muted hover:bg-white/10'
+            : 'dark:text-text-dark-muted light:text-text-light-muted hover:bg-white/10 light:hover:bg-bg-light-3'
         }`}
         title="手动决定优/劣势"
       >
@@ -48,7 +48,7 @@ export default function AdvDisadvToggle({ manualMode, onChange, mode, reasons, o
             <button
               key={m}
               onClick={() => handleSelect(m)}
-              className={`w-full text-left px-3 py-1.5 text-xs hover:bg-white/10 ${
+              className={`w-full text-left px-3 py-1.5 text-xs hover:bg-white/10 light:hover:bg-bg-light-3 ${
                 manualMode === m
                   ? 'text-primary font-medium'
                   : 'dark:text-text-dark light:text-text-light'

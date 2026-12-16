@@ -88,7 +88,7 @@ export default function PlayerInventory() {
         </div>
         <button
           onClick={loadCharacter}
-          className="flex items-center gap-1.5 px-3 py-1 text-xs rounded-lg border transition-colors dark:border-border-dark dark:text-text-dark-muted dark:hover:bg-card-dark-hover light:border-border-light light:text-text-light-muted light:hover:bg-card-light-hover"
+          className="flex items-center gap-1.5 px-3 py-1 text-xs rounded-lg border transition-colors dark:border-border-dark dark:text-text-dark-muted dark:hover:bg-card-dark-hover light:border-border-light light:text-text-light-muted light:hover:bg-bg-light-2"
         >
           <RefreshCw className="w-3.5 h-3.5" />
           刷新数据

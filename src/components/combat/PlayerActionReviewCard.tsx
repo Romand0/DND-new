@@ -291,13 +291,13 @@ export default function PlayerActionReviewCard({ request, fromName, actorName, b
                 type="number"
                 value={injectAmount}
                 onChange={(e) => setInjectAmount(e.target.value)}
-                className="w-16 px-1.5 py-0.5 rounded border text-xs font-mono dark:bg-card-dark dark:border-border-dark dark:text-text-dark light:bg-card-light light:border-border-light light:text-text-light"
+                className="w-16 px-1.5 py-0.5 rounded border text-xs font-mono dark:bg-card-dark dark:border-border-dark dark:text-text-dark light:bg-bg-light-2 light:border-border-light light:text-text-light"
               />
               <span className="dark:text-text-dark-muted light:text-text-light-muted">点</span>
               <select
                 value={injectType}
                 onChange={(e) => setInjectType(e.target.value)}
-                className="px-1.5 py-0.5 rounded border text-xs dark:bg-card-dark dark:border-border-dark dark:text-text-dark light:bg-card-light light:border-border-light light:text-text-light"
+                className="px-1.5 py-0.5 rounded border text-xs dark:bg-card-dark dark:border-border-dark dark:text-text-dark light:bg-bg-light-2 light:border-border-light light:text-text-light"
               >
                 {INJECT_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
               </select>
@@ -307,7 +307,7 @@ export default function PlayerActionReviewCard({ request, fromName, actorName, b
                 min={1}
                 value={injectCharges}
                 onChange={(e) => setInjectCharges(e.target.value)}
-                className="w-12 px-1.5 py-0.5 rounded border text-xs font-mono dark:bg-card-dark dark:border-border-dark dark:text-text-dark light:bg-card-light light:border-border-light light:text-text-light"
+                className="w-12 px-1.5 py-0.5 rounded border text-xs font-mono dark:bg-card-dark dark:border-border-dark dark:text-text-dark light:bg-bg-light-2 light:border-border-light light:text-text-light"
               />
               <span className="opacity-60 dark:text-text-dark-muted light:text-text-light-muted">作用于包内首个命中；无命中则留待下次</span>
             </div>
@@ -321,7 +321,7 @@ export default function PlayerActionReviewCard({ request, fromName, actorName, b
             value={rejectReason}
             onChange={(e) => setRejectReason(e.target.value)}
             placeholder="拒绝原因（可选）"
-            className="flex-1 px-2 py-1 rounded border text-xs dark:bg-card-dark dark:border-border-dark dark:text-text-dark light:bg-card-light light:border-border-light light:text-text-light"
+            className="flex-1 px-2 py-1 rounded border text-xs dark:bg-card-dark dark:border-border-dark dark:text-text-dark light:bg-bg-light-2 light:border-border-light light:text-text-light"
           />
           <button
             onClick={() => onReject(rejectReason.trim() || 'DM 拒绝了该回合提交')}

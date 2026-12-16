@@ -28,7 +28,7 @@ export default function ReactionPromptModal({
   const blocked = reactionSpent || (slotLevel > 0 && !slotAvailable);
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50" onClick={onSkip}>
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 light:bg-black/35" onClick={onSkip}>
       <div
         className="dark:bg-card-dark light:bg-card-light rounded-xl shadow-2xl w-[90vw] max-w-md overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
@@ -65,7 +65,7 @@ export default function ReactionPromptModal({
         <div className="flex items-center justify-end gap-2 px-4 py-3 border-t dark:border-border-dark light:border-border-light">
           <button
             onClick={onSkip}
-            className="px-3 py-1.5 rounded-lg text-sm border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/10"
+            className="px-3 py-1.5 rounded-lg text-sm border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/10 light:hover:bg-bg-light-3"
           >
             放弃（保留反应）
           </button>

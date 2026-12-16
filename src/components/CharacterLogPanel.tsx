@@ -121,7 +121,7 @@ export default function CharacterLogPanel({ characterId, draftMode = false }: {
         {expanded && (
           <button
             onClick={() => load(true)}
-            className="p-1.5 rounded-lg hover:bg-white/10 dark:text-text-dark-muted light:text-text-light-muted"
+            className="p-1.5 rounded-lg hover:bg-white/10 dark:text-text-dark-muted light:text-text-light-muted light:hover:bg-bg-light-3"
             title="刷新"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
@@ -138,7 +138,7 @@ export default function CharacterLogPanel({ characterId, draftMode = false }: {
                 onClick={() => setTab(t.key)}
                 className={`px-2.5 py-1 text-xs rounded-full transition-colors ${tab === t.key
                   ? 'bg-primary text-white'
-                  : 'border dark:border-border-dark dark:text-text-dark-muted light:border-border-light light:text-text-light-muted hover:bg-white/10'}`}
+                  : 'border dark:border-border-dark dark:text-text-dark-muted light:border-border-light light:text-text-light-muted hover:bg-white/10 light:hover:bg-bg-light-3'}`}
               >
                 {t.label}
               </button>

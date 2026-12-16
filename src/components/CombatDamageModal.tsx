@@ -435,7 +435,7 @@ export default function CombatDamageModal({
               <span className="text-xs px-1.5 py-0.5 rounded bg-yellow-500/15 text-yellow-500">重击</span>
             )}
           </div>
-          <button onClick={onClose} className="p-1 rounded hover:bg-white/10">
+          <button onClick={onClose} className="p-1 rounded hover:bg-white/10 light:hover:bg-bg-light-3">
             <X className="w-5 h-5" />
           </button>
         </div>

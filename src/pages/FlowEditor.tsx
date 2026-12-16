@@ -895,7 +895,7 @@ flowStore.saveViewportSnapshot(flowId, {
         {/* 左侧遮罩（窄屏抽屉打开时） */}
         {showLeftPanel && (
           <div
-            className="lg:hidden absolute inset-0 z-20 bg-black/30"
+            className="lg:hidden absolute inset-0 z-20 bg-black/30 light:bg-black/25"
             onClick={() => setShowLeftPanel(false)}
           />
         )}
@@ -905,7 +905,7 @@ flowStore.saveViewportSnapshot(flowId, {
         {/* 画布：脚本树垂直列表，缩放走 transform */}
           <div
             ref={canvasRef}
-            className="absolute inset-0 overflow-auto dark:bg-bg-dark light:bg-gray-50 select-none"
+            className="absolute inset-0 overflow-auto dark:bg-bg-dark light:bg-bg-light-2 select-none"
             style={{ touchAction: 'manipulation' }}
             onWheel={handleCanvasWheel}
             onTouchStart={handleTouchStart}
@@ -1025,7 +1025,7 @@ flowStore.saveViewportSnapshot(flowId, {
                     className={`flex-1 px-1.5 py-1.5 rounded text-[11px] font-medium border transition-colors ${
                       selectedBlockForm === 'step'
                         ? 'border-primary bg-primary/10 text-primary'
-                        : isDark ? 'border-border-dark hover:bg-white/5' : 'border-border-light hover:bg-black/5'
+                        : isDark ? 'border-border-dark hover:bg-white/5 light:hover:bg-bg-light-3' : 'border-border-light hover:bg-black/5'
                     }`}
                   >
                     堆叠
@@ -1037,7 +1037,7 @@ flowStore.saveViewportSnapshot(flowId, {
                   className={`flex-1 px-1.5 py-1.5 rounded text-[11px] font-medium border transition-colors ${
                     selectedBlockForm === 'detour'
                       ? 'border-primary bg-primary/10 text-primary'
-                      : isDark ? 'border-border-dark hover:bg-white/5' : 'border-border-light hover:bg-black/5'
+                      : isDark ? 'border-border-dark hover:bg-white/5 light:hover:bg-bg-light-3' : 'border-border-light hover:bg-black/5'
                   }`}
                 >
                   单分支
@@ -1048,7 +1048,7 @@ flowStore.saveViewportSnapshot(flowId, {
                   className={`flex-1 px-1.5 py-1.5 rounded text-[11px] font-medium border transition-colors ${
                     selectedBlockForm === 'ifelse'
                       ? 'border-primary bg-primary/10 text-primary'
-                      : isDark ? 'border-border-dark hover:bg-white/5' : 'border-border-light hover:bg-black/5'
+                      : isDark ? 'border-border-dark hover:bg-white/5 light:hover:bg-bg-light-3' : 'border-border-light hover:bg-black/5'
                   }`}
                 >
                   双分支
@@ -1169,7 +1169,7 @@ flowStore.saveViewportSnapshot(flowId, {
       {/* 右侧遮罩（窄屏抽屉打开时） */}
       {showRightPanel && (
         <div
-          className="lg:hidden absolute inset-0 z-20 bg-black/30"
+          className="lg:hidden absolute inset-0 z-20 bg-black/30 light:bg-black/25"
           onClick={() => setShowRightPanel(false)}
         />
       )}
@@ -1190,7 +1190,7 @@ flowStore.saveViewportSnapshot(flowId, {
 
       {/* ===== 退出确认弹窗 ===== */}
       {exitModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 light:bg-black/35">
           <div className="rounded-lg p-6 max-w-sm w-full mx-4 bg-white dark:bg-card-dark border dark:border-border-dark light:border-border-light shadow-xl">
             <h3 className="text-base font-bold mb-2">退出编辑器</h3>
             <p className="text-sm opacity-60 mb-4">
@@ -1219,7 +1219,7 @@ flowStore.saveViewportSnapshot(flowId, {
               >
                 {isDirty ? '丢弃改动并退出' : '退出'}
               </button>
-              <button onClick={() => setExitModalOpen(false)} className="px-4 py-2 text-sm rounded-lg border dark:border-border-dark light:border-border-light hover:bg-white/5">取消</button>
+              <button onClick={() => setExitModalOpen(false)} className="px-4 py-2 text-sm rounded-lg border dark:border-border-dark light:border-border-light hover:bg-white/5 light:hover:bg-bg-light-3">取消</button>
             </div>
           </div>
         </div>
@@ -1227,7 +1227,7 @@ flowStore.saveViewportSnapshot(flowId, {
 
       {/* ===== 法术选择器弹窗 ===== */}
       {spellPickerOpen && (
-        <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 backdrop-blur-sm border-2 border-dashed border-pink-500">
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 light:bg-black/35 backdrop-blur-sm border-2 border-dashed border-pink-500">
           <SpellPicker
             isOpen={spellPickerOpen}
             onClose={() => setSpellPickerOpen(false)}

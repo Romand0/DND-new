@@ -58,7 +58,7 @@ export default function FlowStructureOutline({ flow }: FlowStructureOutlineProps
                 <span className="font-semibold text-sm dark:text-text-dark light:text-text-light truncate">
                   {step.node.label}
                 </span>
-                <span className="px-1.5 py-0.5 rounded text-[10px] flex-shrink-0 dark:bg-white/10 light:bg-gray-100 dark:text-text-dark-muted light:text-text-light-muted">
+                <span className="px-1.5 py-0.5 rounded text-[10px] flex-shrink-0 dark:bg-white/10 light:bg-bg-light-2 dark:text-text-dark-muted light:text-text-light-muted">
                   {step.typeLabel}
                 </span>
                 {descriptions.length > 0 && (

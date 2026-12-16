@@ -13,7 +13,7 @@ export default function NodeDescriptionPreview({ node }: NodeDescriptionPreviewP
   if (descriptions.length === 0) return null;
 
   return (
-    <div className="mb-3 p-2 rounded border dark:border-border-dark light:border-border-light dark:bg-white/5 light:bg-gray-50">
+    <div className="mb-3 p-2 rounded border dark:border-border-dark light:border-border-light dark:bg-white/5 light:bg-bg-light-2">
       <div className="text-[10px] font-medium mb-1 dark:text-text-dark-muted light:text-text-light-muted">
         属性摘要
       </div>

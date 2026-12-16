@@ -171,14 +171,14 @@ export default function CalendarPage() {
         <div className="flex items-center gap-2">
           <Link
             to="/clock"
-            className="flex items-center gap-2 px-3 py-1.5 rounded-lg border dark:border-border-dark light:border-border-light text-sm dark:text-text-dark light:text-text-light hover:bg-white/5 transition-colors"
+            className="flex items-center gap-2 px-3 py-1.5 rounded-lg border dark:border-border-dark light:border-border-light text-sm dark:text-text-dark light:text-text-light hover:bg-white/5 transition-colors light:hover:bg-bg-light-3"
           >
             <Clock className="w-4 h-4" />
             时钟
           </Link>
           <button
             onClick={resetToToday}
-            className="flex items-center gap-1 px-3 py-1.5 rounded-lg border dark:border-border-dark light:border-border-light text-sm dark:text-text-dark light:text-text-light hover:bg-white/5 transition-colors"
+            className="flex items-center gap-1 px-3 py-1.5 rounded-lg border dark:border-border-dark light:border-border-light text-sm dark:text-text-dark light:text-text-light hover:bg-white/5 transition-colors light:hover:bg-bg-light-3"
           >
             <RotateCcw className="w-4 h-4" />
             重置为今天
@@ -188,7 +188,7 @@ export default function CalendarPage() {
             className={`flex items-center gap-1 px-3 py-1.5 rounded-lg border text-sm transition-colors ${
               calendar.linkedToClock
                 ? 'border-primary text-primary bg-primary/10'
-                : 'dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:bg-white/5'
+                : 'dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:bg-white/5 light:hover:bg-bg-light-3'
             }`}
           >
             {calendar.linkedToClock ? <Link2 className="w-4 h-4" /> : <Link2Off className="w-4 h-4" />}
@@ -216,7 +216,7 @@ export default function CalendarPage() {
       <div className="flex items-center justify-between">
         <button
           onClick={() => goMonth(-1)}
-          className="p-2 rounded-lg hover:bg-white/5 transition-colors dark:text-text-dark light:text-text-light"
+          className="p-2 rounded-lg hover:bg-white/5 transition-colors dark:text-text-dark light:text-text-light light:hover:bg-bg-light-3"
         >
           <ChevronLeft className="w-6 h-6" />
         </button>
@@ -230,7 +230,7 @@ export default function CalendarPage() {
         </div>
         <button
           onClick={() => goMonth(1)}
-          className="p-2 rounded-lg hover:bg-white/5 transition-colors dark:text-text-dark light:text-text-light"
+          className="p-2 rounded-lg hover:bg-white/5 transition-colors dark:text-text-dark light:text-text-light light:hover:bg-bg-light-3"
         >
           <ChevronRight className="w-6 h-6" />
         </button>
@@ -262,7 +262,7 @@ export default function CalendarPage() {
                   className={`aspect-square rounded-lg text-xs sm:text-sm font-medium transition-colors flex items-center justify-center ${
                     isCurrentDay(cell.day)
                       ? 'bg-primary text-white'
-                      : 'dark:text-text-dark light:text-text-light hover:bg-white/5 dark:bg-bg-dark-2/50 light:bg-bg-light-2/50'
+                      : 'dark:text-text-dark light:text-text-light hover:bg-white/5 light:hover:bg-bg-light-3 dark:bg-bg-dark-2/50 light:bg-bg-light-2/50'
                   }`}
                 >
                   {cell.day}
@@ -307,7 +307,7 @@ export default function CalendarPage() {
               className={`px-2 py-2 rounded-lg text-xs font-medium transition-colors ${
                 viewMonth === m.index
                   ? 'bg-primary/20 text-primary'
-                  : 'dark:text-text-dark light:text-text-light hover:bg-white/5'
+                  : 'dark:text-text-dark light:text-text-light hover:bg-white/5 light:hover:bg-bg-light-3'
               }`}
             >
               {m.name.replace('月', '')}
@@ -339,7 +339,7 @@ export default function CalendarPage() {
                 className={`flex flex-col items-center gap-1.5 px-3 py-3 rounded-lg text-sm border transition-colors ${
                   isActive
                     ? 'border-primary bg-primary/20 text-primary'
-                    : 'dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:bg-white/5'
+                    : 'dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:bg-white/5 light:hover:bg-bg-light-3'
                 }`}
               >
                 <Icon className="w-5 h-5" />

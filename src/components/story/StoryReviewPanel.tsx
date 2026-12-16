@@ -104,7 +104,7 @@ export default function StoryReviewPanel({ characters, onClose }: Props) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 light:bg-black/40 p-4" onClick={onClose}>
       <div
         className="my-4 w-full max-w-5xl space-y-3 rounded-xl border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-card-light p-4"
         onClick={e => e.stopPropagation()}

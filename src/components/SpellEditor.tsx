@@ -122,7 +122,7 @@ const [formData, setFormData] = useState<Spell>({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
+      <div className="absolute inset-0 bg-black/50 light:bg-black/35" onClick={onClose} />
       <div className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-xl border dark:bg-bg-dark dark:border-border-dark light:bg-bg-light light:border-border-light shadow-2xl">
         <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 border-b dark:bg-bg-dark dark:border-border-dark light:bg-bg-light light:border-border-light">
           <h2 className="text-xl font-bold dark:text-text-dark light:text-text-light">
@@ -130,7 +130,7 @@ const [formData, setFormData] = useState<Spell>({
           </h2>
           <button
             onClick={onClose}
-            className="p-1 rounded-lg hover:bg-white/10 dark:text-text-dark-muted light:text-text-light-muted"
+            className="p-1 rounded-lg hover:bg-white/10 dark:text-text-dark-muted light:text-text-light-muted light:hover:bg-bg-light-3"
           >
             <X className="w-5 h-5" />
           </button>
@@ -528,7 +528,7 @@ const [formData, setFormData] = useState<Spell>({
         <div className="sticky bottom-0 flex justify-end gap-3 px-6 py-4 border-t dark:bg-bg-dark dark:border-border-dark light:bg-bg-light light:border-border-light">
           <button
             onClick={onClose}
-            className="px-4 py-2 rounded-lg border transition-colors dark:border-border-dark dark:text-text-dark dark:hover:bg-card-dark light:border-border-light light:text-text-light light:hover:bg-card-light"
+            className="px-4 py-2 rounded-lg border transition-colors dark:border-border-dark dark:text-text-dark dark:hover:bg-card-dark light:border-border-light light:text-text-light light:hover:bg-bg-light-2"
           >
             取消
           </button>

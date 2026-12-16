@@ -93,7 +93,7 @@ export default function FlowList() {
       <div className="flex items-center gap-4">
         <button
           onClick={goBack}
-          className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light"
+          className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light light:hover:bg-bg-light-3"
         >
           <ChevronLeft className="w-5 h-5" />
         </button>
@@ -128,7 +128,7 @@ export default function FlowList() {
         </div>
         <button
           onClick={() => fileInputRef.current?.click()}
-          className="px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light text-sm dark:text-text-dark light:text-text-light hover:bg-white/5 flex items-center gap-1.5"
+          className="px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light text-sm dark:text-text-dark light:text-text-light hover:bg-white/5 flex items-center gap-1.5 light:hover:bg-bg-light-3"
         >
           <Upload className="w-4 h-4" />
           <span className="hidden sm:inline">导入</span>
@@ -166,7 +166,7 @@ export default function FlowList() {
                     {f.name || '未命名流程'}
                   </h3>
                   {(!f.publishedVersion || f.publishedVersion === 0) ? (
-                    <span className="shrink-0 px-1.5 py-0.5 rounded-full text-[10px] dark:bg-white/10 light:bg-gray-100 dark:text-text-dark-muted light:text-text-light-muted">
+                    <span className="shrink-0 px-1.5 py-0.5 rounded-full text-[10px] dark:bg-white/10 light:bg-bg-light-2 dark:text-text-dark-muted light:text-text-light-muted">
                       草稿
                     </span>
                   ) : (
@@ -178,7 +178,7 @@ export default function FlowList() {
                 <div className="flex items-center gap-0.5 shrink-0">
                   <button
                     onClick={() => handleExport(f)}
-                    className="p-1.5 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light transition-colors"
+                    className="p-1.5 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light transition-colors light:hover:bg-bg-light-3"
                     title="下载"
                   >
                     <Download className="w-4 h-4" />
@@ -245,7 +245,7 @@ export default function FlowList() {
 
       {/* 删除确认弹窗 */}
       {deleteId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 light:bg-black/35 p-4">
           <div className="dark:bg-card-dark light:bg-card-light rounded-xl p-6 max-w-sm w-full">
             <h3 className="font-bold dark:text-text-dark light:text-text-light mb-2">确认删除</h3>
             <p className="text-sm dark:text-text-dark-muted light:text-text-light-muted mb-4">

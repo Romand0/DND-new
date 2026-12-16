@@ -62,7 +62,7 @@ export default function FeatureExtractorModal({ featureName, description, onClos
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 light:bg-black/35 p-4" onClick={onClose}>
       <div
         className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-lg border light:bg-bg-light dark:bg-bg-dark-2 border-gray-300 dark:border-gray-600 p-4 space-y-3"
         onClick={(e) => e.stopPropagation()}

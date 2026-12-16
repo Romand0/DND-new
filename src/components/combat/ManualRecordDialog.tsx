@@ -403,7 +403,7 @@ export default function ManualRecordDialog(props: Props) {
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 light:bg-black/35">
       <div className="w-full max-w-md rounded-xl p-4 dark:bg-card-dark light:bg-card-light border dark:border-border-dark light:border-border-light max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-bold dark:text-text-dark light:text-text-light">
@@ -411,7 +411,7 @@ export default function ManualRecordDialog(props: Props) {
           </h3>
           <button
             onClick={onCancel}
-            className="p-1 rounded hover:bg-white/10"
+            className="p-1 rounded hover:bg-white/10 light:hover:bg-bg-light-3"
           >
             <X className="w-5 h-5" />
           </button>
@@ -432,7 +432,7 @@ export default function ManualRecordDialog(props: Props) {
                 </button>
                 <button
                   onClick={onDismissMemoryOffer}
-                  className="px-2 py-1 rounded border dark:border-border-dark light:border-border-light text-xs hover:bg-white/5 transition-colors"
+                  className="px-2 py-1 rounded border dark:border-border-dark light:border-border-light text-xs hover:bg-white/5 transition-colors light:hover:bg-bg-light-3"
                 >
                   忽略
                 </button>
@@ -447,7 +447,7 @@ export default function ManualRecordDialog(props: Props) {
             <span>已调用操作记忆《{memoryReplay.label}》· 第 {memoryReplay.index}/{memoryReplay.total} 步</span>
             <button
               onClick={onDismissReplay}
-              className="px-2 py-1 rounded border dark:border-border-dark light:border-border-light text-xs hover:bg-white/5 transition-colors shrink-0"
+              className="px-2 py-1 rounded border dark:border-border-dark light:border-border-light text-xs hover:bg-white/5 transition-colors shrink-0 light:hover:bg-bg-light-3"
             >
               不使用记忆
             </button>
@@ -1944,7 +1944,7 @@ export default function ManualRecordDialog(props: Props) {
           {declarationSteps === 0 && (
             <button
               onClick={onCancel}
-              className="flex-1 px-3 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light text-sm hover:bg-white/5 transition-colors"
+              className="flex-1 px-3 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light text-sm hover:bg-white/5 transition-colors light:hover:bg-bg-light-3"
             >
               取消
             </button>
@@ -1954,7 +1954,7 @@ export default function ManualRecordDialog(props: Props) {
             className={`flex-1 px-3 py-2 rounded-lg text-sm transition-colors flex items-center justify-center gap-1 ${
               declarationSteps === 0
                 ? 'bg-primary text-white hover:bg-primary/90'
-                : 'border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/5'
+                : 'border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/5 light:hover:bg-bg-light-3'
             }`}
           >
             <Check className="w-4 h-4" />{declarationSteps === 0 ? '应用此步' : '继续添加'}

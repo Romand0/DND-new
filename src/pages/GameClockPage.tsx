@@ -76,7 +76,7 @@ export default function GameClockPage() {
         <div className="flex items-center gap-2">
           <Link
             to="/calendar"
-            className="flex items-center gap-2 px-3 py-1.5 rounded-lg border dark:border-border-dark light:border-border-light text-sm dark:text-text-dark light:text-text-light hover:bg-white/5 transition-colors"
+            className="flex items-center gap-2 px-3 py-1.5 rounded-lg border dark:border-border-dark light:border-border-light text-sm dark:text-text-dark light:text-text-light hover:bg-white/5 transition-colors light:hover:bg-bg-light-3"
           >
             <Calendar className="w-4 h-4" />
             日历
@@ -86,7 +86,7 @@ export default function GameClockPage() {
             className={`flex items-center gap-1 px-3 py-1.5 rounded-lg border text-sm transition-colors ${
               linked
                 ? 'border-primary text-primary bg-primary/10'
-                : 'dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:bg-white/5'
+                : 'dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:bg-white/5 light:hover:bg-bg-light-3'
             }`}
           >
             {linked ? <Link2 className="w-4 h-4" /> : <Link2Off className="w-4 h-4" />}
@@ -121,42 +121,42 @@ export default function GameClockPage() {
             <div className="grid grid-cols-2 gap-2">
               <button
                 onClick={() => addMinutes(-60)}
-                className="flex items-center justify-center gap-1 px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:bg-white/5 transition-colors text-sm"
+                className="flex items-center justify-center gap-1 px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:bg-white/5 transition-colors text-sm light:hover:bg-bg-light-3"
               >
                 <Minus className="w-4 h-4" />
                 1小时
               </button>
               <button
                 onClick={() => addMinutes(60)}
-                className="flex items-center justify-center gap-1 px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:bg-white/5 transition-colors text-sm"
+                className="flex items-center justify-center gap-1 px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:bg-white/5 transition-colors text-sm light:hover:bg-bg-light-3"
               >
                 <Plus className="w-4 h-4" />
                 1小时
               </button>
               <button
                 onClick={() => addMinutes(-10)}
-                className="flex items-center justify-center gap-1 px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:bg-white/5 transition-colors text-sm"
+                className="flex items-center justify-center gap-1 px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:bg-white/5 transition-colors text-sm light:hover:bg-bg-light-3"
               >
                 <Minus className="w-4 h-4" />
                 10分钟
               </button>
               <button
                 onClick={() => addMinutes(10)}
-                className="flex items-center justify-center gap-1 px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:bg-white/5 transition-colors text-sm"
+                className="flex items-center justify-center gap-1 px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:bg-white/5 transition-colors text-sm light:hover:bg-bg-light-3"
               >
                 <Plus className="w-4 h-4" />
                 10分钟
               </button>
               <button
                 onClick={() => addMinutes(-1)}
-                className="flex items-center justify-center gap-1 px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:bg-white/5 transition-colors text-sm"
+                className="flex items-center justify-center gap-1 px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:bg-white/5 transition-colors text-sm light:hover:bg-bg-light-3"
               >
                 <Minus className="w-4 h-4" />
                 1分钟
               </button>
               <button
                 onClick={() => addMinutes(1)}
-                className="flex items-center justify-center gap-1 px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:bg-white/5 transition-colors text-sm"
+                className="flex items-center justify-center gap-1 px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:bg-white/5 transition-colors text-sm light:hover:bg-bg-light-3"
               >
                 <Plus className="w-4 h-4" />
                 1分钟
@@ -164,7 +164,7 @@ export default function GameClockPage() {
             </div>
             <button
               onClick={reset}
-              className="w-full mt-3 flex items-center justify-center gap-1 px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:bg-white/5 transition-colors text-sm"
+              className="w-full mt-3 flex items-center justify-center gap-1 px-3 py-2 rounded-lg border dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:bg-white/5 transition-colors text-sm light:hover:bg-bg-light-3"
             >
               <RotateCcw className="w-4 h-4" />
               重置为 8:00

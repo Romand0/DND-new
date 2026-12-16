@@ -216,7 +216,7 @@ export default function InitiativeTable(props: Props) {
                   key={roundIndex}
                   onClick={() => toggleRound(roundIndex)}
                   className={`border-t dark:border-border-dark/50 light:border-border-light/50 cursor-pointer select-none ${
-                    isCurrentRound ? 'bg-yellow-400/5 dark:bg-yellow-300/5' : 'hover:bg-white/5'
+                    isCurrentRound ? 'bg-yellow-400/5 dark:bg-yellow-300/5' : 'hover:bg-white/5 light:hover:bg-bg-light-3'
                   }`}
                 >
                   <td
@@ -242,7 +242,7 @@ export default function InitiativeTable(props: Props) {
                     <button
                       type="button"
                       onClick={() => toggleRound(roundIndex)}
-                      className="p-0.5 rounded hover:bg-white/10 opacity-60"
+                      className="p-0.5 rounded hover:bg-white/10 opacity-60 light:hover:bg-bg-light-3"
                       title="收起该轮"
                     >
                       <ChevronDown className="w-3 h-3" />
@@ -295,7 +295,7 @@ export default function InitiativeTable(props: Props) {
                   <td
                     key={c.id}
                     className={`p-2 border-r dark:border-border-dark light:border-border-light min-w-[120px] max-w-[200px] transition-colors relative ${
-                      isSelected ? 'bg-primary/10 ring-2 ring-inset ring-primary/30' : cellClickable ? 'hover:bg-white/5 cursor-pointer' : 'opacity-60'
+                      isSelected ? 'bg-primary/10 ring-2 ring-inset ring-primary/30' : cellClickable ? 'hover:bg-white/5 light:hover:bg-bg-light-3 cursor-pointer' : 'opacity-60'
                     } ${isCurrentTurn ? 'ring-2 ring-yellow-400 dark:ring-yellow-300 animate-pulse bg-yellow-400/10 dark:bg-yellow-300/10' : ''}`}
                     onClick={(e) => {
                       e.stopPropagation();
@@ -382,7 +382,7 @@ export default function InitiativeTable(props: Props) {
                                     onSetEditingCell({ round: roundIndex, combatantId: c.id });
                                     onSelectCell(null);
                                   }}
-                                  className="text-xs px-2 py-0.5 rounded border dark:border-border-dark light:border-border-light hover:bg-white/5 transition-colors flex items-center gap-1"
+                                  className="text-xs px-2 py-0.5 rounded border dark:border-border-dark light:border-border-light hover:bg-white/5 transition-colors flex items-center gap-1 light:hover:bg-bg-light-3"
                                   title="手动输入"
                                 >
                                   <Keyboard className="w-3 h-3" />
@@ -430,7 +430,7 @@ export default function InitiativeTable(props: Props) {
                                 onSetEditingCell({ round: roundIndex, combatantId: c.id });
                                 onSelectCell(null);
                               }}
-                              className="text-xs px-2 py-0.5 rounded border dark:border-border-dark light:border-border-light hover:bg-white/5 transition-colors flex items-center gap-1"
+                              className="text-xs px-2 py-0.5 rounded border dark:border-border-dark light:border-border-light hover:bg-white/5 transition-colors flex items-center gap-1 light:hover:bg-bg-light-3"
                               title="手动输入"
                             >
                               <Keyboard className="w-3 h-3" />

@@ -403,7 +403,7 @@ export default function CampaignSettings() {
 
       {confirmDeselect && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 light:bg-black/35 p-4"
           onClick={() => setConfirmDeselect(null)}
         >
           <div

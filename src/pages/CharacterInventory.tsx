@@ -265,7 +265,7 @@ const handleUpdateEquipmentQuantity = (equipId: string, delta: number) => {
   {!readOnly ? (
     <button
       onClick={goBack}
-      className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light mb-1"
+      className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light mb-1 light:hover:bg-bg-light-3"
       title="返回角色卡"
     >
       <ChevronLeft className="w-4 h-4" />
@@ -273,7 +273,7 @@ const handleUpdateEquipmentQuantity = (equipId: string, delta: number) => {
   ) : (
     <button
       onClick={goBack}
-      className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light mb-1"
+      className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light mb-1 light:hover:bg-bg-light-3"
       title="返回角色卡"
     >
       <ArrowLeft className="w-4 h-4" />
@@ -290,7 +290,7 @@ const handleUpdateEquipmentQuantity = (equipId: string, delta: number) => {
     className={`w-12 h-12 md:w-14 md:h-14 rounded-lg flex flex-col items-center justify-center gap-0.5 transition-colors ${
       viewMode === 'equipped'
         ? 'bg-primary/20 text-primary'
-        : 'hover:bg-white/10 dark:text-text-dark-muted light:text-text-light-muted'
+        : 'hover:bg-white/10 light:hover:bg-bg-light-3 dark:text-text-dark-muted light:text-text-light-muted'
     }`}
     title="状态栏"
   >
@@ -315,7 +315,7 @@ const handleUpdateEquipmentQuantity = (equipId: string, delta: number) => {
         className={`w-12 h-12 md:w-14 md:h-14 rounded-lg flex flex-col items-center justify-center gap-0.5 transition-colors ${
           selectedCategory === cat.key
             ? 'bg-primary/20 text-primary'
-            : 'hover:bg-white/10 dark:text-text-dark-muted light:text-text-light-muted'
+            : 'hover:bg-white/10 light:hover:bg-bg-light-3 dark:text-text-dark-muted light:text-text-light-muted'
         }`}
         title={cat.label}
       >
@@ -623,7 +623,7 @@ const handleUpdateEquipmentQuantity = (equipId: string, delta: number) => {
             {/* 选择弹窗 */}
             {selectingSlot && (
               <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-                <div className="absolute inset-0 bg-black/50" onClick={() => setSelectingSlot(null)} />
+                <div className="absolute inset-0 bg-black/50 light:bg-black/35" onClick={() => setSelectingSlot(null)} />
                 <div className="relative w-full max-w-md rounded-xl border dark:bg-bg-dark dark:border-border-dark light:bg-bg-light light:border-border-light shadow-2xl p-6 max-h-[80vh] overflow-y-auto">
                   <h3 className="text-lg font-bold mb-4 dark:text-text-dark light:text-text-light">
                     选择{selectingSlot === 'armor' ? '护甲' : '服饰'}
@@ -661,7 +661,7 @@ const handleUpdateEquipmentQuantity = (equipId: string, delta: number) => {
             {/* 备战装备选择弹窗 */}
             {selectingHand && (
               <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-                <div className="absolute inset-0 bg-black/50" onClick={() => setSelectingHand(null)} />
+                <div className="absolute inset-0 bg-black/50 light:bg-black/35" onClick={() => setSelectingHand(null)} />
                 <div className="relative w-full max-w-md rounded-xl border dark:bg-bg-dark dark:border-border-dark light:bg-bg-light light:border-border-light shadow-2xl flex flex-col max-h-[80vh]">
                   <div className="flex items-center justify-between p-4 border-b dark:border-border-dark light:border-border-light shrink-0">
                     <h3 className="text-lg font-bold dark:text-text-dark light:text-text-light">
@@ -766,7 +766,7 @@ const handleUpdateEquipmentQuantity = (equipId: string, delta: number) => {
       
       {deleteConfirmId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setDeleteConfirmId(null)} />
+          <div className="absolute inset-0 bg-black/50 light:bg-black/35" onClick={() => setDeleteConfirmId(null)} />
           <div className="relative w-full max-w-xs rounded-xl border dark:bg-bg-dark dark:border-border-dark light:bg-bg-light light:border-border-light shadow-2xl p-6">
             <h3 className="text-lg font-bold mb-4 text-center dark:text-text-dark light:text-text-light">
               确认删除

@@ -148,7 +148,7 @@ export default function DraggableFlowNode({
                 e.stopPropagation();
                 onStartConnecting();
               }}
-              className="p-1 sm:p-1.5 rounded hover:bg-white/10 text-primary"
+              className="p-1 sm:p-1.5 rounded hover:bg-white/10 text-primary light:hover:bg-bg-light-3"
               title="连接"
             >
               <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -163,7 +163,7 @@ export default function DraggableFlowNode({
                 e.stopPropagation();
                 onDelete();
               }}
-              className="p-1 sm:p-1.5 rounded hover:bg-white/10 text-red-400"
+              className="p-1 sm:p-1.5 rounded hover:bg-white/10 text-red-400 light:hover:bg-bg-light-3"
               title="删除"
             >
               <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">

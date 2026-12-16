@@ -24,7 +24,7 @@ export default function PlaybackToolbar(props: Props) {
           className={`px-3 py-1.5 text-xs transition-colors ${
             mode === 'simulation'
               ? 'bg-primary text-white'
-              : 'dark:text-text-dark light:text-text-light hover:bg-white/5'
+              : 'dark:text-text-dark light:text-text-light hover:bg-white/5 light:hover:bg-bg-light-3'
           }`}
           title={mode === 'playback' ? '退出放映并切回模拟模式（将弹出保存/丢弃确认）' : undefined}
         >
@@ -35,7 +35,7 @@ export default function PlaybackToolbar(props: Props) {
           className={`px-3 py-1.5 text-xs transition-colors ${
             mode === 'playback'
               ? 'bg-primary text-white'
-              : 'dark:text-text-dark light:text-text-light hover:bg-white/5'
+              : 'dark:text-text-dark light:text-text-light hover:bg-white/5 light:hover:bg-bg-light-3'
           }`}
         >
           放映模式

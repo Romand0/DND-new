@@ -654,7 +654,7 @@ export default function CombatSpellModal({
 
   // ============ 渲染 ============
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 light:bg-black/35" onClick={onClose}>
       <div
         className="dark:bg-card-dark light:bg-card-light rounded-xl shadow-2xl w-[90vw] max-w-md max-h-[85vh] overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
@@ -665,7 +665,7 @@ export default function CombatSpellModal({
             {stage === 'cast' && (
               <button
                 onClick={handleBackToList}
-                className="p-1 rounded hover:bg-white/10"
+                className="p-1 rounded hover:bg-white/10 light:hover:bg-bg-light-3"
                 title="返回法术列表（当前施放轨迹作废）"
               >
                 <ChevronLeft className="w-4 h-4" />
@@ -681,7 +681,7 @@ export default function CombatSpellModal({
               </span>
             )}
           </div>
-          <button onClick={onClose} className="p-1 rounded hover:bg-white/10">
+          <button onClick={onClose} className="p-1 rounded hover:bg-white/10 light:hover:bg-bg-light-3">
             <X className="w-5 h-5" />
           </button>
         </div>

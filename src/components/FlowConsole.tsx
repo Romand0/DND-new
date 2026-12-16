@@ -385,7 +385,7 @@ export default function FlowConsole({ onClose }: Props) {
  }`;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 bg-black/50 light:bg-black/35 flex items-center justify-center p-4">
       <div className="bg-white dark:bg-gray-800 rounded-xl p-6 max-w-2xl w-full max-h-[80vh] overflow-y-auto shadow-2xl border border-gray-200 dark:border-gray-700">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-bold dark:text-text-dark light:text-text-light flex items-center gap-2">
@@ -394,7 +394,7 @@ export default function FlowConsole({ onClose }: Props) {
           </h2>
           <button
             onClick={onClose}
-            className="p-1 rounded-lg hover:bg-white/10"
+            className="p-1 rounded-lg hover:bg-white/10 light:hover:bg-bg-light-3"
           >
             <X className="w-5 h-5" />
           </button>
@@ -407,7 +407,7 @@ export default function FlowConsole({ onClose }: Props) {
             className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors ${
               mode === 'create'
                 ? 'bg-primary text-white'
-                : 'dark:bg-white/10 light:bg-gray-100 dark:text-text-dark light:text-text-light'
+                : 'dark:bg-white/10 light:bg-bg-light-2 dark:text-text-dark light:text-text-light'
             }`}
           >
             <Plus className="w-4 h-4 inline mr-1" />
@@ -418,7 +418,7 @@ export default function FlowConsole({ onClose }: Props) {
             className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors ${
               mode === 'update'
                 ? 'bg-primary text-white'
-                : 'dark:bg-white/10 light:bg-gray-100 dark:text-text-dark light:text-text-light'
+                : 'dark:bg-white/10 light:bg-bg-light-2 dark:text-text-dark light:text-text-light'
             }`}
           >
             <CheckCircle className="w-4 h-4 inline mr-1" />
@@ -429,7 +429,7 @@ export default function FlowConsole({ onClose }: Props) {
             className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors ${
               mode === 'delete'
                 ? 'bg-red-500 text-white'
-                : 'dark:bg-white/10 light:bg-gray-100 dark:text-text-dark light:text-text-light'
+                : 'dark:bg-white/10 light:bg-bg-light-2 dark:text-text-dark light:text-text-light'
             }`}
           >
             <Trash2 className="w-4 h-4 inline mr-1" />
@@ -440,7 +440,7 @@ export default function FlowConsole({ onClose }: Props) {
             className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors ${
               showBinding
                 ? 'bg-green-500 text-white'
-                : 'dark:bg-white/10 light:bg-gray-100 dark:text-text-dark light:text-text-light'
+                : 'dark:bg-white/10 light:bg-bg-light-2 dark:text-text-dark light:text-text-light'
             }`}
           >
             <BookOpen className="w-4 h-4 inline mr-1" />
@@ -494,7 +494,7 @@ export default function FlowConsole({ onClose }: Props) {
           </button>
           <button
             onClick={clearInput}
-            className="px-4 py-2 border dark:border-border-dark light:border-border-light rounded-lg font-medium hover:bg-white/5"
+            className="px-4 py-2 border dark:border-border-dark light:border-border-light rounded-lg font-medium hover:bg-white/5 light:hover:bg-bg-light-3"
           >
             清空
           </button>

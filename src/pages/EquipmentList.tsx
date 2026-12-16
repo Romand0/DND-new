@@ -295,11 +295,11 @@ export default function EquipmentList() {
     <div className="max-w-4xl mx-auto space-y-6">
       {/* 顶栏 */}
       <div className="flex items-center gap-4">
-        <button onClick={goBack} className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light">
+        <button onClick={goBack} className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light light:hover:bg-bg-light-3">
           <ChevronLeft className="w-5 h-5" />
         </button>
         <h1 className="text-2xl font-bold dark:text-text-dark light:text-text-light">装备库</h1>
-        <button onClick={handleSyncFromGitHub} disabled={syncing} className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light disabled:opacity-50" title="从云端刷新">
+        <button onClick={handleSyncFromGitHub} disabled={syncing} className="p-2 rounded-lg hover:bg-white/10 dark:text-text-dark light:text-text-light disabled:opacity-50 light:hover:bg-bg-light-3" title="从云端刷新">
           <RefreshCw className={`w-4 h-4 ${syncing ? 'animate-spin' : ''}`} />
         </button>
       </div>
@@ -327,7 +327,7 @@ export default function EquipmentList() {
                 <button onClick={handleAddNew} className="flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-white hover:bg-primary-dark whitespace-nowrap">
                   <Plus className="w-4 h-4" /> 新增装备
                 </button>
-                <button onClick={() => setSelectMode(true)} className="flex items-center gap-2 px-4 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/10 whitespace-nowrap">
+                <button onClick={() => setSelectMode(true)} className="flex items-center gap-2 px-4 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/10 whitespace-nowrap light:hover:bg-bg-light-3">
                   <Trash2 className="w-4 h-4" /> 批量操作
                 </button>
               </>
@@ -335,7 +335,7 @@ export default function EquipmentList() {
             {/* 选择模式：取消 + 批量删除（有选中才显） */}
             {selectMode && (
               <>
-                <button onClick={exitSelectMode} className="flex items-center gap-2 px-4 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/10 whitespace-nowrap">
+                <button onClick={exitSelectMode} className="flex items-center gap-2 px-4 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/10 whitespace-nowrap light:hover:bg-bg-light-3">
                   取消
                 </button>
                 {selectedIds.size > 0 && (
@@ -513,7 +513,7 @@ export default function EquipmentList() {
               )}
               {isAdmin && !item.scrollSpellId && !equipmentStore.isSeedItem(item.id) && (
                 <div className="flex gap-1 shrink-0">
-                  <button onClick={(e) => { e.stopPropagation(); handleEdit(item); }} className="p-2 rounded hover:bg-white/10 dark:text-text-dark light:text-text-light" title="编辑"><Edit className="w-4 h-4" /></button>
+                  <button onClick={(e) => { e.stopPropagation(); handleEdit(item); }} className="p-2 rounded hover:bg-white/10 dark:text-text-dark light:text-text-light light:hover:bg-bg-light-3" title="编辑"><Edit className="w-4 h-4" /></button>
                   <button onClick={(e) => { e.stopPropagation(); setDeleteConfirm(item.id); }} className="p-2 rounded hover:bg-danger/20 text-danger" title="删除"><Trash2 className="w-4 h-4" /></button>
                 </div>
               )}
@@ -542,12 +542,12 @@ export default function EquipmentList() {
 
       {/* 单删确认 */}
       {deleteConfirm && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 light:bg-black/35 flex items-center justify-center z-50 p-4">
           <div className="rounded-xl border p-6 dark:bg-card-dark dark:border-border-dark light:bg-card-light light:border-border-light max-w-sm w-full">
             <h3 className="text-lg font-bold mb-2 dark:text-text-dark light:text-text-light">确认删除</h3>
             <p className="text-sm dark:text-text-dark-muted light:text-text-light-muted mb-4">确定要删除 "{equipments.find((e) => e.id === deleteConfirm)?.name}" 吗？此操作无法撤销。</p>
             <div className="flex gap-3">
-              <button onClick={() => setDeleteConfirm(null)} disabled={saving} className="flex-1 px-4 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/10 disabled:opacity-50">取消</button>
+              <button onClick={() => setDeleteConfirm(null)} disabled={saving} className="flex-1 px-4 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/10 disabled:opacity-50 light:hover:bg-bg-light-3">取消</button>
               <button onClick={() => handleDelete(deleteConfirm)} disabled={saving} className="flex-1 px-4 py-2 rounded-lg bg-danger text-white hover:bg-danger/80 disabled:opacity-50">{saving ? '删除中...' : '删除'}</button>
             </div>
           </div>
@@ -556,12 +556,12 @@ export default function EquipmentList() {
 
       {/* 批量删除确认 */}
       {batchDeleteConfirm && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 light:bg-black/35 flex items-center justify-center z-50 p-4">
           <div className="rounded-xl border p-6 dark:bg-card-dark dark:border-border-dark light:bg-card-light light:border-border-light max-w-sm w-full">
             <h3 className="text-lg font-bold mb-2 dark:text-text-dark light:text-text-light">批量删除确认</h3>
             <p className="text-sm dark:text-text-dark-muted light:text-text-light-muted mb-4">确定要删除已选的 <strong>{selectedIds.size}</strong> 件装备吗？此操作无法撤销。</p>
             <div className="flex gap-3">
-              <button onClick={() => setBatchDeleteConfirm(false)} disabled={saving} className="flex-1 px-4 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/10 disabled:opacity-50">取消</button>
+              <button onClick={() => setBatchDeleteConfirm(false)} disabled={saving} className="flex-1 px-4 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/10 disabled:opacity-50 light:hover:bg-bg-light-3">取消</button>
               <button onClick={handleBatchDelete} disabled={saving} className="flex-1 px-4 py-2 rounded-lg bg-danger text-white hover:bg-danger/80 disabled:opacity-50">{saving ? '删除中...' : `删除 ${selectedIds.size} 件`}</button>
             </div>
           </div>

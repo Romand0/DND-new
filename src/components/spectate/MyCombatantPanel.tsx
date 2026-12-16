@@ -145,7 +145,7 @@ export function MyCombatantPanel({
             className={`flex-1 flex items-center justify-center gap-1 px-1.5 py-1 rounded text-xs transition-colors ${
               tab === key
                 ? 'bg-primary/15 text-primary font-medium'
-                : 'dark:text-text-dark-muted light:text-text-light-muted hover:bg-white/5'
+                : 'dark:text-text-dark-muted light:text-text-light-muted hover:bg-white/5 light:hover:bg-bg-light-3'
             }`}
           >
             <Icon className="w-3.5 h-3.5" />
@@ -406,7 +406,7 @@ function ActionsTab({
                   type="button"
                   disabled={disabled}
                   onClick={() => onFeatureUse?.(c, f)}
-                  className={`px-2 py-1.5 rounded text-xs text-left transition-colors dark:bg-bg-dark-2 light:bg-gray-100 dark:text-text-light-muted light:text-text-light-muted active:scale-[0.98] ${
+                  className={`px-2 py-1.5 rounded text-xs text-left transition-colors dark:bg-bg-dark-2 light:bg-bg-light-2 dark:text-text-light-muted light:text-text-light-muted active:scale-[0.98] ${
                     disabled ? 'opacity-40 cursor-not-allowed' : 'hover:bg-primary/15 dark:text-text-dark light:text-text-light'
                   }`}
                   title={[

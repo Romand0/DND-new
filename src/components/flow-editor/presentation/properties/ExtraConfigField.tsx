@@ -31,7 +31,7 @@ export default function ExtraConfigField({ label, value, onValueChange, onRemove
           className="w-full px-2 py-1 rounded border dark:border-border-dark light:border-border-light bg-transparent text-xs dark:text-text-dark light:text-text-light focus:border-primary outline-none"
         />
       </div>
-      <button onClick={onRemove} className="p-1 rounded hover:bg-white/10 text-red-400 mt-4">
+      <button onClick={onRemove} className="p-1 rounded hover:bg-white/10 text-red-400 mt-4 light:hover:bg-bg-light-3">
         <Trash2 className="w-3 h-3" />
       </button>
     </div>

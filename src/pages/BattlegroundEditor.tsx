@@ -471,7 +471,7 @@ export default function BattlegroundEditor() {
           <button onClick={handleSave} className="px-3 py-1.5 text-xs rounded-lg bg-primary text-white hover:bg-primary/90 transition-colors">
             保存
           </button>
-          <button onClick={() => setExitModalOpen(true)} className="px-3 py-1.5 text-xs rounded-lg border dark:border-border-dark light:border-border-light hover:bg-white/5 transition-colors">
+          <button onClick={() => setExitModalOpen(true)} className="px-3 py-1.5 text-xs rounded-lg border dark:border-border-dark light:border-border-light hover:bg-white/5 transition-colors light:hover:bg-bg-light-3">
             退出
           </button>
         </div>
@@ -543,14 +543,14 @@ export default function BattlegroundEditor() {
         <span className="text-xs opacity-60">画笔对象</span>
         <button onClick={() => setPaintMode('wall')}
           className={`px-3 py-1.5 rounded-lg text-xs transition-colors ${
-            paintMode === 'wall' ? 'bg-primary text-white' : 'border dark:border-border-dark light:border-border-light hover:bg-white/5'
+            paintMode === 'wall' ? 'bg-primary text-white' : 'border dark:border-border-dark light:border-border-light hover:bg-white/5 light:hover:bg-bg-light-3'
           }`}>
           边界墙
         </button>
         {(Object.keys(ZONE_PRESETS) as ZoneType[]).map((t) => (
           <button key={t} onClick={() => setPaintMode(t)}
             className={`px-3 py-1.5 rounded-lg text-xs transition-colors flex items-center gap-1 ${
-              paintMode === t ? 'bg-primary text-white' : 'border dark:border-border-dark light:border-border-light hover:bg-white/5'
+              paintMode === t ? 'bg-primary text-white' : 'border dark:border-border-dark light:border-border-light hover:bg-white/5 light:hover:bg-bg-light-3'
             }`}>
             {t === 'fire' && <Flame className="w-3.5 h-3.5" />}
             <span>{ZONE_PRESETS[t].label}</span>
@@ -564,7 +564,7 @@ export default function BattlegroundEditor() {
         {LIGHT_TIERS.map((t) => (
           <button key={`ambient-${t}`} onClick={() => changeAmbient(t)}
             className={`px-3 py-1.5 rounded-lg text-xs transition-colors ${
-              draftAmbient === t ? 'bg-primary text-white' : 'border dark:border-border-dark light:border-border-light hover:bg-white/5'
+              draftAmbient === t ? 'bg-primary text-white' : 'border dark:border-border-dark light:border-border-light hover:bg-white/5 light:hover:bg-bg-light-3'
             }`}
             title={`整张地图默认${LIGHT_LABELS[t]}（会清空单格光照标注）`}>
             {LIGHT_LABELS[t]}
@@ -593,14 +593,14 @@ export default function BattlegroundEditor() {
             <input type="number" value={customAmountInput.text}
               onChange={e => customAmountInput.onChange(e.target.value)}
               onBlur={customAmountInput.onBlur}
-              className="w-16 rounded px-2 py-1 border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-white" />
+              className="w-16 rounded px-2 py-1 border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light-2" />
           </label>
           <label className="flex items-center gap-1">
             <span className="opacity-60">持续回合（0=永久）</span>
             <input type="number" value={customDurationInput.text}
               onChange={e => customDurationInput.onChange(e.target.value)}
               onBlur={customDurationInput.onBlur}
-              className="w-16 rounded px-2 py-1 border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-white" />
+              className="w-16 rounded px-2 py-1 border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-bg-light-2" />
           </label>
         </div>
       )}
@@ -619,27 +619,27 @@ export default function BattlegroundEditor() {
       <div className="flex items-center justify-center gap-2 px-4 py-3 border-t dark:border-border-dark light:border-border-light">
         <button onClick={() => setTool('brush')}
           className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs transition-colors ${
-            tool === 'brush' ? 'bg-primary text-white' : 'border dark:border-border-dark light:border-border-light hover:bg-white/5'
+            tool === 'brush' ? 'bg-primary text-white' : 'border dark:border-border-dark light:border-border-light hover:bg-white/5 light:hover:bg-bg-light-3'
           }`}>
           <Pencil className="w-4 h-4" />
           <span>画笔</span>
         </button>
         <button onClick={() => setTool('eraser')}
           className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs transition-colors ${
-            tool === 'eraser' ? 'bg-primary text-white' : 'border dark:border-border-dark light:border-border-light hover:bg-white/5'
+            tool === 'eraser' ? 'bg-primary text-white' : 'border dark:border-border-dark light:border-border-light hover:bg-white/5 light:hover:bg-bg-light-3'
           }`}>
           <Eraser className="w-4 h-4" />
           <span>橡皮</span>
         </button>
         <button onClick={() => setTool('hand')}
           className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs transition-colors ${
-            tool === 'hand' ? 'bg-primary text-white' : 'border dark:border-border-dark light:border-border-light hover:bg-white/5'
+            tool === 'hand' ? 'bg-primary text-white' : 'border dark:border-border-dark light:border-border-light hover:bg-white/5 light:hover:bg-bg-light-3'
           }`}>
           <Hand className="w-4 h-4" />
           <span>拖拽</span>
         </button>
         <button onClick={undoLastPaint} disabled={undoStack.length === 0}
-          className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs transition-colors border dark:border-border-dark light:border-border-light hover:bg-white/5 disabled:opacity-40 disabled:cursor-not-allowed"
+          className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs transition-colors border dark:border-border-dark light:border-border-light hover:bg-white/5 disabled:opacity-40 disabled:cursor-not-allowed light:hover:bg-bg-light-3"
           title="撤销上一步画笔/环境操作">
           <Undo2 className="w-4 h-4" />
           <span>撤销</span>
@@ -648,7 +648,7 @@ export default function BattlegroundEditor() {
 
       {/* 退出确认弹窗 */}
       {exitModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 light:bg-black/35">
           <div className="rounded-lg p-6 max-w-sm w-full mx-4 bg-white dark:bg-card-dark border dark:border-border-dark light:border-border-light shadow-xl">
             <h3 className="text-base font-bold mb-2">退出绘图模式</h3>
             <p className="text-sm opacity-60 mb-4">是否保存当前草稿？</p>
@@ -662,7 +662,7 @@ export default function BattlegroundEditor() {
                 丢弃
               </button>
               <button onClick={() => setExitModalOpen(false)}
-                className="px-4 py-2 text-sm rounded-lg border dark:border-border-dark light:border-border-light hover:bg-white/5">
+                className="px-4 py-2 text-sm rounded-lg border dark:border-border-dark light:border-border-light hover:bg-white/5 light:hover:bg-bg-light-3">
                 取消
               </button>
             </div>

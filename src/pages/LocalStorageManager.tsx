@@ -253,7 +253,7 @@ export default function LocalStorageManager() {
 
       {/* 文件详情 */}
       {openedFile && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4" onClick={() => setOpenKey(null)}>
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 light:bg-black/35 p-4" onClick={() => setOpenKey(null)}>
           <div
             className={`w-full max-w-5xl my-8 rounded-xl border dark:border-border-dark light:border-border-light dark:bg-card-dark light:bg-card-light`}
             onClick={e => e.stopPropagation()}

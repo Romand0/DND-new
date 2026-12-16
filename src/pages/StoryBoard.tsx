@@ -428,7 +428,7 @@ export default function StoryBoard() {
       </div>
 
       {showImport && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => setShowImport(false)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 light:bg-black/40 p-4" onClick={() => setShowImport(false)}>
           <div className="w-full max-w-3xl rounded-xl border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-card-light p-4 space-y-3" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold dark:text-text-dark light:text-text-light">导入既有剧情文本</h3>
@@ -452,7 +452,7 @@ export default function StoryBoard() {
       )}
 
       {showRead && draft && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/70 p-4" onClick={() => setShowRead(false)}>
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/70 light:bg-black/40 p-4" onClick={() => setShowRead(false)}>
           <div className="mx-auto max-w-4xl rounded-xl border dark:border-border-dark light:border-border-light dark:bg-bg-dark light:bg-card-light p-6 space-y-6" onClick={e => e.stopPropagation()}>
             <div className="flex items-start justify-between">
               <div>

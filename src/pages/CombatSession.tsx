@@ -2062,7 +2062,7 @@ export default function CombatSession() {
     <div className="max-w-full mx-auto p-4 space-y-4">
       <div className="flex items-center justify-between gap-2 sm:gap-4">
         <div className="flex items-center gap-2 min-w-0">
-          <button onClick={goBack} className="p-2 rounded-lg hover:bg-white/10 transition-colors shrink-0">
+          <button onClick={goBack} className="p-2 rounded-lg hover:bg-white/10 transition-colors shrink-0 light:hover:bg-bg-light-3">
             <ArrowLeft className="w-5 h-5" />
           </button>
           {titleEditing ? (
@@ -2091,7 +2091,7 @@ export default function CombatSession() {
                 type="button"
                 onClick={cancelRename}
                 title="取消改名"
-                className="shrink-0 rounded-lg p-1.5 hover:bg-white/10 dark:text-text-dark light:text-text-light"
+                className="shrink-0 rounded-lg p-1.5 hover:bg-white/10 dark:text-text-dark light:text-text-light light:hover:bg-bg-light-3"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -2109,7 +2109,7 @@ export default function CombatSession() {
                 type="button"
                 onClick={startRename}
                 title="重命名战斗"
-                className="shrink-0 rounded-lg p-1.5 opacity-60 transition-colors hover:bg-white/10 hover:opacity-100 dark:text-text-dark light:text-text-light"
+                className="shrink-0 rounded-lg p-1.5 opacity-60 transition-colors hover:bg-white/10 hover:opacity-100 dark:text-text-dark light:text-text-light light:hover:bg-bg-light-3"
               >
                 <Pencil className="h-3.5 w-3.5" />
               </button>
@@ -2157,7 +2157,7 @@ export default function CombatSession() {
                   setBatchMode(false);
                   setSelectedIds(new Set());
                 }}
-                className="px-2 sm:px-3 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light text-sm flex items-center gap-1 hover:bg-white/5 transition-colors"
+                className="px-2 sm:px-3 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light text-sm flex items-center gap-1 hover:bg-white/5 transition-colors light:hover:bg-bg-light-3"
               >
                 <X className="w-4 h-4" />
                 <span className="hidden sm:inline">取消</span>
@@ -2169,7 +2169,7 @@ export default function CombatSession() {
                 type="button"
                 onClick={() => setShowCharSelect(true)}
                 disabled={!!record.settledAt}
-                className="px-2 sm:px-3 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light text-sm flex items-center gap-1 hover:bg-white/5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                className="px-2 sm:px-3 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light text-sm flex items-center gap-1 hover:bg-white/5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed light:hover:bg-bg-light-3"
               >
                 <Users className="w-4 h-4" />
                 <span className="hidden sm:inline">添加参战者</span>
@@ -2221,7 +2221,7 @@ export default function CombatSession() {
                   type="button"
                   onClick={() => setBatchMode(true)}
                   disabled={!!record.settledAt}
-                  className="px-2 sm:px-3 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light text-sm flex items-center gap-1 hover:bg-white/5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="px-2 sm:px-3 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light text-sm flex items-center gap-1 hover:bg-white/5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed light:hover:bg-bg-light-3"
                 >
                   <Trash2 className="w-4 h-4" />
                   <span className="hidden sm:inline">批量删除</span>
@@ -2276,11 +2276,11 @@ export default function CombatSession() {
 
       {/* ✅ 新增：角色选择弹窗（仅点击按钮时显示，完全不影响加载逻辑） */}
       {showCharSelect && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 light:bg-black/35">
           <div className="w-full max-w-md rounded-xl p-4 dark:bg-card-dark light:bg-card-light border dark:border-border-dark light:border-border-light">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-bold dark:text-text-dark light:text-text-light">选择PC参战</h3>
-              <button onClick={() => setShowCharSelect(false)} className="p-1 rounded hover:bg-white/10">
+              <button onClick={() => setShowCharSelect(false)} className="p-1 rounded hover:bg-white/10 light:hover:bg-bg-light-3">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -2306,7 +2306,7 @@ export default function CombatSession() {
                 setShowCharSelect(false);
                 setNpcCreatorOpen(true);
               }}
-              className="w-full mt-4 px-3 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light text-sm flex items-center gap-1 justify-center hover:bg-white/5 transition-colors"
+              className="w-full mt-4 px-3 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light text-sm flex items-center gap-1 justify-center hover:bg-white/5 transition-colors light:hover:bg-bg-light-3"
             >
               创建NPC
             </button>
@@ -2316,11 +2316,11 @@ export default function CombatSession() {
 
       {/* ✅ 模拟模式手动记录：先选操作主体（放映模式的主体来自表格格子，模拟模式无格子可点） */}
       {manualPickerOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 light:bg-black/35">
           <div className="w-full max-w-md rounded-xl p-4 dark:bg-card-dark light:bg-card-light border dark:border-border-dark light:border-border-light">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-bold dark:text-text-dark light:text-text-light">选择操作主体</h3>
-              <button onClick={() => setManualPickerOpen(false)} className="p-1 rounded hover:bg-white/10">
+              <button onClick={() => setManualPickerOpen(false)} className="p-1 rounded hover:bg-white/10 light:hover:bg-bg-light-3">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -3777,7 +3777,7 @@ export default function CombatSession() {
 
       {/* 施法反应窗口结束：有反应被行使时由 DM 决定是否仍应用施法效果（反制场景选不应用） */}
       {pendingCastConfirm && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50">
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 light:bg-black/35">
           <div className="w-full max-w-md rounded-xl p-4 dark:bg-card-dark light:bg-card-light border dark:border-border-dark light:border-border-light">
             <h3 className="text-lg font-bold mb-2 dark:text-text-dark light:text-text-light">施法反应窗口结束</h3>
             <p className="text-sm mb-3 dark:text-text-dark light:text-text-light">
@@ -3793,7 +3793,7 @@ export default function CombatSession() {
                   setPendingCastConfirm(null);
                   recordOperation(current.casterId, `《${current.label}》施法效果未应用（反应窗口）`, 'spell');
                 }}
-                className="px-3 py-1.5 rounded-lg text-sm border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/10"
+                className="px-3 py-1.5 rounded-lg text-sm border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light hover:bg-white/10 light:hover:bg-bg-light-3"
               >
                 不应用（视为被反制）
               </button>
@@ -3820,13 +3820,13 @@ export default function CombatSession() {
           c => c.id !== from.id && c.isPc === from.isPc && !c.isDead,
         );
         return (
-          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50" onClick={() => setHelpModal(null)}>
+          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50 light:bg-black/35" onClick={() => setHelpModal(null)}>
             <div className="w-full max-w-md rounded-xl p-4 dark:bg-card-dark light:bg-card-light border dark:border-border-dark light:border-border-light" onClick={e => e.stopPropagation()}>
               <div className="flex items-center justify-between mb-3">
                 <h3 className="text-lg font-bold dark:text-text-dark light:text-text-light">
                   协助动作
                 </h3>
-                <button onClick={() => setHelpModal(null)} className="p-1 rounded hover:bg-white/10">
+                <button onClick={() => setHelpModal(null)} className="p-1 rounded hover:bg-white/10 light:hover:bg-bg-light-3">
                   <X className="w-5 h-5" />
                 </button>
               </div>
@@ -4016,7 +4016,7 @@ export default function CombatSession() {
           return Math.max(Math.abs(tok.col - fromTok.col), Math.abs(tok.row - fromTok.row)) <= cells;
         });
         return (
-          <div className="fixed inset-0 z-[60] bg-black/50 flex items-center justify-center p-4" onClick={() => setTrickAttackPick(null)}>
+          <div className="fixed inset-0 z-[60] bg-black/50 light:bg-black/35 flex items-center justify-center p-4" onClick={() => setTrickAttackPick(null)}>
             <div className="rounded-xl w-full max-w-sm p-4 space-y-3 dark:bg-bg-dark-2 light:bg-bg-light" onClick={(e) => e.stopPropagation()}>
               <div className="text-sm font-medium dark:text-text-dark light:text-text-light">诡诈攻击：选择目标</div>
               <div className="text-xs dark:text-text-dark-muted light:text-text-light-muted">
@@ -4174,13 +4174,13 @@ export default function CombatSession() {
 
       {/* ✅ 完成回合确认弹窗 */}
       {confirmEndTurnOpen && currentTurn && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 light:bg-black/35">
           <div className="w-full max-w-sm rounded-xl p-4 dark:bg-card-dark light:bg-card-light border dark:border-border-dark light:border-border-light">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-bold dark:text-text-dark light:text-text-light">完成回合</h3>
               <button
                 onClick={() => setConfirmEndTurnOpen(false)}
-                className="p-1 rounded hover:bg-white/10"
+                className="p-1 rounded hover:bg-white/10 light:hover:bg-bg-light-3"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -4196,7 +4196,7 @@ export default function CombatSession() {
             <div className="flex gap-2">
               <button
                 onClick={() => setConfirmEndTurnOpen(false)}
-                className="flex-1 px-3 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light text-sm hover:bg-white/5 transition-colors"
+                className="flex-1 px-3 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light text-sm hover:bg-white/5 transition-colors light:hover:bg-bg-light-3"
               >
                 取消
               </button>
@@ -4214,14 +4214,14 @@ export default function CombatSession() {
 
       {/* ✅ 退出放映弹窗：保存并覆盖 / 丢弃恢复 / 取消 */}
       {exitPlaybackModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onMouseDown={e => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 light:bg-black/35" onMouseDown={e => e.stopPropagation()}>
           <div className="w-full max-w-sm rounded-xl p-4 dark:bg-card-dark light:bg-card-light border dark:border-border-dark light:border-border-light">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-bold dark:text-text-dark light:text-text-light">退出放映</h3>
               <button
                 type="button"
                 onClick={() => setExitPlaybackModalOpen(false)}
-                className="p-1 rounded hover:bg-white/10"
+                className="p-1 rounded hover:bg-white/10 light:hover:bg-bg-light-3"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -4241,7 +4241,7 @@ export default function CombatSession() {
               <button
                 type="button"
                 onClick={() => finalizeExitPlayback(false)}
-                className="w-full px-3 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light text-sm hover:bg-white/5 transition-colors flex items-center justify-center gap-1"
+                className="w-full px-3 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light text-sm hover:bg-white/5 transition-colors flex items-center justify-center gap-1 light:hover:bg-bg-light-3"
               >
                 <Undo2 className="w-4 h-4" />
                 丢弃，恢复原先状态
@@ -4249,7 +4249,7 @@ export default function CombatSession() {
               <button
                 type="button"
                 onClick={() => setExitPlaybackModalOpen(false)}
-                className="w-full px-3 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light text-sm hover:bg-white/5 transition-colors"
+                className="w-full px-3 py-2 rounded-lg border dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light text-sm hover:bg-white/5 transition-colors light:hover:bg-bg-light-3"
               >
                 取消
               </button>
