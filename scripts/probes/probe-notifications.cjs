@@ -59,6 +59,19 @@ async function main() {
           { campaign_id: 'camp-1', user_id: 'player-1', role: 'player' },
           { campaign_id: 'camp-1', user_id: 'player-2', role: 'player' },
         ],
+        messages: new Map(),
+        characters: new Map([
+          ['char-1', {
+            id: 'char-1', name: '阿拉贡', campaign_id: 'camp-1', updated_at: 1000,
+            data: JSON.stringify({ id: 'char-1', name: '阿拉贡', level: 3, spells: { cantrips: [], custom: ['魔法飞弹'], spellSlots: { level1: { max: 2, used: 0 } } } }),
+          }],
+        ]),
+        spells: new Map([
+          ['spell-mm', { id: 'spell-mm', campaign_id: null, data: JSON.stringify({ id: 'spell-mm', name: '魔法飞弹', level: 1 }) }],
+        ]),
+        logs: [],
+        bindings: new Map([['char-1', 'player-1']]),
+        spectatePresence: new Map(),
       };
 
       const stmt = (sql, args = []) => ({
@@ -79,6 +92,52 @@ async function main() {
             }
             return { n };
           }
+          if (sql.includes('FROM user_characters WHERE character_id = ?')) {
+            const uid = db.bindings.get(args[0]);
+            return uid ? { user_id: uid } : null;
+          }
+          if (sql.includes('SELECT 1 AS ok FROM user_characters WHERE user_id = ? AND character_id = ?')) {
+            return db.bindings.get(args[1]) === args[0] ? { ok: 1 } : null;
+          }
+          if (sql.includes('FROM campaign_members') && sql.includes("role = 'dm'")) {
+            const m = db.members.find((x) => x.campaign_id === args[0] && x.role === 'dm');
+            return m ? { user_id: m.user_id } : null;
+          }
+          if (sql.includes('SELECT id FROM users WHERE is_admin = 1')) {
+            return { id: 'dm-user' };
+          }
+          if (sql.includes('FROM campaign_members m JOIN campaigns c')) {
+            const m = db.members.find((x) => x.campaign_id === args[0] && x.user_id === args[1]);
+            return m ? { role: m.role, rulebooks: '[]' } : null;
+          }
+          if (sql.includes('SELECT data, updated_at FROM characters WHERE id = ?')) {
+            const c = db.characters.get(args[0]);
+            return c ? { data: c.data, updated_at: c.updated_at } : null;
+          }
+          if (sql.includes('SELECT data, campaign_id, updated_at FROM characters WHERE id = ?')) {
+            const c = db.characters.get(args[0]);
+            return c ? { data: c.data, campaign_id: c.campaign_id, updated_at: c.updated_at } : null;
+          }
+          if (sql.includes('FROM spells WHERE id = ?')) {
+            const sp = db.spells.get(args[0]);
+            return sp ? { data: sp.data, campaign_id: sp.campaign_id } : null;
+          }
+          if (sql.includes('SELECT name, campaign_id FROM characters WHERE id = ?')) {
+            const c = db.characters.get(args[0]);
+            return c ? { name: c.name, campaign_id: c.campaign_id } : null;
+          }
+          if (sql.includes("FROM table_messages WHERE id = ? AND type = 'spell_request'")) {
+            const m = db.messages.get(args[0]);
+            return m && m.type === 'spell_request' ? { ...m } : null;
+          }
+          if (sql.includes('FROM table_messages WHERE id = ?')) {
+            const m = db.messages.get(args[0]);
+            return m ? { ...m } : null;
+          }
+          if (sql.includes('SELECT is_admin FROM users WHERE id = ?')) {
+            const u = db.users.find((x) => x.id === args[0]);
+            return u ? { is_admin: u.is_admin } : null;
+          }
           return null;
         },
         async all() {
@@ -95,6 +154,23 @@ async function main() {
           }
           if (sql.includes("FROM campaign_members WHERE campaign_id = ? AND role = 'player'")) {
             return { results: db.members.filter((m) => m.campaign_id === args[0] && m.role === 'player').map((m) => ({ user_id: m.user_id })) };
+          }
+          if (sql.includes('FROM campaign_members WHERE campaign_id = ? AND user_id = ?')) {
+            const m = db.members.find((x) => x.campaign_id === args[0] && x.user_id === args[1]);
+            return { results: m ? [{ role: m.role }] : [] };
+          }
+          if (sql.includes('FROM user_characters uc') && sql.includes('JOIN characters c')) {
+            const cid = args[0] === '' ? null : args[0];
+            const out = [];
+            for (const [charId, userId] of db.bindings) {
+              const ch = db.characters.get(charId);
+              if (ch && (!cid || ch.campaign_id === cid)) out.push({ user_id: userId });
+            }
+            return { results: out };
+          }
+          if (sql.includes('SELECT id, name FROM characters WHERE id = ?')) {
+            const c = db.characters.get(args[0]);
+            return { results: c ? [{ id: c.id, name: c.name }] : [] };
           }
           if (sql.startsWith('SELECT * FROM notifications WHERE recipient_id = ?')) {
             const recipient = args[0];
@@ -177,6 +253,37 @@ async function main() {
             return { meta: { changes: 1 } };
           }
           if (sql.startsWith('INSERT INTO workshop_events')) {
+            return { meta: { changes: 1 } };
+          }
+          if (sql.startsWith('INSERT INTO table_messages')) {
+            const mType = /'([a-z_]+)'/.exec(sql.split('VALUES')[1] || '');
+            const row = {
+              id: args[0], campaign_id: args[1], from_user_id: args[2], to_user_id: args[3],
+              type: mType ? mType[1] : 'unknown',
+              payload: typeof args[4] === 'string' ? args[4] : '{}',
+              status: 'pending', reply_message_id: null, created_at: args[5], updated_at: args[6],
+            };
+            db.messages.set(row.id, row);
+            return { meta: { changes: 1 } };
+          }
+          if (sql.startsWith('INSERT INTO table_spectate_presence')) {
+            db.spectatePresence.set(args[0], { user_id: args[0], campaign_id: args[1], room_id: args[2] });
+            return { meta: { changes: 1 } };
+          }
+          if (sql.startsWith('DELETE FROM table_spectate_presence')) {
+            db.spectatePresence.delete(args[0]);
+            return { meta: { changes: 1 } };
+          }
+          if (sql.startsWith('UPDATE table_messages')) {
+            return { meta: { changes: 1 } };
+          }
+          if (sql.startsWith('UPDATE characters SET data')) {
+            const c = db.characters.get(args[6]);
+            if (c) { c.data = args[0]; c.updated_at = args[5]; }
+            return { meta: { changes: c ? 1 : 0 } };
+          }
+          if (sql.startsWith('INSERT INTO character_logs')) {
+            db.logs.push(args[0]);
             return { meta: { changes: 1 } };
           }
           throw new Error('UNHANDLED RUN: ' + sql);
@@ -303,6 +410,70 @@ async function main() {
       const dmRows = [...g1.notifications.values()].filter((r) => r.event_type === 'workshop_published');
       const bOk = dms.length === 1 && dms[0] === 'dm-user' && dmRows.length === 1 && dmRows[0].recipient_id === 'dm-user';
       if (!bOk) return { debug: { mark, dms, dmRows } };
+
+      // 10.5 热点类事件源补齐：writer 新类型枚举 + table 端点接线
+      mark = 'hot1';
+      const hotspotTypes = ['decision_request', 'decision_result', 'spell_request', 'spell_result', 'task_assigned', 'task_completed', 'spectate_invite'];
+      const enumOk = hotspotTypes.every((t) => writer.NOTIFICATION_EVENT_TYPES.includes(t));
+      if (!enumOk) return { debug: { mark, hotspotTypes, types: writer.NOTIFICATION_EVENT_TYPES } };
+      const h = makeDb();
+      const henv = { DB: h.DB, JWT_SECRET: SECRET };
+      const POST2 = (body, token) => POST('/api/probe', body, token);
+      const POSTH = (body, token) => new Request('http://probe/api/probe', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', 'X-Campaign-Id': 'camp-1' },
+        body: JSON.stringify(body),
+      });
+      // decision-request：玩家发起决策 → 通知 DM
+      const decReq = await import('/functions/api/table/decision-request.ts');
+      const decRes = await call(decReq.onRequestPost, henv, POST2({ characterId: 'char-1', decisionKind: 'hide', decisionLabel: '躲藏', note: '找掩体' }, p1Token));
+      const decNotif = [...h.notifications.values()].filter((r) => r.event_type === 'decision_request');
+      const decOk = decRes.status === 200 && decNotif.length === 1 && decNotif[0].recipient_id === 'dm-user' && decNotif[0].link === '/table';
+      if (!decOk) return { debug: { mark, decReq: decRes, decNotif } };
+      // decision-result：DM 裁定 → 通知玩家
+      const decResApi = await import('/functions/api/table/decision-result.ts');
+      const decReply = await call(decResApi.onRequestPost, henv, POST2({ replyTo: decRes.body.id, approved: true, reason: '' }, dmToken));
+      const decResultNotif = [...h.notifications.values()].filter((r) => r.event_type === 'decision_result');
+      const decResultOk = decReply.status === 200 && decResultNotif.length === 1 && decResultNotif[0].recipient_id === 'player-1' && decResultNotif[0].link === '/player/table';
+      if (!decResultOk) return { debug: { mark, decReply, decResultNotif } };
+      // task-assign / task-complete（ordinary 与 downtime 两种）
+      const taskAssign = await import('/functions/api/table/task-assign.ts');
+      const taskComplete = await import('/functions/api/table/task-complete.ts');
+      const tA1 = await call(taskAssign.onRequestPost, henv, POST2({ characterId: 'char-1', title: '调查废墟', detail: '', taskCategory: 'objective' }, dmToken));
+      const tA2 = await call(taskAssign.onRequestPost, henv, POST2({ characterId: 'char-1', title: '休整训练', detail: '', taskCategory: 'downtime' }, dmToken));
+      const taskNotifs = [...h.notifications.values()];
+      const tA1Ok = tA1.status === 200 && taskNotifs.some((r) => r.event_type === 'task_assigned' && r.recipient_id === 'player-1');
+      const tA2Ok = tA2.status === 200 && taskNotifs.some((r) => r.event_type === 'downtime_assigned' && r.recipient_id === 'player-1');
+      if (!(tA1Ok && tA2Ok)) return { debug: { mark, tA1, tA2, taskNotifs: taskNotifs.map((r) => [r.event_type, r.recipient_id]) } };
+      const tC1 = await call(taskComplete.onRequestPost, henv, POST2({ replyTo: tA1.body.id, note: '完成' }, p1Token));
+      const tC2 = await call(taskComplete.onRequestPost, henv, POST2({ replyTo: tA2.body.id, note: '完成' }, p1Token));
+      const afterTasks = [...h.notifications.values()];
+      const tC1Ok = tC1.status === 200 && afterTasks.some((r) => r.event_type === 'task_completed' && r.recipient_id === 'dm-user');
+      const tC2Ok = tC2.status === 200 && afterTasks.some((r) => r.event_type === 'downtime_completed' && r.recipient_id === 'dm-user');
+      if (!(tC1Ok && tC2Ok)) return { debug: { mark, tC1, tC2, afterTasks: afterTasks.map((r) => [r.event_type, r.recipient_id]) } };
+      // spell-request：玩家申报 → 通知 DM；spell-decision 通过/驳回 → 通知玩家
+      const spellReq = await import('/functions/api/table/spell-request.ts');
+      const spellDec = await import('/functions/api/table/spell-decision.ts');
+      const spReq = await call(spellReq.onRequestPost, henv, POSTH({ characterId: 'char-1', spellId: 'spell-mm', method: 'slot', slotLevel: 1, targetText: '哥布林', effectText: '' }, p1Token));
+      const spNotif = [...h.notifications.values()].filter((r) => r.event_type === 'spell_request');
+      const spReqOk = spReq.status === 200 && spNotif.length === 1 && spNotif[0].recipient_id === 'dm-user' && spNotif[0].link === '/table';
+      if (!spReqOk) return { debug: { mark: 'sp1', spReq, spNotif } };
+      const spApprove = await call(spellDec.onRequestPost, henv, POSTH({ replyTo: spReq.body.id, approved: true }, dmToken));
+      const spResult = [...h.notifications.values()].filter((r) => r.event_type === 'spell_result');
+      const spOk1 = spApprove.status === 200 && spResult.length === 1 && spResult[0].recipient_id === 'player-1' && spResult[0].link === '/player/table';
+      if (!spOk1) return { debug: { mark: 'sp2', spApprove, spResult } };
+      const spReq2 = await call(spellReq.onRequestPost, henv, POSTH({ characterId: 'char-1', spellId: 'spell-mm', method: 'slot', slotLevel: 1, targetText: '哥布林', effectText: '' }, p1Token));
+      const spReject = await call(spellDec.onRequestPost, henv, POSTH({ replyTo: spReq2.body.id, approved: false, reason: '时机不对' }, dmToken));
+      const spResult2 = [...h.notifications.values()].filter((r) => r.event_type === 'spell_result');
+      const spOk2 = spReq2.status === 200 && spReject.status === 200 && spResult2.length === 2;
+      if (!spOk2) return { debug: { mark: 'sp3', spReq2, spReject, spResult2 } };
+
+      // spectate-invite：通知显式收件人
+      const specInvite = await import('/functions/api/table/spectate-invite.ts');
+      const sInv = await call(specInvite.onRequestPost, henv, POST2({ roomId: 'combat-1', title: '哥布林伏击', campaignId: 'camp-1', userIds: ['player-1'] }, dmToken));
+      const specNotif = [...h.notifications.values()].filter((r) => r.event_type === 'spectate_invite');
+      const sInvOk = sInv.status === 200 && specNotif.length === 1 && specNotif[0].recipient_id === 'player-1' && specNotif[0].link.includes('/player/spectate?room=');
+      if (!sInvOk) return { debug: { mark, sInv, specNotif } };
 
       // 11. 工坊事件桥接（P3.5）：submitted → DM，rejected → 作者，archive 不落通知
       mark = 'ws1';

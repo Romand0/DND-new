@@ -2,6 +2,7 @@
 // 权限：JWT + isAdmin。目标角色必须已绑定玩家账号。检定走 check-request，任务与检定在投送层同属「任务」。
 import { jsonResponse, errorResponse, handleOptions, authenticateRequest, readJsonBody, now, type Env } from '../../_utils';
 import { findBoundUserId } from './_shared';
+import { pushNotificationsQuietly } from '../notifications/_writer';
 
 interface EnvWithDb extends Env {
   DB: D1Database;
@@ -57,6 +58,20 @@ export async function onRequestPost(context: { request: Request; env: EnvWithDb 
     )
     .bind(id, charRow.campaign_id, auth.sub, toUserId, payload, ts, ts)
     .run();
+
+  if (charRow.campaign_id) {
+    const isDowntime = taskCategory === 'downtime';
+    await pushNotificationsQuietly(env, [{
+      campaignId: charRow.campaign_id,
+      eventType: isDowntime ? 'downtime_assigned' : 'task_assigned',
+      sourceType: 'table_messages',
+      sourceId: id,
+      recipientIds: [toUserId],
+      actorId: auth.sub,
+      summary: `${charRow.name || '角色'}：${isDowntime ? '休整活动' : '任务'}「${title}」`,
+      link: '/player/table',
+    }]);
+  }
 
   return jsonResponse({ ok: true, id });
 }

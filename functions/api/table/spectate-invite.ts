@@ -2,6 +2,7 @@
 // 玩家端不再接收逐条邀请消息，只查询自己当前所在房间；切换战斗即覆盖旧房间。
 // 权限：JWT + isAdmin。
 import { jsonResponse, errorResponse, handleOptions, authenticateRequest, readJsonBody, now, type Env } from '../../_utils';
+import { pushNotificationsQuietly } from '../notifications/_writer';
 
 interface EnvWithDb extends Env {
   DB: D1Database;
@@ -81,6 +82,19 @@ export async function onRequestPost(context: { request: Request; env: EnvWithDb 
       upsert.bind(uid, campaignId || null, roomId, title, auth.sub, ts, ts)
     )
   );
+
+  if (campaignId) {
+    await pushNotificationsQuietly(env, [{
+      campaignId,
+      eventType: 'spectate_invite',
+      sourceType: 'spectate_presence',
+      sourceId: `${roomId}:${ts}`,
+      recipientIds: recipients,
+      actorId: auth.sub,
+      summary: `观战邀请：${title}`,
+      link: `/player/spectate?room=${encodeURIComponent(roomId)}`,
+    }]);
+  }
 
   return jsonResponse({ ok: true, recipients: recipients.length, roomId });
 }

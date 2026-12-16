@@ -13,6 +13,7 @@ import {
 import { toApiMessage } from './_shared';
 import { quoteSpellCast, type CharacterLike, type SpellCastCost, type SpellCastMethod, type SpellLike } from './_spellCost';
 import { applySpellCost } from './_spellSettle';
+import { pushNotificationsQuietly } from '../notifications/_writer';
 
 interface EnvWithDb extends Env {
   DB: D1Database;
@@ -94,6 +95,16 @@ export async function onRequestPost(context: { request: Request; env: EnvWithDb 
         .bind(resultId, requestRow.campaign_id, auth.sub, requestRow.from_user_id, payload, ts, ts),
     ]);
     if (!results[0]?.meta?.changes) return errorResponse(409, '申报已被处理');
+    await pushNotificationsQuietly(env, [{
+      campaignId: ctx.campaignId,
+      eventType: 'spell_result',
+      sourceType: 'table_messages',
+      sourceId: resultId,
+      recipientIds: [requestRow.from_user_id],
+      actorId: auth.sub,
+      summary: `施法申报被驳回：${reason}`,
+      link: '/player/table',
+    }]);
     return jsonResponse({ ok: true, id: resultId, approved: false });
   }
 
@@ -260,6 +271,17 @@ export async function onRequestPost(context: { request: Request; env: EnvWithDb 
       await revertClaim(env, replyTo, logId, resultId);
       return errorResponse(409, '角色卡或申报已变化，请刷新后重试');
     }
+
+    await pushNotificationsQuietly(env, [{
+      campaignId: ctx.campaignId,
+      eventType: 'spell_result',
+      sourceType: 'table_messages',
+      sourceId: resultId,
+      recipientIds: [requestRow.from_user_id],
+      actorId: auth.sub,
+      summary: `施法申报已通过：${spell.name}`,
+      link: '/player/table',
+    }]);
 
     return jsonResponse({
       ok: true,

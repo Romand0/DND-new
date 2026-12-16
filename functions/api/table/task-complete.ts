@@ -2,6 +2,7 @@
 // 权限：JWT（登录账号），消息 to_user_id 必须等于当前账号。与 check-result 同构。
 import { jsonResponse, errorResponse, handleOptions, authenticateRequest, readJsonBody, now, type Env } from '../../_utils';
 import { toApiMessage } from './_shared';
+import { pushNotificationsQuietly } from '../notifications/_writer';
 
 interface EnvWithDb extends Env {
   DB: D1Database;
@@ -54,6 +55,26 @@ export async function onRequestPost(context: { request: Request; env: EnvWithDb 
     if (status === 'answered') return errorResponse('该任务已完成', 409);
     if (status === 'cancelled') return errorResponse('任务已被 DM 撤回', 409);
     return errorResponse('该任务已处理，无法重复提交', 409);
+  }
+
+  if (requestRow.campaign_id) {
+    let requestPayload: { title?: string; taskCategory?: string } = {};
+    try {
+      requestPayload = JSON.parse(requestRow.payload || '{}');
+    } catch {
+      requestPayload = {};
+    }
+    const isDowntime = requestPayload.taskCategory === 'downtime';
+    await pushNotificationsQuietly(env, [{
+      campaignId: requestRow.campaign_id,
+      eventType: isDowntime ? 'downtime_completed' : 'task_completed',
+      sourceType: 'table_messages',
+      sourceId: resultId,
+      recipientIds: [requestRow.from_user_id],
+      actorId: auth.sub,
+      summary: `${isDowntime ? '休整活动' : '任务'}「${requestPayload.title || '未命名'}」已完成`,
+      link: '/table',
+    }]);
   }
 
   return jsonResponse({ ok: true, id: resultId, request: toApiMessage({ ...requestRow, status: 'answered', reply_message_id: resultId, updated_at: ts }) });
