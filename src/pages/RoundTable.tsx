@@ -1,7 +1,7 @@
 // DM 圆桌页：环形桌面 + 任务流 + 搜索入口 + 跳转卡
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Send, Ban, Hourglass, Eye, Gavel, Check, X, History, ListChecks, Sparkles, ScrollText, Shield, Skull, Settings, Swords, ListTodo, Gift, Package, ShoppingBag, ClipboardList, GitPullRequest, AlertTriangle, ClipboardCheck, BedDouble, type LucideIcon } from 'lucide-react';
+import { useNavigate, Link } from 'react-router-dom';
+import { Send, Ban, Hourglass, Eye, Gavel, Check, X, History, ListChecks, Sparkles, ScrollText, Shield, Skull, Settings, Swords, ListTodo, Gift, Package, ShoppingBag, ClipboardList, GitPullRequest, AlertTriangle, ClipboardCheck, BedDouble, Users, BookOpen, type LucideIcon } from 'lucide-react';
 import type { TableMessage, CheckRequestPayload, CheckResultPayload, CheckKind, DcMode, DecisionRequestPayload, ObjectiveTaskPayload, ObjectiveTaskResultPayload } from '@/types/roundTable';
 import type { SpellCastRequestPayload, SpellCastDecisionPayload } from '@/types/spellCast';
 import { SKILL_LABELS, ABILITY_LABELS } from '@/types/roundTable';
@@ -34,6 +34,8 @@ import { equipmentStore } from '@/data/equipmentStore';
 import { findArcOfScene, updateScene } from '@/lib/storyModel';
 import { pushCharacterLog } from '@/lib/characterLog';
 import DowntimePanel from '@/components/downtime/DowntimePanel';
+import StoryProjector from '@/components/story/StoryProjector';
+import type { StoryArc, StoryNow } from '@/types/story';
 
 const ABILITY_KEYS = ['strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma'] as const;
 type AbilityKeyStr = (typeof ABILITY_KEYS)[number];
@@ -84,6 +86,8 @@ const RT_TABS: { id: RtTab; label: string; icon: LucideIcon }[] = [
   { id: 'downtime', label: '休整期', icon: BedDouble },
 ];
 
+type PageTab = 'ops' | 'story';
+
 export default function RoundTable() {
   const inbox = useRoundTableInbox();
   const outbox = useRoundTableInbox({ outbox: true });
@@ -115,6 +119,7 @@ export default function RoundTable() {
   const [growthTasks, setGrowthTasks] = useState<GrowthTask[]>(() => growthTaskStore.getAll());
   const [reviewTask, setReviewTask] = useState<GrowthTask | null>(null);
   const [activeTab, setActiveTab] = useState<RtTab>('task');
+  const [pageTab, setPageTab] = useState<PageTab>('ops');
   const [deliverTargetCharId, setDeliverTargetCharId] = useState('');
   const [deliverTargetNonce, setDeliverTargetNonce] = useState(0);
   const [pendingChangeRequests, setPendingChangeRequests] = useState(0);
@@ -549,6 +554,38 @@ export default function RoundTable() {
           刷新
         </button>
       </div>
+
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setPageTab('ops')}
+          className={`flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
+            pageTab === 'ops'
+              ? 'bg-primary text-white'
+              : 'border dark:border-border-dark light:border-border-light dark:text-text-dark-muted light:text-text-light-muted hover:text-primary'
+          }`}
+        >
+          <Users className="h-4 w-4" /> 操作
+        </button>
+        <button
+          type="button"
+          onClick={() => setPageTab('story')}
+          className={`flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
+            pageTab === 'story'
+              ? 'bg-primary text-white'
+              : 'border dark:border-border-dark light:border-border-light dark:text-text-dark-muted light:text-text-light-muted hover:text-primary'
+          }`}
+        >
+          <BookOpen className="h-4 w-4" /> 剧情
+        </button>
+        <span className="text-[11px] dark:text-gray-500 light:text-text-light-muted">
+          {pageTab === 'ops' ? '检定 / 投送 / 裁定 / 商店' : '放映：现在在哪个房间，可以去哪，手边有什么'}
+        </span>
+      </div>
+
+      {pageTab === 'story' && <StoryPage />}
+      {pageTab === 'ops' && (
+      <>
 
       <GlobalSearch />
 
@@ -1149,6 +1186,8 @@ export default function RoundTable() {
           onChanged={() => setReviewTask(growthTaskStore.get(reviewTask.id))}
         />
       )}
+      </>
+      )}
     </div>
   );
 }
@@ -1299,6 +1338,32 @@ function DecisionRequestCard({
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/** 圆桌「剧情」页：只读放映 + 去剧情工作台编辑入口 */
+function StoryPage() {
+  const { current: campaign } = useCampaign();
+  const [arcs, setArcs] = useState<StoryArc[]>([]);
+  const [now, setNow] = useState<StoryNow>(() => storyNowStore.get());
+
+  useEffect(() => {
+    setArcs(storyStore.getAll());
+    const unsub = storyStore.subscribe(() => setArcs(storyStore.getAll()));
+    const unsubNow = storyNowStore.subscribe(() => setNow(storyNowStore.get()));
+    void storyStore.pull().catch(() => undefined);
+    return () => { unsub(); unsubNow(); };
+  }, [campaign?.id]);
+
+  return (
+    <div className="space-y-3 rounded-xl border p-3 sm:p-4 dark:border-border-dark light:border-border-light dark:bg-card-dark light:bg-card-light">
+      <StoryProjector arcs={arcs} now={now} editingSceneId="" onMoveScene={sid => storyNowStore.update({ sceneId: sid })} />
+      <div className="text-right">
+        <Link className="text-xs text-primary hover:underline" to="/notes">
+          去剧情工作台编辑场景与连接 →
+        </Link>
+      </div>
     </div>
   );
 }
