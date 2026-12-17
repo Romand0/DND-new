@@ -16,9 +16,9 @@
 - [x] 逻辑：`storyDispatch.ts`、`downtimeSettlementApply.ts`、`downtimePortalApi.ts`
 - [x] UI：`DowntimePanel.tsx`、`SceneEditor.tsx`、`StoryProjector.tsx`、`StoryBoard.tsx`、`RoundTable.tsx`、`StoryNowBar.tsx`、`PlayerDowntime.tsx`
 - [x] 探针：更新 `probe-travel-downtime.cjs`（22 断言）, 新增 `probe-downtime-library.cjs`（15 断言）; 既有 `probe-downtime-portal`(34) / story-graph(18) / player-desk(10) 仍通过
-- [ ] 验证：tsc -p tsconfig.app.json --noEmit、qbuild、functions esbuild bundle
-- [ ] 文档同步：更新 `downtime-portal/progress.md` 与 `player-desk` 规格中「无新后端/场景依赖」表述
-- [ ] git：feature/downtime-activity-library 提交 → 合并 main → push
+- [x] 验证：tsc -p tsconfig.app.json --noEmit、qbuild（BUILD OK）、functions esbuild bundle 均通过
+- [x] 文档同步：已更新 `downtime-portal/progress.md` 与 `player-desk/progress.md`
+- [x] git：feature 分支已 `--no-ff` 合并 main，已 push（069ac2e）并删除分支
 
 ## 验证命令
 ```bash
