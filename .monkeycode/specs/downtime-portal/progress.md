@@ -41,3 +41,7 @@ QUIET=1 node scripts/probes/probe-travel-downtime.cjs
 QUIET=1 node scripts/probes/probe-rest-service.cjs
 sh scripts/qbuild.sh
 ```
+
+
+## 后续变更（2026-12-17）
+- 休整活动与运行态已拆分至独立制品 `downtime-activity` / `downtime-state`，见 `.monkeycode/specs/downtime-activity-library/`；本文档所述三端点已改读运行态（无从 `story-now` 场景读取），玩家投影去掉 `scene` 字段改为 `days`。

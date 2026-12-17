@@ -9,9 +9,8 @@ import {
   Compass,
   ChevronRight,
   MapPin,
-  Send,
 } from 'lucide-react';
-import type { StoryArc, StoryDowntimeActivity, StoryNow, StoryScene, StorySceneType } from '@/types/story';
+import type { StoryArc, StoryNow, StoryScene, StorySceneType } from '@/types/story';
 import { getAdjacentScenes, resolveNow } from '@/lib/storyModel';
 
 interface Props {
@@ -20,8 +19,6 @@ interface Props {
   /** 手边面板写操作仅当「现在」指向的节点是当前可编辑场景时可用 */
   editingSceneId: string;
   onMoveScene: (sceneId: string) => void;
-  onDispatchDowntime?: (activityId: string) => void;
-  onTogglePortal?: (open: boolean) => void;
 }
 
 const cardCls = 'rounded-xl border dark:border-border-dark light:border-border-light dark:bg-black/20 light:bg-white p-3 text-left transition-colors hover:border-primary/60 cursor-pointer';
@@ -33,14 +30,6 @@ const SCENE_TYPE_META: Record<StorySceneType, { label: string; icon: typeof Swor
   downtime: { label: '休整', icon: BedDouble },
 };
 
-const ACTIVITY_KIND_LABEL: Record<string, string> = {
-  crafting: '手作',
-  profession: '专业实践',
-  recuperation: '休养',
-  training: '训练',
-  scrollScribing: '抄卷轴',
-};
-
 function sceneBadges(scene: StoryScene): string[] {
   const badges: string[] = [];
   if (scene.combatRecordId) badges.push('战斗');
@@ -50,14 +39,13 @@ function sceneBadges(scene: StoryScene): string[] {
   return badges;
 }
 
-export default function StoryProjector({ arcs, now, editingSceneId, onMoveScene, onDispatchDowntime, onTogglePortal }: Props) {
+export default function StoryProjector({ arcs, now, editingSceneId, onMoveScene }: Props) {
   const resolved = useMemo(() => resolveNow(now, arcs), [now, arcs]);
   const adjacent = useMemo(() => (now.sceneId ? getAdjacentScenes(arcs, now.sceneId) : []), [arcs, now.sceneId]);
 
   const scene = resolved.scene;
   const currentArc = resolved.arc;
   const canEdit = Boolean(scene && scene.id === editingSceneId);
-  const downtimeInfo = scene?.downtimeInfo;
   const reward = scene?.plannedReward;
   const hasReward =
     (reward?.currency && Object.values(reward.currency).some(v => v > 0)) ||
@@ -100,30 +88,6 @@ export default function StoryProjector({ arcs, now, editingSceneId, onMoveScene,
                   <Link className="ml-auto text-xs text-primary hover:underline" to={`/combat/${scene.combatRecordId}`}>
                     进入战斗放映 →
                   </Link>
-                </div>
-              )}
-              {scene.sceneType === 'downtime' && downtimeInfo && (
-                <div className="space-y-1.5">
-                  <div className="flex items-center gap-2 text-sm">
-                    <BedDouble className="w-4 h-4 text-sky-400" />
-                    <span className="dark:text-text-dark light:text-text-light">休整期 {downtimeInfo.portalOpen ? '· 入口开放' : '· 入口关闭'}</span>
-                    {canEdit && onTogglePortal && (
-                      <button className="ml-auto text-xs text-primary hover:underline" onClick={() => onTogglePortal(!downtimeInfo.portalOpen)}>
-                        {downtimeInfo.portalOpen ? '关闭入口' : '开放入口'}
-                      </button>
-                    )}
-                  </div>
-                  {(downtimeInfo.activities ?? []).map(a => (
-                    <div key={a.id} className="flex items-center gap-2 pl-6 text-xs dark:text-gray-400 light:text-text-light-muted">
-                      <span className="px-1 py-0.5 rounded dark:bg-black/30 light:bg-bg-light-2">{ACTIVITY_KIND_LABEL[a.kind ?? ''] ?? '活动'}</span>
-                      <span className="truncate">{a.label}</span>
-                      {onDispatchDowntime && canEdit && (
-                        <button className="ml-auto flex items-center gap-1 text-primary hover:underline" onClick={() => onDispatchDowntime(a.id)}>
-                          <Send className="w-3 h-3" /> 投送
-                        </button>
-                      )}
-                    </div>
-                  ))}
                 </div>
               )}
               {hasReward && (

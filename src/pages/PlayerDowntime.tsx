@@ -1,4 +1,4 @@
-// 玩家休整期入口页：投影当前休整场景公开子集，声明计划并跟踪进度。
+// 玩家休整期入口页：投影休整运行态与活动库公开子集，声明计划并跟踪进度。
 // 数据通道：/api/story/downtime-portal（GET /api/story 对玩家返回空，此处为玩家侧唯一剧情数据源）。
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BedDouble, Clock, Hammer, HeartPulse, GraduationCap, ScrollText, Wrench } from 'lucide-react';
@@ -101,17 +101,13 @@ export default function PlayerDowntime() {
         <div className="rounded-xl border dark:border-border-dark light:border-border-light dark:bg-card-dark light:bg-card-light p-8 text-center space-y-2">
           <BedDouble className="w-10 h-10 mx-auto text-gray-400" />
           <p className="text-sm dark:text-gray-400 light:text-text-light-muted">
-            {data.scene
-              ? '当前休整场景的入口未开放，等待 DM 开放后即可声明计划'
-              : '当前没有进行中的休整场景，DM 开放后此处会显示可声明的活动'}
+            休整期入口未开放，等待 DM 开放后即可声明计划
           </p>
           {error && <p className="text-xs text-red-500">{error}</p>}
         </div>
       </div>
     );
   }
-
-  const scene = data.scene!;
 
   return (
     <div className="max-w-3xl mx-auto space-y-4">
@@ -128,10 +124,9 @@ export default function PlayerDowntime() {
       </div>
 
       <div className="rounded-xl border dark:border-border-dark light:border-border-light dark:bg-card-dark light:bg-card-light p-3">
-        <div className="text-sm font-semibold dark:text-text-dark light:text-text-light">{scene.title || '休整场景'}</div>
+        <div className="text-sm font-semibold dark:text-text-dark light:text-text-light">休整期进行中</div>
         <div className="text-xs dark:text-gray-400 light:text-text-light-muted flex items-center gap-3 mt-1">
-          {scene.locationName && <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{scene.locationName}</span>}
-          <span>休整期共 {scene.days} 天</span>
+          <span className="flex items-center gap-1"><Clock className="w-3 h-3" />休整期共 {data.days} 天</span>
         </div>
       </div>
 

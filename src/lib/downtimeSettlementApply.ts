@@ -1,14 +1,14 @@
 // 休整推进结算共享编排：StoryNowBar（剧情工作台）与 DM 圆桌休整期面板共用。
-// 职责：团队休整推进 → 全体隔离角色独立计时器推进 + 逐日结算（进度/扣费/休养解锁/完成产出落账）+ 剧情弧保存。
+// 职责：团队休整推进 → 全体隔离角色独立计时器推进 + 逐日结算（进度/扣费/休养解锁/完成产出落账）+ 运行态保存。
 // 纯编排层：不持有 React 状态，不负责 UI 提示；扣费/熟练项/装备发放直接走 characterStore（DM 端写权限）。
-import type { CharacterDowntimeState, DowntimePlan, StoryArc, StoryScene } from '@/types/story';
+import type { CharacterDowntimeState, DowntimePlan } from '@/types/story';
 import { advanceTimer } from '@/data/downtimeBudget';
 import { settlePlanDays, RECUPERATION_TRIGGER_WORKDAYS } from '@/data/downtimeSettlement';
 import { pushCharacterLog } from '@/lib/characterLog';
-import { updateScene } from '@/lib/storyModel';
 import { characterStore } from '@/data/characterStore';
 import { equipmentStore } from '@/data/equipmentStore';
-import storyStore from '@/data/storyStore';
+import downtimeActivityStore from '@/data/downtimeActivityStore';
+import downtimeRuntimeStore from '@/data/downtimeRuntimeStore';
 
 /** 计划完成产出落账：training 落熟练项（同名去重）；绑定条目的手作/抄卷轴自动发放装备实例；纯文本仅落账 */
 export function applyPlanCompletion(characterId: string, plan: DowntimePlan): string {
@@ -65,18 +65,15 @@ export function applyPlanCompletion(characterId: string, plan: DowntimePlan): st
 
 export interface DowntimeAdvanceResult {
   summaries: string[];
-  /** 剧情弧保存是否成功（409 冲突时 false，调用方提示刷新） */
+  /** 运行态保存是否成功（本地写入失败时 false，调用方提示核对） */
   saved: boolean;
 }
 
-/** 休整推进结算：全体隔离角色独立计时器推进 + 逐日结算计划（进度/扣费/休养触发/完成产出）并保存剧情弧 */
-export async function applyDowntimeAdvance(
-  arc: StoryArc,
-  scene: StoryScene,
-  days: number,
-): Promise<DowntimeAdvanceResult> {
-  const dt = scene.downtimeInfo ?? {};
-  const isolations: Record<string, CharacterDowntimeState> = { ...(dt.isolations ?? {}) };
+/** 休整推进结算：全体隔离角色独立计时器推进 + 逐日结算计划（进度/扣费/休养触发/完成产出）并保存运行态 */
+export async function applyDowntimeAdvance(days: number): Promise<DowntimeAdvanceResult> {
+  const runtime = downtimeRuntimeStore.get();
+  const isolations: Record<string, CharacterDowntimeState> = { ...(runtime.isolations ?? {}) };
+  const activities = downtimeActivityStore.getAll();
   const summaries: string[] = [];
   let changed = false;
 
@@ -119,7 +116,7 @@ export async function applyDowntimeAdvance(
     if (settlement.needsRecuperationCheck) {
       finalPlan = { ...finalPlan, recuperationPending: true };
       // 检定提示取自活动预置（plan 不冗余存 checkKind/dc）
-      const activity = (dt.activities ?? []).find(a => a?.id === plan!.activityId);
+      const activity = activities.find(a => a?.id === plan!.activityId);
       const hint = activity?.checkKind
         ? `建议检定：${activity.checkKind}${activity.dc ? ` DC${activity.dc}` : ''}`
         : '可在圆桌发起检定';
@@ -150,11 +147,10 @@ export async function applyDowntimeAdvance(
   }
 
   if (!changed) return { summaries, saved: true };
-  const nextArc = updateScene(arc, scene.id, { downtimeInfo: { ...dt, isolations } });
   try {
-    await storyStore.saveArc(nextArc);
+    downtimeRuntimeStore.update({ isolations });
     return { summaries, saved: true };
-  } catch (e: any) {
+  } catch {
     return { summaries, saved: false };
   }
 }

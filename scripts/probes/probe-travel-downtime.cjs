@@ -1,4 +1,4 @@
-// 探针：旅行/休整日预算引擎 + 角色隔离态自动采集（休息/小时级施法）+ 投送幂等纯逻辑
+// 探针：旅行/休整日预算引擎 + 角色隔离态自动采集（运行态）+ 投送记录与收回纯逻辑
 // 运行：QUIET=1 node scripts/probes/probe-travel-downtime.cjs
 const path = require('path');
 const { createJiti } = require('jiti');
@@ -39,6 +39,8 @@ async function main() {
   const storyModel = await jiti.import('@/lib/storyModel');
   const restService = await jiti.import('@/data/restService');
   const dispatchMod = await jiti.import('@/lib/storyDispatch');
+  const downtimeRuntimeStore = (await jiti.import('@/data/downtimeRuntimeStore')).default;
+  const downtimeActivityStore = (await jiti.import('@/data/downtimeActivityStore')).default;
   const { setCurrentCampaignId } = await jiti.import('@/data/campaignScope');
 
   setCurrentCampaignId('probe-downtime-camp');
@@ -75,31 +77,23 @@ async function main() {
   check('casting bonus = 0', budget.parseCastingTimeMinutes('1 附赠动作') === 0, budget.parseCastingTimeMinutes('1 附赠动作'));
   check('casting unknown = 0', budget.parseCastingTimeMinutes('未知') === 0, budget.parseCastingTimeMinutes('未知'));
 
-  // ---------- 4. 隔离态自动采集：休整场景 + 隔离角色 ----------
+  // ---------- 4. 隔离态自动采集：运行态隔离角色（不再依赖当前场景） ----------
   const { characterStore } = await jiti.import('@/data/characterStore');
   const isoChar = characterStore.add({ name: '隔离者', level: 5, maxHp: 20, currentHp: 10 });
-  let arc = storyModel.createStoryArc('probe-downtime-camp', 'dm', '探针剧情线');
-  const ch = storyModel.createStoryChapter(1);
-  arc = storyModel.addChapter(arc, ch);
-  const dtScene = { ...storyModel.createStoryScene(ch.id, 1), title: '冬歇村', sceneType: 'downtime' };
   const iso0 = budget.createDowntimeState(isoChar.id, true);
   iso0.timerDays = 2;
-  dtScene.downtimeInfo = { days: 10, activities: [], isolations: { [isoChar.id]: iso0, 'char-free': budget.createDowntimeState('char-free', false) } };
-  const stdScene = storyModel.createStoryScene(ch.id, 2);
-  arc = storyModel.addScene(arc, ch.id, dtScene);
-  arc = storyModel.addScene(arc, ch.id, stdScene);
-  await storyStore.saveArc(arc);
-  storyNowStore.update({ sceneId: dtScene.id });
+  downtimeRuntimeStore.update({
+    days: 10,
+    isolations: { [isoChar.id]: iso0, 'char-free': budget.createDowntimeState('char-free', false) },
+  });
 
   const wrote1 = isolation.recordIsolatedTimeEntry(isoChar.id, 'rest_long', 480, '长休');
-  const arcLocal = storyStore.getAll().find(a => a.id === arc.id);
-  const isoAfter = arcLocal?.chapters[0].scenes[0].downtimeInfo?.isolations?.[isoChar.id];
+  const isoAfter = downtimeRuntimeStore.get().isolations?.[isoChar.id];
   check('isolated rest entry written', wrote1 === true && isoAfter?.entries?.length === 1
     && isoAfter.entries[0].source === 'rest_long' && isoAfter.entries[0].downtimeDay === 2, isoAfter?.entries);
 
   isolation.recordIsolatedTimeEntry(isoChar.id, 'spell_hourly', 60, '施法：异次元传送');
-  const arcLocal2 = storyStore.getAll().find(a => a.id === arc.id);
-  const isoAfter2 = arcLocal2?.chapters[0].scenes[0].downtimeInfo?.isolations?.[isoChar.id];
+  const isoAfter2 = downtimeRuntimeStore.get().isolations?.[isoChar.id];
   check('isolated spell entry written', isoAfter2?.entries?.length === 2 && isoAfter2.entries[1].source === 'spell_hourly', isoAfter2?.entries);
 
   const wroteFree = isolation.recordIsolatedTimeEntry('char-free', 'rest_long', 480, '长休');
@@ -107,32 +101,29 @@ async function main() {
   const wroteUnknown = isolation.recordIsolatedTimeEntry('char-ghost', 'dm_manual', 30);
   check('unknown character not written', wroteUnknown === false, wroteUnknown);
 
-  // 非休整场景不写
-  storyNowStore.update({ sceneId: stdScene.id });
-  const wroteStd = isolation.recordIsolatedTimeEntry(isoChar.id, 'dm_manual', 30);
-  check('non-downtime scene not written', wroteStd === false, wroteStd);
-  storyNowStore.update({ sceneId: dtScene.id });
+  // 无休整场景时仍采集（运行态独立于剧情场景）
+  check('isolated set derived from runtime', isolation.getActiveIsolatedCharacterIds().has(isoChar.id) && !isolation.getActiveIsolatedCharacterIds().has('char-free'));
 
   // ---------- 5. restService：显式指定隔离角色休息 → 自动入 entries；advanceTime:false 不入 ----------
-  const before = storyStore.getAll().find(a => a.id === arc.id).chapters[0].scenes[0].downtimeInfo.isolations[isoChar.id].entries.length;
+  const before = downtimeRuntimeStore.get().isolations[isoChar.id].entries.length;
   restService.performRest('long', { characterIds: [isoChar.id] });
-  const afterRest = storyStore.getAll().find(a => a.id === arc.id).chapters[0].scenes[0].downtimeInfo.isolations[isoChar.id];
+  const afterRest = downtimeRuntimeStore.get().isolations[isoChar.id];
   check('performRest writes rest_long entry', afterRest.entries.length === before + 1
     && afterRest.entries[afterRest.entries.length - 1].source === 'rest_long'
     && afterRest.entries[afterRest.entries.length - 1].minutes === 480, afterRest.entries);
 
   const before2 = afterRest.entries.length;
   restService.performRest('short', { characterIds: [isoChar.id], advanceTime: false });
-  const afterRest2 = storyStore.getAll().find(a => a.id === arc.id).chapters[0].scenes[0].downtimeInfo.isolations[isoChar.id];
+  const afterRest2 = downtimeRuntimeStore.get().isolations[isoChar.id];
   check('performRest advanceTime:false skips entry', afterRest2.entries.length === before2, afterRest2.entries.length);
 
-  // ---------- 6. 投送幂等（纯逻辑：skipped 分支不触网） ----------
-  const activity = { id: 'act1', label: '抄写卷轴', assigneeCharacterIds: [isoChar.id], costDays: 2, taskMessageIds: ['m1', 'm2'] };
-  const skippedRes = await dispatchMod.dispatchDowntimeActivity(
-    storyStore.getAll().find(a => a.id === arc.id).chapters[0].scenes[0],
-    activity,
-  );
-  check('dispatch idempotent skip', skippedRes.skipped === true && skippedRes.dispatched.length === 0, skippedRes);
+  // ---------- 6. 投送记录：无任务时清记录后收回为空，不触网 ----------
+  const activity = downtimeActivityStore.create({ id: 'act1', label: '抄写卷轴', assigneeCharacterIds: [], costDays: 2 });
+  const emptyRes = await dispatchMod.dispatchDowntimeActivity(activity);
+  check('dispatch without assignees is no-op', emptyRes.dispatched.length === 0 && emptyRes.failed.length === 0, emptyRes);
+  const recallEmpty = await dispatchMod.recallDowntimeActivity(activity.id, []);
+  check('recall clears dispatch record', recallEmpty.cancelled.length === 0 && recallEmpty.failed.length === 0
+    && !downtimeRuntimeStore.get().dispatches[activity.id], recallEmpty);
 
   console.log(`\n${pass} passed, ${fail} failed`);
   if (fail > 0) {

@@ -7,7 +7,7 @@ import {
 } from '../../../_utils';
 
 // 纯本地数据的云端制品种类；story-now 为剧情当前帷幕；proposal 为玩家提案通道（R5b 预留，本期只存不审）
-const ARTIFACT_KINDS = ['combat', 'treasure', 'note', 'battleground', 'calendar', 'gametime', 'story-now', 'proposal'];
+const ARTIFACT_KINDS = ['combat', 'treasure', 'note', 'battleground', 'calendar', 'gametime', 'story-now', 'proposal', 'downtime-activity', 'downtime-state'];
 
 export async function onRequestGet(context: any): Promise<Response> {
   const { request, env, params } = context;

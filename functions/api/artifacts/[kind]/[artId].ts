@@ -10,7 +10,7 @@ import {
 } from '../../../_utils';
 
 // 与列表端点保持同一白名单
-const ARTIFACT_KINDS = ['combat', 'treasure', 'note', 'battleground', 'calendar', 'gametime', 'story-now', 'proposal'];
+const ARTIFACT_KINDS = ['combat', 'treasure', 'note', 'battleground', 'calendar', 'gametime', 'story-now', 'proposal', 'downtime-activity', 'downtime-state'];
 
 function checkKind(kind: string): Response | null {
   return ARTIFACT_KINDS.includes(kind) ? null : errorResponse(400, `未知的制品种类: ${kind}`);
