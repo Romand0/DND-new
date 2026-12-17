@@ -46,7 +46,7 @@ export function hasAuthToken(): boolean {
 }
 
 // 请求头：优先带 JWT（账号系统），其次带 DM Token（旧设置页逻辑）
-function authHeaders(): Record<string, string> {
+export function authHeaders(): Record<string, string> {
   const headers: Record<string, string> = {};
   // 团组上下文：服务端按需读取（团组作用域端点校验成员资格与数据归属）
   headers['X-Campaign-Id'] = getCampaignId();

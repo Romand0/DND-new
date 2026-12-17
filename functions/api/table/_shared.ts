@@ -47,14 +47,27 @@ export interface SpectateInvitePayload {
   title: string;
 }
 
-/** 回合中途决策点请求（玩家发起 → DM 裁定；首个使用方：躲藏） */
+/** 回合中途决策点请求（玩家发起 → DM 裁定；躲藏 + 手作休整审批） */
 export interface DecisionRequestPayload {
   characterId: string;
   characterName: string;
-  decisionKind: 'hide';
+  decisionKind: 'hide' | 'downtime_craft';
   decisionLabel: string;
   note: string;
+  /** decisionKind='downtime_craft' 专用：声明数据（DM 批准时据此激活计划） */
+  downtimeCraft?: DowntimeCraftPayload;
   campaignId?: string;
+}
+
+/** 手作休整审批携带的计划数据 */
+export interface DowntimeCraftPayload {
+  activityId: string;
+  activityLabel: string;
+  kind: 'crafting';
+  targetText: string;
+  targetItemId?: string;
+  workdayCost: number;
+  dailyCostGp?: number;
 }
 
 /** 决策点裁定结果（DM 回填 → 玩家端恢复操作） */
