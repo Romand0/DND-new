@@ -20,16 +20,19 @@ import type {
 import {
   advanceTimer,
   createDowntimeState,
+  evaluateDayBudget,
   recordTimeEntry,
   setIsolated,
   totalCreditedWorkdays,
 } from '@/data/downtimeBudget';
+import { settlePlanDay } from '@/data/downtimeSettlement';
 import { characterStore } from '@/data/characterStore';
 import { equipmentStore } from '@/data/equipmentStore';
 import { spellStore } from '@/data/spellStore';
 import npcTemplateStore from '@/data/npcTemplateStore';
 import combatStore from '@/data/combatStore';
 import { createSnippet, nextSceneOrder } from '@/lib/storyModel';
+import DowntimeCloseDialog, { type CloseRulingInput } from '@/components/downtime/DowntimeCloseDialog';
 
 interface Props {
   arc: StoryArc;
@@ -136,10 +139,11 @@ export default function SceneEditor({ arc, scene, characters, onChange, onDispat
   function patchDowntime(patch: Partial<StoryDowntimeInfo>) {
     onChange({ downtimeInfo: { ...downtime, ...patch } });
   }
-  function addActivity() {
+  function addActivity(kind: StoryDowntimeActivity['kind'] = 'crafting') {
     const activity: StoryDowntimeActivity = {
       id: crypto.randomUUID(),
       label: '',
+      kind,
       assigneeCharacterIds: [],
       costDays: 1,
     };
@@ -161,6 +165,57 @@ export default function SceneEditor({ arc, scene, characters, onChange, onDispat
   }
 
   const isolations = downtime.isolations ?? {};
+  /** 关闭入口裁定弹窗数据；非空时渲染弹窗 */
+  const [closeRulings, setCloseRulings] = useState<CloseRulingInput[] | null>(null);
+
+  /** 裁定确认：计入的角色结算当日（credit/扣费/休养触发/完成产出）→ 全部计划撤回 + 释放隔离 + 关闭入口 */
+  async function resolveCloseRulings(decisions: Record<string, boolean>) {
+    const rulings = closeRulings ?? [];
+    const nextIsolations: Record<string, CharacterDowntimeState> = { ...isolations };
+    const notes: string[] = [];
+    for (const ruling of rulings) {
+      const state = nextIsolations[ruling.characterId];
+      const plan = state?.plan;
+      if (!plan) continue;
+      const counted = decisions[ruling.characterId] === true;
+      const eligible = evaluateDayBudget(state.entries ?? [], ruling.currentDay).creditedWorkdays > 0;
+      let finalPlan = plan;
+      if (counted && eligible) {
+        const char = characterStore.get(ruling.characterId);
+        const res = settlePlanDay({
+          entries: state.entries ?? [],
+          day: ruling.currentDay,
+          plan,
+          characterGp: char?.currency?.gp ?? 0,
+        });
+        if (char && res.gpSpent > 0) {
+          characterStore.update(ruling.characterId, {
+            currency: { ...char.currency, gp: Math.max(0, (char.currency?.gp ?? 0) - res.gpSpent) },
+          });
+        }
+        finalPlan = res.plan;
+        if (res.completed) {
+          notes.push(`${ruling.characterName} 计划当日完成`);
+        } else {
+          notes.push(`${ruling.characterName} 计入当日（${finalPlan.progressWorkdays}/${finalPlan.workdayCost}）`);
+        }
+      } else {
+        notes.push(`${ruling.characterName} 当日${counted ? '超 16h 无法计入' : '不计入'}（保留 ${plan.progressWorkdays}/${plan.workdayCost}）`);
+      }
+      nextIsolations[ruling.characterId] = {
+        ...state,
+        isolated: false,
+        plan: undefined,
+        planHistory: [...(state.planHistory ?? []), { ...finalPlan, status: 'revoked' as const }],
+      };
+    }
+    setCloseRulings(null);
+    patchDowntime({ portalOpen: false, isolations: nextIsolations });
+    if (notes.length > 0) {
+      window.alert(`关闭裁定完成：\n${notes.join('\n')}`);
+    }
+  }
+
   function patchIsolation(characterId: string, next: CharacterDowntimeState) {
     patchDowntime({ isolations: { ...isolations, [characterId]: next } });
   }
@@ -355,9 +410,51 @@ export default function SceneEditor({ arc, scene, characters, onChange, onDispat
         <section>
           <div className="flex items-center justify-between mb-2">
             <h4 className="text-xs font-semibold text-primary">休整</h4>
-            <button className={btnCls} onClick={addActivity}>
-              <Plus className="w-3 h-3" /> 活动
-            </button>
+            <div className="flex items-center gap-2">
+              <label className="flex items-center gap-1 text-xs cursor-pointer" title="开放后玩家可在休整期入口声明计划">
+                <input
+                  type="checkbox"
+                  checked={downtime.portalOpen === true}
+                  onChange={e => {
+                    if (e.target.checked) {
+                      patchDowntime({ portalOpen: true });
+                      return;
+                    }
+                    // 关闭入口：存在 active 计划时先弹裁定（当日计入与否），确认后再撤回
+                    const activePlans = Object.entries(isolations)
+                      .filter(([, s]) => s.plan?.status === 'active')
+                      .map(([cid, s]) => ({
+                        characterId: cid,
+                        characterName: characters.find(c => c.id === cid)?.name ?? cid,
+                        plan: s.plan!,
+                        entries: s.entries ?? [],
+                        currentDay: Math.max(1, s.timerDays ?? 1),
+                      }));
+                    if (activePlans.length > 0) {
+                      setCloseRulings(activePlans);
+                    } else {
+                      patchDowntime({ portalOpen: false });
+                    }
+                  }}
+                />
+                开放入口
+              </label>
+              <button className={btnCls} onClick={() => addActivity('crafting')}>
+                <Plus className="w-3 h-3" /> 手作
+              </button>
+              <button className={btnCls} onClick={() => addActivity('profession')}>
+                <Plus className="w-3 h-3" /> 专业
+              </button>
+              <button className={btnCls} onClick={() => addActivity('recuperation')}>
+                <Plus className="w-3 h-3" /> 休养
+              </button>
+              <button className={btnCls} onClick={() => addActivity('training')}>
+                <Plus className="w-3 h-3" /> 训练
+              </button>
+              <button className={btnCls} onClick={() => addActivity('scrollScribing')}>
+                <Plus className="w-3 h-3" /> 抄卷轴
+              </button>
+            </div>
           </div>
           <div className="grid grid-cols-4 gap-2 mb-2">
             <div>
@@ -375,6 +472,9 @@ export default function SceneEditor({ arc, scene, characters, onChange, onDispat
             {(downtime.activities ?? []).map(act => (
               <div key={act.id} className="rounded-lg border dark:border-border-dark light:border-border-light p-2 space-y-2">
                 <div className="flex items-center gap-2">
+                  <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] text-primary">
+                    {{ crafting: '手作', profession: '专业实践', recuperation: '休养', training: '训练', scrollScribing: '抄卷轴' }[act.kind ?? 'crafting']}
+                  </span>
                   <input
                     className={inputCls}
                     placeholder="活动（制作 / 训练 / 研究 / 社交…）"
@@ -406,6 +506,16 @@ export default function SceneEditor({ arc, scene, characters, onChange, onDispat
                     />
                   </div>
                   <div>
+                    <label className={labelCls}>每日支出 gp</label>
+                    <input
+                      type="number"
+                      min={0}
+                      className={inputCls}
+                      value={act.dailyCostGp ?? ''}
+                      onChange={e => updateActivity(act.id, { dailyCostGp: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value) || 0) })}
+                    />
+                  </div>
+                  <div>
                     <label className={labelCls}>检定（可选）</label>
                     <input
                       className={inputCls}
@@ -424,12 +534,24 @@ export default function SceneEditor({ arc, scene, characters, onChange, onDispat
                       onChange={e => updateActivity(act.id, { dc: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value) || 0) })}
                     />
                   </div>
-                  <div>
-                    <label className={labelCls}>奖励备注</label>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <div className="col-span-2">
+                    <label className={labelCls}>目标（玩家可见展示文本）</label>
                     <input
                       className={inputCls}
-                      value={act.rewardNote ?? ''}
-                      onChange={e => updateActivity(act.id, { rewardNote: e.target.value || undefined })}
+                      placeholder={act.kind === 'training' ? '训练内容概览，具体语言/工具由玩家声明时择取' : '如 制一把银匕首 / 抄录 火球术 卷轴'}
+                      value={act.targetText ?? ''}
+                      onChange={e => updateActivity(act.id, { targetText: e.target.value || undefined })}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelCls}>绑定条目（产出/卷轴）</label>
+                    <input
+                      className={inputCls}
+                      placeholder="装备库条目 id（可选）"
+                      value={act.targetItemId ?? ''}
+                      onChange={e => updateActivity(act.id, { targetItemId: e.target.value || undefined })}
                     />
                   </div>
                 </div>
@@ -725,6 +847,14 @@ export default function SceneEditor({ arc, scene, characters, onChange, onDispat
           <label className={labelCls}>结算摘要（完成场景时自动生成）</label>
           <p className="rounded-lg border dark:border-border-dark light:border-border-light dark:bg-black/10 light:bg-bg-light-2 px-2 py-1.5 text-xs dark:text-gray-300 light:text-text-light">{scene.settlementSummary}</p>
         </section>
+      )}
+
+      {closeRulings && (
+        <DowntimeCloseDialog
+          inputs={closeRulings}
+          onClose={() => setCloseRulings(null)}
+          onResolve={decisions => void resolveCloseRulings(decisions)}
+        />
       )}
     </div>
   );

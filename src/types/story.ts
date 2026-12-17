@@ -18,10 +18,28 @@ export interface StoryTravelInfo {
   pace?: TravelPace;
 }
 
+/** 休整计划活动类型：决定玩家声明通道与产出落账路径 */
+export type DowntimeActivityKind =
+  | 'crafting'
+  | 'profession'
+  | 'recuperation'
+  | 'training'
+  | 'scrollScribing';
+
 /** 休整计划活动：投送时按承担角色生成目标委托任务，taskMessageId 回填用于对账 */
 export interface StoryDowntimeActivity {
   id: string;
   label: string;
+  kind?: DowntimeActivityKind;
+  /** 精确目标展示文本（如制作的物品名、训练的语言/工具名） */
+  targetText?: string;
+  /** picker 绑定的装备库条目 id（手作产出 / 抄录卷轴源） */
+  targetItemId?: string;
+  /** training 落熟练项点名 */
+  targetProficiencyName?: string;
+  targetProficiencyKind?: 'tools' | 'languages';
+  /** 每日支出（gp），缺省 0 */
+  dailyCostGp?: number;
   assigneeCharacterIds: string[];
   costDays: number;
   checkKind?: string;
@@ -29,6 +47,25 @@ export interface StoryDowntimeActivity {
   rewardNote?: string;
   /** 已投送生成的 task 消息 id 列表；非空视为已派发（幂等判据） */
   taskMessageIds?: string[];
+}
+
+/** 玩家侧休整计划：声明 → 逐日结算 → 完成产出 / 撤回保留进度 */
+export interface DowntimePlan {
+  activityId: string;
+  kind: DowntimeActivityKind;
+  targetText: string;
+  targetItemId?: string;
+  targetProficiencyName?: string;
+  targetProficiencyKind?: 'tools' | 'languages';
+  workdayCost: number;
+  dailyCostGp?: number;
+  progressWorkdays: number;
+  /** 距下次休养检定触发的已计工日（recuperation 专用） */
+  recuperationCounter: number;
+  /** 休养检定已回填、待玩家选恢复效果 */
+  recuperationPending: boolean;
+  declaredAt: number;
+  status: 'pendingApproval' | 'active' | 'completed' | 'revoked';
 }
 
 /** 非休整耗时条目：角色某休整日用于明确非休整活动的时间 */
@@ -43,18 +80,24 @@ export interface DowntimeTimeEntry {
   note?: string;
 }
 
-/** 角色级隔离态：独立计时器 + 该角色的日预算条目 */
+/** 角色级隔离态：独立计时器 + 该角色的日预算条目 + 当前休整计划 */
 export interface CharacterDowntimeState {
   characterId: string;
   isolated: boolean;
   /** 独立计时器：已推进的休整日数 */
   timerDays: number;
   entries: DowntimeTimeEntry[];
+  /** 当前计划；revoked/completed 后移入 planHistory 并清空 */
+  plan?: DowntimePlan;
+  /** 历史（撤回/完成）计划，保留累计进度供重新声明 */
+  planHistory?: DowntimePlan[];
 }
 
 export interface StoryDowntimeInfo {
   days?: number;
   activities?: StoryDowntimeActivity[];
+  /** 玩家侧休整期入口开关；缺省关闭 */
+  portalOpen?: boolean;
   /** 角色级隔离态；key = characterId */
   isolations?: Record<string, CharacterDowntimeState>;
 }

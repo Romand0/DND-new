@@ -27,6 +27,12 @@ import GrowthTaskReview from '@/components/growth/GrowthTaskReview';
 import BattlePushPanel from '@/components/roundtable/BattlePushPanel';
 import { useSpectateOverview } from '@/hooks/useSpectatePresence';
 import * as api from '@/lib/api';
+import storyStore from '@/data/storyStore';
+import storyNowStore from '@/data/storyNowStore';
+import { characterStore } from '@/data/characterStore';
+import { equipmentStore } from '@/data/equipmentStore';
+import { findArcOfScene, updateScene } from '@/lib/storyModel';
+import { pushCharacterLog } from '@/lib/characterLog';
 
 const ABILITY_KEYS = ['strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma'] as const;
 type AbilityKeyStr = (typeof ABILITY_KEYS)[number];
@@ -44,6 +50,23 @@ const DC_MODE_OPTIONS: { value: DcMode; label: string; hint: string }[] = [
 ];
 
 const fmt = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
+
+/** 手作审批卡附属：展示角色背包中的工具（DM 判定工具熟练/是否具备条件用） */
+function DowntimeCraftTools({ characterId }: { characterId: string }) {
+  const char = characterStore.get(characterId);
+  const tools = (char?.equipment ?? []).filter(eq => {
+    const item = equipmentStore.getById(eq.id);
+    return item?.category === '工具';
+  });
+  const proficient = char?.proficiencies?.tools ?? [];
+  if (!char) return null;
+  return (
+    <div className="text-[11px] dark:text-text-dark-muted light:text-text-light-muted">
+      背包工具：{tools.length === 0 ? '（无）' : tools.map(t => `${t.name}${t.quantity > 1 ? ` ×${t.quantity}` : ''}`).join('、')}
+      {proficient.length > 0 && <div>工具熟练：{proficient.join('、')}</div>}
+    </div>
+  );
+}
 
 const scrollToSection = (id: string) => {
   document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1138,10 +1161,63 @@ function DecisionRequestCard({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
 
+  /** 手作审批通过：把声明数据激活为隔离态计划（写入当前休整场景剧情弧） */
+  const activateDowntimeCraft = async (): Promise<void> => {
+    const craft = payload.downtimeCraft;
+    if (!craft) throw new Error('审批数据缺失（downtimeCraft）');
+    const sceneId = storyNowStore.get().sceneId;
+    if (!sceneId) throw new Error('当前没有进行中的场景，无法激活计划');
+    await storyStore.pull();
+    const arc = findArcOfScene(storyStore.getAll(), sceneId);
+    if (!arc) throw new Error('当前场景不在剧情线中，无法激活计划');
+    const scene = arc.chapters.flatMap(ch => ch.scenes).find(s => s.id === sceneId);
+    if (!scene || scene.sceneType !== 'downtime') throw new Error('当前场景不是休整场景，无法激活计划');
+    const dt = scene.downtimeInfo ?? {};
+    if (dt.portalOpen !== true) throw new Error('休整期入口已关闭，无法激活计划');
+    const isolations = { ...(dt.isolations ?? {}) };
+    const existing = isolations[payload.characterId];
+    if (existing?.plan && (existing.plan.status === 'pendingApproval' || existing.plan.status === 'active')) {
+      throw new Error('该角色已有进行中的休整计划，请先撤回后再批准');
+    }
+    const plan = {
+      activityId: craft.activityId,
+      kind: 'crafting' as const,
+      targetText: craft.targetText,
+      ...(craft.targetItemId ? { targetItemId: craft.targetItemId } : {}),
+      workdayCost: craft.workdayCost,
+      ...(craft.dailyCostGp ? { dailyCostGp: craft.dailyCostGp } : {}),
+      progressWorkdays: 0,
+      recuperationCounter: 0,
+      recuperationPending: false,
+      declaredAt: Date.now(),
+      status: 'active' as const,
+    };
+    isolations[payload.characterId] = {
+      characterId: payload.characterId,
+      isolated: true,
+      timerDays: existing?.timerDays ?? 0,
+      entries: existing?.entries ?? [],
+      plan,
+      planHistory: existing?.planHistory ?? [],
+    };
+    const nextArc = updateScene(arc, sceneId, { downtimeInfo: { ...dt, isolations } });
+    await storyStore.saveArc(nextArc);
+    pushCharacterLog(payload.characterId, {
+      category: 'growth',
+      kind: 'downtime_plan_active',
+      title: `休整计划激活：${craft.targetText}`,
+      detail: `手作审批通过（DM 批准）· 需 ${craft.workdayCost} 个工日`,
+    });
+  };
+
   const resolve = async (approved: boolean) => {
     setSending(true);
     setError('');
     try {
+      // 手作审批通过时先激活计划；激活失败中止裁定，让 DM 处理冲突后重试
+      if (approved && payload.decisionKind === 'downtime_craft') {
+        await activateDowntimeCraft();
+      }
       await api.sendDecisionResult({ replyTo: message.id, approved, reason: reason.trim() || undefined });
       onResolved();
     } catch (e: any) {
@@ -1171,6 +1247,19 @@ function DecisionRequestCard({
       </div>
       {payload.note && (
         <div className="text-xs dark:text-text-dark-muted light:text-text-light-muted mb-2">{payload.note}</div>
+      )}
+      {payload.decisionKind === 'downtime_craft' && payload.downtimeCraft && (
+        <div className="rounded-lg border border-accent/30 bg-accent/5 p-2 mb-2 space-y-1">
+          <div className="text-xs font-medium dark:text-text-dark light:text-text-light">
+            手作目标：{payload.downtimeCraft.targetText}
+            {payload.downtimeCraft.targetItemId && <span className="ml-1.5 text-[10px] text-gray-400">（绑定条目完成自动发放）</span>}
+          </div>
+          <div className="text-[11px] dark:text-text-dark-muted light:text-text-light-muted">
+            需 {payload.downtimeCraft.workdayCost} 个工日
+            {payload.downtimeCraft.dailyCostGp ? ` · 每日 ${payload.downtimeCraft.dailyCostGp} gp` : ''}
+          </div>
+          <DowntimeCraftTools characterId={payload.characterId} />
+        </div>
       )}
       <div className="text-xs dark:text-text-dark-muted light:text-text-light-muted">
         {new Date(message.createdAt).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}

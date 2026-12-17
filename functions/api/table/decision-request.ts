@@ -2,14 +2,14 @@
 // 权限：登录 + 角色卡必须绑定当前账号（防冒名）。
 // 首个使用方：躲藏（decisionKind='hide'）。决策结果由 DM 走 decision-result 回填。
 import { jsonResponse, errorResponse, handleOptions, authenticateRequest, readJsonBody, now, type Env } from '../../_utils';
-import { findDmUserId, isCharacterBoundTo, type DecisionRequestPayload } from './_shared';
+import { findDmUserId, isCharacterBoundTo, type DecisionRequestPayload, type DowntimeCraftPayload } from './_shared';
 import { pushNotificationsQuietly } from '../notifications/_writer';
 
 interface EnvWithDb extends Env {
   DB: D1Database;
 }
 
-const DECISION_KINDS = ['hide'] as const;
+const DECISION_KINDS = ['hide', 'downtime_craft'] as const;
 type DecisionKind = (typeof DECISION_KINDS)[number];
 
 function isValidDecisionKind(v: unknown): v is DecisionKind {
@@ -34,6 +34,26 @@ export async function onRequestPost(context: { request: Request; env: EnvWithDb 
   if (!isValidDecisionKind(decisionKind)) return errorResponse('决策类型无效', 400);
   if (!decisionLabel) return errorResponse('缺少决策标签', 400);
 
+  // 手作休整审批：声明数据必须完整（DM 批准时据此激活计划）
+  let downtimeCraft: DowntimeCraftPayload | undefined;
+  if (decisionKind === 'downtime_craft') {
+    const dc = (body as any)?.downtimeCraft;
+    if (!dc || typeof dc !== 'object') return errorResponse('缺少手作声明数据', 400);
+    const activityId = typeof dc.activityId === 'string' ? dc.activityId : '';
+    const activityLabel = typeof dc.activityLabel === 'string' ? dc.activityLabel.slice(0, 100) : '';
+    const targetText = typeof dc.targetText === 'string' ? dc.targetText.slice(0, 100) : '';
+    if (!activityId || !targetText) return errorResponse('手作声明缺少活动或目标', 400);
+    downtimeCraft = {
+      activityId,
+      activityLabel,
+      kind: 'crafting',
+      targetText,
+      ...(typeof dc.targetItemId === 'string' && dc.targetItemId ? { targetItemId: dc.targetItemId } : {}),
+      workdayCost: Math.max(0, Math.round(Number(dc.workdayCost) || 0)),
+      ...(Number(dc.dailyCostGp) > 0 ? { dailyCostGp: Math.round(Number(dc.dailyCostGp)) } : {}),
+    };
+  }
+
   const bound = await isCharacterBoundTo(env, auth.sub, characterId);
   if (!bound) return errorResponse('只能以自己的角色卡发起决策请求', 403);
 
@@ -54,6 +74,7 @@ export async function onRequestPost(context: { request: Request; env: EnvWithDb 
     decisionKind,
     decisionLabel,
     note,
+    ...(downtimeCraft ? { downtimeCraft } : {}),
     ...(charRow.campaign_id ? { campaignId: charRow.campaign_id } : {}),
   };
 

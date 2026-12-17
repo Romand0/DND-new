@@ -98,11 +98,25 @@ function normalizeTravelInfo(raw: any) {
   };
 }
 
+const DOWNTIME_ACTIVITY_KINDS = ['crafting', 'profession', 'recuperation', 'training', 'scrollScribing'];
+const DOWNTIME_PLAN_STATUSES = ['pendingApproval', 'active', 'completed', 'revoked'];
+const DOWNTIME_PROFICIENCY_KINDS = ['tools', 'languages'];
+
 function normalizeDowntimeActivity(raw: any) {
   const dc = optionalNum(raw?.dc);
+  const dailyCostGp = optionalNum(raw?.dailyCostGp);
+  const kind = DOWNTIME_ACTIVITY_KINDS.includes(raw?.kind) ? raw.kind : undefined;
   return {
     id: str(raw?.id) || newId(),
     label: str(raw?.label),
+    ...(kind ? { kind } : {}),
+    ...(optionalStr(raw?.targetText) ? { targetText: raw.targetText } : {}),
+    ...(optionalStr(raw?.targetItemId) ? { targetItemId: raw.targetItemId } : {}),
+    ...(optionalStr(raw?.targetProficiencyName) ? { targetProficiencyName: raw.targetProficiencyName } : {}),
+    ...(DOWNTIME_PROFICIENCY_KINDS.includes(raw?.targetProficiencyKind)
+      ? { targetProficiencyKind: raw.targetProficiencyKind }
+      : {}),
+    ...(dailyCostGp !== undefined ? { dailyCostGp: Math.max(0, Math.round(dailyCostGp)) } : {}),
     assigneeCharacterIds: arr(raw?.assigneeCharacterIds).filter((v): v is string => typeof v === 'string'),
     costDays: Math.max(0, Math.round(num(raw?.costDays, 0))),
     ...(optionalStr(raw?.checkKind) ? { checkKind: raw.checkKind } : {}),
@@ -111,6 +125,28 @@ function normalizeDowntimeActivity(raw: any) {
     ...(Array.isArray(raw?.taskMessageIds)
       ? { taskMessageIds: raw.taskMessageIds.filter((v: unknown): v is string => typeof v === 'string') }
       : {}),
+  };
+}
+
+function normalizeDowntimePlan(raw: any) {
+  const progress = Math.max(0, Math.round(num(raw?.progressWorkdays, 0)));
+  const counter = Math.max(0, Math.round(num(raw?.recuperationCounter, 0)));
+  return {
+    activityId: str(raw?.activityId),
+    kind: DOWNTIME_ACTIVITY_KINDS.includes(raw?.kind) ? raw.kind : 'crafting',
+    targetText: str(raw?.targetText),
+    ...(optionalStr(raw?.targetItemId) ? { targetItemId: raw.targetItemId } : {}),
+    ...(optionalStr(raw?.targetProficiencyName) ? { targetProficiencyName: raw.targetProficiencyName } : {}),
+    ...(DOWNTIME_PROFICIENCY_KINDS.includes(raw?.targetProficiencyKind)
+      ? { targetProficiencyKind: raw.targetProficiencyKind }
+      : {}),
+    workdayCost: Math.max(0, Math.round(num(raw?.workdayCost, 0))),
+    ...(optionalNum(raw?.dailyCostGp) !== undefined ? { dailyCostGp: Math.max(0, Math.round(num(raw.dailyCostGp, 0))) } : {}),
+    progressWorkdays: progress,
+    recuperationCounter: counter,
+    recuperationPending: Boolean(raw?.recuperationPending),
+    declaredAt: num(raw?.declaredAt, 0),
+    status: DOWNTIME_PLAN_STATUSES.includes(raw?.status) ? raw.status : 'active',
   };
 }
 
@@ -130,11 +166,14 @@ function normalizeDowntimeEntry(raw: any) {
 }
 
 function normalizeDowntimeIsolation(characterId: string, raw: any) {
+  const plan = raw?.plan && typeof raw.plan === 'object' ? normalizeDowntimePlan(raw.plan) : undefined;
   return {
     characterId,
     isolated: Boolean(raw?.isolated),
     timerDays: Math.max(0, Math.round(num(raw?.timerDays, 0))),
     entries: arr(raw?.entries).map(normalizeDowntimeEntry),
+    ...(plan ? { plan } : {}),
+    ...(Array.isArray(raw?.planHistory) ? { planHistory: raw.planHistory.map(normalizeDowntimePlan) } : {}),
   };
 }
 
@@ -155,6 +194,7 @@ function normalizeDowntimeInfo(raw: any) {
     ...(Array.isArray(raw?.activities)
       ? { activities: raw.activities.map(normalizeDowntimeActivity).filter((a: any) => a.label) }
       : {}),
+    ...(raw?.portalOpen === true ? { portalOpen: true } : {}),
     ...(isolations ? { isolations } : {}),
   };
 }
