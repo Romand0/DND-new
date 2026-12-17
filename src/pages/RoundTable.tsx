@@ -1,7 +1,7 @@
 // DM 圆桌页：环形桌面 + 任务流 + 搜索入口 + 跳转卡
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Send, Ban, Hourglass, Eye, Gavel, Check, X, History, ListChecks, Sparkles, ScrollText, Shield, Skull, Settings, Swords, ListTodo, Gift, Package, ShoppingBag, ClipboardList, GitPullRequest, AlertTriangle, ClipboardCheck, type LucideIcon } from 'lucide-react';
+import { Send, Ban, Hourglass, Eye, Gavel, Check, X, History, ListChecks, Sparkles, ScrollText, Shield, Skull, Settings, Swords, ListTodo, Gift, Package, ShoppingBag, ClipboardList, GitPullRequest, AlertTriangle, ClipboardCheck, BedDouble, type LucideIcon } from 'lucide-react';
 import type { TableMessage, CheckRequestPayload, CheckResultPayload, CheckKind, DcMode, DecisionRequestPayload, ObjectiveTaskPayload, ObjectiveTaskResultPayload } from '@/types/roundTable';
 import type { SpellCastRequestPayload, SpellCastDecisionPayload } from '@/types/spellCast';
 import { SKILL_LABELS, ABILITY_LABELS } from '@/types/roundTable';
@@ -33,6 +33,7 @@ import { characterStore } from '@/data/characterStore';
 import { equipmentStore } from '@/data/equipmentStore';
 import { findArcOfScene, updateScene } from '@/lib/storyModel';
 import { pushCharacterLog } from '@/lib/characterLog';
+import DowntimePanel from '@/components/downtime/DowntimePanel';
 
 const ABILITY_KEYS = ['strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma'] as const;
 type AbilityKeyStr = (typeof ABILITY_KEYS)[number];
@@ -72,7 +73,7 @@ const scrollToSection = (id: string) => {
   document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 };
 
-type RtTab = 'task' | 'battle' | 'equipment' | 'treasure' | 'shop';
+type RtTab = 'task' | 'battle' | 'equipment' | 'treasure' | 'shop' | 'downtime';
 
 const RT_TABS: { id: RtTab; label: string; icon: LucideIcon }[] = [
   { id: 'task', label: '发起任务', icon: ClipboardList },
@@ -80,6 +81,7 @@ const RT_TABS: { id: RtTab; label: string; icon: LucideIcon }[] = [
   { id: 'equipment', label: '装备投送', icon: Gift },
   { id: 'treasure', label: '宝藏投送', icon: Package },
   { id: 'shop', label: '商店管理', icon: ShoppingBag },
+  { id: 'downtime', label: '休整期', icon: BedDouble },
 ];
 
 export default function RoundTable() {
@@ -899,6 +901,10 @@ export default function RoundTable() {
 
               <div className={activeTab === 'shop' ? '' : 'hidden'}>
                 <ShopComposer onNotice={setNotice} />
+              </div>
+
+              <div className={activeTab === 'downtime' ? '' : 'hidden'}>
+                <DowntimePanel />
               </div>
             </div>
           </div>
