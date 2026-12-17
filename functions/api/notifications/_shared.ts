@@ -11,10 +11,12 @@ export interface NotificationApiItem {
   link: string;
   readAt: number | null;
   createdAt: number;
+  /** 任务类通知的源表实时未完成状态；非任务类型不返回 */
+  taskPending?: boolean;
 }
 
-export function toApiNotification(row: any): NotificationApiItem {
-  return {
+export function toApiNotification(row: any, taskPending?: boolean): NotificationApiItem {
+  const item: NotificationApiItem = {
     id: row.id,
     campaignId: row.campaign_id,
     eventType: row.event_type,
@@ -26,4 +28,6 @@ export function toApiNotification(row: any): NotificationApiItem {
     readAt: row.read_at ?? null,
     createdAt: row.created_at,
   };
+  if (taskPending !== undefined) item.taskPending = taskPending;
+  return item;
 }
