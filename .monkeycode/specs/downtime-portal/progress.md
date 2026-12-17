@@ -1,7 +1,13 @@
 # 休整期入口（downtime-portal）进度
 
 ## 阶段状态
-**分期一已全部完成并推送 main（`9f8d73e`）**。剩人工双浏览器 E2E 与分期二待定区。
+**分期一已全部完成并推送 main（`9f8d73e`）**。追加完成「休整期投送聚合到 DM 圆桌」（`7a3334b`）。剩人工双浏览器 E2E 与分期二待定区。
+
+## 追加（圆桌聚合）
+- `src/lib/downtimeSettlementApply.ts`：共享结算编排层（applyPlanCompletion + applyDowntimeAdvance），StoryNowBar 与圆桌面板共用（StoryNowBar 已瘦身 141 行）
+- `src/components/downtime/DowntimePanel.tsx`：圆桌「休整期」tab——场景概览、入口开关（关闭裁定）、活动投送（dispatchDowntimeActivity + taskMessageIds 回填）、推进天结算、计划进度总览
+- 配置明细仍在剧情工作台 SceneEditor（面板「去配置」链接）；当前帷幕不在休整场景时空态提示
+- 注意：characterStore 无 subscribe 机制，面板用 5s 轮询 tick 刷新角色名展示
 
 ## 已完成（分期一）
 - P0 类型扩展：`types/story.ts`（DowntimeActivityKind/DowntimePlan/portalOpen/planHistory）+ 后端 `_shared.ts` 归一化同步
