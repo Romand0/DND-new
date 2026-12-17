@@ -15,8 +15,9 @@ import {
   LineChart,
 } from 'lucide-react';
 import type { Character } from '@/types/character';
-import type { StoryArc, StoryChapter, StoryScene } from '@/types/story';
+import type { StoryArc, StoryChapter, StoryNow, StoryScene } from '@/types/story';
 import storyStore from '@/data/storyStore';
+import storyNowStore from '@/data/storyNowStore';
 import { characterStore } from '@/data/characterStore';
 import { getCampaignId } from '@/data/campaignScope';
 import { useAuth } from '@/contexts/AuthContext';
@@ -44,6 +45,7 @@ import {
 } from '@/lib/storyModel';
 import SceneEditor from '@/components/story/SceneEditor';
 import StoryNowBar from '@/components/story/StoryNowBar';
+import StoryProjector from '@/components/story/StoryProjector';
 import StoryGuide from '@/components/story/StoryGuide';
 import LedgerPanel from '@/components/story/LedgerPanel';
 import HandoutPanel from '@/components/story/HandoutPanel';
@@ -94,13 +96,15 @@ export default function StoryBoard() {
   const [importText, setImportText] = useState('');
   const [importTitle, setImportTitle] = useState('');
   const [importDelimiter, setImportDelimiter] = useState('---');
+  const [now, setNow] = useState<StoryNow>(() => storyNowStore.get());
 
   useEffect(() => {
     setArcs(storyStore.getAll());
     const unsub = storyStore.subscribe(() => setArcs(storyStore.getAll()));
     void storyStore.pull().catch(() => undefined);
     setCharacters(characterStore.getAll());
-    return unsub;
+    const unsubNow = storyNowStore.subscribe(() => setNow(storyNowStore.get()));
+    return () => { unsub(); unsubNow(); };
   }, []);
 
   const selectedScene = useMemo(() => findScene(draft, sceneId), [draft, sceneId]);
@@ -211,6 +215,30 @@ export default function StoryBoard() {
     } else {
       mutateCross(targetArc.id, disconnectScenes(targetArc, toId, sceneId));
     }
+  }
+
+  /** 放映移动：更新「现在」，编辑器无未保存修改时自动跟随（跨线自动切线） */
+  function handleMoveNowScene(targetSceneId: string) {
+    storyNowStore.update({ sceneId: targetSceneId });
+    const target = allScenes(arcs).find(e => e.scene.id === targetSceneId);
+    if (!target) return;
+    if (draft?.id === target.arc.id) {
+      setSceneId(targetSceneId);
+      return;
+    }
+    if (dirty) {
+      setNotice('当前剧情线有未保存修改，编辑器未跟随放映移动；保存后再移动可自动切换剧情线');
+      return;
+    }
+    selectArc(target.arc.id);
+    setSceneId(targetSceneId);
+  }
+
+  function handleTogglePortal(open: boolean) {
+    if (!draft || !sceneId || sceneId !== now.sceneId) return;
+    const info = findScene(draft, sceneId)?.downtimeInfo;
+    if (!info) return;
+    patchScene({ downtimeInfo: { ...info, portalOpen: open } });
   }
 
   async function handleDeleteArc(id: string) {
@@ -366,6 +394,14 @@ export default function StoryBoard() {
 
       <StoryNowBar arcs={arcs} onOpenScene={handleOpenNowScene} />
 
+      <StoryProjector
+        arcs={arcs}
+        now={now}
+        editingSceneId={sceneId}
+        onMoveScene={handleMoveNowScene}
+        onDispatchDowntime={handleDispatchDowntime}
+        onTogglePortal={handleTogglePortal}
+      />
 
       <div className="grid grid-cols-12 gap-4">
         <div className="col-span-12 rounded-xl border dark:border-border-dark light:border-border-light dark:bg-bg-dark/40 light:bg-card-light p-3 lg:col-span-8 lg:contents lg:border-0 lg:bg-transparent lg:p-0">
