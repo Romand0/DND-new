@@ -156,6 +156,13 @@ export interface StoryPlannedReward {
   notes?: string;
 }
 
+export interface StorySceneConnection {
+  /** 相邻节点（场景）id */
+  toSceneId: string;
+  /** 通道语义标注，如「北门 → 大厅」 */
+  label?: string;
+}
+
 export interface StoryScene {
   id: string;
   chapterId: string;
@@ -177,6 +184,8 @@ export interface StoryScene {
   sceneType?: StorySceneType;
   travelInfo?: StoryTravelInfo;
   downtimeInfo?: StoryDowntimeInfo;
+  /** 节点网邻接：从本场景出发可去的房间；双向边由两端各自存一份 */
+  connections?: StorySceneConnection[];
   createdAt: number;
   updatedAt: number;
 }
