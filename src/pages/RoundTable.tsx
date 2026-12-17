@@ -35,6 +35,7 @@ import { findArcOfScene, updateScene } from '@/lib/storyModel';
 import { pushCharacterLog } from '@/lib/characterLog';
 import DowntimePanel from '@/components/downtime/DowntimePanel';
 import StoryProjector from '@/components/story/StoryProjector';
+import StoryNowBar from '@/components/story/StoryNowBar';
 import type { StoryArc, StoryNow } from '@/types/story';
 
 const ABILITY_KEYS = ['strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma'] as const;
@@ -1342,9 +1343,10 @@ function DecisionRequestCard({
   );
 }
 
-/** 圆桌「剧情」页：只读放映 + 去剧情工作台编辑入口 */
+/** 圆桌「剧情」页：现在帷幕面板 + 放映视图 + 去剧情工作台编辑入口 */
 function StoryPage() {
   const { current: campaign } = useCampaign();
+  const navigate = useNavigate();
   const [arcs, setArcs] = useState<StoryArc[]>([]);
   const [now, setNow] = useState<StoryNow>(() => storyNowStore.get());
 
@@ -1357,12 +1359,15 @@ function StoryPage() {
   }, [campaign?.id]);
 
   return (
-    <div className="space-y-3 rounded-xl border p-3 sm:p-4 dark:border-border-dark light:border-border-light dark:bg-card-dark light:bg-card-light">
-      <StoryProjector arcs={arcs} now={now} editingSceneId="" onMoveScene={sid => storyNowStore.update({ sceneId: sid })} />
-      <div className="text-right">
-        <Link className="text-xs text-primary hover:underline" to="/notes">
-          去剧情工作台编辑场景与连接 →
-        </Link>
+    <div className="space-y-3">
+      <StoryNowBar arcs={arcs} onOpenScene={() => navigate('/story')} />
+      <div className="rounded-xl border p-3 sm:p-4 dark:border-border-dark light:border-border-light dark:bg-card-dark light:bg-card-light">
+        <StoryProjector arcs={arcs} now={now} editingSceneId="" onMoveScene={sid => storyNowStore.update({ sceneId: sid })} />
+        <div className="text-right">
+          <Link className="text-xs text-primary hover:underline" to="/story">
+            去剧情工作台编辑场景与连接 →
+          </Link>
+        </div>
       </div>
     </div>
   );
