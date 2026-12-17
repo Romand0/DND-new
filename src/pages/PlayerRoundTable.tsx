@@ -1,6 +1,7 @@
 // 玩家圆桌：环形桌面 + 任务流 + 搜索入口 + 跳转卡
 // 观战只同步「当前所在战斗」状态（每人同时一场），点击进入 /player/spectate?room=
 import { useState, useEffect, useMemo, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Inbox, Clock, CheckCircle2, Ban, Eye, History, Sparkles, ScrollText, Shield, UserRound, Users, ListTodo, ShoppingBag, Package, ClipboardList, Check } from 'lucide-react';
 import type { Character } from '@/types/character';
 import type { TableMessage, CheckRequestPayload, BoundCharacterInfo, SupplyPayload, ObjectiveTaskPayload } from '@/types/roundTable';
@@ -32,6 +33,7 @@ const scrollToSection = (id: string) => {
 };
 
 export default function PlayerRoundTable() {
+  const location = useLocation();
   const { messages, connectionLost, refresh } = useRoundTableInbox();
   const outbox = useRoundTableInbox({ outbox: true });
   const [activeMessage, setActiveMessage] = useState<TableMessage | null>(null);
@@ -69,6 +71,19 @@ export default function PlayerRoundTable() {
   }, [token]);
 
   const activeGrowthTasks = growthTasks.filter((task) => task.status !== 'done' && task.status !== 'cancelled');
+
+  // 通知「前往任务」带 hash（如 #hub-growth）：数据到位后滚动到对应分区，只执行一次
+  const hashScrolledRef = useRef(false);
+  const [hashTick, setHashTick] = useState(0);
+  useEffect(() => { setHashTick((n) => n + 1); }, [location.hash]);
+  useEffect(() => {
+    const targetId = location.hash.replace(/^#/, '');
+    if (!targetId || hashScrolledRef.current) return;
+    const el = document.getElementById(targetId);
+    if (!el) return;
+    hashScrolledRef.current = true;
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [location.hash, hashTick, activeGrowthTasks.length, messages.length]);
 
   useEffect(() => {
     if (!campaign?.id) { setMembers([]); return; }
