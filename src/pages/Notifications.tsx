@@ -1,7 +1,8 @@
 // 通知中心（DM 与玩家双端复用）：列表 / 类型过滤 / 仅未读 / 全部已读 / 点击跳转 / 偏好
+// 任务型 chip 红点 = 该类型存在未完成任务（源表实时状态）；任务类消息行附「前往任务」跳转按钮
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, BellOff, CheckCheck, Loader2, RefreshCw } from 'lucide-react';
+import { Bell, BellOff, CheckCheck, ClipboardList, Loader2, RefreshCw } from 'lucide-react';
 import {
   fetchNotificationPrefs,
   fetchNotifications,
@@ -10,14 +11,26 @@ import {
 } from '@/lib/api';
 import {
   NOTIFICATION_EVENT_TYPE_LABELS,
+  isTaskNotificationEventType,
   type NotificationEventType,
   type NotificationItem,
   type NotificationPrefs,
 } from '@/types/notification';
 import { NOTIFICATION_REFRESH_EVENT } from '@/hooks/useNotificationPoll';
+import { useAuth } from '@/contexts/AuthContext';
 
 const TYPE_OPTIONS = Object.entries(NOTIFICATION_EVENT_TYPE_LABELS) as Array<[NotificationEventType, string]>;
 const PAGE_LIMIT = 100;
+/** 红点聚合取数上限：只需找出存在未完成任务的类型 */
+const PENDING_SCAN_LIMIT = 200;
+
+/** 任务类消息的「任务界面」：目标委托/休整活动走圆桌，成长任务走成长任务页（玩家端在圆桌 hub-growth） */
+function resolveTaskRoute(eventType: NotificationEventType, isAdmin: boolean): string {
+  if (eventType.startsWith('growth_task_')) {
+    return isAdmin ? '/growth-tasks' : '/player/table#hub-growth';
+  }
+  return isAdmin ? '/table' : '/player/table';
+}
 
 function formatTime(ts: number): string {
   return new Date(ts).toLocaleString('zh-CN', { hour12: false });
@@ -25,7 +38,9 @@ function formatTime(ts: number): string {
 
 export default function Notifications() {
   const navigate = useNavigate();
+  const { isAdmin } = useAuth();
   const [items, setItems] = useState<NotificationItem[]>([]);
+  const [pendingTypes, setPendingTypes] = useState<Set<NotificationEventType>>(() => new Set());
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [typeFilter, setTypeFilter] = useState<'all' | NotificationEventType>('all');
@@ -37,12 +52,21 @@ export default function Notifications() {
     setLoading(true);
     setError('');
     try {
-      const res = await fetchNotifications({
-        limit: PAGE_LIMIT,
-        unread: unreadOnly,
-        type: typeFilter === 'all' ? undefined : typeFilter,
-      });
+      // 列表按当前筛选取数；另拉一份未按类型过滤的扫描集，聚合各任务类型的未完成状态供 chip 红点
+      const [res, scan] = await Promise.all([
+        fetchNotifications({
+          limit: PAGE_LIMIT,
+          unread: unreadOnly,
+          type: typeFilter === 'all' ? undefined : typeFilter,
+        }),
+        fetchNotifications({ limit: PENDING_SCAN_LIMIT }),
+      ]);
       setItems(res.notifications ?? []);
+      const next = new Set<NotificationEventType>();
+      for (const n of scan.notifications ?? []) {
+        if (n.taskPending && isTaskNotificationEventType(n.eventType)) next.add(n.eventType);
+      }
+      setPendingTypes(next);
     } catch (e: any) {
       setError(e?.message || '加载通知失败');
     } finally {
@@ -79,7 +103,7 @@ export default function Notifications() {
     }
   };
 
-  const openItem = async (item: NotificationItem) => {
+  const openItem = async (item: NotificationItem, target?: string) => {
     if (item.readAt == null) {
       try {
         await markNotificationsRead({ ids: [item.id] });
@@ -94,7 +118,8 @@ export default function Notifications() {
         // 已读失败不阻断跳转
       }
     }
-    if (item.link) navigate(item.link);
+    const dest = target ?? item.link;
+    if (dest) navigate(dest);
   };
 
   const savePrefs = async (next: NotificationPrefs) => {
@@ -174,20 +199,30 @@ export default function Notifications() {
         >
           全部类型
         </button>
-        {TYPE_OPTIONS.map(([type, label]) => (
-          <button
-            key={type}
-            type="button"
-            onClick={() => setTypeFilter(type)}
-            className={`rounded-full border px-3 py-1 text-xs ${
-              typeFilter === type
-                ? 'border-primary bg-primary/10 text-primary'
-                : 'dark:border-border-dark light:border-border-light dark:text-text-dark-muted light:text-text-light-muted'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
+        {TYPE_OPTIONS.map(([type, label]) => {
+          const hasPendingTask = pendingTypes.has(type);
+          return (
+            <button
+              key={type}
+              type="button"
+              onClick={() => setTypeFilter(type)}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs ${
+                typeFilter === type
+                  ? 'border-primary bg-primary/10 text-primary'
+                  : 'dark:border-border-dark light:border-border-light dark:text-text-dark-muted light:text-text-light-muted'
+              }`}
+            >
+              {hasPendingTask && (
+                <span
+                  aria-label="有未完成任务"
+                  title="有未完成任务"
+                  className="h-1.5 w-1.5 shrink-0 rounded-full bg-red-500"
+                />
+              )}
+              {label}
+            </button>
+          );
+        })}
       </div>
 
       {error && (
@@ -206,37 +241,62 @@ export default function Notifications() {
             <div className="text-sm dark:text-text-dark-muted light:text-text-light-muted">暂无通知</div>
           </div>
         ) : (
-          items.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => void openItem(item)}
-              className={`flex w-full items-start gap-3 rounded-xl border px-4 py-3 text-left transition-colors ${
-                item.readAt == null
-                  ? 'border-primary/40 bg-primary/5'
-                  : 'dark:border-border-dark light:border-border-light'
-              } hover:bg-white/5 light:hover:bg-bg-light-3`}
-            >
-              <span
-                className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
-                  item.readAt == null ? 'bg-red-500' : 'bg-transparent'
-                }`}
-              />
-              <span className="min-w-0 flex-1 space-y-1">
-                <span className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full border px-2 py-0.5 text-[11px] dark:border-border-dark light:border-border-light">
-                    {NOTIFICATION_EVENT_TYPE_LABELS[item.eventType] ?? item.eventType}
+          items.map((item) => {
+            const isTask = isTaskNotificationEventType(item.eventType);
+            return (
+              <div
+                key={item.id}
+                className={`flex w-full items-start gap-3 rounded-xl border px-4 py-3 transition-colors ${
+                  item.readAt == null
+                    ? 'border-primary/40 bg-primary/5'
+                    : 'dark:border-border-dark light:border-border-light'
+                } hover:bg-white/5 light:hover:bg-bg-light-3`}
+              >
+                <button
+                  type="button"
+                  onClick={() => void openItem(item)}
+                  className="flex min-w-0 flex-1 items-start gap-3 text-left"
+                >
+                  <span
+                    className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
+                      item.readAt == null ? 'bg-red-500' : 'bg-transparent'
+                    }`}
+                  />
+                  <span className="min-w-0 flex-1 space-y-1">
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] dark:border-border-dark light:border-border-light">
+                        {NOTIFICATION_EVENT_TYPE_LABELS[item.eventType] ?? item.eventType}
+                        {isTask && item.taskPending && (
+                          <span
+                            aria-label="未完成"
+                            title="未完成"
+                            className="h-1.5 w-1.5 rounded-full bg-red-500"
+                          />
+                        )}
+                      </span>
+                      <span className="text-[11px] dark:text-text-dark-muted light:text-text-light-muted">
+                        {formatTime(item.createdAt)}
+                      </span>
+                    </span>
+                    <span className="block truncate text-sm dark:text-text-dark light:text-text-light">
+                      {item.summary || NOTIFICATION_EVENT_TYPE_LABELS[item.eventType] || '通知'}
+                    </span>
                   </span>
-                  <span className="text-[11px] dark:text-text-dark-muted light:text-text-light-muted">
-                    {formatTime(item.createdAt)}
-                  </span>
-                </span>
-                <span className="block truncate text-sm dark:text-text-dark light:text-text-light">
-                  {item.summary || NOTIFICATION_EVENT_TYPE_LABELS[item.eventType] || '通知'}
-                </span>
-              </span>
-            </button>
-          ))
+                </button>
+                {isTask && (
+                  <button
+                    type="button"
+                    onClick={() => void openItem(item, resolveTaskRoute(item.eventType, isAdmin))}
+                    className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-lg border px-2 py-1 text-[11px] transition-colors hover:border-primary hover:text-primary dark:border-border-dark light:border-border-light"
+                    title="前往任务界面"
+                  >
+                    <ClipboardList className="h-3.5 w-3.5" />
+                    前往任务
+                  </button>
+                )}
+              </div>
+            );
+          })
         )}
       </div>
 

@@ -60,6 +60,7 @@ async function main() {
           { campaign_id: 'camp-1', user_id: 'player-2', role: 'player' },
         ],
         messages: new Map(),
+        growthTasks: new Map(),
         characters: new Map([
           ['char-1', {
             id: 'char-1', name: '阿拉贡', campaign_id: 'camp-1', updated_at: 1000,
@@ -141,6 +142,22 @@ async function main() {
           return null;
         },
         async all() {
+          if (sql.includes('SELECT id, status FROM table_messages WHERE id IN (')) {
+            const out = [];
+            for (const id of args) {
+              const m = db.messages.get(id);
+              if (m) out.push({ id, status: m.status });
+            }
+            return { results: out };
+          }
+          if (sql.includes('SELECT id, status FROM growth_tasks WHERE id IN (')) {
+            const out = [];
+            for (const id of args) {
+              const g = db.growthTasks && db.growthTasks.get(id);
+              if (g) out.push({ id, status: g.status });
+            }
+            return { results: out };
+          }
           if (sql.includes('FROM notification_prefs WHERE user_id IN (')) {
             const set = new Set(args);
             const out = [];
@@ -256,12 +273,12 @@ async function main() {
             return { meta: { changes: 1 } };
           }
           if (sql.startsWith('INSERT INTO table_messages')) {
-            const mType = /'([a-z_]+)'/.exec(sql.split('VALUES')[1] || '');
+            const quoted = [...(sql.split('VALUES')[1] || '').matchAll(/'([a-z_]+)'/g)].map((x) => x[1]);
             const row = {
               id: args[0], campaign_id: args[1], from_user_id: args[2], to_user_id: args[3],
-              type: mType ? mType[1] : 'unknown',
+              type: quoted[0] || 'unknown',
               payload: typeof args[4] === 'string' ? args[4] : '{}',
-              status: 'pending', reply_message_id: null, created_at: args[5], updated_at: args[6],
+              status: quoted[1] || 'pending', reply_message_id: null, created_at: args[5], updated_at: args[6],
             };
             db.messages.set(row.id, row);
             return { meta: { changes: 1 } };
@@ -275,6 +292,15 @@ async function main() {
             return { meta: { changes: 1 } };
           }
           if (sql.startsWith('UPDATE table_messages')) {
+            const m = /SET status = '([a-z]+)'/.exec(sql);
+            const idIdx = sql.includes('reply_message_id = ?') ? 2 : 1;
+            const target = db.messages.get(args[idIdx]);
+            if (target && m) {
+              const needsPending = sql.includes("status = 'pending'");
+              if (needsPending && target.status !== 'pending') return { meta: { changes: 0 } };
+              target.status = m[1];
+              return { meta: { changes: 1 } };
+            }
             return { meta: { changes: 1 } };
           }
           if (sql.startsWith('UPDATE characters SET data')) {
@@ -451,6 +477,26 @@ async function main() {
       const tC1Ok = tC1.status === 200 && afterTasks.some((r) => r.event_type === 'task_completed' && r.recipient_id === 'dm-user');
       const tC2Ok = tC2.status === 200 && afterTasks.some((r) => r.event_type === 'downtime_completed' && r.recipient_id === 'dm-user');
       if (!(tC1Ok && tC2Ok)) return { debug: { mark, tC1, tC2, afterTasks: afterTasks.map((r) => [r.event_type, r.recipient_id]) } };
+      // 任务通知源表实时状态：pending 时为 taskPending=true；完成后（answered）为 false
+      const hListDmBefore = await call(listApi.onRequestGet, henv, GET('/api/notifications', dmToken));
+      const dmTaskNotifs = (hListDmBefore.body?.notifications || []).filter((n) => n.eventType === 'task_completed' || n.eventType === 'downtime_completed');
+      const dmTaskOk = dmTaskNotifs.length === 2 && dmTaskNotifs.every((n) => n.taskPending === false);
+      if (!dmTaskOk) return { debug: { mark: 'tp1', dmTaskNotifs } };
+      // 新指派一条仍 pending 的任务 → 玩家列表里的 task_assigned 行应带 taskPending=true
+      const tA3 = await call(taskAssign.onRequestPost, henv, POST2({ characterId: 'char-1', title: '追踪商队', detail: '', taskCategory: 'objective' }, dmToken));
+      const hListP1 = await call(listApi.onRequestGet, henv, GET('/api/notifications', p1Token));
+      const p1TaskRows = (hListP1.body?.notifications || []).filter((n) => n.eventType === 'task_assigned' || n.eventType === 'downtime_assigned');
+      const pendingRow = p1TaskRows.find((n) => n.sourceId === tA3.body?.id);
+      const completedRow = p1TaskRows.find((n) => n.sourceId === tA1.body?.id);
+      const tpOk = tA3.status === 200 && pendingRow && pendingRow.taskPending === true && completedRow && completedRow.taskPending === false;
+      if (!tpOk) return { debug: { mark: 'tp2', tA3, p1TaskRows } };
+      // 完成新任务后 red dot 源标记翻转为 false
+      await call(taskComplete.onRequestPost, henv, POST2({ replyTo: tA3.body.id, note: '完成' }, p1Token));
+      const hListP1After = await call(listApi.onRequestGet, henv, GET('/api/notifications', p1Token));
+      const p1AfterRows = (hListP1After.body?.notifications || []).filter((n) => n.eventType === 'task_assigned' || n.eventType === 'downtime_assigned');
+      const afterRow = p1AfterRows.find((n) => n.sourceId === tA3.body?.id);
+      const tpClearedOk = afterRow && afterRow.taskPending === false;
+      if (!tpClearedOk) return { debug: { mark: 'tp3', afterRow } };
       // spell-request：玩家申报 → 通知 DM；spell-decision 通过/驳回 → 通知玩家
       const spellReq = await import('/functions/api/table/spell-request.ts');
       const spellDec = await import('/functions/api/table/spell-decision.ts');

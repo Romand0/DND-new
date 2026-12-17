@@ -10,6 +10,8 @@ export interface NotificationItem {
   link: string;
   readAt: number | null;
   createdAt: number;
+  /** 任务类通知的源表实时未完成状态（列表接口返回；非任务类型为 undefined） */
+  taskPending?: boolean;
 }
 
 export type NotificationEventType =
@@ -91,4 +93,19 @@ export const HOTSPOT_EVENT_TYPES: readonly NotificationEventType[] = [
 
 export function isHotspotEventType(eventType: NotificationEventType): boolean {
   return HOTSPOT_EVENT_TYPES.includes(eventType);
+}
+
+/** 任务型通知类型：目标委托/休整活动任务与成长任务（通知中心类型 chip 红点与「前往任务」按钮依据） */
+export const TASK_NOTIFICATION_EVENT_TYPES: readonly NotificationEventType[] = [
+  'task_assigned',
+  'task_completed',
+  'downtime_assigned',
+  'downtime_completed',
+  'growth_task_assigned',
+  'growth_task_submitted',
+  'growth_task_reviewed',
+];
+
+export function isTaskNotificationEventType(eventType: NotificationEventType): boolean {
+  return TASK_NOTIFICATION_EVENT_TYPES.includes(eventType);
 }

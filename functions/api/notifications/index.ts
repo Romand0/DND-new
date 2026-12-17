@@ -2,6 +2,7 @@
 // 恒定按 recipient_id = 请求者裁剪（v0.9 跨任务约束：权限过滤在服务端）
 import { jsonResponse, errorResponse, handleOptions, authenticateRequest, type Env } from '../../_utils';
 import { toApiNotification } from './_shared';
+import { resolveTaskPending } from './_taskState';
 
 interface EnvWithDb extends Env {
   DB: D1Database;
@@ -46,7 +47,16 @@ export async function onRequestGet(context: { request: Request; env: EnvWithDb }
       )
       .bind(...binds, limit, offset)
       .all<any>();
-    const notifications = ((result.results ?? []) as any[]).map(toApiNotification);
+    const notifications = ((result.results ?? []) as any[]).map((row) => toApiNotification(row));
+    // 任务类通知补充源表实时状态（红点/跳转按钮依赖 taskPending）
+    const taskRows = ((result.results ?? []) as any[]).filter((row) => row.event_type && row.source_id);
+    const pendingMap = taskRows.length ? await resolveTaskPending(env, taskRows) : new Map<string, boolean>();
+    if (pendingMap.size > 0) {
+      for (const item of notifications) {
+        const pending = pendingMap.get(item.id);
+        if (pending !== undefined) item.taskPending = pending;
+      }
+    }
     return jsonResponse({ notifications });
   } catch (e: any) {
     return errorResponse(500, e.message || '数据库查询失败');
