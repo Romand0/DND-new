@@ -238,6 +238,12 @@ function normalizeScene(raw: any, chapterId: string, timestamp: number) {
     ...(SCENE_TYPES.includes(raw?.sceneType) ? { sceneType: raw.sceneType } : {}),
     ...(travelInfo ? { travelInfo } : {}),
     ...(downtimeInfo ? { downtimeInfo } : {}),
+    connections: arr(raw?.connections)
+      .filter((c: any) => c && typeof c === 'object' && typeof c.toSceneId === 'string' && c.toSceneId)
+      .map((c: any) => ({
+        toSceneId: c.toSceneId,
+        ...(optionalStr(c.label) ? { label: c.label } : {}),
+      })),
     createdAt: num(raw?.createdAt, timestamp),
     updatedAt: num(raw?.updatedAt, timestamp),
   };

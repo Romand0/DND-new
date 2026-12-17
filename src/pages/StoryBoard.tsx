@@ -15,8 +15,9 @@ import {
   LineChart,
 } from 'lucide-react';
 import type { Character } from '@/types/character';
-import type { StoryArc, StoryChapter, StoryScene } from '@/types/story';
+import type { StoryArc, StoryChapter, StoryNow, StoryScene } from '@/types/story';
 import storyStore from '@/data/storyStore';
+import storyNowStore from '@/data/storyNowStore';
 import { characterStore } from '@/data/characterStore';
 import { getCampaignId } from '@/data/campaignScope';
 import { useAuth } from '@/contexts/AuthContext';
@@ -37,9 +38,14 @@ import {
   nextOrder,
   nextSceneOrder,
   findScene,
+  allScenes,
+  connectScenes,
+  disconnectScenes,
+  removeConnectionsTo,
 } from '@/lib/storyModel';
 import SceneEditor from '@/components/story/SceneEditor';
 import StoryNowBar from '@/components/story/StoryNowBar';
+import StoryProjector from '@/components/story/StoryProjector';
 import StoryGuide from '@/components/story/StoryGuide';
 import LedgerPanel from '@/components/story/LedgerPanel';
 import HandoutPanel from '@/components/story/HandoutPanel';
@@ -77,6 +83,8 @@ export default function StoryBoard() {
   const [arcId, setArcId] = useState('');
   const [draft, setDraft] = useState<StoryArc | null>(null);
   const [dirty, setDirty] = useState(false);
+  /** 双向连接跨线时的对称边暂存：目标剧情线 id → 修改后的 arc，随 handleSave 一并落库 */
+  const [crossDrafts, setCrossDrafts] = useState<Record<string, StoryArc>>({});
   const [sceneId, setSceneId] = useState('');
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [error, setError] = useState('');
@@ -88,22 +96,28 @@ export default function StoryBoard() {
   const [importText, setImportText] = useState('');
   const [importTitle, setImportTitle] = useState('');
   const [importDelimiter, setImportDelimiter] = useState('---');
+  const [now, setNow] = useState<StoryNow>(() => storyNowStore.get());
 
   useEffect(() => {
     setArcs(storyStore.getAll());
     const unsub = storyStore.subscribe(() => setArcs(storyStore.getAll()));
     void storyStore.pull().catch(() => undefined);
     setCharacters(characterStore.getAll());
-    return unsub;
+    const unsubNow = storyNowStore.subscribe(() => setNow(storyNowStore.get()));
+    return () => { unsub(); unsubNow(); };
   }, []);
 
   const selectedScene = useMemo(() => findScene(draft, sceneId), [draft, sceneId]);
+
+  /** 连线目标下拉的全库场景清单（跨剧情线） */
+  const scenePickerItems = useMemo(() => allScenes(arcs), [arcs]);
 
   const selectArc = useCallback((id: string) => {
     const arc = storyStore.get(id);
     if (!arc) return;
     setArcId(id);
     setDraft(cloneArc(arc));
+    setCrossDrafts({});
     setDirty(false);
     setSceneId('');
     setExpanded(Object.fromEntries(arc.chapters.map(ch => [ch.id, true])));
@@ -139,6 +153,12 @@ export default function StoryBoard() {
     try {
       const saved = await storyStore.saveArc(sortArc(draft));
       setDraft(cloneArc(saved));
+      // 跨线双向连接会把对称边写进其它剧情线，随本次保存一并落库
+      const crossIds = Object.keys(crossDrafts);
+      for (const id of crossIds) {
+        await storyStore.saveArc(sortArc(crossDrafts[id]));
+      }
+      setCrossDrafts({});
       setDirty(false);
       setArcs(storyStore.getAll());
     } catch (e: any) {
@@ -151,6 +171,74 @@ export default function StoryBoard() {
   function handleRevert() {
     if (!arcId) return;
     selectArc(arcId);
+  }
+
+  /** 跨线场景修改暂存（双向连接的对称边），随 handleSave 一并落库 */
+  function mutateCross(arcId: string, next: StoryArc) {
+    setCrossDrafts(prev => ({ ...prev, [arcId]: next }));
+    setDirty(true);
+  }
+
+  /** 取某场景当前所在 arc 的可写草稿：优先跨线暂存，其次主 draft，最后落库值 */
+  function writableArcOf(sceneArcId: string): StoryArc | null {
+    if (crossDrafts[sceneArcId]) return crossDrafts[sceneArcId];
+    if (draft && draft.id === sceneArcId) return draft;
+    return storyStore.get(sceneArcId);
+  }
+
+  function handleConnect(toId: string, label?: string, bidirectional?: boolean) {
+    const bi = bidirectional ?? true;
+    if (!draft || !sceneId) return;
+    const target = allScenes(arcs).find(e => e.scene.id === toId);
+    if (!target || toId === sceneId) return;
+    if (bi && target.arc.id === draft.id) {
+      // 同线双向：一次 mutate 内对称建边
+      mutate(connectScenes(connectScenes(draft, sceneId, toId, label), toId, sceneId, label));
+      return;
+    }
+    mutate(connectScenes(draft, sceneId, toId, label));
+    if (!bi) return;
+    const targetArc = writableArcOf(target.arc.id);
+    if (targetArc) mutateCross(target.arc.id, connectScenes(targetArc, toId, sceneId, label));
+  }
+
+  function handleDisconnect(toId: string) {
+    if (!draft || !sceneId) return;
+    mutate(disconnectScenes(draft, sceneId, toId));
+    const target = allScenes(arcs).find(e => e.scene.id === toId);
+    // 对称边清理：目标节点上的反向连接也要删（跨线时随保存落库）
+    const targetArc = target ? writableArcOf(target.arc.id) : null;
+    const backLink = targetArc ? findScene(targetArc, toId)?.connections?.some(c => c.toSceneId === sceneId) : false;
+    if (!targetArc || !backLink) return;
+    if (targetArc.id === draft.id) {
+      mutate(disconnectScenes(draft, toId, sceneId));
+    } else {
+      mutateCross(targetArc.id, disconnectScenes(targetArc, toId, sceneId));
+    }
+  }
+
+  /** 放映移动：更新「现在」，编辑器无未保存修改时自动跟随（跨线自动切线） */
+  function handleMoveNowScene(targetSceneId: string) {
+    storyNowStore.update({ sceneId: targetSceneId });
+    const target = allScenes(arcs).find(e => e.scene.id === targetSceneId);
+    if (!target) return;
+    if (draft?.id === target.arc.id) {
+      setSceneId(targetSceneId);
+      return;
+    }
+    if (dirty) {
+      setNotice('当前剧情线有未保存修改，编辑器未跟随放映移动；保存后再移动可自动切换剧情线');
+      return;
+    }
+    selectArc(target.arc.id);
+    setSceneId(targetSceneId);
+  }
+
+  function handleTogglePortal(open: boolean) {
+    if (!draft || !sceneId || sceneId !== now.sceneId) return;
+    const info = findScene(draft, sceneId)?.downtimeInfo;
+    if (!info) return;
+    patchScene({ downtimeInfo: { ...info, portalOpen: open } });
   }
 
   async function handleDeleteArc(id: string) {
@@ -185,7 +273,15 @@ export default function StoryBoard() {
 
   function handleDeleteScene(id: string) {
     if (!draft || !window.confirm('删除该场景？')) return;
-    mutate(removeScene(draft, id));
+    // 清理本 arc 内指向被删场景的连接；其它剧情线若有指向，暂存跨线修改随保存落库
+    const cleaned = removeConnectionsTo(draft, id);
+    mutate(removeScene(cleaned, id));
+    for (const entry of allScenes(arcs)) {
+      if (entry.arc.id === draft.id || entry.scene.id === id) continue;
+      if (!entry.scene.connections?.some(c => c.toSceneId === id)) continue;
+      const targetArc = crossDrafts[entry.arc.id] ?? storyStore.get(entry.arc.id);
+      if (targetArc) mutateCross(entry.arc.id, removeConnectionsTo(targetArc, id));
+    }
     if (sceneId === id) setSceneId('');
   }
 
@@ -298,6 +394,14 @@ export default function StoryBoard() {
 
       <StoryNowBar arcs={arcs} onOpenScene={handleOpenNowScene} />
 
+      <StoryProjector
+        arcs={arcs}
+        now={now}
+        editingSceneId={sceneId}
+        onMoveScene={handleMoveNowScene}
+        onDispatchDowntime={handleDispatchDowntime}
+        onTogglePortal={handleTogglePortal}
+      />
 
       <div className="grid grid-cols-12 gap-4">
         <div className="col-span-12 rounded-xl border dark:border-border-dark light:border-border-light dark:bg-bg-dark/40 light:bg-card-light p-3 lg:col-span-8 lg:contents lg:border-0 lg:bg-transparent lg:p-0">
@@ -398,7 +502,7 @@ export default function StoryBoard() {
 
               <div className="border-t dark:border-border-dark light:border-border-light pt-3">
                 {selectedScene ? (
-                  <SceneEditor arc={draft} scene={selectedScene} characters={characters} onChange={patchScene} onDispatchDowntime={handleDispatchDowntime} />
+                  <SceneEditor arc={draft} scene={selectedScene} characters={characters} onChange={patchScene} onDispatchDowntime={handleDispatchDowntime} scenePickerItems={scenePickerItems} onConnect={handleConnect} onDisconnect={handleDisconnect} />
                 ) : (
                   <p className="text-sm dark:text-gray-500 light:text-text-light-muted">请先选择一个场景开始编辑</p>
                 )}

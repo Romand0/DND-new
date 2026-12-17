@@ -41,6 +41,10 @@ interface Props {
   onChange: (patch: Partial<StoryScene>) => void;
   /** 休整活动投送回调（API 由页面层负责，组件只触发） */
   onDispatchDowntime?: (activityId: string) => void;
+  /** 连线目标的全库场景清单（跨剧情线节点网） */
+  scenePickerItems?: { scene: StoryScene; arc: StoryArc }[];
+  onConnect?: (toId: string, label?: string, bidirectional?: boolean) => void;
+  onDisconnect?: (toId: string) => void;
 }
 
 const inputCls = 'w-full px-2 py-1.5 rounded-lg dark:bg-black/20 light:bg-bg-light-2 border dark:border-border-dark light:border-border-light text-sm dark:text-text-dark light:text-text-light focus:border-primary outline-none';
@@ -68,7 +72,10 @@ const SCENE_TYPE_LABEL: Record<StorySceneType, string> = {
 };
 const PACE_LABEL: Record<TravelPace, string> = { fast: '快速', normal: '常规', slow: '慢速' };
 
-export default function SceneEditor({ arc, scene, characters, onChange, onDispatchDowntime }: Props) {
+export default function SceneEditor({ arc, scene, characters, onChange, onDispatchDowntime, scenePickerItems, onConnect, onDisconnect }: Props) {
+  const [connectTarget, setConnectTarget] = useState('');
+  const [connectLabel, setConnectLabel] = useState('');
+  const [connectBidirectional, setConnectBidirectional] = useState(true);
   const [refSearch, setRefSearch] = useState('');
   const [refSnippetId, setRefSnippetId] = useState<string | null>(null);
   const scenes = arc.chapters.flatMap(ch => ch.scenes).filter(s => s.id !== scene.id);
@@ -371,6 +378,70 @@ export default function SceneEditor({ arc, scene, characters, onChange, onDispat
             );
           })}
           {scenes.length === 0 && <span className="text-xs dark:text-gray-500 light:text-text-light-muted">暂无其他场景</span>}
+        </div>
+      </section>
+
+      <section>
+        <h4 className="text-xs font-semibold text-primary mb-2">场景连接（节点网）</h4>
+        <div className="space-y-1 mb-2">
+          {(scene.connections ?? []).map(conn => {
+            const item = scenePickerItems?.find(e => e.scene.id === conn.toSceneId);
+            const bidirectional = item?.scene.connections?.some(c => c.toSceneId === scene.id);
+            return (
+              <div key={conn.toSceneId} className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg dark:bg-black/20 light:bg-bg-light-2 text-sm">
+                <div className="min-w-0">
+                  <span className="dark:text-text-dark light:text-text-light">{item?.scene.title ?? '（场景已删除）'}</span>
+                  {conn.label && <span className="ml-2 text-xs dark:text-gray-500 light:text-text-light-muted">{conn.label}</span>}
+                  {bidirectional && <span className="ml-2 text-[10px] px-1 py-0.5 rounded border border-primary/40 text-primary">双向</span>}
+                </div>
+                <button className="text-xs dark:text-gray-500 light:text-text-light-muted hover:text-red-500" onClick={() => onDisconnect?.(conn.toSceneId)} title="移除连接">
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            );
+          })}
+          {(scene.connections ?? []).length === 0 && (
+            <p className="text-xs dark:text-gray-500 light:text-text-light-muted">尚无连接。添加相邻场景后，放映时可一键移动过去。</p>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            className="flex-1 min-w-40 px-2 py-1.5 rounded-lg dark:bg-black/20 light:bg-bg-light-2 border dark:border-border-dark light:border-border-light text-sm dark:text-text-dark light:text-text-light focus:border-primary outline-none"
+            value={connectTarget}
+            onChange={e => setConnectTarget(e.target.value)}
+          >
+            <option value="">选择相邻场景…</option>
+            {(scenePickerItems ?? [])
+              .filter(e => e.scene.id !== scene.id && !(scene.connections ?? []).some(c => c.toSceneId === e.scene.id))
+              .map(e => (
+                <option key={e.scene.id} value={e.scene.id}>
+                  {e.arc.title} / {e.scene.title}
+                </option>
+              ))}
+          </select>
+          <input
+            type="text"
+            placeholder="通道标注（如：北门）"
+            className="w-40 px-2 py-1.5 rounded-lg dark:bg-black/20 light:bg-bg-light-2 border dark:border-border-dark light:border-border-light text-sm dark:text-text-dark light:text-text-light focus:border-primary outline-none"
+            value={connectLabel}
+            onChange={e => setConnectLabel(e.target.value)}
+          />
+          <label className="flex items-center gap-1 text-xs dark:text-gray-400 light:text-text-light-muted cursor-pointer">
+            <input type="checkbox" checked={connectBidirectional} onChange={e => setConnectBidirectional(e.target.checked)} />
+            双向
+          </label>
+          <button
+            className={btnCls}
+            disabled={!connectTarget}
+            onClick={() => {
+              if (!connectTarget) return;
+              onConnect?.(connectTarget, connectLabel.trim() || undefined, connectBidirectional);
+              setConnectTarget('');
+              setConnectLabel('');
+            }}
+          >
+            <Link2 className="w-3.5 h-3.5" /> 连接
+          </button>
         </div>
       </section>
 

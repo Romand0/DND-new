@@ -57,6 +57,7 @@ export function createStoryScene(chapterId: string, order: number): StoryScene {
     plannedObjectives: [],
     plannedReward: {},
     dependsOn: [],
+    connections: [],
     createdAt: ts,
     updatedAt: ts,
   };
@@ -154,6 +155,83 @@ export function applyImportedChapter(arc: StoryArc, title: string, parsed: { tit
     return scene;
   });
   return addChapter(arc, chapter);
+}
+
+/** 全库场景扁平视图：放映与连线编辑跨剧情线取节点 */
+export function allScenes(arcs: StoryArc[]): { scene: StoryScene; arc: StoryArc }[] {
+  const out: { scene: StoryScene; arc: StoryArc }[] = [];
+  for (const arc of arcs) {
+    for (const ch of arc.chapters) {
+      for (const sc of ch.scenes) out.push({ scene: sc, arc });
+    }
+  }
+  return out;
+}
+
+export interface AdjacentScene {
+  scene: StoryScene;
+  arc: StoryArc;
+  /** 本节点上标注的通道语义 */
+  label?: string;
+}
+
+/** 展开当前节点的邻接表，跨剧情线查目标并过滤悬空连接（目标已删）与自连 */
+export function getAdjacentScenes(arcs: StoryArc[], sceneId: string): AdjacentScene[] {
+  const from = findArcOfScene(arcs, sceneId);
+  const fromScene = from ? findScene(from, sceneId) : null;
+  const connections = fromScene?.connections ?? [];
+  const out: AdjacentScene[] = [];
+  for (const conn of connections) {
+    if (!conn.toSceneId || conn.toSceneId === sceneId) continue;
+    const arc = findArcOfScene(arcs, conn.toSceneId);
+    const scene = arc ? findScene(arc, conn.toSceneId) : null;
+    if (scene) out.push({ scene, arc, label: conn.label });
+  }
+  return out;
+}
+
+function dedupeConnections(scene: StoryScene): StoryScene {
+  const seen = new Set<string>();
+  const connections = (scene.connections ?? []).filter(c => {
+    if (!c.toSceneId || c.toSceneId === scene.id || seen.has(c.toSceneId)) return false;
+    seen.add(c.toSceneId);
+    return true;
+  });
+  return { ...scene, connections };
+}
+
+/** 在 arc 内为目标场景追加一条连接（重复目标自动去重） */
+export function connectScenes(arc: StoryArc, fromId: string, toId: string, label?: string): StoryArc {
+  return updateScene(arc, fromId, sc => {
+    const rest = (sc.connections ?? []).filter(c => c.toSceneId !== toId);
+    return {
+      connections: dedupeConnections({
+        ...sc,
+        connections: [...rest, { toSceneId: toId, ...(label ? { label } : {}) }],
+      }).connections,
+    };
+  });
+}
+
+/** 移除 arc 内 from 节点上指向 toId 的连接 */
+export function disconnectScenes(arc: StoryArc, fromId: string, toId: string): StoryArc {
+  return updateScene(arc, fromId, sc => ({
+    connections: (sc.connections ?? []).filter(c => c.toSceneId !== toId),
+  }));
+}
+
+/** 场景被删除前，清理本 arc 内所有指向它的连接（防悬空） */
+export function removeConnectionsTo(arc: StoryArc, sceneId: string): StoryArc {
+  return {
+    ...arc,
+    chapters: arc.chapters.map(ch => ({
+      ...ch,
+      scenes: ch.scenes.map(sc => {
+        const connections = (sc.connections ?? []).filter(c => c.toSceneId !== sceneId);
+        return connections.length === (sc.connections ?? []).length ? sc : { ...sc, connections, updatedAt: Date.now() };
+      }),
+    })),
+  };
 }
 
 export function timeLabel(time: StoryTime, sessionNo?: number): string {
