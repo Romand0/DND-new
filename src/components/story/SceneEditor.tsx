@@ -4,10 +4,7 @@ import { Link } from 'react-router-dom';
 import { Plus, Trash2, Link2, X, Search } from 'lucide-react';
 import type { Character } from '@/types/character';
 import type {
-  CharacterDowntimeState,
   StoryArc,
-  StoryDowntimeActivity,
-  StoryDowntimeInfo,
   StoryEntityRef,
   StoryObjectiveKind,
   StoryObjectiveOutcome,
@@ -17,30 +14,17 @@ import type {
   StoryTravelInfo,
   TravelPace,
 } from '@/types/story';
-import {
-  advanceTimer,
-  createDowntimeState,
-  evaluateDayBudget,
-  recordTimeEntry,
-  setIsolated,
-  totalCreditedWorkdays,
-} from '@/data/downtimeBudget';
-import { settlePlanDay } from '@/data/downtimeSettlement';
-import { characterStore } from '@/data/characterStore';
 import { equipmentStore } from '@/data/equipmentStore';
 import { spellStore } from '@/data/spellStore';
 import npcTemplateStore from '@/data/npcTemplateStore';
 import combatStore from '@/data/combatStore';
 import { createSnippet, nextSceneOrder } from '@/lib/storyModel';
-import DowntimeCloseDialog, { type CloseRulingInput } from '@/components/downtime/DowntimeCloseDialog';
 
 interface Props {
   arc: StoryArc;
   scene: StoryScene;
   characters: Character[];
   onChange: (patch: Partial<StoryScene>) => void;
-  /** 休整活动投送回调（API 由页面层负责，组件只触发） */
-  onDispatchDowntime?: (activityId: string) => void;
   /** 连线目标的全库场景清单（跨剧情线节点网） */
   scenePickerItems?: { scene: StoryScene; arc: StoryArc }[];
   onConnect?: (toId: string, label?: string, bidirectional?: boolean) => void;
@@ -72,7 +56,7 @@ const SCENE_TYPE_LABEL: Record<StorySceneType, string> = {
 };
 const PACE_LABEL: Record<TravelPace, string> = { fast: '快速', normal: '常规', slow: '慢速' };
 
-export default function SceneEditor({ arc, scene, characters, onChange, onDispatchDowntime, scenePickerItems, onConnect, onDisconnect }: Props) {
+export default function SceneEditor({ arc, scene, characters, onChange, scenePickerItems, onConnect, onDisconnect }: Props) {
   const [connectTarget, setConnectTarget] = useState('');
   const [connectLabel, setConnectLabel] = useState('');
   const [connectBidirectional, setConnectBidirectional] = useState(true);
@@ -138,105 +122,9 @@ export default function SceneEditor({ arc, scene, characters, onChange, onDispat
 
   const planned = scene.plannedReward;
   const travel = scene.travelInfo ?? {};
-  const downtime = scene.downtimeInfo ?? {};
 
   function patchTravel(patch: Partial<StoryTravelInfo>) {
     onChange({ travelInfo: { ...travel, ...patch } });
-  }
-  function patchDowntime(patch: Partial<StoryDowntimeInfo>) {
-    onChange({ downtimeInfo: { ...downtime, ...patch } });
-  }
-  function addActivity(kind: StoryDowntimeActivity['kind'] = 'crafting') {
-    const activity: StoryDowntimeActivity = {
-      id: crypto.randomUUID(),
-      label: '',
-      kind,
-      assigneeCharacterIds: [],
-      costDays: 1,
-    };
-    patchDowntime({ activities: [...(downtime.activities ?? []), activity] });
-  }
-  function updateActivity(id: string, patch: Partial<StoryDowntimeActivity>) {
-    patchDowntime({ activities: (downtime.activities ?? []).map(a => (a.id === id ? { ...a, ...patch } : a)) });
-  }
-  function removeActivity(id: string) {
-    patchDowntime({ activities: (downtime.activities ?? []).filter(a => a.id !== id) });
-  }
-  function toggleActivityAssignee(activity: StoryDowntimeActivity, characterId: string) {
-    const has = activity.assigneeCharacterIds.includes(characterId);
-    updateActivity(activity.id, {
-      assigneeCharacterIds: has
-        ? activity.assigneeCharacterIds.filter(x => x !== characterId)
-        : [...activity.assigneeCharacterIds, characterId],
-    });
-  }
-
-  const isolations = downtime.isolations ?? {};
-  /** 关闭入口裁定弹窗数据；非空时渲染弹窗 */
-  const [closeRulings, setCloseRulings] = useState<CloseRulingInput[] | null>(null);
-
-  /** 裁定确认：计入的角色结算当日（credit/扣费/休养触发/完成产出）→ 全部计划撤回 + 释放隔离 + 关闭入口 */
-  async function resolveCloseRulings(decisions: Record<string, boolean>) {
-    const rulings = closeRulings ?? [];
-    const nextIsolations: Record<string, CharacterDowntimeState> = { ...isolations };
-    const notes: string[] = [];
-    for (const ruling of rulings) {
-      const state = nextIsolations[ruling.characterId];
-      const plan = state?.plan;
-      if (!plan) continue;
-      const counted = decisions[ruling.characterId] === true;
-      const eligible = evaluateDayBudget(state.entries ?? [], ruling.currentDay).creditedWorkdays > 0;
-      let finalPlan = plan;
-      if (counted && eligible) {
-        const char = characterStore.get(ruling.characterId);
-        const res = settlePlanDay({
-          entries: state.entries ?? [],
-          day: ruling.currentDay,
-          plan,
-          characterGp: char?.currency?.gp ?? 0,
-        });
-        if (char && res.gpSpent > 0) {
-          characterStore.update(ruling.characterId, {
-            currency: { ...char.currency, gp: Math.max(0, (char.currency?.gp ?? 0) - res.gpSpent) },
-          });
-        }
-        finalPlan = res.plan;
-        if (res.completed) {
-          notes.push(`${ruling.characterName} 计划当日完成`);
-        } else {
-          notes.push(`${ruling.characterName} 计入当日（${finalPlan.progressWorkdays}/${finalPlan.workdayCost}）`);
-        }
-      } else {
-        notes.push(`${ruling.characterName} 当日${counted ? '超 16h 无法计入' : '不计入'}（保留 ${plan.progressWorkdays}/${plan.workdayCost}）`);
-      }
-      nextIsolations[ruling.characterId] = {
-        ...state,
-        isolated: false,
-        plan: undefined,
-        planHistory: [...(state.planHistory ?? []), { ...finalPlan, status: 'revoked' as const }],
-      };
-    }
-    setCloseRulings(null);
-    patchDowntime({ portalOpen: false, isolations: nextIsolations });
-    if (notes.length > 0) {
-      window.alert(`关闭裁定完成：\n${notes.join('\n')}`);
-    }
-  }
-
-  function patchIsolation(characterId: string, next: CharacterDowntimeState) {
-    patchDowntime({ isolations: { ...isolations, [characterId]: next } });
-  }
-  function ensureIsolation(characterId: string): CharacterDowntimeState {
-    return isolations[characterId] ?? createDowntimeState(characterId, false);
-  }
-  function toggleIsolated(characterId: string) {
-    patchIsolation(characterId, setIsolated(ensureIsolation(characterId), !ensureIsolation(characterId).isolated));
-  }
-  function advanceIsolated(characterId: string, days: number) {
-    patchIsolation(characterId, advanceTimer(ensureIsolation(characterId), days));
-  }
-  function logNonDowntime(characterId: string, minutes: number, note?: string) {
-    patchIsolation(characterId, recordTimeEntry(ensureIsolation(characterId), 'dm_manual', minutes, note));
   }
 
   return (
@@ -477,237 +365,6 @@ export default function SceneEditor({ arc, scene, characters, onChange, onDispat
         </section>
       )}
 
-      {scene.sceneType === 'downtime' && (
-        <section>
-          <div className="flex items-center justify-between mb-2">
-            <h4 className="text-xs font-semibold text-primary">休整</h4>
-            <div className="flex items-center gap-2">
-              <label className="flex items-center gap-1 text-xs cursor-pointer" title="开放后玩家可在休整期入口声明计划">
-                <input
-                  type="checkbox"
-                  checked={downtime.portalOpen === true}
-                  onChange={e => {
-                    if (e.target.checked) {
-                      patchDowntime({ portalOpen: true });
-                      return;
-                    }
-                    // 关闭入口：存在 active 计划时先弹裁定（当日计入与否），确认后再撤回
-                    const activePlans = Object.entries(isolations)
-                      .filter(([, s]) => s.plan?.status === 'active')
-                      .map(([cid, s]) => ({
-                        characterId: cid,
-                        characterName: characters.find(c => c.id === cid)?.name ?? cid,
-                        plan: s.plan!,
-                        entries: s.entries ?? [],
-                        currentDay: Math.max(1, s.timerDays ?? 1),
-                      }));
-                    if (activePlans.length > 0) {
-                      setCloseRulings(activePlans);
-                    } else {
-                      patchDowntime({ portalOpen: false });
-                    }
-                  }}
-                />
-                开放入口
-              </label>
-              <button className={btnCls} onClick={() => addActivity('crafting')}>
-                <Plus className="w-3 h-3" /> 手作
-              </button>
-              <button className={btnCls} onClick={() => addActivity('profession')}>
-                <Plus className="w-3 h-3" /> 专业
-              </button>
-              <button className={btnCls} onClick={() => addActivity('recuperation')}>
-                <Plus className="w-3 h-3" /> 休养
-              </button>
-              <button className={btnCls} onClick={() => addActivity('training')}>
-                <Plus className="w-3 h-3" /> 训练
-              </button>
-              <button className={btnCls} onClick={() => addActivity('scrollScribing')}>
-                <Plus className="w-3 h-3" /> 抄卷轴
-              </button>
-            </div>
-          </div>
-          <div className="grid grid-cols-4 gap-2 mb-2">
-            <div>
-              <label className={labelCls}>休整天数</label>
-              <input
-                type="number"
-                min={0}
-                className={inputCls}
-                value={downtime.days ?? ''}
-                onChange={e => patchDowntime({ days: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value) || 0) })}
-              />
-            </div>
-          </div>
-          <div className="space-y-2">
-            {(downtime.activities ?? []).map(act => (
-              <div key={act.id} className="rounded-lg border dark:border-border-dark light:border-border-light p-2 space-y-2">
-                <div className="flex items-center gap-2">
-                  <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] text-primary">
-                    {{ crafting: '手作', profession: '专业实践', recuperation: '休养', training: '训练', scrollScribing: '抄卷轴' }[act.kind ?? 'crafting']}
-                  </span>
-                  <input
-                    className={inputCls}
-                    placeholder="活动（制作 / 训练 / 研究 / 社交…）"
-                    value={act.label}
-                    onChange={e => updateActivity(act.id, { label: e.target.value })}
-                  />
-                  {onDispatchDowntime && (
-                    (act.taskMessageIds ?? []).length > 0 ? (
-                      <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] text-primary">已派发 {act.taskMessageIds!.length}</span>
-                    ) : (
-                      <button className={`${btnCls} shrink-0`} onClick={() => onDispatchDowntime(act.id)}>
-                        投送
-                      </button>
-                    )
-                  )}
-                  <button className="text-gray-500 hover:text-red-400" onClick={() => removeActivity(act.id)}>
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-                <div className="grid grid-cols-4 gap-2">
-                  <div>
-                    <label className={labelCls}>占用天数</label>
-                    <input
-                      type="number"
-                      min={0}
-                      className={inputCls}
-                      value={act.costDays}
-                      onChange={e => updateActivity(act.id, { costDays: Math.max(0, Number(e.target.value) || 0) })}
-                    />
-                  </div>
-                  <div>
-                    <label className={labelCls}>每日支出 gp</label>
-                    <input
-                      type="number"
-                      min={0}
-                      className={inputCls}
-                      value={act.dailyCostGp ?? ''}
-                      onChange={e => updateActivity(act.id, { dailyCostGp: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value) || 0) })}
-                    />
-                  </div>
-                  <div>
-                    <label className={labelCls}>检定（可选）</label>
-                    <input
-                      className={inputCls}
-                      placeholder="察觉 / 生存…"
-                      value={act.checkKind ?? ''}
-                      onChange={e => updateActivity(act.id, { checkKind: e.target.value || undefined })}
-                    />
-                  </div>
-                  <div>
-                    <label className={labelCls}>DC（可选）</label>
-                    <input
-                      type="number"
-                      min={0}
-                      className={inputCls}
-                      value={act.dc ?? ''}
-                      onChange={e => updateActivity(act.id, { dc: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value) || 0) })}
-                    />
-                  </div>
-                </div>
-                <div className="grid grid-cols-3 gap-2">
-                  <div className="col-span-2">
-                    <label className={labelCls}>目标（玩家可见展示文本）</label>
-                    <input
-                      className={inputCls}
-                      placeholder={act.kind === 'training' ? '训练内容概览，具体语言/工具由玩家声明时择取' : '如 制一把银匕首 / 抄录 火球术 卷轴'}
-                      value={act.targetText ?? ''}
-                      onChange={e => updateActivity(act.id, { targetText: e.target.value || undefined })}
-                    />
-                  </div>
-                  <div>
-                    <label className={labelCls}>绑定条目（产出/卷轴）</label>
-                    <input
-                      className={inputCls}
-                      placeholder="装备库条目 id（可选）"
-                      value={act.targetItemId ?? ''}
-                      onChange={e => updateActivity(act.id, { targetItemId: e.target.value || undefined })}
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label className={labelCls}>承担角色</label>
-                  <div className="flex flex-wrap gap-2">
-                    {characters.map(c => {
-                      const on = act.assigneeCharacterIds.includes(c.id);
-                      return (
-                        <button
-                          key={c.id}
-                          onClick={() => toggleActivityAssignee(act, c.id)}
-                          className={`px-2 py-1 rounded-lg text-xs border ${on ? 'border-primary text-primary bg-primary/10' : 'dark:border-border-dark light:border-border-light dark:text-gray-400 light:text-text-light-muted'}`}
-                        >
-                          {c.name}
-                        </button>
-                      );
-                    })}
-                    {characters.length === 0 && <span className="text-xs text-gray-500">当前团组暂无角色</span>}
-                  </div>
-                </div>
-              </div>
-            ))}
-            {(downtime.activities ?? []).length === 0 && <p className="text-xs text-gray-500">尚未添加休整活动</p>}
-          </div>
-
-          <div className="mt-3 space-y-2">
-            <h4 className="text-xs font-semibold text-primary">隔离态与独立计时器</h4>
-            {characters.map(c => {
-              const state = isolations[c.id];
-              const isolated = Boolean(state?.isolated);
-              const timerDays = state?.timerDays ?? 0;
-              const credited = totalCreditedWorkdays(state?.entries ?? [], timerDays);
-              const overDays = Array.from({ length: timerDays }, (_, i) => i + 1)
-                .filter(d => (state?.entries ?? []).filter(e => e.downtimeDay === d).reduce((s, e) => s + (e.minutes || 0), 0) > 960)
-                .length;
-              return (
-                <div key={c.id} className="rounded-lg border border-border-dark p-2 space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-medium dark:text-text-dark light:text-text-light">{c.name}</span>
-                    <label className="flex items-center gap-1 text-xs cursor-pointer">
-                      <input type="checkbox" checked={isolated} onChange={() => toggleIsolated(c.id)} />
-                      隔离
-                    </label>
-                    <span className="text-[11px] text-gray-400">
-                      计时器 {timerDays} 天 · 已记工日 {credited}/{timerDays}
-                      {overDays > 0 ? ` · ${overDays} 天超 16h 未记` : ''}
-                    </span>
-                    <div className="ml-auto flex items-center gap-1">
-                      <button className={btnCls} onClick={() => advanceIsolated(c.id, 1)} title="推进该角色独立计时器 1 天（不推进团队时钟）">+1 天</button>
-                      <button className={btnCls} onClick={() => logNonDowntime(c.id, 60)} title="按 1 小时记一条非休整耗时">记 1h 非休整</button>
-                      <button className={btnCls} onClick={() => logNonDowntime(c.id, 480, '长休')} title="按 8 小时长休记非休整耗时">记长休 8h</button>
-                    </div>
-                  </div>
-                  {(state?.entries ?? []).length > 0 && (
-                    <div className="text-[11px] text-gray-400 space-y-0.5">
-                      {(state?.entries ?? []).map(e => (
-                        <div key={e.id} className="flex items-center gap-2">
-                          <span>第 {e.downtimeDay} 天</span>
-                          <span>{e.minutes} 分钟</span>
-                          <span>
-                            {e.source === 'rest_short' ? '短休' : e.source === 'rest_long' ? '长休'
-                              : e.source === 'spell_hourly' ? '小时级施法' : 'DM 补记'}
-                          </span>
-                          {e.note && <span>· {e.note}</span>}
-                          <button
-                            className="text-gray-500 hover:text-red-400"
-                            onClick={() => patchIsolation(c.id, {
-                              ...ensureIsolation(c.id),
-                              entries: (state?.entries ?? []).filter(x => x.id !== e.id),
-                            })}
-                          >
-                            <X className="w-3 h-3" />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-            {characters.length === 0 && <p className="text-xs text-gray-500">当前团组暂无角色</p>}
-          </div>
-        </section>
-      )}
 
       <section>
         <div className="flex items-center justify-between mb-2">
@@ -920,13 +577,6 @@ export default function SceneEditor({ arc, scene, characters, onChange, onDispat
         </section>
       )}
 
-      {closeRulings && (
-        <DowntimeCloseDialog
-          inputs={closeRulings}
-          onClose={() => setCloseRulings(null)}
-          onResolve={decisions => void resolveCloseRulings(decisions)}
-        />
-      )}
     </div>
   );
 }

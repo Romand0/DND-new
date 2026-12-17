@@ -2,10 +2,10 @@
 import { apiFetch, authHeaders } from './api';
 import type { DowntimePlan } from '@/types/story';
 
-/** 投影响应：当前休整场景公开子集 + 玩家绑定角色的计划 */
+/** 投影响应：休整期运行态与活动库公开子集 + 玩家绑定角色的计划 */
 export interface DowntimePortalProjection {
   portalOpen: boolean;
-  scene: { sceneId: string; title: string; locationName: string; days: number } | null;
+  days: number;
   activities: {
     id: string;
     label: string;

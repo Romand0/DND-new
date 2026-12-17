@@ -29,9 +29,9 @@ import { useSpectateOverview } from '@/hooks/useSpectatePresence';
 import * as api from '@/lib/api';
 import storyStore from '@/data/storyStore';
 import storyNowStore from '@/data/storyNowStore';
+import downtimeRuntimeStore from '@/data/downtimeRuntimeStore';
 import { characterStore } from '@/data/characterStore';
 import { equipmentStore } from '@/data/equipmentStore';
-import { findArcOfScene, updateScene } from '@/lib/storyModel';
 import { pushCharacterLog } from '@/lib/characterLog';
 import DowntimePanel from '@/components/downtime/DowntimePanel';
 import StoryProjector from '@/components/story/StoryProjector';
@@ -1207,20 +1207,13 @@ function DecisionRequestCard({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
 
-  /** 手作审批通过：把声明数据激活为隔离态计划（写入当前休整场景剧情弧） */
+  /** 手作审批通过：把声明数据激活为隔离态计划（写入休整运行态） */
   const activateDowntimeCraft = async (): Promise<void> => {
     const craft = payload.downtimeCraft;
     if (!craft) throw new Error('审批数据缺失（downtimeCraft）');
-    const sceneId = storyNowStore.get().sceneId;
-    if (!sceneId) throw new Error('当前没有进行中的场景，无法激活计划');
-    await storyStore.pull();
-    const arc = findArcOfScene(storyStore.getAll(), sceneId);
-    if (!arc) throw new Error('当前场景不在剧情线中，无法激活计划');
-    const scene = arc.chapters.flatMap(ch => ch.scenes).find(s => s.id === sceneId);
-    if (!scene || scene.sceneType !== 'downtime') throw new Error('当前场景不是休整场景，无法激活计划');
-    const dt = scene.downtimeInfo ?? {};
-    if (dt.portalOpen !== true) throw new Error('休整期入口已关闭，无法激活计划');
-    const isolations = { ...(dt.isolations ?? {}) };
+    const runtime = downtimeRuntimeStore.get();
+    if (runtime.portalOpen !== true) throw new Error('休整期入口已关闭，无法激活计划');
+    const isolations = { ...(runtime.isolations ?? {}) };
     const existing = isolations[payload.characterId];
     if (existing?.plan && (existing.plan.status === 'pendingApproval' || existing.plan.status === 'active')) {
       throw new Error('该角色已有进行中的休整计划，请先撤回后再批准');
@@ -1246,8 +1239,7 @@ function DecisionRequestCard({
       plan,
       planHistory: existing?.planHistory ?? [],
     };
-    const nextArc = updateScene(arc, sceneId, { downtimeInfo: { ...dt, isolations } });
-    await storyStore.saveArc(nextArc);
+    downtimeRuntimeStore.patchIsolations({ [payload.characterId]: isolations[payload.characterId] });
     pushCharacterLog(payload.characterId, {
       category: 'growth',
       kind: 'downtime_plan_active',

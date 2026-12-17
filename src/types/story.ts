@@ -26,7 +26,43 @@ export type DowntimeActivityKind =
   | 'training'
   | 'scrollScribing';
 
-/** 休整计划活动：投送时按承担角色生成目标委托任务，taskMessageId 回填用于对账 */
+/** 休整活动库条目：独立于剧情场景，DM 可随时投送/收回 */
+export interface DowntimeActivity {
+  id: string;
+  label: string;
+  kind: DowntimeActivityKind;
+  targetText?: string;
+  targetItemId?: string;
+  targetProficiencyName?: string;
+  targetProficiencyKind?: 'tools' | 'languages';
+  dailyCostGp?: number;
+  assigneeCharacterIds: string[];
+  costDays: number;
+  checkKind?: string;
+  dc?: number;
+  rewardNote?: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+/** 活动投送记录：activityId → 已派发任务消息 id 列表 */
+export interface DowntimeDispatchRecord {
+  messageIds: string[];
+  dispatchedAt: number;
+}
+
+/** 休整期运行态（团组单例）：入口开关、休整天数、角色隔离态、投送记录 */
+export interface DowntimeRuntimeState {
+  id: string;
+  campaignId?: string;
+  portalOpen: boolean;
+  days: number;
+  isolations: Record<string, CharacterDowntimeState>;
+  dispatches: Record<string, DowntimeDispatchRecord>;
+  updatedAt: number;
+}
+
+/** 旧版场景挂载活动（仅保留给旧数据迁移与后端兜底读取） */
 export interface StoryDowntimeActivity {
   id: string;
   label: string;

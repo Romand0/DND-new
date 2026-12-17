@@ -1,33 +1,15 @@
-// 休整计划声明：玩家从开放活动列表择取一项（POST /api/story/downtime-plan）。
-// 权限：登录 + 角色绑定 + portalOpen + 活动存在且角色在承担名单。
+// 休整计划声明：玩家从开放活动库择取一项（POST /api/story/downtime-plan）。
+// 权限：登录 + 角色绑定 + 运行态 portalOpen + 活动存在且角色在承担名单。
 // 四类即时生效（profession/recuperation/training/scrollScribing）；crafting 一律走 decision-request 审批，端点拒绝直接激活。
-// 服务端权威 patch 剧情弧 isolations：声明即进入隔离态开始独立计时。
+// 服务端权威写运行态 isolations（downtime-state 单例）：声明即进入隔离态开始独立计时。
 import { authenticateRequest, errorResponse, getCampaignContext, jsonResponse, handleOptions, readJsonBody } from '../../_utils';
+import { loadDowntimeSnapshot, writeDowntimeState } from './_downtime';
 
-const STORY_KIND = 'story';
-const STORY_NOW_KIND = 'story-now';
 const NO_APPROVAL_KINDS = ['profession', 'recuperation', 'training', 'scrollScribing'];
 const OCCUPYING_STATUSES = ['pendingApproval', 'active'];
 
 function nowMs(): number {
   return Date.now();
-}
-
-async function findScene(env: any, campaignId: string, sceneId: string): Promise<any> {
-  const arcsResult = await env.DB
-    .prepare('SELECT id, data, updated_at FROM campaign_artifacts WHERE campaign_id = ? AND kind = ?')
-    .bind(campaignId, STORY_KIND)
-    .all();
-  for (const row of arcsResult.results || []) {
-    try {
-      const arc = JSON.parse(row.data);
-      for (const ch of arc?.chapters ?? []) {
-        const found = (ch.scenes ?? []).find((s: any) => s?.id === sceneId);
-        if (found) return { row, scene: found };
-      }
-    } catch { continue; }
-  }
-  return null;
 }
 
 export async function onRequestPost(context: { request: Request; env: any }): Promise<Response> {
@@ -63,31 +45,16 @@ export async function onRequestPost(context: { request: Request; env: any }): Pr
   if (!charRow) return errorResponse('角色不在当前团组', 403);
 
   try {
-    // 当前帷幕 → 休整场景
-    const nowRow = await env.DB
-      .prepare('SELECT data FROM campaign_artifacts WHERE campaign_id = ? AND kind = ? AND id = ?')
-      .bind(ctx.campaignId, STORY_NOW_KIND, 'singleton')
-      .first<{ data: string }>();
-    let sceneId = '';
-    if (nowRow?.data) {
-      try { sceneId = JSON.parse(nowRow.data)?.sceneId ?? ''; } catch { /* no-op */ }
-    }
-    if (!sceneId) return errorResponse('当前没有进行中的场景', 409);
+    const snapshot = await loadDowntimeSnapshot(env, ctx.campaignId);
+    if (snapshot.portalOpen !== true) return errorResponse('休整期入口未开放', 403);
 
-    const found = await findScene(env, ctx.campaignId, sceneId);
-    if (!found) return errorResponse('当前场景不存在', 404);
-    const { row, scene } = found;
-    if (scene?.sceneType !== 'downtime') return errorResponse('当前场景不是休整场景', 409);
-    const downtime = scene.downtimeInfo ?? {};
-    if (downtime.portalOpen !== true) return errorResponse('休整期入口未开放', 403);
-
-    const activity = (downtime.activities ?? []).find((a: any) => a?.id === activityId);
+    const activity = snapshot.activities.find((a: any) => a?.id === activityId);
     if (!activity) return errorResponse('活动不存在或已下架', 404);
     const kind = activity.kind ?? 'crafting';
     if (!NO_APPROVAL_KINDS.includes(kind)) {
       return errorResponse('该活动需要 DM 审批，请走审批声明通道', 409);
     }
-    const assignees: string[] = activity.assigneeCharacterIds ?? [];
+    const assignees: string[] = Array.isArray(activity.assigneeCharacterIds) ? activity.assigneeCharacterIds : [];
     if (assignees.length > 0 && !assignees.includes(characterId)) {
       return errorResponse('该活动未开放给你', 403);
     }
@@ -102,7 +69,7 @@ export async function onRequestPost(context: { request: Request; env: any }): Pr
     }
 
     // 单计划占用：pendingApproval/active 算占用，revoked/completed 释放
-    const isolations = downtime.isolations ?? {};
+    const isolations = snapshot.isolations ?? {};
     const existing = isolations[characterId];
     const existingPlan = existing?.plan;
     if (existingPlan && OCCUPYING_STATUSES.includes(existingPlan.status)) {
@@ -133,28 +100,13 @@ export async function onRequestPost(context: { request: Request; env: any }): Pr
       plan,
       ...(Array.isArray(existing?.planHistory) ? { planHistory: existing.planHistory } : {}),
     };
-    const nextDowntime = {
-      ...downtime,
-      isolations: { ...isolations, [characterId]: nextState },
-    };
-    const nextScene = { ...scene, downtimeInfo: nextDowntime };
-    const nextArcData = (() => {
-      const arc = JSON.parse(row.data);
-      for (const ch of arc.chapters ?? []) {
-        const idx = (ch.scenes ?? []).findIndex((s: any) => s?.id === sceneId);
-        if (idx >= 0) { ch.scenes[idx] = nextScene; break; }
-      }
-      arc.updatedAt = nowMs();
-      return arc;
-    })();
 
-    const ts = nowMs();
-    await env.DB
-      .prepare(
-        `UPDATE campaign_artifacts SET data = ?, updated_at = ? WHERE campaign_id = ? AND kind = ? AND id = ?`
-      )
-      .bind(JSON.stringify(nextArcData), ts, ctx.campaignId, STORY_KIND, row.id)
-      .run();
+    await writeDowntimeState(env, ctx.campaignId, auth.sub, {
+      portalOpen: snapshot.portalOpen,
+      days: snapshot.days,
+      isolations: { ...isolations, [characterId]: nextState },
+      dispatches: snapshot.dispatches,
+    });
 
     return jsonResponse({ ok: true, plan });
   } catch (e: any) {

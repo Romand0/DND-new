@@ -22,7 +22,6 @@ import { characterStore } from '@/data/characterStore';
 import { getCampaignId } from '@/data/campaignScope';
 import { useAuth } from '@/contexts/AuthContext';
 import { parseStoryText } from '@/lib/storyImport';
-import { dispatchDowntimeActivity } from '@/lib/storyDispatch';
 import {
   createStoryArc,
   createStoryChapter,
@@ -234,13 +233,6 @@ export default function StoryBoard() {
     setSceneId(targetSceneId);
   }
 
-  function handleTogglePortal(open: boolean) {
-    if (!draft || !sceneId || sceneId !== now.sceneId) return;
-    const info = findScene(draft, sceneId)?.downtimeInfo;
-    if (!info) return;
-    patchScene({ downtimeInfo: { ...info, portalOpen: open } });
-  }
-
   async function handleDeleteArc(id: string) {
     if (!window.confirm('删除整条剧情线及其账本索引？')) return;
     try {
@@ -323,35 +315,6 @@ export default function StoryBoard() {
       .catch(() => undefined);
   }
 
-  async function handleDispatchDowntime(activityId: string) {
-    if (!selectedScene) return;
-    const activities = selectedScene.downtimeInfo?.activities ?? [];
-    const activity = activities.find(a => a.id === activityId);
-    if (!activity) return;
-    setError('');
-    setNotice('');
-    const result = await dispatchDowntimeActivity(selectedScene, activity);
-    if (result.skipped) {
-      setNotice('该活动已派发过，跳过重复投送');
-      return;
-    }
-    if (result.dispatched.length > 0) {
-      const newIds = result.dispatched.map(d => d.messageId);
-      patchScene({
-        downtimeInfo: {
-          ...selectedScene.downtimeInfo,
-          activities: activities.map(a =>
-            a.id === activityId ? { ...a, taskMessageIds: [...(a.taskMessageIds ?? []), ...newIds] } : a,
-          ),
-        },
-      });
-      setNotice(`已派发 ${result.dispatched.length} 条休整任务`);
-    }
-    if (result.failed.length > 0) {
-      setError(`${result.failed.length} 个角色派发失败（可能未绑定账号），可解除绑定后重试`);
-    }
-  }
-
   function handleOpenNowScene(targetArcId: string, targetSceneId: string) {
     if (targetArcId !== arcId) {
       if (dirty && !window.confirm('当前剧情线有未保存修改，切换将丢失，继续？')) return;
@@ -399,8 +362,6 @@ export default function StoryBoard() {
         now={now}
         editingSceneId={sceneId}
         onMoveScene={handleMoveNowScene}
-        onDispatchDowntime={handleDispatchDowntime}
-        onTogglePortal={handleTogglePortal}
       />
 
       <div className="grid grid-cols-12 gap-4">
@@ -502,7 +463,7 @@ export default function StoryBoard() {
 
               <div className="border-t dark:border-border-dark light:border-border-light pt-3">
                 {selectedScene ? (
-                  <SceneEditor arc={draft} scene={selectedScene} characters={characters} onChange={patchScene} onDispatchDowntime={handleDispatchDowntime} scenePickerItems={scenePickerItems} onConnect={handleConnect} onDisconnect={handleDisconnect} />
+                  <SceneEditor arc={draft} scene={selectedScene} characters={characters} onChange={patchScene} scenePickerItems={scenePickerItems} onConnect={handleConnect} onDisconnect={handleDisconnect} />
                 ) : (
                   <p className="text-sm dark:text-gray-500 light:text-text-light-muted">请先选择一个场景开始编辑</p>
                 )}

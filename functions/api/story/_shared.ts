@@ -102,7 +102,7 @@ const DOWNTIME_ACTIVITY_KINDS = ['crafting', 'profession', 'recuperation', 'trai
 const DOWNTIME_PLAN_STATUSES = ['pendingApproval', 'active', 'completed', 'revoked'];
 const DOWNTIME_PROFICIENCY_KINDS = ['tools', 'languages'];
 
-function normalizeDowntimeActivity(raw: any) {
+export function normalizeDowntimeActivity(raw: any) {
   const dc = optionalNum(raw?.dc);
   const dailyCostGp = optionalNum(raw?.dailyCostGp);
   const kind = DOWNTIME_ACTIVITY_KINDS.includes(raw?.kind) ? raw.kind : undefined;
@@ -177,7 +177,7 @@ function normalizeDowntimeIsolation(characterId: string, raw: any) {
   };
 }
 
-function normalizeDowntimeInfo(raw: any) {
+export function normalizeDowntimeInfo(raw: any) {
   if (!raw || typeof raw !== 'object') return undefined;
   const days = optionalNum(raw?.days);
   let isolations: Record<string, any> | undefined;

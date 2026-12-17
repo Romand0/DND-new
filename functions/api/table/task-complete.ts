@@ -1,6 +1,5 @@
 // 玩家标记目标委托任务完成：写 task_result + 原子回填 task 状态（UPDATE 抢占实现幂等）
-// 休整类任务（taskCategory=downtime 且带 sceneId）追加完成日志并自动挂账本索引；
-// 账本校验失败时软跳过挂载，任务完成主流程不受影响。
+// 休整类任务（taskCategory=downtime）追加完成日志；带 sceneId 且场景仍在团组时才挂账本索引（新活动库任务无场景，仅写日志）。
 // 权限：JWT（登录账号），消息 to_user_id 必须等于当前账号。与 check-result 同构。
 import { jsonResponse, errorResponse, handleOptions, authenticateRequest, readJsonBody, now, type Env } from '../../_utils';
 import { toApiMessage } from './_shared';
@@ -61,22 +60,22 @@ export async function onRequestPost(context: { request: Request; env: EnvWithDb 
   const characterId = typeof taskPayload.characterId === 'string' ? taskPayload.characterId : '';
   const taskTitle = typeof taskPayload.title === 'string' ? taskPayload.title : '休整活动';
 
-  // 休整任务自动挂账：场景与角色归属校验通过才挂载；任一失败仅跳过，不阻断完成
-  let ledgerLogId: string | null = null;
-  if (isDowntime && sceneId && characterId) {
+  // 休整任务自动落账：角色归属校验通过才写日志；带 sceneId 时再校验场景以挂账本索引（无场景不挂）
+  let logId: string | null = null;
+  let linkLedger = false;
+  if (isDowntime && characterId) {
     try {
-      const sceneOk = await sceneInCampaign(env, requestRow.campaign_id, sceneId);
-      const charRow = sceneOk
-        ? await env.DB
-            .prepare('SELECT 1 AS ok FROM characters WHERE campaign_id = ? AND id = ?')
-            .bind(requestRow.campaign_id, characterId)
-            .first<{ ok: number }>()
-        : null;
+      const charRow = await env.DB
+        .prepare('SELECT 1 AS ok FROM characters WHERE campaign_id = ? AND id = ?')
+        .bind(requestRow.campaign_id, characterId)
+        .first<{ ok: number }>();
       if (charRow?.ok === 1) {
-        ledgerLogId = crypto.randomUUID();
+        logId = crypto.randomUUID();
+        linkLedger = sceneId ? await sceneInCampaign(env, requestRow.campaign_id, sceneId) : false;
       }
     } catch {
-      ledgerLogId = null;
+      logId = null;
+      linkLedger = false;
     }
   }
 
@@ -96,12 +95,12 @@ export async function onRequestPost(context: { request: Request; env: EnvWithDb 
       )
       .bind(resultId, requestRow.campaign_id, auth.sub, requestRow.from_user_id, resultPayload, ts, ts),
   ];
-  if (ledgerLogId) {
+  if (logId) {
     const detail = JSON.stringify({
       taskId: replyTo,
       taskTitle,
       note: note || undefined,
-      sceneId,
+      ...(sceneId ? { sceneId } : {}),
       completedAt: ts,
     });
     statements.push(
@@ -110,14 +109,18 @@ export async function onRequestPost(context: { request: Request; env: EnvWithDb 
           `INSERT INTO character_logs (id, campaign_id, character_id, category, kind, title, detail, source, actor_id, battle_id, created_at)
            VALUES (?, ?, ?, 'downtime', 'task_complete', ?, ?, 'downtime', ?, NULL, ?)`
         )
-        .bind(ledgerLogId, requestRow.campaign_id, characterId, `休整活动完成：${taskTitle}`, detail, auth.sub, ts),
-      env.DB
-        .prepare(
-          `INSERT INTO story_ledger_links (id, campaign_id, scene_id, source_kind, source_id, character_id, note, occurred_at, created_by, created_at)
-           VALUES (?, ?, ?, 'downtime', ?, ?, NULL, ?, ?, ?)`
-        )
-        .bind(crypto.randomUUID(), requestRow.campaign_id, sceneId, ledgerLogId, characterId, ts, auth.sub, ts),
+        .bind(logId, requestRow.campaign_id, characterId, `休整活动完成：${taskTitle}`, detail, auth.sub, ts),
     );
+    if (linkLedger && sceneId) {
+      statements.push(
+        env.DB
+          .prepare(
+            `INSERT INTO story_ledger_links (id, campaign_id, scene_id, source_kind, source_id, character_id, note, occurred_at, created_by, created_at)
+             VALUES (?, ?, ?, 'downtime', ?, ?, NULL, ?, ?, ?)`
+          )
+          .bind(crypto.randomUUID(), requestRow.campaign_id, sceneId, logId, characterId, ts, auth.sub, ts),
+      );
+    }
   }
 
   const results = await env.DB.batch(statements);
