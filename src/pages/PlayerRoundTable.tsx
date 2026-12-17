@@ -21,6 +21,8 @@ import ShopCard from '@/components/roundtable/ShopCard';
 import SupplyMessageCard from '@/components/roundtable/SupplyMessageCard';
 import GlobalSearch from '@/components/search/GlobalSearch';
 import JumpCard from '@/components/roundtable/JumpCard';
+import PlayerDesk from '@/components/roundtable/PlayerDesk';
+import { pickDowntimeDeskTasks } from '@/lib/playerDeskModel';
 import { useCurrentSpectate } from '@/hooks/useSpectatePresence';
 import { useCampaign } from '@/contexts/CampaignContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -43,6 +45,7 @@ export default function PlayerRoundTable() {
   const { user, token } = useAuth();
   const { room: currentRoom, refresh: refreshSpectate } = useCurrentSpectate(Boolean(token));
   const [members, setMembers] = useState<CampaignMember[]>([]);
+  const [pageTab, setPageTab] = useState<'table' | 'desk'>('table');
 
   useEffect(() => {
     void growthTaskStore.refresh();
@@ -188,6 +191,11 @@ export default function PlayerRoundTable() {
     () => messages.filter(m => m.type === 'supply').sort((a, b) => b.createdAt - a.createdAt),
     [messages],
   );
+  /** 桌面「休整」主题：待完成的休整活动任务 */
+  const downtimeTasks = useMemo(
+    () => pickDowntimeDeskTasks(objectiveTasks, completedTaskIds),
+    [objectiveTasks, completedTaskIds],
+  );
   const hasTaskContent = pendingTotal > 0 || closed.length > 0 || closedTasks.length > 0 || closedSpells.length > 0 || shops.length > 0 || supplyMessages.length > 0;
 
   const refreshAll = () => {
@@ -220,6 +228,37 @@ export default function PlayerRoundTable() {
           刷新
         </button>
       </div>
+
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setPageTab('table')}
+          className={`flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
+            pageTab === 'table'
+              ? 'bg-primary text-white'
+              : 'border dark:border-border-dark light:border-border-light dark:text-text-dark-muted light:text-text-light-muted hover:text-primary'
+          }`}
+        >
+          <Users className="h-4 w-4" /> 圆桌
+        </button>
+        <button
+          type="button"
+          onClick={() => setPageTab('desk')}
+          className={`flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
+            pageTab === 'desk'
+              ? 'bg-primary text-white'
+              : 'border dark:border-border-dark light:border-border-light dark:text-text-dark-muted light:text-text-light-muted hover:text-primary'
+          }`}
+        >
+          <Sparkles className="h-4 w-4" /> 桌面
+        </button>
+        <span className="text-[11px] dark:text-gray-500 light:text-text-light-muted">
+          {pageTab === 'table' ? '任务流 / 商店 / 物资 / 角色' : '当前主题：战斗 / 商店 / 休整入口'}
+        </span>
+      </div>
+
+      {pageTab === 'table' ? (
+      <>
 
       <GlobalSearch />
 
@@ -600,6 +639,16 @@ export default function PlayerRoundTable() {
           task={activeGrowthTask}
           onClose={() => setActiveGrowthTask(null)}
           onSaved={(task) => setActiveGrowthTask(task.status === 'review' ? null : task)}
+        />
+      )}
+      </>
+      ) : (
+        <PlayerDesk
+          currentRoom={currentRoom}
+          shops={shops}
+          downtimeTasks={downtimeTasks}
+          characters={myChars}
+          onPurchased={(msg) => { setSupplyNotice(msg); refreshAll(); }}
         />
       )}
     </div>
