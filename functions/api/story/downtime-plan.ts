@@ -1,7 +1,7 @@
 // 休整计划声明：玩家从开放活动库择取一项（POST /api/story/downtime-plan）。
-// 权限：登录 + 角色绑定 + 运行态 portalOpen + 活动存在且角色在承担名单。
+// 权限：登录 + 角色绑定 + 该角色存在休整入口邀请 + 活动存在且角色在承担名单。
 // 四类即时生效（profession/recuperation/training/scrollScribing）；crafting 一律走 decision-request 审批，端点拒绝直接激活。
-// 服务端权威写运行态 isolations（downtime-state 单例）：声明即进入隔离态开始独立计时。
+// 服务端权威写运行态 isolations（downtime-state 单例）：声明即进入隔离态，以当天为第 1 天（timerDays/entries 归零）。
 import { authenticateRequest, errorResponse, getCampaignContext, jsonResponse, handleOptions, readJsonBody } from '../../_utils';
 import { loadDowntimeSnapshot, writeDowntimeState } from './_downtime';
 
@@ -31,6 +31,10 @@ export async function onRequestPost(context: { request: Request; env: any }): Pr
   const targetProficiencyKind = body.targetProficiencyKind === 'tools' || body.targetProficiencyKind === 'languages'
     ? body.targetProficiencyKind
     : undefined;
+  // 继续以前的活动：沿用历史计划累计进度（钳制在 0..workdayCost，最终上限以活动 costDays 复核）
+  const continueProgress = Number.isFinite(Number(body.continueProgress))
+    ? Math.max(0, Math.round(Number(body.continueProgress)))
+    : 0;
 
   // 角色绑定 + 角色在团组
   const bound = await env.DB
@@ -46,7 +50,8 @@ export async function onRequestPost(context: { request: Request; env: any }): Pr
 
   try {
     const snapshot = await loadDowntimeSnapshot(env, ctx.campaignId);
-    if (snapshot.portalOpen !== true) return errorResponse('休整期入口未开放', 403);
+    // 入口校验：该角色必须存在未收回的休整期入口邀请（按角色投送，全局开关已废弃）
+    if (!snapshot.invitations?.[characterId]) return errorResponse('休整期入口未对你的角色开放，请等待 DM 投送', 403);
 
     const activity = snapshot.activities.find((a: any) => a?.id === activityId);
     if (!activity) return errorResponse('活动不存在或已下架', 404);
@@ -76,6 +81,9 @@ export async function onRequestPost(context: { request: Request; env: any }): Pr
       return errorResponse('已有进行中的休整计划', 409);
     }
 
+    const workdayCost = Math.max(0, Math.round(Number(activity.costDays) || 0));
+    const initialProgress = Math.min(continueProgress, workdayCost);
+
     const plan = {
       activityId,
       kind,
@@ -83,27 +91,27 @@ export async function onRequestPost(context: { request: Request; env: any }): Pr
       ...(effectiveItemId ? { targetItemId: effectiveItemId } : {}),
       ...(targetProficiencyName ? { targetProficiencyName } : {}),
       ...(targetProficiencyName && targetProficiencyKind ? { targetProficiencyKind } : {}),
-      workdayCost: Math.max(0, Math.round(Number(activity.costDays) || 0)),
+      workdayCost,
       ...(Number(activity.dailyCostGp) > 0 ? { dailyCostGp: Math.round(Number(activity.dailyCostGp)) } : {}),
-      progressWorkdays: 0,
+      progressWorkdays: initialProgress,
       recuperationCounter: 0,
       recuperationPending: false,
       declaredAt: nowMs(),
       status: 'active',
     };
 
+    // 全新计时：以声明当天为第 1 天（timerDays/entries 归零；planHistory 保留供后续继续）
     const nextState = {
       characterId,
       isolated: true,
-      timerDays: existing?.timerDays ?? 0,
-      entries: Array.isArray(existing?.entries) ? existing.entries : [],
+      timerDays: 0,
+      entries: [],
       plan,
       ...(Array.isArray(existing?.planHistory) ? { planHistory: existing.planHistory } : {}),
     };
 
     await writeDowntimeState(env, ctx.campaignId, auth.sub, {
-      portalOpen: snapshot.portalOpen,
-      days: snapshot.days,
+      invitations: snapshot.invitations,
       isolations: { ...isolations, [characterId]: nextState },
       dispatches: snapshot.dispatches,
     });

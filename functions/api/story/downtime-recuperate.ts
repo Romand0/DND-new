@@ -73,8 +73,7 @@ export async function onRequestPost(context: { request: Request; env: any }): Pr
     const nextPlan = { ...plan, recuperationPending: false };
     const nextState = { ...state, plan: nextPlan };
     await writeDowntimeState(env, ctx.campaignId, auth.sub, {
-      portalOpen: snapshot.portalOpen,
-      days: snapshot.days,
+      invitations: snapshot.invitations,
       isolations: { ...isolations, [characterId]: nextState },
       dispatches: snapshot.dispatches,
     });

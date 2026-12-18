@@ -44,17 +44,18 @@ async function main() {
   // 4. 玩家本地标记完成的清空
   check('本地标记完成清空', pickDowntimeDeskTasks([dt('d1'), dt('d2')], new Set(['d1'])).map(m => m.id).join(',') === 'd2');
 
-  // 5. 桌面聚合：空态判定
+  // 5. 桌面聚合：空态判定（downtimeInvites 缺省视为空）
   const empty = buildPlayerDeskTopics({ currentRoom: null, shops: [], downtimeTasks: [] });
-  check('三类都无 → 空桌面', empty.isEmpty === true && empty.combat === null);
+  check('四类都无 → 空桌面', empty.isEmpty === true && empty.combat === null);
 
   // 6. 任一主题存在 → 非空
   check('仅战斗 → 非空', buildPlayerDeskTopics({ currentRoom: { roomId: 'r1', title: '地精伏击', campaignId: 'c1', fromUserId: 'dm', createdAt: 1, updatedAt: 1 }, shops: [], downtimeTasks: [] }).isEmpty === false);
   check('仅商店 → 非空', buildPlayerDeskTopics({ currentRoom: null, shops: [{ id: 's1' }], downtimeTasks: [] }).isEmpty === false);
   check('仅休整 → 非空', buildPlayerDeskTopics({ currentRoom: null, shops: [], downtimeTasks: tasks }).isEmpty === false);
+  check('仅休整期入口邀请 → 非空', buildPlayerDeskTopics({ currentRoom: null, shops: [], downtimeTasks: [], downtimeInvites: [{ characterId: 'c1', characterName: '阿尔', timerDays: 0, entries: [] }] }).isEmpty === false);
 
-  // 7. 结束投送 → 派生清空（战斗房间 null + 商店关闭后列表空 + 任务完成）
-  const afterEnd = buildPlayerDeskTopics({ currentRoom: null, shops: [], downtimeTasks: pickDowntimeDeskTasks([dt('d1', { status: 'answered' })], new Set()) });
+  // 7. 结束投送 → 派生清空（战斗房间 null + 商店关闭后列表空 + 任务完成 + 邀请收回）
+  const afterEnd = buildPlayerDeskTopics({ currentRoom: null, shops: [], downtimeTasks: pickDowntimeDeskTasks([dt('d1', { status: 'answered' })], new Set()), downtimeInvites: [] });
   check('结束全部主题 → 回到空桌面', afterEnd.isEmpty === true);
 
   console.log(`\nprobe-player-desk: ${pass} pass, ${fail} fail`);

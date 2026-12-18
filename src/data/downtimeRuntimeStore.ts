@@ -1,8 +1,9 @@
-// 休整期运行态（团组单例）：入口开关、休整天数、角色隔离态与计划、活动投送记录。
-// 本地优先 + 云端制品 downtime-state；首次加载可从旧场景 downtimeInfo 迁移。
+// 休整期运行态（团组单例）：按角色休整入口邀请、角色隔离态与计划、活动投送记录。
+// 本地优先 + 云端制品 downtime-state；首次加载可从旧场景 downtimeInfo 迁移（旧全局入口开关展开为隔离角色的邀请）。
 import type {
   CharacterDowntimeState,
   DowntimeDispatchRecord,
+  DowntimeInvitation,
   DowntimeRuntimeState,
   StoryArc,
 } from '@/types/story';
@@ -28,8 +29,7 @@ function emptyState(): DowntimeRuntimeState {
   return {
     id: 'singleton',
     campaignId: getCampaignId(),
-    portalOpen: false,
-    days: 0,
+    invitations: {},
     isolations: {},
     dispatches: {},
     updatedAt: 0,
@@ -70,11 +70,26 @@ function normalize(raw: any): DowntimeRuntimeState {
       }
     }
   }
+  const invitations: Record<string, DowntimeInvitation> = {};
+  if (raw?.invitations && typeof raw.invitations === 'object') {
+    for (const [cid, inv] of Object.entries<any>(raw.invitations)) {
+      if (cid && inv && typeof inv === 'object') {
+        invitations[cid] = {
+          characterId: cid,
+          dispatchedAt: typeof inv?.dispatchedAt === 'number' && Number.isFinite(inv.dispatchedAt) ? inv.dispatchedAt : 0,
+        };
+      }
+    }
+  } else if (raw?.portalOpen === true) {
+    // 旧全局入口开关迁移：为每个隔离角色展开一条邀请
+    for (const cid of Object.keys(raw?.isolations ?? {})) {
+      invitations[cid] = { characterId: cid, dispatchedAt: 0 };
+    }
+  }
   const state = emptyState();
   return {
     ...state,
-    portalOpen: raw?.portalOpen === true,
-    days: Math.max(0, Math.round(Number(raw?.days) || 0)),
+    invitations,
     isolations,
     dispatches,
     updatedAt: typeof raw?.updatedAt === 'number' && Number.isFinite(raw.updatedAt) ? raw.updatedAt : 0,
@@ -180,12 +195,11 @@ const downtimeRuntimeStore = {
     return next;
   },
 
-  setPortalOpen(open: boolean): DowntimeRuntimeState {
-    return this.update({ portalOpen: open });
-  },
-
-  setDays(days: number): DowntimeRuntimeState {
-    return this.update({ days: Math.max(0, Math.round(days)) });
+  setInvitation(characterId: string, invitation: DowntimeInvitation | null): DowntimeRuntimeState {
+    const invitations = { ...load().invitations };
+    if (invitation) invitations[characterId] = invitation;
+    else delete invitations[characterId];
+    return this.update({ invitations });
   },
 
   setIsolation(characterId: string, state: CharacterDowntimeState | null): DowntimeRuntimeState {

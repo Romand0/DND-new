@@ -10,14 +10,34 @@ const STORY_KIND = 'story';
 const STORY_NOW_KIND = 'story-now';
 
 export interface DowntimeSnapshot {
-  portalOpen: boolean;
-  days: number;
+  /** 按角色入口邀请（characterId → 邀请）；旧全局 portalOpen 迁移为隔离角色的邀请 */
+  invitations: Record<string, { characterId: string; dispatchedAt: number }>;
   isolations: Record<string, any>;
   dispatches: Record<string, { messageIds: string[]; dispatchedAt: number }>;
   updatedAt: number;
   /** 是否来自旧场景兜底（写入后即迁移为运行态行） */
   legacy: boolean;
   activities: any[];
+}
+
+function normalizeInvitations(raw: any, isolations: Record<string, any>): Record<string, { characterId: string; dispatchedAt: number }> {
+  const out: Record<string, { characterId: string; dispatchedAt: number }> = {};
+  if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+    for (const [cid, inv] of Object.entries<any>(raw)) {
+      if (cid && inv && typeof inv === 'object') {
+        out[cid] = {
+          characterId: cid,
+          dispatchedAt: typeof inv?.dispatchedAt === 'number' && Number.isFinite(inv.dispatchedAt) ? inv.dispatchedAt : 0,
+        };
+      }
+    }
+    return out;
+  }
+  // 旧数据形态（portalOpen 全局开关）：为每个隔离角色展开一条邀请
+  if (raw === true) {
+    for (const cid of Object.keys(isolations)) out[cid] = { characterId: cid, dispatchedAt: 0 };
+  }
+  return out;
 }
 
 function normalizeDispatches(raw: any): Record<string, { messageIds: string[]; dispatchedAt: number }> {
@@ -99,10 +119,10 @@ export async function loadDowntimeSnapshot(env: any, campaignId: string): Promis
       isolations: raw?.isolations,
     }) ?? {};
     const activities = await readActivityRows(env, campaignId);
+    const isolations = info.isolations ?? {};
     return {
-      portalOpen: raw?.portalOpen === true,
-      days: info.days ?? 0,
-      isolations: info.isolations ?? {},
+      invitations: normalizeInvitations(raw?.invitations ?? raw?.portalOpen, isolations),
+      isolations,
       dispatches: normalizeDispatches(raw?.dispatches),
       updatedAt: typeof raw?.updatedAt === 'number' && Number.isFinite(raw.updatedAt) ? raw.updatedAt : 0,
       legacy: false,
@@ -112,7 +132,7 @@ export async function loadDowntimeSnapshot(env: any, campaignId: string): Promis
 
   const { downtime } = await readLegacyDowntime(env, campaignId);
   if (!downtime) {
-    return { portalOpen: false, days: 0, isolations: {}, dispatches: {}, updatedAt: 0, legacy: true, activities: [] };
+    return { invitations: {}, isolations: {}, dispatches: {}, updatedAt: 0, legacy: true, activities: [] };
   }
   const normalized = normalizeDowntimeInfo(downtime) ?? {};
   const activities = (normalized.activities ?? []).map((a: any) => normalizeDowntimeActivity(a));
@@ -122,10 +142,10 @@ export async function loadDowntimeSnapshot(env: any, campaignId: string): Promis
       dispatches[act.id] = { messageIds: [...act.taskMessageIds], dispatchedAt: 0 };
     }
   }
+  const isolations = normalized.isolations ?? {};
   return {
-    portalOpen: normalized.portalOpen === true,
-    days: normalized.days ?? 0,
-    isolations: normalized.isolations ?? {},
+    invitations: normalizeInvitations(normalized.portalOpen, isolations),
+    isolations,
     dispatches,
     updatedAt: 0,
     legacy: true,
@@ -138,14 +158,13 @@ export async function writeDowntimeState(
   env: any,
   campaignId: string,
   userId: string,
-  snapshot: Pick<DowntimeSnapshot, 'portalOpen' | 'days' | 'isolations' | 'dispatches'>,
+  snapshot: Pick<DowntimeSnapshot, 'invitations' | 'isolations' | 'dispatches'>,
 ): Promise<any> {
   const ts = Date.now();
   const payload = {
     id: DOWNTIME_STATE_ID,
     campaignId,
-    portalOpen: snapshot.portalOpen === true,
-    days: Math.max(0, Math.round(Number(snapshot.days) || 0)),
+    invitations: snapshot.invitations ?? {},
     isolations: snapshot.isolations ?? {},
     dispatches: snapshot.dispatches ?? {},
     updatedAt: ts,

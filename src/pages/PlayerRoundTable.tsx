@@ -1,6 +1,6 @@
 // 玩家圆桌：环形桌面 + 任务流 + 搜索入口 + 跳转卡
 // 观战只同步「当前所在战斗」状态（每人同时一场），点击进入 /player/spectate?room=
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useState, useEffect, useMemo, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Inbox, Clock, CheckCircle2, Ban, Eye, History, Sparkles, ScrollText, Shield, UserRound, Users, ListTodo, ShoppingBag, Package, ClipboardList, Check } from 'lucide-react';
 import type { Character } from '@/types/character';
@@ -23,7 +23,8 @@ import SupplyMessageCard from '@/components/roundtable/SupplyMessageCard';
 import GlobalSearch from '@/components/search/GlobalSearch';
 import JumpCard from '@/components/roundtable/JumpCard';
 import PlayerDesk from '@/components/roundtable/PlayerDesk';
-import { pickDowntimeDeskTasks } from '@/lib/playerDeskModel';
+import { pickDowntimeDeskTasks, type DowntimeDeskInvite } from '@/lib/playerDeskModel';
+import { fetchDowntimePortal } from '@/lib/downtimePortalApi';
 import { useCurrentSpectate } from '@/hooks/useSpectatePresence';
 import { useCampaign } from '@/contexts/CampaignContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -211,6 +212,29 @@ export default function PlayerRoundTable() {
     () => pickDowntimeDeskTasks(objectiveTasks, completedTaskIds),
     [objectiveTasks, completedTaskIds],
   );
+
+  // 按角色休整期入口（DM 投送的邀请）：轮询投影 + 本地时钟实时显示剩余可用时间
+  const [downtimeInvites, setDowntimeInvites] = useState<DowntimeDeskInvite[]>([]);
+  const loadDowntimePortal = useCallback(() => {
+    fetchDowntimePortal()
+      .then(proj => {
+        setDowntimeInvites((proj.my ?? [])
+          .filter(m => m.invitation)
+          .map(m => ({
+            characterId: m.characterId,
+            characterName: m.characterName,
+            timerDays: m.isolation?.timerDays ?? 0,
+            entries: (m.isolation?.entries ?? []).map(e => ({ downtimeDay: e.downtimeDay, minutes: e.minutes })),
+          })));
+      })
+      .catch(() => setDowntimeInvites([]));
+  }, []);
+  useEffect(() => {
+    if (!token) { setDowntimeInvites([]); return; }
+    loadDowntimePortal();
+    const t = setInterval(loadDowntimePortal, 30000);
+    return () => clearInterval(t);
+  }, [token, loadDowntimePortal]);
   const hasTaskContent = pendingTotal > 0 || closed.length > 0 || closedTasks.length > 0 || closedSpells.length > 0 || shops.length > 0 || supplyMessages.length > 0;
 
   const refreshAll = () => {
@@ -662,6 +686,7 @@ export default function PlayerRoundTable() {
           currentRoom={currentRoom}
           shops={shops}
           downtimeTasks={downtimeTasks}
+          downtimeInvites={downtimeInvites}
           characters={myChars}
           onPurchased={(msg) => { setSupplyNotice(msg); refreshAll(); }}
         />

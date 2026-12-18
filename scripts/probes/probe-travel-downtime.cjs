@@ -65,7 +65,7 @@ async function main() {
   check('recordTimeEntry appends day1', st1.entries.length === 1 && st1.entries[0].downtimeDay === 1 && st1.entries[0].minutes === 480, st1.entries);
   const st2 = budget.advanceTimer(st1, 2);
   const st3 = budget.recordTimeEntry(st2, 'dm_manual', 30, '骑马');
-  check('recordTimeEntry uses timer day', st3.entries[1].downtimeDay === 2, st3.entries);
+  check('recordTimeEntry uses ongoing day timerDays+1', st3.entries[1].downtimeDay === 3, st3.entries);
   const st4 = budget.recordTimeEntry(st3, 'dm_manual', 0);
   check('recordTimeEntry ignores <=0', st4.entries.length === 2 && st4 === st3 || st4.entries.length === 2, st4.entries.length);
   check('setIsolated toggles copy', budget.setIsolated(st4, false).isolated === false && st4.isolated === true, null);
@@ -83,14 +83,13 @@ async function main() {
   const iso0 = budget.createDowntimeState(isoChar.id, true);
   iso0.timerDays = 2;
   downtimeRuntimeStore.update({
-    days: 10,
     isolations: { [isoChar.id]: iso0, 'char-free': budget.createDowntimeState('char-free', false) },
   });
 
   const wrote1 = isolation.recordIsolatedTimeEntry(isoChar.id, 'rest_long', 480, '长休');
   const isoAfter = downtimeRuntimeStore.get().isolations?.[isoChar.id];
   check('isolated rest entry written', wrote1 === true && isoAfter?.entries?.length === 1
-    && isoAfter.entries[0].source === 'rest_long' && isoAfter.entries[0].downtimeDay === 2, isoAfter?.entries);
+    && isoAfter.entries[0].source === 'rest_long' && isoAfter.entries[0].downtimeDay === 3, isoAfter?.entries);
 
   isolation.recordIsolatedTimeEntry(isoChar.id, 'spell_hourly', 60, '施法：异次元传送');
   const isoAfter2 = downtimeRuntimeStore.get().isolations?.[isoChar.id];

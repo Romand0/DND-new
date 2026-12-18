@@ -25,6 +25,8 @@ export type NotificationEventType =
   | 'handout_sent'
   | 'downtime_assigned'
   | 'downtime_completed'
+  | 'downtime_settled'
+  | 'downtime_recalled'
   | 'workshop_proposal'
   | 'workshop_reviewed'
   | 'workshop_published'
@@ -47,6 +49,8 @@ export const NOTIFICATION_EVENT_TYPE_LABELS: Record<NotificationEventType, strin
   handout_sent: '道具投送',
   downtime_assigned: '休整活动指派',
   downtime_completed: '休整活动完成',
+  downtime_settled: '休整日结算',
+  downtime_recalled: '休整入口收回',
   workshop_proposal: '工坊提案',
   workshop_reviewed: '工坊审核',
   workshop_published: '工坊发布',
