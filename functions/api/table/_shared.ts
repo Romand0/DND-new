@@ -12,7 +12,8 @@ export type TableMessageType =
   | 'decision_result'
   | 'spell_request'
   | 'spell_result'
-  | 'supply';
+  | 'supply'
+  | 'plan_request';
 export type TableMessageStatus = 'pending' | 'processing' | 'answered' | 'cancelled';
 export type CheckKind = 'ability' | 'skill' | 'save';
 export type DcMode = 'open' | 'hidden_dc' | 'value_only';
@@ -45,6 +46,15 @@ export interface SupplyPayload {
 export interface SpectateInvitePayload {
   roomId: string;
   title: string;
+}
+
+/** 休整计划规划请求（第 2 天结算闸自动生成）：玩家选「继续此活动」或「换个活动」 */
+export interface PlanRequestPayload {
+  characterId: string;
+  characterName: string;
+  /** 旧计划快照（结构化透传，服务端不解释字段语义） */
+  planSnapshot: Record<string, unknown>;
+  askedAt: number;
 }
 
 /** 回合中途决策点请求（玩家发起 → DM 裁定；躲藏 + 手作休整审批） */

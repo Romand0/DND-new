@@ -1,12 +1,15 @@
-// 休整计划声明：玩家从开放活动库择取一项（POST /api/story/downtime-plan）。
-// 权限：登录 + 角色绑定 + 该角色存在休整入口邀请 + 活动存在且角色在承担名单。
-// 四类即时生效（profession/recuperation/training/scrollScribing）；crafting 一律走 decision-request 审批，端点拒绝直接激活。
+// 休整计划声明：玩家从五类静态活动自行声明（POST /api/story/downtime-plan）。
+// 权限：登录 + 角色绑定 + 该角色存在休整入口邀请。
+// profession/recuperation 为持续型（ongoing 强制 workdayCost=0/dailyCostGp=0）；
+// training/scrollScribing 即时生效；crafting 一律走 decision-request 审批，端点拒绝直接激活。
 // 服务端权威写运行态 isolations（downtime-state 单例）：声明即进入隔离态，以当天为第 1 天（timerDays/entries 归零）。
 import { authenticateRequest, errorResponse, getCampaignContext, jsonResponse, handleOptions, readJsonBody } from '../../_utils';
 import { loadDowntimeSnapshot, writeDowntimeState } from './_downtime';
 
-const NO_APPROVAL_KINDS = ['profession', 'recuperation', 'training', 'scrollScribing'];
+const DECLARABLE_KINDS = ['profession', 'recuperation', 'training', 'scrollScribing'];
+const ONGOING_KINDS = ['profession', 'recuperation'];
 const OCCUPYING_STATUSES = ['pendingApproval', 'active'];
+const MAX_WORKDAYS = 365;
 
 function nowMs(): number {
   return Date.now();
@@ -22,16 +25,26 @@ export async function onRequestPost(context: { request: Request; env: any }): Pr
   const body = await readJsonBody(request);
   if (!body) return errorResponse('请求体无效', 400);
   const characterId = typeof body.characterId === 'string' ? body.characterId.trim() : '';
-  const activityId = typeof body.activityId === 'string' ? body.activityId.trim() : '';
-  if (!characterId || !activityId) return errorResponse('缺少角色卡或活动', 400);
-  // 玩家侧目标择取：training 需要具体语言/工具名；scrollScribing 需要卷轴条目；DM 预置 targetItemId 时以预置为准
+  const kind = typeof body.kind === 'string' ? body.kind.trim() : '';
+  if (!characterId || !kind) return errorResponse('缺少角色卡或活动类型', 400);
+  if (!DECLARABLE_KINDS.includes(kind)) {
+    return errorResponse('该活动类型需要 DM 审批，请走审批声明通道', 409);
+  }
   const targetText = typeof body.targetText === 'string' ? body.targetText.trim().slice(0, 100) : '';
   const targetItemId = typeof body.targetItemId === 'string' ? body.targetItemId.trim() : '';
   const targetProficiencyName = typeof body.targetProficiencyName === 'string' ? body.targetProficiencyName.trim().slice(0, 50) : '';
   const targetProficiencyKind = body.targetProficiencyKind === 'tools' || body.targetProficiencyKind === 'languages'
     ? body.targetProficiencyKind
     : undefined;
-  // 继续以前的活动：沿用历史计划累计进度（钳制在 0..workdayCost，最终上限以活动 costDays 复核）
+  const ongoing = ONGOING_KINDS.includes(kind);
+  // 目标型声明：工日 ≥1（上限 365 防手滑）；每日支出 ≥0
+  const workdayCost = ongoing
+    ? 0
+    : Math.min(MAX_WORKDAYS, Math.max(1, Math.round(Number(body.workdayCost) || 0)));
+  const dailyCostGp = ongoing
+    ? 0
+    : Math.max(0, Math.round(Number(body.dailyCostGp) || 0));
+  // 继续以前的活动：沿用历史计划累计进度（持续型不封顶，目标型钳制在 0..workdayCost）
   const continueProgress = Number.isFinite(Number(body.continueProgress))
     ? Math.max(0, Math.round(Number(body.continueProgress)))
     : 0;
@@ -53,23 +66,11 @@ export async function onRequestPost(context: { request: Request; env: any }): Pr
     // 入口校验：该角色必须存在未收回的休整期入口邀请（按角色投送，全局开关已废弃）
     if (!snapshot.invitations?.[characterId]) return errorResponse('休整期入口未对你的角色开放，请等待 DM 投送', 403);
 
-    const activity = snapshot.activities.find((a: any) => a?.id === activityId);
-    if (!activity) return errorResponse('活动不存在或已下架', 404);
-    const kind = activity.kind ?? 'crafting';
-    if (!NO_APPROVAL_KINDS.includes(kind)) {
-      return errorResponse('该活动需要 DM 审批，请走审批声明通道', 409);
-    }
-    const assignees: string[] = Array.isArray(activity.assigneeCharacterIds) ? activity.assigneeCharacterIds : [];
-    if (assignees.length > 0 && !assignees.includes(characterId)) {
-      return errorResponse('该活动未开放给你', 403);
-    }
-
-    // 目标确定：DM 预置 targetItemId 优先；training 必须有熟练项点名
-    const effectiveItemId = activity.targetItemId || targetItemId;
+    // 目标校验：training 需具体语言/工具名；scrollScribing 必须选定卷轴条目
     if (kind === 'training' && !targetProficiencyName) {
       return errorResponse('训练需指定语言或工具名', 400);
     }
-    if (kind === 'scrollScribing' && !effectiveItemId) {
+    if (kind === 'scrollScribing' && !targetItemId) {
       return errorResponse('抄录卷轴需选定卷轴', 400);
     }
 
@@ -81,19 +82,16 @@ export async function onRequestPost(context: { request: Request; env: any }): Pr
       return errorResponse('已有进行中的休整计划', 409);
     }
 
-    const workdayCost = Math.max(0, Math.round(Number(activity.costDays) || 0));
-    const initialProgress = Math.min(continueProgress, workdayCost);
-
     const plan = {
-      activityId,
       kind,
-      targetText: targetText || String(activity.targetText ?? activity.label ?? ''),
-      ...(effectiveItemId ? { targetItemId: effectiveItemId } : {}),
+      targetText: targetText || (ongoing ? (kind === 'profession' ? '专业实践' : '休养') : ''),
+      ...(targetItemId ? { targetItemId } : {}),
       ...(targetProficiencyName ? { targetProficiencyName } : {}),
       ...(targetProficiencyName && targetProficiencyKind ? { targetProficiencyKind } : {}),
       workdayCost,
-      ...(Number(activity.dailyCostGp) > 0 ? { dailyCostGp: Math.round(Number(activity.dailyCostGp)) } : {}),
-      progressWorkdays: initialProgress,
+      ...(dailyCostGp > 0 ? { dailyCostGp } : {}),
+      ...(ongoing ? { ongoing: true } : {}),
+      progressWorkdays: Math.min(continueProgress, ongoing ? Number.MAX_SAFE_INTEGER : workdayCost),
       recuperationCounter: 0,
       recuperationPending: false,
       declaredAt: nowMs(),

@@ -54,7 +54,6 @@ async function main() {
   const { setCurrentCampaignId } = await jiti.import('@/data/campaignScope');
   const budget = await jiti.import('@/data/downtimeBudget');
   const runtimeStore = (await jiti.import('@/data/downtimeRuntimeStore')).default;
-  const activityStore = (await jiti.import('@/data/downtimeActivityStore')).default;
   const { characterStore } = await jiti.import('@/data/characterStore');
   const restService = await jiti.import('@/data/restService');
   const gameTimeStore = (await jiti.import('@/data/gameTimeStore')).default;
@@ -160,8 +159,7 @@ async function main() {
   check('完成产出摘要（无自动产出兜底）', rDone.summaries.some(s => s.includes('无自动产出')), rDone.summaries);
   check('通知仍为逐日 4 条', rDone.notices.length === 4, rDone.notices.length);
 
-  // 4.5 休养触发：recuperation 计划 3 工日 → pending + 摘要提示
-  const actRecu = activityStore.create({ label: '养伤静养', kind: 'recuperation', costDays: 10, checkKind: '生存', dc: 10 });
+  // 4.5 休养触发（持续型 ongoing 计划）：3 工日 → pending + 通用检定提示摘要
   const recuChar = characterStore.add({
     name: '探针伤员', level: 1, profession: { class: '平民' }, maxHp: 10, currentHp: 5,
     proficiencies: { armor: [], weapons: [], tools: [], languages: [], savingThrows: [] },
@@ -169,17 +167,35 @@ async function main() {
   });
   runtimeStore.update({
     isolations: { [recuChar.id]: makeIsoState(recuChar.id, {
-      plan: makePlan({ activityId: actRecu.id, kind: 'recuperation', targetText: '养伤静养', workdayCost: 10, dailyCostGp: undefined }),
+      plan: makePlan({ kind: 'recuperation', targetText: '养伤静养', ongoing: true, workdayCost: 0, dailyCostGp: undefined }),
     }) },
   });
   const rRecu = await settleGameDays(3);
   const isoRecu = runtimeStore.get().isolations[recuChar.id];
   check('3 工日触发休养 pending', isoRecu.plan?.recuperationPending === true, isoRecu.plan);
   check('休养 counter 归零', isoRecu.plan?.recuperationCounter === 0, isoRecu.plan);
-  check('休养摘要含检定提示', rRecu.summaries.some(s => s.includes('休养满 3 工日') && s.includes('生存') && s.includes('DC10')), rRecu.summaries);
-  check('休养计划未完成继续保留', isoRecu.plan?.status === 'active' && isoRecu.plan?.progressWorkdays === 3, isoRecu.plan);
+  check('休养摘要含通用检定提示', rRecu.summaries.some(s => s.includes('休养满 3 工日') && s.includes('检定')), rRecu.summaries);
+  check('持续型休养计划未完成继续保留', isoRecu.plan?.status === 'active' && isoRecu.plan?.progressWorkdays === 3, isoRecu.plan);
 
-  // 4.6 非隔离 / 无活跃计划：仅推进 timerDays，无通知
+  // 4.6 持续型（profession）：progress 不封顶、永不完成
+  const profChar = characterStore.add({
+    name: '探针职工', level: 1, profession: { class: '平民' }, maxHp: 10, currentHp: 10,
+    proficiencies: { armor: [], weapons: [], tools: [], languages: [], savingThrows: [] },
+    currency: { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 },
+  });
+  runtimeStore.update({
+    isolations: { [profChar.id]: makeIsoState(profChar.id, {
+      plan: makePlan({ kind: 'profession', targetText: '专业实践', ongoing: true, workdayCost: 0, dailyCostGp: undefined }),
+    }) },
+  });
+  const rProf = await settleGameDays(5);
+  const isoProf = runtimeStore.get().isolations[profChar.id];
+  check('持续型进度不封顶（5 工日）', isoProf.plan?.progressWorkdays === 5, isoProf.plan);
+  check('持续型永不完成（保持 active）', isoProf.plan?.status === 'active' && isoProf.plan?.ongoing === true, isoProf.plan);
+  check('持续型无完成产出摘要', !rProf.summaries.some(s => s.includes('完成「')), rProf.summaries);
+  check('持续型通知 5 条', rProf.notices.length === 5, rProf.notices.length);
+
+  // 4.7 非隔离 / 无活跃计划：仅推进 timerDays，无通知
   const idleChar = characterStore.add({
     name: '探针闲人', level: 1, profession: { class: '平民' }, maxHp: 10, currentHp: 10,
     proficiencies: { armor: [], weapons: [], tools: [], languages: [], savingThrows: [] },

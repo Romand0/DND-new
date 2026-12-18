@@ -8,9 +8,13 @@ import { settlePlanDay, settlePlanDays, RECUPERATION_TRIGGER_WORKDAYS } from '@/
 import { pushCharacterLog } from '@/lib/characterLog';
 import { characterStore } from '@/data/characterStore';
 import { equipmentStore } from '@/data/equipmentStore';
-import downtimeActivityStore from '@/data/downtimeActivityStore';
 import downtimeRuntimeStore from '@/data/downtimeRuntimeStore';
-import { pushDowntimeNotices } from '@/lib/downtimePortalApi';
+import { pushDowntimeNotices, pushPlanRequest } from '@/lib/downtimePortalApi';
+
+/** 进度展示：持续型计划无上限，只显示累计工日 */
+function progressText(plan: DowntimePlan): string {
+  return plan.ongoing ? `${plan.progressWorkdays} 工日` : `${plan.progressWorkdays}/${plan.workdayCost} 工日`;
+}
 
 /** 计划完成产出落账：training 落熟练项（同名去重）；绑定条目的手作/抄卷轴自动发放装备实例；纯文本仅落账 */
 export function applyPlanCompletion(characterId: string, plan: DowntimePlan): string {
@@ -80,8 +84,8 @@ function daySummary(plan: DowntimePlan, day: number, result: { credited: boolean
   const label = `「${plan.targetText}」第 ${day} 天`;
   if (result.reason === 'overBudget') return `${label}：非休整超 16 小时，未计入进度`;
   if (result.reason === 'insufficientFunds') return `${label}：欠费（gp 不足），未计入进度`;
-  if (result.completed) return `${label}：记 1 工日，计划完成（${plan.progressWorkdays}/${plan.workdayCost}）`;
-  if (result.credited) return `${label}：记 1 工日（进度 ${plan.progressWorkdays}/${plan.workdayCost}）`;
+  if (result.completed) return `${label}：记 1 工日，计划完成（${progressText(plan)}）`;
+  if (result.credited) return `${label}：记 1 工日（进度 ${progressText(plan)}）`;
   return result.gpSpent > 0 ? `${label}：计划已完成后扣费 ${result.gpSpent} gp` : `${label}：已按日结算`;
 }
 
@@ -105,8 +109,8 @@ export async function settleGameDays(crossings: number): Promise<SettleOutcome> 
 
   const runtime = downtimeRuntimeStore.get();
   const isolations: Record<string, CharacterDowntimeState> = { ...(runtime.isolations ?? {}) };
-  const activities = downtimeActivityStore.getAll();
   let changed = false;
+  const planRequests: { characterId: string; characterName: string; planSnapshot: Record<string, unknown> }[] = [];
 
   for (const [characterId, state] of Object.entries(isolations)) {
     if (!state?.isolated) continue;
@@ -146,10 +150,7 @@ export async function settleGameDays(crossings: number): Promise<SettleOutcome> 
     let finalPlan = settlement.finalPlan;
     if (settlement.needsRecuperationCheck) {
       finalPlan = { ...finalPlan, recuperationPending: true };
-      const activity = activities.find(a => a?.id === plan!.activityId);
-      const hint = activity?.checkKind
-        ? `建议检定：${activity.checkKind}${activity.dc ? ` DC${activity.dc}` : ''}`
-        : '可在圆桌发起检定';
+      const hint = '建议在圆桌发起休养检定（如体质豁免 DC15），通过后选择恢复效果';
       summaries.push(`${char.name} 休养满 ${RECUPERATION_TRIGGER_WORKDAYS} 工日，效果选择已解锁（${hint}）`);
       pushCharacterLog(characterId, {
         category: 'growth',
@@ -173,7 +174,7 @@ export async function settleGameDays(crossings: number): Promise<SettleOutcome> 
     });
 
     const credited = settlement.results.filter(r => r.credited).length;
-    summaries.unshift(`${char.name}：+${credited}/${days} 工日（${plan!.targetText} ${finalPlan.progressWorkdays}/${finalPlan.workdayCost}）`);
+    summaries.unshift(`${char.name}：+${credited}/${days} 工日（${plan!.targetText} ${progressText(finalPlan)}）`);
 
     isolations[characterId] = {
       ...nextState,
@@ -184,6 +185,16 @@ export async function settleGameDays(crossings: number): Promise<SettleOutcome> 
       ],
     };
     changed = true;
+
+    // 第 2 天规划任务（requirements R5）：计划激活后的首次过夜结算仍未完成 → 信箱询问继续/换活动。
+    // 持续型（ongoing）无完成目标，每天都会结算，询问会变成每日打扰，跳过；已完成的走完成归档无需询问。
+    if (!plan!.ongoing && settledBefore === 0 && !settlement.completed) {
+      planRequests.push({
+        characterId,
+        characterName: char.name,
+        planSnapshot: { ...finalPlan } as Record<string, unknown>,
+      });
+    }
   }
 
   if (!changed) return { notices, saved: true, summaries };
@@ -194,6 +205,14 @@ export async function settleGameDays(crossings: number): Promise<SettleOutcome> 
     saved = false;
   }
   await pushNoticesBestEffort(notices);
+  // 规划请求逐角色投递，尽力而为（服务端同角色 pending 去重 409；失败不阻断结算）
+  for (const item of planRequests) {
+    try {
+      await pushPlanRequest(item);
+    } catch (e) {
+      console.error('[downtime] 规划任务投递失败', e);
+    }
+  }
   return { notices, saved, summaries };
 }
 
@@ -235,7 +254,7 @@ export async function settleCharacterEarly(characterId: string): Promise<SettleO
       };
     } else {
       const countedNote = res.credited ? '当日计入' : res.reason === 'overBudget' ? '当日超 16h 未计入' : '当日欠费未计入';
-      summaries.push(`${charName} 计划撤回（${countedNote}，保留 ${res.plan.progressWorkdays}/${res.plan.workdayCost}）`);
+      summaries.push(`${charName} 计划撤回（${countedNote}，保留 ${progressText(res.plan)}）`);
       isolations[characterId] = {
         ...state,
         isolated: false,
@@ -246,7 +265,7 @@ export async function settleCharacterEarly(characterId: string): Promise<SettleO
     notices.push({
       characterId,
       eventType: 'downtime_recalled',
-      summary: `休整期入口已收回：${charName} ${res.completed ? '计划完成' : `计划撤回（${res.plan.progressWorkdays}/${res.plan.workdayCost}）`}`,
+      summary: `休整期入口已收回：${charName} ${res.completed ? '计划完成' : `计划撤回（${progressText(res.plan)}）`}`,
       link: '/player/table',
     });
   } else {

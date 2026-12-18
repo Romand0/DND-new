@@ -90,8 +90,6 @@ export default function DeclareDialog({ activity, characters, onClose, onDeclare
           decisionLabel: `手作审批：${t.targetText}`,
           note: `活动「${activity.label}」· 需 ${activity.costDays} 个工日${activity.dailyCostGp > 0 ? ` · 每日 ${activity.dailyCostGp} gp` : ''}`,
           downtimeCraft: {
-            activityId: activity.id,
-            activityLabel: activity.label,
             kind: 'crafting',
             targetText: t.targetText,
             ...(t.targetItemId ? { targetItemId: t.targetItemId } : {}),
@@ -103,7 +101,8 @@ export default function DeclareDialog({ activity, characters, onClose, onDeclare
         return;
       }
       const t = effectiveTarget();
-      await declareDowntimePlan({ characterId, activityId: activity.id, ...t });
+      // 旧活动库声明入口（已废弃，暂为编译保留）：纠偏后玩家侧走 DowntimeDeclareFlow
+      await declareDowntimePlan({ characterId, kind: activity.kind as 'training', ...t });
       await onDeclared(`已声明「${t.targetText || activity.label}」，开始独立计时`);
     } catch (e: any) {
       setError(e?.message || '声明失败，请重试');

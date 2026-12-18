@@ -1,9 +1,9 @@
 // 休整期入口投影：玩家侧唯一休整数据通道（GET /api/story/downtime-portal）。
-// 数据源：downtime-state（运行态单例）+ downtime-activity（活动库列表）；缺运行态行时回落旧休整场景。
-// 权限：登录 + 团组成员；活动只投影公开字段（隐藏 rewardNote / taskMessageIds / 承担名单）。
-// my 段：绑定角色视角的入口邀请 + 隔离态（桌面实时剩余时间由前端本地计算）。
+// 纠偏版：无 DM 活动库（活动由玩家自行声明），activities 字段保留空数组以兼容旧客户端。
+// 数据源：downtime-state（运行态单例）；缺运行态行时回落旧休整场景。
+// 权限：登录 + 团组成员；my 段：绑定角色视角的入口邀请 + 隔离态（桌面实时剩余时间由前端本地计算）。
 import { authenticateRequest, errorResponse, getCampaignContext, jsonResponse, handleOptions } from '../../_utils';
-import { loadDowntimeSnapshot, projectActivityForPortal } from './_downtime';
+import { loadDowntimeSnapshot } from './_downtime';
 
 export async function onRequestGet(context: { request: Request; env: any }): Promise<Response> {
   const { request, env } = context;
@@ -14,7 +14,6 @@ export async function onRequestGet(context: { request: Request; env: any }): Pro
 
   try {
     const snapshot = await loadDowntimeSnapshot(env, ctx.campaignId);
-    const activities = snapshot.activities.map(projectActivityForPortal);
 
     // 玩家绑定角色（限本团组）
     const boundResult = await env.DB
@@ -53,7 +52,7 @@ export async function onRequestGet(context: { request: Request; env: any }): Pro
 
     return jsonResponse({
       portalOpen,
-      activities,
+      activities: [],
       plans,
       planHistory,
       my,

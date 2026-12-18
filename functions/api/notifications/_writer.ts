@@ -16,6 +16,7 @@ export const NOTIFICATION_EVENT_TYPES = [
   'downtime_completed',
   'downtime_settled',
   'downtime_recalled',
+  'downtime_plan_request',
   'decision_request',
   'decision_result',
   'spell_request',

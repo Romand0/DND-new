@@ -1,6 +1,9 @@
-// 探针：休整活动库（活动 CRUD / 投送记录 / 收回清除 / 运行态存读 / 旧场景迁移）
+// 探针：休整活动库停用（纠偏版回归）— 运行态存读、旧场景迁移不再导入活动库、
+// 以及 UI/结算/后端不再依赖活动库与投送通道的源码级断言。
 // 运行：QUIET=1 node scripts/probes/probe-downtime-library.cjs
 const path = require('path');
+const fs = require('fs');
+const os = require('os');
 const { createJiti } = require('jiti');
 const JITI_PATH = require.resolve('jiti');
 
@@ -34,40 +37,22 @@ if (typeof globalThis.crypto === 'undefined') {
 }
 
 const jiti = createJiti(__filename, { alias: { '@': path.resolve(__dirname, '../../src') } });
+const SRC = path.resolve(__dirname, '../../src');
+const ROOT = path.resolve(__dirname, '../..');
+
+function readSrc(rel) {
+  return fs.readFileSync(path.join(SRC, rel), 'utf8');
+}
 
 async function main() {
   const { setCurrentCampaignId } = await jiti.import('@/data/campaignScope');
-  const activityStore = (await jiti.import('@/data/downtimeActivityStore')).default;
   const runtimeStore = (await jiti.import('@/data/downtimeRuntimeStore')).default;
-  const storyStore = (await jiti.import('@/data/storyStore')).default;
-  const storyNowStore = (await jiti.import('@/data/storyNowStore')).default;
-  const storyModel = await jiti.import('@/lib/storyModel');
   const budget = await jiti.import('@/data/downtimeBudget');
 
   setCurrentCampaignId('probe-library-camp');
   localStorage.clear();
 
-  // ---------- 1. 活动库 CRUD ----------
-  const a1 = activityStore.create({ label: '制银匕首', kind: 'crafting', costDays: 3, dailyCostGp: 2, assigneeCharacterIds: ['c1'] });
-  check('create defaults', a1.id && a1.kind === 'crafting' && a1.costDays === 3 && a1.dailyCostGp === 2, a1);
-  const a2 = activityStore.create({ label: '训练龙语', kind: 'training', costDays: 10 });
-  check('create second', activityStore.getAll().length === 2, activityStore.getAll().length);
-
-  activityStore.update(a1.id, { label: '制银匕首+1', dc: 15, checkKind: '巧手' });
-  const updated = activityStore.get(a1.id);
-  check('update persists fields', updated.label === '制银匕首+1' && updated.dc === 15 && updated.checkKind === '巧手', updated);
-
-  activityStore.delete(a2.id);
-  check('delete removes entry', activityStore.getAll().length === 1 && activityStore.get(a2.id) === null, activityStore.getAll());
-
-  // 订阅通知
-  let notified = 0;
-  const unsub = activityStore.subscribe(() => notified++);
-  activityStore.update(a1.id, { costDays: 4 });
-  unsub();
-  check('subscribe notified on save', notified >= 1, notified);
-
-  // ---------- 2. 运行态存读与分项写入 ----------
+  // ---------- 1. 运行态存读与分项写入（活动库无关，纠偏后仍为核心通道） ----------
   runtimeStore.setInvitation('c1', { characterId: 'c1', dispatchedAt: 123 });
   check('runtime setInvitation', runtimeStore.get().invitations['c1']?.dispatchedAt === 123, runtimeStore.get().invitations);
   runtimeStore.setInvitation('c1', null);
@@ -83,25 +68,9 @@ async function main() {
   runtimeStore.patchIsolations({ c1: undefined });
   check('runtime patchIsolations delete', !runtimeStore.get().isolations.c1, runtimeStore.get().isolations);
 
-  // ---------- 3. 投送记录写入/收回清除（通过 storyDispatch 的纯逻辑路径，不触网） ----------
-  const dispatchMod = await jiti.import('@/lib/storyDispatch');
-  const noAssignee = activityStore.create({ label: '无人活动', kind: 'profession', costDays: 1 });
-  const dres = await dispatchMod.dispatchDowntimeActivity(noAssignee);
-  check('dispatch with no assignee does not write record', dres.dispatched.length === 0 && !runtimeStore.get().dispatches[noAssignee.id], dres);
-
-  // 模拟已投送记录 → 收回空列表（无网络调用）清除记录
-  runtimeStore.setDispatch(noAssignee.id, { messageIds: [], dispatchedAt: 1 });
-  const rres = await dispatchMod.recallDowntimeActivity(noAssignee.id, []);
-  check('recall clears dispatch record when no messages', rres.cancelled.length === 0 && rres.failed.length === 0
-    && !runtimeStore.get().dispatches[noAssignee.id], rres);
-  // 收回后允许重新投送（不再有永久幂等锁）：投送返回结构无 skipped 字段
-  check('dispatch result has no permanent skip flag', !('skipped' in dres), Object.keys(dres));
-
-  // ---------- 4. 旧场景迁移（首次 get 扫描旧 downtimeInfo） ----------
+  // ---------- 2. 旧场景迁移（首次 get 扫描旧 downtimeInfo）：只搬运行态，不导入活动库 ----------
   // 子进程隔离模块级 migratedChecked：独立进程首次加载运行态 store
   const { execFileSync } = require('child_process');
-  const fs = require('fs');
-  const os = require('os');
   const childScript = path.join(os.tmpdir(), 'probe-downtime-migration-' + Date.now() + '.cjs');
   const childSrc = [
     "const path = require('path');",
@@ -110,7 +79,7 @@ async function main() {
     "globalThis.localStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => { store.set(k, String(v)); }, removeItem: (k) => { store.delete(k); }, clear: () => { store.clear(); } };",
     "globalThis.window = { setTimeout, clearTimeout, addEventListener: () => {}, removeEventListener: () => {} };",
     "globalThis.crypto = { randomUUID: () => 'uuid-' + Math.random().toString(36).slice(2) };",
-    "const jiti = createJiti(" + JSON.stringify(childScript) + ", { alias: { '@': " + JSON.stringify(path.resolve(__dirname, '../../src')) + " } });",
+    "const jiti = createJiti(" + JSON.stringify(childScript) + ", { alias: { '@': " + JSON.stringify(SRC) + " } });",
     "(async () => {",
     "  const { setCurrentCampaignId, scopedKey } = await jiti.import('@/data/campaignScope');",
     "  setCurrentCampaignId('migrate-camp');",
@@ -121,7 +90,7 @@ async function main() {
     "  let data = storyModel.addChapter(arc, ch);",
     "  const legacyState = budget.createDowntimeState('legacy-char', true);",
     "  legacyState.timerDays = 2;",
-    "  const legacyScene = { ...storyModel.createStoryScene(ch.id, 1), title: '旧休整场景', sceneType: 'downtime', downtimeInfo: { days: 8, portalOpen: true, activities: [ { id: 'legacy-act', label: '旧手作', kind: 'crafting', costDays: 2, assigneeCharacterIds: ['legacy-char'], taskMessageIds: ['old-m1'] }, { id: 'legacy-act-2', label: '旧休整', kind: 'recuperation', costDays: 3, assigneeCharacterIds: [] } ], isolations: { 'legacy-char': legacyState } } };",
+    "  const legacyScene = { ...storyModel.createStoryScene(ch.id, 1), title: '旧休整场景', sceneType: 'downtime', downtimeInfo: { days: 8, portalOpen: true, activities: [ { id: 'legacy-act', label: '旧手作', kind: 'crafting', costDays: 2, assigneeCharacterIds: ['legacy-char'], taskMessageIds: ['old-m1'] } ], isolations: { 'legacy-char': legacyState } } };",
     "  data = storyModel.addScene(data, ch.id, legacyScene);",
     "  localStorage.setItem(scopedKey('dnd-story'), JSON.stringify([data]));",
     "  const storyNowStore = (await jiti.import('@/data/storyNowStore')).default;",
@@ -130,7 +99,7 @@ async function main() {
     "  const activityStore = (await jiti.import('@/data/downtimeActivityStore')).default;",
     "  const rt = runtimeStore.get();",
     "  const acts = activityStore.getAll();",
-    "  const out = { ok: rt.invitations['legacy-char']?.characterId === 'legacy-char' && rt.isolations['legacy-char']?.timerDays === 2 && rt.dispatches['legacy-act']?.messageIds?.[0] === 'old-m1' && acts.length === 2 && acts.some(a => a.id === 'legacy-act' && a.label === '旧手作'), rt, acts, migrated: localStorage.getItem(scopedKey('dnd-downtime-migrated')) };",
+    "  const out = { ok: rt.invitations['legacy-char']?.characterId === 'legacy-char' && rt.isolations['legacy-char']?.timerDays === 2 && rt.dispatches['legacy-act']?.messageIds?.[0] === 'old-m1' && acts.length === 0, rt, actsCount: acts.length, migrated: localStorage.getItem(scopedKey('dnd-downtime-migrated')) };",
     "  console.log(JSON.stringify(out));",
     "  process.exit(out.ok ? 0 : 1);",
     "})().catch(e => { console.error(e); process.exit(2); });",
@@ -146,8 +115,22 @@ async function main() {
   }
   let parsed = null;
   try { parsed = JSON.parse(childOut.trim().split('\n').pop()); } catch { parsed = null; }
-  check('legacy migration imports activities + runtime', childOk && parsed?.ok === true, { childOk, out: childOut.slice(0, 600) });
+  check('legacy migration imports runtime only (no activities)', childOk && parsed?.ok === true, { childOk, out: childOut.slice(0, 600) });
   check('legacy migration sets migrated flag', Boolean(parsed?.migrated), parsed?.migrated);
+
+  // ---------- 3. 源码级停用断言：UI/结算/迁移/后端不再依赖活动库与投送通道 ----------
+  const settlementApplySrc = readSrc('lib/downtimeSettlementApply.ts');
+  check('结算编排不再依赖活动库', !settlementApplySrc.includes('downtimeActivityStore'), 'downtimeSettlementApply.ts');
+  const panelSrc = readSrc('components/downtime/DowntimePanel.tsx');
+  check('DM 面板不再依赖活动库/投送通道', !panelSrc.includes('downtimeActivityStore') && !panelSrc.includes('storyDispatch'), 'DowntimePanel.tsx');
+  const runtimeStoreSrc = readSrc('data/downtimeRuntimeStore.ts');
+  check('运行态迁移不再导入活动库', !runtimeStoreSrc.includes("from '@/data/downtimeActivityStore'"), 'downtimeRuntimeStore.ts');
+  const playerDowntimeSrc = readSrc('pages/PlayerDowntime.tsx');
+  check('玩家休整页不再消费 activities 投影', !playerDowntimeSrc.includes('data.activities'), 'PlayerDowntime.tsx');
+  const planEndpointSrc = fs.readFileSync(path.join(ROOT, 'functions/api/story/downtime-plan.ts'), 'utf8');
+  check('声明端点不再校验活动库', !planEndpointSrc.includes('snapshot.activities'), 'functions/api/story/downtime-plan.ts');
+  const portalEndpointSrc = fs.readFileSync(path.join(ROOT, 'functions/api/story/downtime-portal.ts'), 'utf8');
+  check('portal 投影不再读活动库', !portalEndpointSrc.includes('projectActivityForPortal') && portalEndpointSrc.includes('activities: []'), 'functions/api/story/downtime-portal.ts');
 
   console.log(`\n${pass} passed, ${fail} failed`);
   if (fail > 0) {

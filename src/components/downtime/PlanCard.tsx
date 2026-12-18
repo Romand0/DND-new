@@ -26,8 +26,9 @@ export default function PlanCard({ plan, onChooseRecuperateEffect }: Props) {
   const meta = KIND_META[plan.kind] ?? KIND_META.crafting;
   const status = STATUS_META[plan.status] ?? STATUS_META.active;
   const Icon = meta.icon;
-  const progress = Math.min(plan.progressWorkdays, plan.workdayCost);
-  const pct = plan.workdayCost > 0 ? Math.round((progress / plan.workdayCost) * 100) : 0;
+  const ongoing = Boolean(plan.ongoing);
+  const progress = ongoing ? plan.progressWorkdays : Math.min(plan.progressWorkdays, plan.workdayCost);
+  const pct = ongoing ? 100 : plan.workdayCost > 0 ? Math.round((progress / plan.workdayCost) * 100) : 0;
 
   return (
     <div className="rounded-xl border dark:border-border-dark light:border-border-light dark:bg-card-dark light:bg-card-light p-3 space-y-2">
@@ -44,7 +45,7 @@ export default function PlanCard({ plan, onChooseRecuperateEffect }: Props) {
       </div>
       <div>
         <div className="flex justify-between text-[11px] dark:text-gray-400 light:text-text-light-muted mb-1">
-          <span>{progress}/{plan.workdayCost} 工日</span>
+          <span>{ongoing ? `${progress} 工日（持续）` : `${progress}/${plan.workdayCost} 工日`}</span>
           {plan.kind === 'recuperation' && (
             <span>下次检定还差 {3 - plan.recuperationCounter} 工日</span>
           )}

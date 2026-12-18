@@ -2,6 +2,7 @@
 import type { AbilityKey } from './character';
 import type { SpellCastDecisionPayload, SpellCastRequestPayload } from './spellCast';
 import type { EquipmentItem } from './equipment';
+import type { DowntimePlan } from './story';
 
 export type TableMessageType =
   | 'check_request'
@@ -13,7 +14,8 @@ export type TableMessageType =
   | 'decision_result'
   | 'spell_request'
   | 'spell_result'
-  | 'supply';
+  | 'supply'
+  | 'plan_request';
 
 /** 任务子类型：检定（一次性掷骰）/ 目标委托（长驻，可标记完成）。检定是任务的一类。 */
 export type ObjectiveTaskKind = 'objective';
@@ -85,8 +87,9 @@ export interface DecisionRequestPayload {
   note: string;
   /** decisionKind='downtime_craft' 专用：声明数据（DM 批准时据此激活计划） */
   downtimeCraft?: {
-    activityId: string;
-    activityLabel: string;
+    /** 旧活动库 id（纠偏后玩家自声明，缺省） */
+    activityId?: string;
+    activityLabel?: string;
     kind: 'crafting';
     targetText: string;
     targetItemId?: string;
@@ -102,6 +105,15 @@ export interface DecisionResultPayload {
   approved: boolean;
   reason?: string;
   submittedAt: number;
+}
+
+/** 休整计划规划请求（第 2 天结算闸自动生成）：玩家选「继续此活动」或「换个活动」 */
+export interface PlanRequestPayload {
+  characterId: string;
+  characterName: string;
+  /** 旧计划快照（自含字段，随结算终态截取；choice 不持久化，结果看 planHistory） */
+  planSnapshot: DowntimePlan;
+  askedAt: number;
 }
 
 /** DM 抛送的观战邀请：玩家一键加入实时战斗房间（/player/spectate?room=<roomId>） */
@@ -195,7 +207,8 @@ export interface TableMessage {
     | DecisionResultPayload
     | SpellCastRequestPayload
     | SpellCastDecisionPayload
-    | SupplyPayload;
+    | SupplyPayload
+    | PlanRequestPayload;
   status: TableMessageStatus;
   replyMessageId: string | null;
   createdAt: number;

@@ -38,9 +38,7 @@ async function main() {
   const storyNowStore = (await jiti.import('@/data/storyNowStore')).default;
   const storyModel = await jiti.import('@/lib/storyModel');
   const restService = await jiti.import('@/data/restService');
-  const dispatchMod = await jiti.import('@/lib/storyDispatch');
   const downtimeRuntimeStore = (await jiti.import('@/data/downtimeRuntimeStore')).default;
-  const downtimeActivityStore = (await jiti.import('@/data/downtimeActivityStore')).default;
   const { setCurrentCampaignId } = await jiti.import('@/data/campaignScope');
 
   setCurrentCampaignId('probe-downtime-camp');
@@ -115,14 +113,6 @@ async function main() {
   restService.performRest('short', { characterIds: [isoChar.id], advanceTime: false });
   const afterRest2 = downtimeRuntimeStore.get().isolations[isoChar.id];
   check('performRest advanceTime:false skips entry', afterRest2.entries.length === before2, afterRest2.entries.length);
-
-  // ---------- 6. 投送记录：无任务时清记录后收回为空，不触网 ----------
-  const activity = downtimeActivityStore.create({ id: 'act1', label: '抄写卷轴', assigneeCharacterIds: [], costDays: 2 });
-  const emptyRes = await dispatchMod.dispatchDowntimeActivity(activity);
-  check('dispatch without assignees is no-op', emptyRes.dispatched.length === 0 && emptyRes.failed.length === 0, emptyRes);
-  const recallEmpty = await dispatchMod.recallDowntimeActivity(activity.id, []);
-  check('recall clears dispatch record', recallEmpty.cancelled.length === 0 && recallEmpty.failed.length === 0
-    && !downtimeRuntimeStore.get().dispatches[activity.id], recallEmpty);
 
   console.log(`\n${pass} passed, ${fail} failed`);
   if (fail > 0) {
