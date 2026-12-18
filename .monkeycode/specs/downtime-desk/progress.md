@@ -29,7 +29,7 @@
 ## 下一步
 - P4：生活方式维持判定（俭朴/普通/富裕/奢侈 每日支出 → 维持等级判定）顺延至生活方式系统落实，本期不实现。
 - 人工验收：五类声明表单（价格派生默认值）、手作审批工具清单、批量投送框、规划弹窗排队与跳转。
-- 待用户确认删除：DeclareDialog.tsx、DowntimeCloseDialog.tsx；停用待删：downtimeActivityStore 相关、storyDispatch.ts。
+- 停用文件已删除（用户 2026-12-19 确认）：downtimeActivityStore.ts、storyDispatch.ts、DeclareDialog.tsx、DowntimeCloseDialog.tsx；probe-downtime-library 含文件缺席断言防复活。
 
 ## 验证命令
 - `npx tsc -p tsconfig.app.json --noEmit`（TSC_OK）
