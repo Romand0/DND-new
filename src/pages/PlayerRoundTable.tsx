@@ -1,10 +1,10 @@
 // 玩家圆桌：环形桌面 + 任务流 + 搜索入口 + 跳转卡
 // 观战只同步「当前所在战斗」状态（每人同时一场），点击进入 /player/spectate?room=
 import { useCallback, useState, useEffect, useMemo, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Inbox, Clock, CheckCircle2, Ban, Eye, History, Sparkles, ScrollText, Shield, UserRound, Users, ListTodo, ShoppingBag, Package, ClipboardList, Check } from 'lucide-react';
 import type { Character } from '@/types/character';
-import type { TableMessage, CheckRequestPayload, BoundCharacterInfo, SupplyPayload, ObjectiveTaskPayload } from '@/types/roundTable';
+import type { TableMessage, CheckRequestPayload, BoundCharacterInfo, SupplyPayload, ObjectiveTaskPayload, PlanRequestPayload } from '@/types/roundTable';
 import type { Shop } from '@/types/shop';
 import type { SpellCastRequestPayload, SpellCastDecisionPayload } from '@/types/spellCast';
 import type { CampaignMember } from '@/types/campaign';
@@ -25,6 +25,7 @@ import JumpCard from '@/components/roundtable/JumpCard';
 import PlayerDesk from '@/components/roundtable/PlayerDesk';
 import { pickDowntimeDeskTasks, type DowntimeDeskInvite } from '@/lib/playerDeskModel';
 import { fetchDowntimePortal } from '@/lib/downtimePortalApi';
+import DowntimePlanChoiceDialog from '@/components/downtime/DowntimePlanChoiceDialog';
 import { useCurrentSpectate } from '@/hooks/useSpectatePresence';
 import { useCampaign } from '@/contexts/CampaignContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -35,6 +36,7 @@ const scrollToSection = (id: string) => {
 
 export default function PlayerRoundTable() {
   const location = useLocation();
+  const navigate = useNavigate();
   const { messages, connectionLost, refresh } = useRoundTableInbox();
   const outbox = useRoundTableInbox({ outbox: true });
   const [activeMessage, setActiveMessage] = useState<TableMessage | null>(null);
@@ -202,7 +204,13 @@ export default function PlayerRoundTable() {
     }
   }, [requests, activeMessage]);
 
-  const pendingTotal = activeGrowthTasks.length + pendingSpells.length + pending.length + pendingTasks.length;
+  // 休整规划请求（第 2 天结算闸/DM 投送）：pending 逐条排队，自动弹出选择弹窗（一次一个）
+  const pendingPlanRequests = useMemo(
+    () => messages.filter(m => m.type === 'plan_request' && m.status === 'pending').sort((a, b) => a.createdAt - b.createdAt),
+    [messages],
+  );
+
+  const pendingTotal = activeGrowthTasks.length + pendingSpells.length + pending.length + pendingTasks.length + pendingPlanRequests.length;
   const supplyMessages = useMemo(
     () => messages.filter(m => m.type === 'supply').sort((a, b) => b.createdAt - a.createdAt),
     [messages],
@@ -689,6 +697,19 @@ export default function PlayerRoundTable() {
           downtimeInvites={downtimeInvites}
           characters={myChars}
           onPurchased={(msg) => { setSupplyNotice(msg); refreshAll(); }}
+        />
+      )}
+
+      {pendingPlanRequests.length > 0 && (
+        <DowntimePlanChoiceDialog
+          key={pendingPlanRequests[0].id}
+          messageId={pendingPlanRequests[0].id}
+          payload={pendingPlanRequests[0].payload as PlanRequestPayload}
+          onClose={refresh}
+          onDecided={(choice) => {
+            refresh();
+            if (choice === 'switch') navigate('/player/downtime');
+          }}
         />
       )}
     </div>

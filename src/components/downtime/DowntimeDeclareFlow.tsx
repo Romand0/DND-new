@@ -1,8 +1,10 @@
-// 休整计划声明分步向导（流程式，替代表单弹窗）：
-// 步骤 1 活动确认 → 2 承担角色 → 3 目标择取（按 kind 条件出现）→ 4 耗时与支出确认 + 续进度 → 提交。
-// 手作（crafting）提交走 DM 审批通道（decision-request），其余四类即时生效。
+// 休整计划声明分步向导（纠偏版：五类静态活动卡，玩家自行声明，无 DM 活动库）：
+// 步骤 1 活动类型 → 2 承担角色 → 3 目标择取（按 kind 条件出现）→ 4 耗时与支出确认（价格派生默认值可改）→ 提交。
+// 手作（crafting）提交走 DM 审批通道（decision-request），其余四类即时生效；
+// profession/recuperation 为持续型（ongoing），无完成目标，仅由 DM 收回入口或换活动终止。
+// resumePlan：携带旧计划快照重走声明（继续以前的活动），预填全部字段并直接落到确认步。
 import { useState } from 'react';
-import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, GraduationCap, Hammer, HeartPulse, ScrollText, Wrench } from 'lucide-react';
 import EquipmentPicker from '@/components/EquipmentPicker';
 import { isMagicGenerator } from '@/data/magicGenerators';
 import { isScrollEquipmentItem } from '@/data/spellScrolls';
@@ -11,7 +13,7 @@ import type { Character } from '@/types/character';
 import type { EquipmentItem } from '@/types/equipment';
 import type { DowntimeActivityKind, DowntimePlan } from '@/types/story';
 
-const KIND_LABEL: Record<DowntimeActivityKind, string> = {
+export const DOWNTIME_KIND_LABEL: Record<DowntimeActivityKind, string> = {
   crafting: '手作',
   profession: '专业实践',
   recuperation: '休养',
@@ -19,24 +21,23 @@ const KIND_LABEL: Record<DowntimeActivityKind, string> = {
   scrollScribing: '抄录卷轴',
 };
 
-export interface FlowActivity {
-  id: string;
-  label: string;
-  kind: DowntimeActivityKind;
-  targetText: string;
-  costDays: number;
-  dailyCostGp: number;
-  checkKind?: string;
-  dc?: number;
-}
+// 五类静态活动卡：即玩家声明内容本身（kind + 目标 + 工日 + 每日支出），无 DM 预置
+const KIND_CARDS: { kind: DowntimeActivityKind; icon: typeof Hammer; desc: string }[] = [
+  { kind: 'crafting', icon: Hammer, desc: '制作物品，需 DM 审批工具与条件' },
+  { kind: 'profession', icon: Wrench, desc: '持续型：以专长谋生，无固定产出' },
+  { kind: 'recuperation', icon: HeartPulse, desc: '持续型：每 3 工日触发一次休养检定' },
+  { kind: 'training', icon: GraduationCap, desc: '学习语言或工具熟练项' },
+  { kind: 'scrollScribing', icon: ScrollText, desc: '从卷轴库选定一条卷轴抄录' },
+];
 
 interface Props {
-  activity: FlowActivity;
   characters: Character[];
   /** 占用中的角色 id（pendingApproval/active），选择时提示 */
   occupyingCharacterIds: Set<string>;
-  /** 历史计划（同活动），供「继续以前的活动」延续进度 */
-  historyPlan?: DowntimePlan & { characterId: string };
+  /** 指定活动类型（跳过类型选择步） */
+  initialKind?: DowntimeActivityKind;
+  /** 旧计划快照（继续以前的活动）：预填全部字段并直接落到确认步 */
+  resumePlan?: DowntimePlan & { characterId: string };
   onClose: () => void;
   /** 声明成功回调（message 已含结果描述，调用方刷新投影） */
   onDeclared: (message: string) => void | Promise<void>;
@@ -46,47 +47,61 @@ interface Props {
 const isCraftableItem = (item: EquipmentItem): boolean =>
   !isMagicGenerator(item) && !isScrollEquipmentItem(item);
 
-export default function DowntimeDeclareFlow({ activity, characters, occupyingCharacterIds, historyPlan, onClose, onDeclared }: Props) {
-  const [step, setStep] = useState(1);
-  const [characterId, setCharacterId] = useState(characters[0]?.id ?? '');
-  const [target, setTarget] = useState<{ targetText: string; targetItemId?: string }>({ targetText: activity.targetText });
-  const [freeText, setFreeText] = useState('');
-  const [profKind, setProfKind] = useState<'tools' | 'languages'>('tools');
+// 价格派生（统一换算铜币 → gp）：工日 = 每 5 gp 折 1 工日向上取整至少 1；每日支出 = 半价原料按工日分摊取整
+function priceToGp(price: EquipmentItem['price']): number {
+  const { amount = 0, unit = 'gp' } = price ?? {};
+  const floored = Math.floor(amount);
+  const copper = unit === 'pp' ? floored * 1000 : unit === 'gp' ? floored * 100 : unit === 'ep' ? floored * 20 : unit === 'sp' ? floored * 10 : floored;
+  return copper / 100;
+}
+function deriveWorkdays(gp: number): number {
+  return Math.max(1, Math.ceil(gp / 5));
+}
+function deriveDailyGp(gp: number, workdays: number): number {
+  return Math.max(0, Math.round((gp / 2) / workdays));
+}
+
+export default function DowntimeDeclareFlow({ characters, occupyingCharacterIds, initialKind, resumePlan, onClose, onDeclared }: Props) {
+  // resumePlan 直接落到确认步（有目标类型为第 4 步，持续型为第 3 步）
+  const [step, setStep] = useState(resumePlan ? ((resumePlan.kind === 'crafting' || resumePlan.kind === 'scrollScribing' || resumePlan.kind === 'training') ? 4 : 3) : 1);
+  const [kind, setKind] = useState<DowntimeActivityKind | null>(initialKind ?? resumePlan?.kind ?? null);
+  const [characterId, setCharacterId] = useState(resumePlan?.characterId ?? '');
+  const [targetText, setTargetText] = useState(resumePlan?.targetText ?? '');
+  const [targetItemId, setTargetItemId] = useState<string | undefined>(resumePlan?.targetItemId);
+  const [profKind, setProfKind] = useState<'tools' | 'languages'>(resumePlan?.targetProficiencyKind ?? 'tools');
+  const [workdays, setWorkdays] = useState(resumePlan && !resumePlan.ongoing && resumePlan.workdayCost > 0 ? resumePlan.workdayCost : 1);
+  const [dailyGp, setDailyGp] = useState(resumePlan?.dailyCostGp ?? 0);
+  const [continueProgress, setContinueProgress] = useState(Boolean(resumePlan && resumePlan.progressWorkdays > 0));
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerMode, setPickerMode] = useState<'craft' | 'scroll' | 'tool'>('craft');
-  const [continueProgress, setContinueProgress] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
 
-  const kind = activity.kind;
-  const needsPickerTarget = kind === 'crafting' || kind === 'scrollScribing';
-  const needsProficiency = kind === 'training';
-  const canContinue = Boolean(
-    historyPlan
-    && historyPlan.activityId === activity.id
-    && historyPlan.status === 'revoked'
-    && historyPlan.progressWorkdays > 0
-    && historyPlan.progressWorkdays < activity.costDays,
-  );
-
-  const effectiveTargetText = (): string => {
-    if (needsProficiency) return freeText.trim();
-    if (kind === 'profession' || kind === 'recuperation') return activity.targetText || activity.label;
-    return target.targetText || freeText.trim();
-  };
+  const needsTarget = kind === 'crafting' || kind === 'scrollScribing' || kind === 'training';
+  const targetStepNo = 3;
+  const confirmStepNo = needsTarget ? 4 : 3;
+  const resumedProgress = resumePlan && continueProgress ? Math.max(0, Math.round(resumePlan.progressWorkdays)) : undefined;
 
   function handlePicked(item: EquipmentItem) {
     setPickerOpen(false);
-    if (pickerMode === 'scroll') {
-      setTarget({ targetText: item.name, targetItemId: item.id });
-      setFreeText(item.name);
-    } else if (pickerMode === 'tool') {
+    const gp = priceToGp(item.price);
+    if (pickerMode === 'tool') {
       setProfKind('tools');
-      setFreeText(item.name);
-    } else {
-      setTarget({ targetText: item.name, targetItemId: item.id });
-      setFreeText(item.name);
+      setTargetText(item.name);
+      setTargetItemId(undefined);
+      return;
     }
+    // 从库选定条目：按价格派生默认工日与支出（玩家可在确认步修改）
+    setTargetText(item.name);
+    setTargetItemId(item.id);
+    setWorkdays(deriveWorkdays(gp));
+    setDailyGp(deriveDailyGp(gp, deriveWorkdays(gp)));
+  }
+
+  function pickKind(k: DowntimeActivityKind) {
+    setKind(k);
+    setError('');
+    setStep(2);
   }
 
   function validateStep(current: number): string {
@@ -95,12 +110,9 @@ export default function DowntimeDeclareFlow({ activity, characters, occupyingCha
       if (occupyingCharacterIds.has(characterId)) return '该角色已有进行中的休整计划';
       return '';
     }
-    if (current === 3) {
-      if (needsProficiency && !freeText.trim()) return profKind === 'tools' ? '请输入工具名' : '请输入语言名';
-      if (needsPickerTarget) {
-        if (kind === 'scrollScribing' && !target.targetItemId) return '请从卷轴库选择卷轴';
-        if (!effectiveTargetText()) return '请选择或输入目标';
-      }
+    if (current === targetStepNo && needsTarget) {
+      if (kind === 'scrollScribing' && !targetItemId) return '请从卷轴库选择卷轴';
+      if (!targetText.trim()) return kind === 'training' ? (profKind === 'tools' ? '请输入工具名' : '请输入语言名') : '请选择或输入目标';
       return '';
     }
     return '';
@@ -114,40 +126,65 @@ export default function DowntimeDeclareFlow({ activity, characters, occupyingCha
   }
 
   async function submit() {
-    if (!characterId) { setError('请选择角色'); return; }
+    if (!kind || !characterId) { setError('数据不完整，请重新选择'); return; }
     setSending(true);
     setError('');
     try {
       if (kind === 'crafting') {
-        const t = effectiveTargetText();
+        const t = targetText.trim();
         if (!t) { setError('请选择或输入制作目标'); return; }
         await declareDowntimeCraft({
           characterId,
           decisionKind: 'downtime_craft',
           decisionLabel: `手作审批：${t}`,
-          note: `活动「${activity.label}」· 需 ${activity.costDays} 个工日${activity.dailyCostGp > 0 ? ` · 每日 ${activity.dailyCostGp} gp` : ''}`,
+          note: `需 ${Math.max(1, Math.round(workdays))} 个工日${dailyGp > 0 ? ` · 每日 ${Math.round(dailyGp)} gp` : ''}`,
           downtimeCraft: {
-            activityId: activity.id,
-            activityLabel: activity.label,
             kind: 'crafting',
             targetText: t,
-            ...(target.targetItemId ? { targetItemId: target.targetItemId } : {}),
-            workdayCost: activity.costDays,
-            ...(activity.dailyCostGp > 0 ? { dailyCostGp: activity.dailyCostGp } : {}),
+            ...(targetItemId ? { targetItemId } : {}),
+            workdayCost: Math.max(1, Math.round(workdays)),
+            ...(dailyGp > 0 ? { dailyCostGp: Math.round(dailyGp) } : {}),
           },
         });
         await onDeclared('手作申请已提交，等待 DM 审批');
         return;
       }
-      const body = {
-        characterId,
-        activityId: activity.id,
-        ...(needsProficiency ? { targetText: freeText.trim(), targetProficiencyName: freeText.trim(), targetProficiencyKind: profKind } : {}),
-        ...(needsPickerTarget && target.targetItemId ? { targetText: target.targetText || freeText.trim(), targetItemId: target.targetItemId } : {}),
-        ...(canContinue && continueProgress ? { continueProgress: historyPlan!.progressWorkdays } : {}),
-      };
-      await declareDowntimePlan(body);
-      await onDeclared(`已声明「${effectiveTargetText() || activity.label}」，以今天为第 1 天开始计时`);
+      if (kind === 'profession' || kind === 'recuperation') {
+        await declareDowntimePlan({
+          characterId,
+          kind,
+          targetText: DOWNTIME_KIND_LABEL[kind],
+          ongoing: true,
+          ...(resumedProgress ? { continueProgress: resumedProgress } : {}),
+        });
+        await onDeclared(`已声明「${DOWNTIME_KIND_LABEL[kind]}」，以今天为第 1 天开始计时`);
+        return;
+      }
+      const t = targetText.trim();
+      if (kind === 'training') {
+        await declareDowntimePlan({
+          characterId,
+          kind: 'training',
+          targetText: t,
+          targetProficiencyName: t,
+          targetProficiencyKind: profKind,
+          workdayCost: Math.max(1, Math.round(workdays)),
+          ...(dailyGp > 0 ? { dailyCostGp: Math.round(dailyGp) } : {}),
+          ...(resumedProgress ? { continueProgress: resumedProgress } : {}),
+        });
+      } else {
+        if (!targetItemId) { setError('请从卷轴库选择卷轴'); return; }
+        await declareDowntimePlan({
+          characterId,
+          kind: 'scrollScribing',
+          targetText: t,
+          targetItemId,
+          workdayCost: Math.max(1, Math.round(workdays)),
+          ...(dailyGp > 0 ? { dailyCostGp: Math.round(dailyGp) } : {}),
+          ...(resumedProgress ? { continueProgress: resumedProgress } : {}),
+        });
+      }
+      await onDeclared(`已声明「${t}」，以今天为第 1 天开始计时`);
     } catch (e: any) {
       setError(e?.message || '声明失败，请重试');
     } finally {
@@ -155,9 +192,7 @@ export default function DowntimeDeclareFlow({ activity, characters, occupyingCha
     }
   }
 
-  const stepTitles = ['确认活动', '选择角色', ...(needsPickerTarget || needsProficiency ? ['确定目标'] : []), '确认耗时与支出'];
-  const targetStepNo = 3;
-  const confirmStepNo = needsPickerTarget || needsProficiency ? 4 : 3;
+  const stepTitles = ['选择活动', '选择角色', ...(needsTarget ? ['确定目标'] : []), '确认声明'];
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
@@ -187,17 +222,26 @@ export default function DowntimeDeclareFlow({ activity, characters, occupyingCha
 
         {step === 1 && (
           <div className="space-y-2">
-            <h3 className="text-sm font-bold dark:text-text-dark light:text-text-light">新的活动：{activity.label || KIND_LABEL[kind]}</h3>
-            <div className="rounded-lg border p-2.5 space-y-1 text-xs dark:border-border-dark light:border-border-light">
-              <div className="flex gap-2"><span className="text-gray-400 shrink-0">类型</span><span className="dark:text-text-dark light:text-text-light">{KIND_LABEL[kind]}</span></div>
-              {activity.targetText && <div className="flex gap-2"><span className="text-gray-400 shrink-0">目标</span><span className="dark:text-text-dark light:text-text-light">{activity.targetText}</span></div>}
-              <div className="flex gap-2"><span className="text-gray-400 shrink-0">耗时</span><span className="dark:text-text-dark light:text-text-light">{activity.costDays} 个工日（每天至多记 1 工日）</span></div>
-              {activity.dailyCostGp > 0 && <div className="flex gap-2"><span className="text-gray-400 shrink-0">支出</span><span className="dark:text-text-dark light:text-text-light">每日 {activity.dailyCostGp} gp</span></div>}
-              {activity.checkKind && <div className="flex gap-2"><span className="text-gray-400 shrink-0">检定</span><span className="dark:text-text-dark light:text-text-light">{activity.checkKind}{activity.dc ? ` DC${activity.dc}` : ''}</span></div>}
-              {kind === 'crafting' && <p className="text-amber-500">该活动需 DM 审批后生效</p>}
-              {kind === 'recuperation' && <p className="text-gray-400">每累计 3 个工日触发一次休养检定</p>}
+            <h3 className="text-sm font-bold dark:text-text-dark light:text-text-light">新的活动</h3>
+            <div className="grid grid-cols-1 gap-1.5">
+              {KIND_CARDS.map(card => {
+                const Icon = card.icon;
+                return (
+                  <button
+                    key={card.kind}
+                    onClick={() => pickKind(card.kind)}
+                    className="flex items-start gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors hover:border-primary hover:bg-primary/5 dark:border-border-dark light:border-border-light dark:bg-card-dark light:bg-card-light"
+                  >
+                    <Icon className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                    <div className="min-w-0">
+                      <div className="text-sm font-medium dark:text-text-dark light:text-text-light">{DOWNTIME_KIND_LABEL[card.kind]}</div>
+                      <div className="text-[11px] dark:text-gray-400 light:text-text-light-muted mt-0.5">{card.desc}</div>
+                    </div>
+                    <ArrowRight className="w-3.5 h-3.5 text-gray-400 ml-auto mt-0.5 shrink-0" />
+                  </button>
+                );
+              })}
             </div>
-            <p className="text-[11px] dark:text-gray-500 light:text-text-light-muted">提交后以今天作为第 1 天开始独立计时。</p>
           </div>
         )}
 
@@ -229,20 +273,21 @@ export default function DowntimeDeclareFlow({ activity, characters, occupyingCha
           </div>
         )}
 
-        {step === targetStepNo && (needsPickerTarget || needsProficiency) && (
+        {step === targetStepNo && needsTarget && (
           <div className="space-y-2">
             <h3 className="text-sm font-bold dark:text-text-dark light:text-text-light">确定目标</h3>
-            {needsPickerTarget && (
+            {(kind === 'crafting' || kind === 'scrollScribing') && (
               <div className="space-y-1.5">
                 <label className="text-xs dark:text-gray-400 light:text-text-light-muted">
-                  {kind === 'scrollScribing' ? '选择卷轴' : '选择物品或自由输入'}
+                  {kind === 'scrollScribing' ? '选择卷轴（唯一来源）' : '选择物品或自由输入'}
                 </label>
                 <div className="flex gap-2">
                   <input
-                    value={freeText}
-                    onChange={e => { setFreeText(e.target.value); setTarget(t => ({ ...t, targetText: e.target.value, targetItemId: undefined })); }}
+                    value={targetText}
+                    onChange={e => { setTargetText(e.target.value); setTargetItemId(undefined); }}
+                    disabled={kind === 'scrollScribing'}
                     placeholder={kind === 'scrollScribing' ? '需从卷轴库选择' : '制作目标名称'}
-                    className="flex-1 px-2.5 py-1.5 rounded-lg border text-sm dark:border-border-dark light:border-border-light dark:bg-black/20 light:bg-bg-light-2 dark:text-text-dark light:text-text-light"
+                    className="flex-1 px-2.5 py-1.5 rounded-lg border text-sm dark:border-border-dark light:border-border-light dark:bg-black/20 light:bg-bg-light-2 dark:text-text-dark light:text-text-light disabled:opacity-60"
                   />
                   <button
                     onClick={() => { setPickerMode(kind === 'scrollScribing' ? 'scroll' : 'craft'); setPickerOpen(true); }}
@@ -251,9 +296,12 @@ export default function DowntimeDeclareFlow({ activity, characters, occupyingCha
                     从库选择
                   </button>
                 </div>
+                {kind === 'crafting' && (
+                  <p className="text-[11px] dark:text-gray-500 light:text-text-light-muted">需 DM 审批；审批页会展示角色背包中的工具供核对</p>
+                )}
               </div>
             )}
-            {needsProficiency && (
+            {kind === 'training' && (
               <div className="space-y-1.5">
                 <div className="flex gap-1.5">
                   <button
@@ -276,8 +324,8 @@ export default function DowntimeDeclareFlow({ activity, characters, occupyingCha
                   </button>
                 </div>
                 <input
-                  value={freeText}
-                  onChange={e => setFreeText(e.target.value)}
+                  value={targetText}
+                  onChange={e => { setTargetText(e.target.value); setTargetItemId(undefined); }}
                   placeholder={profKind === 'tools' ? '工具名（如 铁匠工具）' : '语言名（如 龙语）'}
                   className="w-full px-2.5 py-1.5 rounded-lg border text-sm dark:border-border-dark light:border-border-light dark:bg-black/20 light:bg-bg-light-2 dark:text-text-dark light:text-text-light"
                 />
@@ -286,16 +334,49 @@ export default function DowntimeDeclareFlow({ activity, characters, occupyingCha
           </div>
         )}
 
-        {step === confirmStepNo && (
+        {step === confirmStepNo && kind && (
           <div className="space-y-2">
-            <h3 className="text-sm font-bold dark:text-text-dark light:text-text-light">确认耗时与支出</h3>
+            <h3 className="text-sm font-bold dark:text-text-dark light:text-text-light">确认声明</h3>
             <div className="rounded-lg border p-2.5 space-y-1 text-xs dark:border-border-dark light:border-border-light">
               <div className="flex gap-2"><span className="text-gray-400 shrink-0">角色</span><span className="dark:text-text-dark light:text-text-light">{characters.find(c => c.id === characterId)?.name ?? '?'}</span></div>
-              <div className="flex gap-2"><span className="text-gray-400 shrink-0">目标</span><span className="dark:text-text-dark light:text-text-light">{effectiveTargetText() || activity.label}</span></div>
-              <div className="flex gap-2"><span className="text-gray-400 shrink-0">耗时</span><span className="dark:text-text-dark light:text-text-light">{activity.costDays} 个工日</span></div>
-              {activity.dailyCostGp > 0 && <div className="flex gap-2"><span className="text-gray-400 shrink-0">支出</span><span className="dark:text-text-dark light:text-text-light">每日 {activity.dailyCostGp} gp（欠费当日 0 进度）</span></div>}
+              <div className="flex gap-2"><span className="text-gray-400 shrink-0">类型</span><span className="dark:text-text-dark light:text-text-light">{DOWNTIME_KIND_LABEL[kind]}</span></div>
+              {needsTarget && <div className="flex gap-2"><span className="text-gray-400 shrink-0">目标</span><span className="dark:text-text-dark light:text-text-light">{targetText.trim() || '（未填）'}</span></div>}
+              {needsTarget && (
+                <>
+                  <div className="flex items-center gap-2">
+                    <span className="text-gray-400 shrink-0">耗时</span>
+                    <input
+                      type="number"
+                      min={1}
+                      value={workdays}
+                      onChange={e => setWorkdays(Math.max(1, Math.round(Number(e.target.value) || 1)))}
+                      className="w-16 px-1.5 py-0.5 rounded-lg border text-xs dark:border-border-dark light:border-border-light dark:bg-black/20 light:bg-bg-light-2 dark:text-text-dark light:text-text-light"
+                    />
+                    <span className="dark:text-gray-400 light:text-text-light-muted">个工日（每天至多记 1 工日）</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-gray-400 shrink-0">支出</span>
+                    <input
+                      type="number"
+                      min={0}
+                      value={dailyGp}
+                      onChange={e => setDailyGp(Math.max(0, Math.round(Number(e.target.value) || 0)))}
+                      className="w-16 px-1.5 py-0.5 rounded-lg border text-xs dark:border-border-dark light:border-border-light dark:bg-black/20 light:bg-bg-light-2 dark:text-text-dark light:text-text-light"
+                    />
+                    <span className="dark:text-gray-400 light:text-text-light-muted">gp / 天（欠费当日 0 进度）</span>
+                  </div>
+                  {targetItemId && (
+                    <p className="text-[11px] dark:text-gray-500 light:text-text-light-muted">工日与支出已按条目价格派生默认值，可修改</p>
+                  )}
+                </>
+              )}
+              {!needsTarget && (
+                <p className="text-[11px] dark:text-gray-500 light:text-text-light-muted">
+                  持续型活动：无固定完成时间，直到 DM 收回休整期入口或你更换活动为止。
+                </p>
+              )}
             </div>
-            {canContinue && (
+            {resumePlan && (resumePlan.progressWorkdays > 0 || resumePlan.ongoing) && (
               <label className="flex items-start gap-2 rounded-lg border border-primary/40 bg-primary/5 px-2.5 py-1.5 text-xs cursor-pointer">
                 <input
                   type="checkbox"
@@ -303,7 +384,7 @@ export default function DowntimeDeclareFlow({ activity, characters, occupyingCha
                   onChange={e => setContinueProgress(e.target.checked)}
                 />
                 <span className="dark:text-text-dark light:text-text-light">
-                  继续以前的活动：沿用「{historyPlan!.targetText}」的进度 {historyPlan!.progressWorkdays}/{activity.costDays} 工日
+                  继续以前的活动：沿用「{resumePlan.targetText}」的进度 {resumePlan.progressWorkdays}{resumePlan.ongoing ? '' : `/${resumePlan.workdayCost}`} 工日
                 </span>
               </label>
             )}

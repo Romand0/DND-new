@@ -1,9 +1,9 @@
-// 休整活动库 / 运行态统一读写助手（downtime-activity 列表 + downtime-state 单例）。
+// 休整运行态统一读写助手（downtime-state 单例）。
+// 纠偏版：活动库（downtime-activity 制品）已废弃——活动由玩家自行声明，此处不再读取。
 // 兼容旧数据：读不到运行态行时回落旧休整场景 downtimeInfo（前端迁移前的兜底）。
-import { normalizeDowntimeActivity, normalizeDowntimeInfo } from './_shared';
+import { normalizeDowntimeInfo } from './_shared';
 
 export const DOWNTIME_STATE_KIND = 'downtime-state';
-export const DOWNTIME_ACTIVITY_KIND = 'downtime-activity';
 export const DOWNTIME_STATE_ID = 'singleton';
 
 const STORY_KIND = 'story';
@@ -17,7 +17,6 @@ export interface DowntimeSnapshot {
   updatedAt: number;
   /** 是否来自旧场景兜底（写入后即迁移为运行态行） */
   legacy: boolean;
-  activities: any[];
 }
 
 function normalizeInvitations(raw: any, isolations: Record<string, any>): Record<string, { characterId: string; dispatchedAt: number }> {
@@ -88,22 +87,6 @@ async function readLegacyDowntime(env: any, campaignId: string): Promise<{ downt
   return { downtime: null, sceneId };
 }
 
-async function readActivityRows(env: any, campaignId: string): Promise<any[]> {
-  const result = await env.DB
-    .prepare('SELECT id, data FROM campaign_artifacts WHERE campaign_id = ? AND kind = ?')
-    .bind(campaignId, DOWNTIME_ACTIVITY_KIND)
-    .all();
-  const list: any[] = [];
-  for (const row of result.results || []) {
-    try {
-      const parsed = JSON.parse((row as any).data);
-      const normalized = normalizeDowntimeActivity({ ...parsed, id: (row as any).id ?? parsed?.id });
-      list.push(normalized);
-    } catch { continue; }
-  }
-  return list;
-}
-
 /** 读取当前休整运行态快照（运行态行优先，缺失时回落旧休整场景） */
 export async function loadDowntimeSnapshot(env: any, campaignId: string): Promise<DowntimeSnapshot> {
   const stateRow = await env.DB
@@ -118,7 +101,6 @@ export async function loadDowntimeSnapshot(env: any, campaignId: string): Promis
       days: raw?.days,
       isolations: raw?.isolations,
     }) ?? {};
-    const activities = await readActivityRows(env, campaignId);
     const isolations = info.isolations ?? {};
     return {
       invitations: normalizeInvitations(raw?.invitations ?? raw?.portalOpen, isolations),
@@ -126,16 +108,14 @@ export async function loadDowntimeSnapshot(env: any, campaignId: string): Promis
       dispatches: normalizeDispatches(raw?.dispatches),
       updatedAt: typeof raw?.updatedAt === 'number' && Number.isFinite(raw.updatedAt) ? raw.updatedAt : 0,
       legacy: false,
-      activities,
     };
   }
 
   const { downtime } = await readLegacyDowntime(env, campaignId);
   if (!downtime) {
-    return { invitations: {}, isolations: {}, dispatches: {}, updatedAt: 0, legacy: true, activities: [] };
+    return { invitations: {}, isolations: {}, dispatches: {}, updatedAt: 0, legacy: true };
   }
   const normalized = normalizeDowntimeInfo(downtime) ?? {};
-  const activities = (normalized.activities ?? []).map((a: any) => normalizeDowntimeActivity(a));
   const dispatches: Record<string, { messageIds: string[]; dispatchedAt: number }> = {};
   for (const act of normalized.activities ?? []) {
     if (act?.id && Array.isArray(act.taskMessageIds) && act.taskMessageIds.length > 0) {
@@ -149,7 +129,6 @@ export async function loadDowntimeSnapshot(env: any, campaignId: string): Promis
     dispatches,
     updatedAt: 0,
     legacy: true,
-    activities,
   };
 }
 
@@ -180,16 +159,30 @@ export async function writeDowntimeState(
   return payload;
 }
 
-/** 玩家侧活动公开投影（隐藏 rewardNote / taskMessageIds / 承担名单） */
-export function projectActivityForPortal(a: any) {
-  return {
-    id: a.id,
-    label: a.label,
-    kind: a.kind ?? 'crafting',
-    targetText: a.targetText ?? '',
-    costDays: a.costDays ?? 0,
-    dailyCostGp: a.dailyCostGp ?? 0,
-    checkKind: a.checkKind,
-    dc: a.dc,
+/**
+ * 撤回角色的进行中计划（plan → planHistory，status='revoked'，进度保留在归档里）。
+ * 隔离/计时/条目保留（休整期未结束），玩家可立即声明新活动。
+ * 供 plan-decision（玩家「换个活动」）与 downtime-revoke 端点共用。
+ */
+export async function revokeIsolationPlan(
+  env: any,
+  campaignId: string,
+  characterId: string,
+  userId: string,
+): Promise<{ ok: boolean; plan?: any }> {
+  const snapshot = await loadDowntimeSnapshot(env, campaignId);
+  const isolation = snapshot.isolations?.[characterId];
+  if (!isolation?.plan) return { ok: false };
+  const plan = { ...isolation.plan, status: 'revoked' };
+  const nextState = {
+    ...isolation,
+    plan: undefined,
+    planHistory: [...(isolation.planHistory ?? []), plan],
   };
+  await writeDowntimeState(env, campaignId, userId, {
+    invitations: snapshot.invitations,
+    isolations: { ...snapshot.isolations, [characterId]: nextState },
+    dispatches: snapshot.dispatches,
+  });
+  return { ok: true, plan };
 }

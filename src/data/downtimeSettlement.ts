@@ -32,6 +32,8 @@ export interface SettlementResult {
 }
 
 function clampProgress(plan: DowntimePlan, progress: number): DowntimePlan {
+  // 持续型计划（profession/recuperation）无完成上限：progress 不封顶
+  if (plan.ongoing) return { ...plan, progressWorkdays: progress };
   const capped = Math.min(progress, plan.workdayCost);
   return { ...plan, progressWorkdays: capped };
 }
@@ -65,7 +67,7 @@ export function settlePlanDay(input: SettlementInput): SettlementResult {
 
   const progressed = clampProgress(plan, progress);
   progress = progressed.progressWorkdays;
-  const completed = progress >= plan.workdayCost;
+  const completed = !plan.ongoing && progress >= plan.workdayCost;
 
   return {
     credited,

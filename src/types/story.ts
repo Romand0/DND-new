@@ -92,7 +92,8 @@ export interface StoryDowntimeActivity {
 
 /** 玩家侧休整计划：声明 → 逐日结算 → 完成产出 / 撤回保留进度 */
 export interface DowntimePlan {
-  activityId: string;
+  /** 旧活动库条目 id（纠偏后计划由玩家声明产生；仅旧快照保留，新声明为空） */
+  activityId?: string;
   kind: DowntimeActivityKind;
   targetText: string;
   targetItemId?: string;
@@ -100,6 +101,8 @@ export interface DowntimePlan {
   targetProficiencyKind?: 'tools' | 'languages';
   workdayCost: number;
   dailyCostGp?: number;
+  /** 持续型计划（profession/recuperation）：无完成目标，progress 不封顶，仅由收回入口/换活动终止 */
+  ongoing?: boolean;
   progressWorkdays: number;
   /** 距下次休养检定触发的已计工日（recuperation 专用） */
   recuperationCounter: number;

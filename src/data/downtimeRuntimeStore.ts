@@ -11,7 +11,6 @@ import { getCampaignId, scopedKey } from '@/data/campaignScope';
 import { queueSingletonPut, pullArtifactsOnce } from '@/data/artifactSync';
 import storyStore from '@/data/storyStore';
 import storyNowStore from '@/data/storyNowStore';
-import downtimeActivityStore from '@/data/downtimeActivityStore';
 
 const storageKey = () => scopedKey('dnd-downtime-state');
 const MIGRATED_KEY = () => scopedKey('dnd-downtime-migrated');
@@ -140,9 +139,9 @@ function ensureMigrated(): void {
       const picked = allDowntime.find(e => e.scene.id === now.sceneId) ?? allDowntime[0];
       if (picked) {
         const dt = picked.scene.downtimeInfo ?? {};
-        const legacyActivities = Array.isArray(dt.activities) ? dt.activities : [];
-        downtimeActivityStore.importLegacy(legacyActivities);
+        // 纠偏版迁移：只搬运行态（邀请/隔离/投送），活动库已废弃由玩家声明替代
         const dispatches: Record<string, DowntimeDispatchRecord> = {};
+        const legacyActivities: any[] = Array.isArray(dt.activities) ? dt.activities : [];
         for (const act of legacyActivities) {
           if (act?.id && Array.isArray(act.taskMessageIds) && act.taskMessageIds.length > 0) {
             dispatches[act.id] = { messageIds: [...act.taskMessageIds], dispatchedAt: picked.scene.updatedAt ?? Date.now() };

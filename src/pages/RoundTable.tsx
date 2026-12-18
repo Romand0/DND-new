@@ -1219,7 +1219,6 @@ function DecisionRequestCard({
       throw new Error('该角色已有进行中的休整计划，请先撤回后再批准');
     }
     const plan = {
-      activityId: craft.activityId,
       kind: 'crafting' as const,
       targetText: craft.targetText,
       ...(craft.targetItemId ? { targetItemId: craft.targetItemId } : {}),
