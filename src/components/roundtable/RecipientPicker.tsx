@@ -11,6 +11,8 @@ export interface RecipientOption {
   disabled?: boolean;
   /** 参与搜索的文本，默认取 primary + secondary */
   searchText?: string;
+  /** 行内操作区（如投送/收回按钮）；点击不触发勾选 */
+  action?: ReactNode;
 }
 
 interface Props {
@@ -127,6 +129,15 @@ export default function RecipientPicker({
                   </span>
                 )}
               </span>
+              {o.action && (
+                // 行内按钮在 label 内，preventDefault 阻止 label 默认的勾选转发
+                <span
+                  className="shrink-0 self-center"
+                  onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}
+                >
+                  {o.action}
+                </span>
+              )}
             </label>
           );
         })}
