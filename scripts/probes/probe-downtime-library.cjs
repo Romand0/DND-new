@@ -96,10 +96,8 @@ async function main() {
     "  const storyNowStore = (await jiti.import('@/data/storyNowStore')).default;",
     "  storyNowStore.update({ sceneId: legacyScene.id });",
     "  const runtimeStore = (await jiti.import('@/data/downtimeRuntimeStore')).default;",
-    "  const activityStore = (await jiti.import('@/data/downtimeActivityStore')).default;",
     "  const rt = runtimeStore.get();",
-    "  const acts = activityStore.getAll();",
-    "  const out = { ok: rt.invitations['legacy-char']?.characterId === 'legacy-char' && rt.isolations['legacy-char']?.timerDays === 2 && rt.dispatches['legacy-act']?.messageIds?.[0] === 'old-m1' && acts.length === 0, rt, actsCount: acts.length, migrated: localStorage.getItem(scopedKey('dnd-downtime-migrated')) };",
+    "  const out = { ok: rt.invitations['legacy-char']?.characterId === 'legacy-char' && rt.isolations['legacy-char']?.timerDays === 2 && rt.dispatches['legacy-act']?.messageIds?.[0] === 'old-m1', migrated: localStorage.getItem(scopedKey('dnd-downtime-migrated')) };",
     "  console.log(JSON.stringify(out));",
     "  process.exit(out.ok ? 0 : 1);",
     "})().catch(e => { console.error(e); process.exit(2); });",
@@ -118,7 +116,16 @@ async function main() {
   check('legacy migration imports runtime only (no activities)', childOk && parsed?.ok === true, { childOk, out: childOut.slice(0, 600) });
   check('legacy migration sets migrated flag', Boolean(parsed?.migrated), parsed?.migrated);
 
-  // ---------- 3. 源码级停用断言：UI/结算/迁移/后端不再依赖活动库与投送通道 ----------
+  // ---------- 3. 源码级停用断言：活动库/投送通道/旧弹窗文件已删除，UI/结算/后端零残留 ----------
+  const removedFiles = [
+    'data/downtimeActivityStore.ts',
+    'lib/storyDispatch.ts',
+    'components/downtime/DeclareDialog.tsx',
+    'components/downtime/DowntimeCloseDialog.tsx',
+  ];
+  for (const f of removedFiles) {
+    check(`停用文件已删除 ${f}`, !fs.existsSync(path.join(SRC, f)), f);
+  }
   const settlementApplySrc = readSrc('lib/downtimeSettlementApply.ts');
   check('结算编排不再依赖活动库', !settlementApplySrc.includes('downtimeActivityStore'), 'downtimeSettlementApply.ts');
   const panelSrc = readSrc('components/downtime/DowntimePanel.tsx');
