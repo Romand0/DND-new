@@ -1207,12 +1207,12 @@ function DecisionRequestCard({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
 
-  /** 手作审批通过：把声明数据激活为隔离态计划（写入休整运行态） */
+  /** 手作审批通过：把声明数据激活为隔离态计划（写入休整运行态）。入口校验：该角色存在投送的休整期邀请 */
   const activateDowntimeCraft = async (): Promise<void> => {
     const craft = payload.downtimeCraft;
     if (!craft) throw new Error('审批数据缺失（downtimeCraft）');
     const runtime = downtimeRuntimeStore.get();
-    if (runtime.portalOpen !== true) throw new Error('休整期入口已关闭，无法激活计划');
+    if (!runtime.invitations?.[payload.characterId]) throw new Error('休整期入口未对该角色投送，无法激活计划');
     const isolations = { ...(runtime.isolations ?? {}) };
     const existing = isolations[payload.characterId];
     if (existing?.plan && (existing.plan.status === 'pendingApproval' || existing.plan.status === 'active')) {
@@ -1231,11 +1231,12 @@ function DecisionRequestCard({
       declaredAt: Date.now(),
       status: 'active' as const,
     };
+    // 与 downtime-plan 端点同口径：激活即全新计时，以当天为第 1 天
     isolations[payload.characterId] = {
       characterId: payload.characterId,
       isolated: true,
-      timerDays: existing?.timerDays ?? 0,
-      entries: existing?.entries ?? [],
+      timerDays: 0,
+      entries: [],
       plan,
       planHistory: existing?.planHistory ?? [],
     };

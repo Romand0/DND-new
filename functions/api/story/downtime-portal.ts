@@ -1,6 +1,7 @@
 // 休整期入口投影：玩家侧唯一休整数据通道（GET /api/story/downtime-portal）。
 // 数据源：downtime-state（运行态单例）+ downtime-activity（活动库列表）；缺运行态行时回落旧休整场景。
 // 权限：登录 + 团组成员；活动只投影公开字段（隐藏 rewardNote / taskMessageIds / 承担名单）。
+// my 段：绑定角色视角的入口邀请 + 隔离态（桌面实时剩余时间由前端本地计算）。
 import { authenticateRequest, errorResponse, getCampaignContext, jsonResponse, handleOptions } from '../../_utils';
 import { loadDowntimeSnapshot, projectActivityForPortal } from './_downtime';
 
@@ -27,18 +28,35 @@ export async function onRequestGet(context: { request: Request; env: any }): Pro
 
     const plans: any[] = [];
     const planHistory: any[] = [];
+    const my: any[] = [];
+    let portalOpen = false;
     for (const row of boundResult.results || []) {
       const state = snapshot.isolations?.[row.id];
       if (state?.plan) plans.push({ characterId: row.id, characterName: row.name, ...state.plan });
       for (const p of state?.planHistory ?? []) planHistory.push({ characterId: row.id, characterName: row.name, ...p });
+      const invitation = snapshot.invitations?.[row.id] ?? null;
+      if (invitation) portalOpen = true;
+      my.push({
+        characterId: row.id,
+        characterName: row.name,
+        invitation: invitation ? { dispatchedAt: invitation.dispatchedAt } : null,
+        isolation: state
+          ? {
+              timerDays: state.timerDays ?? 0,
+              entries: Array.isArray(state.entries) ? state.entries : [],
+              ...(state.plan ? { plan: state.plan } : {}),
+              ...(Array.isArray(state.planHistory) ? { planHistory: state.planHistory } : {}),
+            }
+          : null,
+      });
     }
 
     return jsonResponse({
-      portalOpen: snapshot.portalOpen,
-      days: snapshot.days,
+      portalOpen,
       activities,
       plans,
       planHistory,
+      my,
     });
   } catch (e: any) {
     return errorResponse(e.message || '投影失败', 500);

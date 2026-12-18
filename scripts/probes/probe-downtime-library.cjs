@@ -68,8 +68,10 @@ async function main() {
   check('subscribe notified on save', notified >= 1, notified);
 
   // ---------- 2. 运行态存读与分项写入 ----------
-  runtimeStore.update({ days: 5, portalOpen: true });
-  check('runtime setDays/portalOpen', runtimeStore.get().days === 5 && runtimeStore.get().portalOpen === true, runtimeStore.get());
+  runtimeStore.setInvitation('c1', { characterId: 'c1', dispatchedAt: 123 });
+  check('runtime setInvitation', runtimeStore.get().invitations['c1']?.dispatchedAt === 123, runtimeStore.get().invitations);
+  runtimeStore.setInvitation('c1', null);
+  check('runtime clears invitation', !runtimeStore.get().invitations['c1'], runtimeStore.get().invitations);
   runtimeStore.setDispatch('act-x', { messageIds: ['m1', 'm2'], dispatchedAt: 123 });
   check('runtime setDispatch', runtimeStore.get().dispatches['act-x']?.messageIds.length === 2, runtimeStore.get().dispatches);
   runtimeStore.clearDispatch('act-x');
@@ -128,7 +130,7 @@ async function main() {
     "  const activityStore = (await jiti.import('@/data/downtimeActivityStore')).default;",
     "  const rt = runtimeStore.get();",
     "  const acts = activityStore.getAll();",
-    "  const out = { ok: rt.portalOpen === true && rt.days === 8 && rt.isolations['legacy-char']?.timerDays === 2 && rt.dispatches['legacy-act']?.messageIds?.[0] === 'old-m1' && acts.length === 2 && acts.some(a => a.id === 'legacy-act' && a.label === '旧手作'), rt, acts, migrated: localStorage.getItem(scopedKey('dnd-downtime-migrated')) };",
+    "  const out = { ok: rt.invitations['legacy-char']?.characterId === 'legacy-char' && rt.isolations['legacy-char']?.timerDays === 2 && rt.dispatches['legacy-act']?.messageIds?.[0] === 'old-m1' && acts.length === 2 && acts.some(a => a.id === 'legacy-act' && a.label === '旧手作'), rt, acts, migrated: localStorage.getItem(scopedKey('dnd-downtime-migrated')) };",
     "  console.log(JSON.stringify(out));",
     "  process.exit(out.ok ? 0 : 1);",
     "})().catch(e => { console.error(e); process.exit(2); });",

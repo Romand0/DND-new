@@ -16,24 +16,38 @@ export function pickDowntimeDeskTasks(
   });
 }
 
+/** 桌面「休整期入口」：按角色投送的邀请（DM 投送出现 / 收回消失） */
+export interface DowntimeDeskInvite {
+  characterId: string;
+  characterName: string;
+  /** 已结算天数（ongoing 日 = timerDays + 1） */
+  timerDays: number;
+  /** 当日已记非休整耗时条目（前端实时计算剩余可用时间用） */
+  entries: { downtimeDay: number; minutes: number }[];
+}
+
 export interface PlayerDeskTopics {
   combat: CurrentSpectateRoom | null;
   shops: Shop[];
   downtimeTasks: TableMessage[];
+  downtimeInvites: DowntimeDeskInvite[];
   isEmpty: boolean;
 }
 
-/** 桌面主题聚合：三类入口任一非空即非空桌面 */
+/** 桌面主题聚合：四类入口任一非空即非空桌面 */
 export function buildPlayerDeskTopics(input: {
   currentRoom: CurrentSpectateRoom | null;
   shops: Shop[];
   downtimeTasks: TableMessage[];
+  downtimeInvites?: DowntimeDeskInvite[];
 }): PlayerDeskTopics {
   const { currentRoom, shops, downtimeTasks } = input;
+  const downtimeInvites = input.downtimeInvites ?? [];
   return {
     combat: currentRoom,
     shops,
     downtimeTasks,
-    isEmpty: !currentRoom && shops.length === 0 && downtimeTasks.length === 0,
+    downtimeInvites,
+    isEmpty: !currentRoom && shops.length === 0 && downtimeTasks.length === 0 && downtimeInvites.length === 0,
   };
 }

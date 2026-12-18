@@ -38,7 +38,7 @@ export function totalCreditedWorkdays(entries: DowntimeTimeEntry[], days: number
   return total;
 }
 
-/** 追加一条非休整耗时条目（返回新状态，不修改入参） */
+/** 追加一条非休整耗时条目（返回新状态，不修改入参）。条目记在 ongoing 日 = timerDays + 1（已结算天数不含当日） */
 export function recordTimeEntry(
   state: CharacterDowntimeState,
   source: DowntimeTimeSource,
@@ -48,7 +48,7 @@ export function recordTimeEntry(
 ): CharacterDowntimeState {
   const min = Math.max(0, Math.round(minutes));
   if (min <= 0) return state;
-  const day = Math.max(1, state.timerDays);
+  const day = Math.max(1, (state.timerDays ?? 0) + 1);
   return {
     ...state,
     entries: [
@@ -62,6 +62,42 @@ export function recordTimeEntry(
       },
     ],
   };
+}
+
+/** 当前 ongoing 日编号（1-based）：已结算 timerDays 天，正在进行的第 timerDays + 1 天 */
+export function currentDowntimeDay(state: Pick<CharacterDowntimeState, 'timerDays'>): number {
+  return Math.max(1, (state.timerDays ?? 0) + 1);
+}
+
+/** 某角色当日已记非休整分钟数（按 ongoing 日过滤 entries；entries 接受投影/客户端的精简形态） */
+export function todayNonDowntimeMinutes(
+  state: Pick<CharacterDowntimeState, 'timerDays'> & { entries?: { downtimeDay: number; minutes: number }[] },
+): number {
+  const day = currentDowntimeDay(state);
+  return (state.entries ?? [])
+    .filter(e => e.downtimeDay === day)
+    .reduce((sum, e) => sum + Math.max(0, e.minutes || 0), 0);
+}
+
+/**
+ * 今日剩余可用时间（分钟）：min(距当日 24 时, 16h 预算 − 当日已记非休整)，下限 0。
+ * 在该额度内消耗时间不影响当日结算（工日记账）。
+ */
+export function remainingUsableMinutes(
+  hour: number,
+  minute: number,
+  todayNonDowntime: number,
+): number {
+  const cur = hour * 60 + minute;
+  const untilMidnight = cur === 0 ? MINUTES_PER_DAY : MINUTES_PER_DAY - cur;
+  const budgetLeft = MAX_NON_DOWNTIME_MINUTES - Math.max(0, Math.round(todayNonDowntime));
+  return Math.max(0, Math.min(untilMidnight, budgetLeft));
+}
+
+/** 「X 时 X 分」展示格式（分钟 → 小时+分钟） */
+export function formatHoursMinutes(minutes: number): string {
+  const m = Math.max(0, Math.round(minutes));
+  return `${Math.floor(m / 60)} 时 ${m % 60} 分`;
 }
 
 /** 推进角色独立计时器（仅改 timerDays，不触碰团队游戏时钟） */

@@ -10,6 +10,7 @@ import calendarStore from './calendarStore';
 import { rollDice, type DiceType } from './diceService';
 import { pushCharacterLog } from '@/lib/characterLog';
 import { getActiveIsolatedCharacterIds, recordIsolatedTimeEntry } from './downtimeIsolation';
+import { settleGameDays } from '@/lib/downtimeSettlementApply';
 
 export type RestKind = 'short' | 'long';
 
@@ -50,20 +51,24 @@ const REST_MINUTES: Record<RestKind, number> = { short: 60, long: 480 };
 /**
  * 推进游戏时间。日历挂钩时钟时由时钟订阅自动跨天；
  * 未挂钩时按分钟总数计算 dayDelta 后显式补天，保证日期同步。
+ * 每跨过 0 点一次触发一次休整午夜结算（回拨/直设时间不触发，见 specs/downtime-desk）。
  */
 export function advanceGameMinutes(minutes: number): void {
   if (!Number.isFinite(minutes) || minutes === 0) return;
   const cal = calendarStore.get();
   const t = gameTimeStore.get();
+  // 跨午夜次数按推进前时刻 + 分钟数推算：负数（回拨）不结算，避免回滚已结算日
+  const crossings = minutes > 0 ? Math.max(0, Math.floor((t.hour * 60 + t.minute + minutes) / 1440)) : 0;
   if (cal.linkedToClock) {
     gameTimeStore.addMinutes(minutes);
-    return;
+  } else {
+    const total = t.hour * 60 + t.minute + minutes;
+    const dayDelta = Math.floor(total / 1440);
+    const rem = ((total % 1440) + 1440) % 1440;
+    gameTimeStore.set(Math.floor(rem / 60), rem % 60);
+    if (dayDelta !== 0) calendarStore.addDays(dayDelta);
   }
-  const total = t.hour * 60 + t.minute + minutes;
-  const dayDelta = Math.floor(total / 1440);
-  const rem = ((total % 1440) + 1440) % 1440;
-  gameTimeStore.set(Math.floor(rem / 60), rem % 60);
-  if (dayDelta !== 0) calendarStore.addDays(dayDelta);
+  if (crossings > 0) void settleGameDays(crossings);
 }
 
 /**

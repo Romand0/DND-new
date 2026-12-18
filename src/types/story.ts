@@ -51,12 +51,17 @@ export interface DowntimeDispatchRecord {
   dispatchedAt: number;
 }
 
-/** 休整期运行态（团组单例）：入口开关、休整天数、角色隔离态、投送记录 */
+/** 按角色投送的休整期入口（邀请）：存在即玩家桌面显示休整入口，DM 可收回并提前结算 */
+export interface DowntimeInvitation {
+  characterId: string;
+  dispatchedAt: number;
+}
+
+/** 休整期运行态（团组单例）：按角色入口邀请、角色隔离态、投送记录 */
 export interface DowntimeRuntimeState {
   id: string;
   campaignId?: string;
-  portalOpen: boolean;
-  days: number;
+  invitations: Record<string, DowntimeInvitation>;
   isolations: Record<string, CharacterDowntimeState>;
   dispatches: Record<string, DowntimeDispatchRecord>;
   updatedAt: number;

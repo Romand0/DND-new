@@ -1,18 +1,17 @@
-// DM 圆桌休整期面板：活动库（独立于场景）+ 休整运行态管理。
-// 活动库：增删改活动、按承担角色投送/收回任务。运行态：入口开关、休整天数、推进天结算、计划总览、关闭入口裁定。
+// DM 圆桌休整期面板：活动库（独立于场景）+ 按角色休整入口管理。
+// 活动库：增删改活动、按承担角色投送/收回任务。入口：按角色投送/收回邀请，收回即提前结算（settlePlanDay 判定当日是否计入进度）。
+// 午夜自动结算由 advanceGameMinutes 触发（restService），本面板不再提供手动推进。
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowRightCircle, BedDouble, Plus, RefreshCw, Trash2, Undo2, X } from 'lucide-react';
 import type { CharacterDowntimeState, DowntimeActivity, DowntimeActivityKind } from '@/types/story';
 import downtimeActivityStore from '@/data/downtimeActivityStore';
 import downtimeRuntimeStore from '@/data/downtimeRuntimeStore';
-import { settlePlanDay } from '@/data/downtimeSettlement';
-import { advanceGameMinutes } from '@/data/restService';
-import { applyDowntimeAdvance } from '@/lib/downtimeSettlementApply';
+import { settleCharacterEarly } from '@/lib/downtimeSettlementApply';
+import { pushDowntimeNotices } from '@/lib/downtimePortalApi';
 import { dispatchDowntimeActivity, recallDowntimeActivity } from '@/lib/storyDispatch';
 import { characterStore } from '@/data/characterStore';
 import { equipmentStore } from '@/data/equipmentStore';
 import PlanCard from '@/components/downtime/PlanCard';
-import DowntimeCloseDialog, { type CloseRulingInput } from '@/components/downtime/DowntimeCloseDialog';
 
 const KIND_LABEL: Record<DowntimeActivityKind, string> = {
   crafting: '手作',
@@ -34,8 +33,6 @@ export default function DowntimePanel() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
-  const [days, setDays] = useState(1);
-  const [closeRulings, setCloseRulings] = useState<CloseRulingInput[] | null>(null);
 
   const refresh = useCallback(() => {
     setActivities(downtimeActivityStore.getAll());
@@ -64,8 +61,8 @@ export default function DowntimePanel() {
     [characters],
   );
   const isolations = runtime.isolations ?? {};
+  const invitations = runtime.invitations ?? {};
   const dispatches = runtime.dispatches ?? {};
-  const portalOpen = runtime.portalOpen === true;
   const planStates = useMemo(
     () => Object.entries(isolations).filter(([, s]) => s.plan),
     [isolations],
@@ -144,92 +141,39 @@ export default function DowntimePanel() {
     }
   }
 
-  /** 入口开关：开启直接写运行态；关闭时若有 active 计划先弹裁定 */
-  function togglePortal(open: boolean) {
-    if (open) {
-      downtimeRuntimeStore.setPortalOpen(true);
-      setRuntime(downtimeRuntimeStore.get());
-      flash('休整期入口已开放，玩家可在「休整期」页声明计划');
-      return;
-    }
-    const activePlans = Object.entries(isolations)
-      .filter(([, s]) => s.plan?.status === 'active')
-      .map(([cid, s]) => ({
-        characterId: cid,
-        characterName: characterName(cid),
-        plan: s.plan!,
-        entries: s.entries ?? [],
-        currentDay: Math.max(1, s.timerDays ?? 1),
-      }));
-    if (activePlans.length > 0) {
-      setCloseRulings(activePlans);
-      return;
-    }
-    downtimeRuntimeStore.setPortalOpen(false);
-    setRuntime(downtimeRuntimeStore.get());
-    flash('休整期入口已关闭');
-  }
-
-  /** 关闭裁定确认：计入的角色结算当日 → 全部计划撤回 + 释放隔离 + 关闭入口 */
-  function resolveCloseRulings(decisions: Record<string, boolean>) {
-    const rulings = closeRulings ?? [];
-    const current = downtimeRuntimeStore.get();
-    const nextIsolations: Record<string, CharacterDowntimeState> = { ...(current.isolations ?? {}) };
-    const notes: string[] = [];
-    for (const ruling of rulings) {
-      const state = nextIsolations[ruling.characterId];
-      const plan = state?.plan;
-      if (!plan) continue;
-      const counted = decisions[ruling.characterId] === true;
-      const dayMinutes = (state.entries ?? [])
-        .filter(e => e.downtimeDay === ruling.currentDay)
-        .reduce((s, e) => s + (e.minutes || 0), 0);
-      const eligible = dayMinutes <= 960;
-      let finalPlan = plan;
-      if (counted && eligible) {
-        const char = characterStore.get(ruling.characterId);
-        const res = settlePlanDay({
-          entries: state.entries ?? [],
-          day: ruling.currentDay,
-          plan,
-          characterGp: char?.currency?.gp ?? 0,
-        });
-        if (char && res.gpSpent > 0) {
-          characterStore.update(ruling.characterId, {
-            currency: { ...char.currency, gp: Math.max(0, (char.currency?.gp ?? 0) - res.gpSpent) },
-          });
-        }
-        finalPlan = res.plan;
-        notes.push(`${ruling.characterName} 计入当日（${finalPlan.progressWorkdays}/${finalPlan.workdayCost}）${res.completed ? ' · 当日完成' : ''}`);
-      } else {
-        notes.push(`${ruling.characterName} 当日${counted ? '超 16h 无法计入' : '不计入'}（保留 ${plan.progressWorkdays}/${plan.workdayCost}）`);
-      }
-      nextIsolations[ruling.characterId] = {
-        ...state,
-        isolated: false,
-        plan: undefined,
-        planHistory: [...(state.planHistory ?? []), { ...finalPlan, status: 'revoked' as const }],
-      };
-    }
-    setCloseRulings(null);
-    downtimeRuntimeStore.update({ portalOpen: false, isolations: nextIsolations });
-    setRuntime(downtimeRuntimeStore.get());
-    if (notes.length > 0) flash(`关闭裁定完成：\n${notes.join('\n')}`);
-  }
-
-  /** 推进天结算：与剧情工作台 StoryNowBar 同一共享编排 */
-  async function handleAdvance(d: number) {
-    const n = Math.max(1, Math.floor(d));
+  /** 按角色投送休整期入口：写邀请 + 通知该角色绑定账号 */
+  async function handleInvite(characterId: string) {
     setBusy(true);
     setError('');
     try {
-      advanceGameMinutes(n * 1440);
-      const res = await applyDowntimeAdvance(n);
+      downtimeRuntimeStore.setInvitation(characterId, { characterId, dispatchedAt: Date.now() });
+      try {
+        await pushDowntimeNotices({
+          notices: [{
+            characterId,
+            eventType: 'downtime_assigned',
+            summary: `休整期入口已投送：${characterName(characterId)} 可在圆桌桌面进入休整期`,
+            link: '/player/table',
+          }],
+        });
+      } catch { /* 通知失败不阻断投送 */ }
       setRuntime(downtimeRuntimeStore.get());
-      flash(
-        `休整推进 ${n} 天${res.summaries.length > 0 ? `\n${res.summaries.join('\n')}` : ''}`
-        + (res.saved ? '' : '\n（结算保存失败，请刷新后核对）')
-      );
+      flash(`休整期入口已投送给 ${characterName(characterId)}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** 收回入口：有进行中计划时先提前结算当日（计入与否由引擎判定），随后撤回计划、释放隔离并通知 */
+  async function handleUninvite(characterId: string) {
+    setBusy(true);
+    setError('');
+    try {
+      const res = await settleCharacterEarly(characterId);
+      setRuntime(downtimeRuntimeStore.get());
+      flash(`已收回 ${characterName(characterId)} 的休整期入口${res.summaries.length > 0 ? `\n${res.summaries.join('\n')}` : ''}`);
+    } catch (e: any) {
+      setError(e?.message || '收回失败，请重试');
     } finally {
       setBusy(false);
     }
@@ -237,42 +181,77 @@ export default function DowntimePanel() {
 
   return (
     <div className="space-y-3">
-      {/* 运行态概览 + 入口开关 */}
+      {/* 按角色休整入口 */}
       <div className="rounded-xl border dark:border-border-dark light:border-border-light dark:bg-card-dark light:bg-card-light p-3 space-y-2">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2">
           <BedDouble className="w-4 h-4 text-primary" />
-          <span className="text-sm font-semibold dark:text-text-dark light:text-text-light">休整运行态</span>
-          <label className="flex items-center gap-1 text-xs dark:text-gray-400 light:text-text-light-muted">
-            休整天数
-            <input
-              type="number"
-              min={0}
-              value={runtime.days ?? 0}
-              onChange={e => {
-                downtimeRuntimeStore.setDays(e.target.value === '' ? 0 : Number(e.target.value) || 0);
-                setRuntime(downtimeRuntimeStore.get());
-              }}
-              className="w-16 rounded-lg border dark:border-border-dark light:border-border-light dark:bg-black/20 light:bg-bg-light-2 px-2 py-1 text-xs"
-            />
-          </label>
-          <span
-            className={`text-[10px] rounded-full px-1.5 py-0.5 ${
-              portalOpen ? 'bg-emerald-500/15 text-emerald-600' : 'bg-gray-500/15 text-gray-400'
-            }`}
+          <span className="text-sm font-semibold dark:text-text-dark light:text-text-light">休整期入口（按角色投送）</span>
+          <button
+            onClick={() => refresh()}
+            disabled={busy}
+            className="ml-auto flex items-center gap-1 text-xs px-2 py-1 rounded-lg border dark:border-border-dark light:border-border-light dark:text-gray-400 light:text-text-light-muted hover:border-primary"
+            title="刷新活动库与运行态"
           >
-            {portalOpen ? '入口开放中' : '入口关闭'}
-          </span>
-          <label className="ml-auto flex items-center gap-1 text-xs cursor-pointer" title="开放后玩家可在休整期入口声明计划">
-            <input type="checkbox" checked={portalOpen} disabled={busy} onChange={e => togglePortal(e.target.checked)} />
-            开放入口
-          </label>
+            <RefreshCw className="w-3.5 h-3.5" /> 刷新
+          </button>
         </div>
+        <p className="text-[11px] dark:text-gray-400 light:text-text-light-muted">
+          判定角色适合休整后投送入口；玩家桌面出现休整期界面。收回入口时立即结算当日（非休整 ≤16h 且不欠费记 1 工日）并撤回计划、释放隔离。每日结算由 DM 推进游戏时钟跨午夜自动触发。
+        </p>
         {notice && (
           <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-xs text-emerald-600 whitespace-pre-line">{notice}</div>
         )}
         {error && (
           <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-2 py-1 text-xs text-red-500">{error}</div>
         )}
+        <div className="space-y-1.5">
+          {characters.length === 0 && (
+            <p className="text-xs text-gray-500">当前团组暂无角色</p>
+          )}
+          {characters.map(c => {
+            const invited = Boolean(invitations[c.id]);
+            const state: CharacterDowntimeState | undefined = isolations[c.id];
+            const plan = state?.plan;
+            const occupied = plan?.status === 'pendingApproval' || plan?.status === 'active';
+            return (
+              <div key={c.id} className="flex flex-wrap items-center gap-2 rounded-lg border dark:border-border-dark light:border-border-light px-2 py-1.5">
+                <span className="text-xs font-medium dark:text-text-dark light:text-text-light">{c.name}</span>
+                {invited && (
+                  <span className="rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[10px] text-emerald-600">入口已投送</span>
+                )}
+                {occupied ? (
+                  <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] text-primary">
+                    {plan!.status === 'active' ? '活动进行中' : '待审批'}
+                    （{plan!.progressWorkdays}/{plan!.workdayCost} 工日 · 第 {(state?.timerDays ?? 0) + 1} 天）
+                  </span>
+                ) : state?.planHistory?.length ? (
+                  <span className="text-[10px] dark:text-gray-500 light:text-text-light-muted">历史 {state.planHistory.length} 段</span>
+                ) : null}
+                <div className="ml-auto flex items-center gap-1.5">
+                  {invited ? (
+                    <button
+                      onClick={() => void handleUninvite(c.id)}
+                      disabled={busy}
+                      className="flex items-center gap-1 text-xs px-2 py-1 rounded-lg border dark:border-border-dark light:border-border-light disabled:opacity-50"
+                      title="收回入口并提前结算当日"
+                    >
+                      <Undo2 className="w-3.5 h-3.5" /> 收回入口
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => void handleInvite(c.id)}
+                      disabled={busy}
+                      className="flex items-center gap-1 text-xs px-2 py-1 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 disabled:opacity-50"
+                      title="向该角色投送休整期入口"
+                    >
+                      <ArrowRightCircle className="w-3.5 h-3.5" /> 投送入口
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       {/* 活动库 */}
@@ -430,38 +409,6 @@ export default function DowntimePanel() {
         })}
       </div>
 
-      {/* 推进天结算 */}
-      <div className="rounded-xl border dark:border-border-dark light:border-border-light dark:bg-card-dark light:bg-card-light p-3 space-y-2">
-        <h4 className="text-xs font-semibold text-primary">推进天结算</h4>
-        <p className="text-[11px] dark:text-gray-400 light:text-text-light-muted">
-          按天推进游戏时钟与全体隔离角色独立计时器，逐日结算计划（非休整 ≤16h 记 1 工日 · 扣每日支出 · 休养每 3 工日解锁效果选择）。
-        </p>
-        <div className="flex items-center gap-2">
-          <input
-            type="number"
-            min={1}
-            value={days}
-            onChange={e => setDays(Math.max(1, Number(e.target.value) || 1))}
-            className="w-16 rounded-lg border dark:border-border-dark light:border-border-light dark:bg-black/20 light:bg-bg-light-2 px-2 py-1 text-xs dark:text-text-dark light:text-text-light"
-          />
-          <button
-            onClick={() => void handleAdvance(days)}
-            disabled={busy}
-            className="flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-primary text-white disabled:opacity-50"
-          >
-            <Plus className="w-3.5 h-3.5" /> 推进 {days} 天（休整）
-          </button>
-          <button
-            onClick={() => refresh()}
-            disabled={busy}
-            className="flex items-center gap-1 text-xs px-2 py-1 rounded-lg border dark:border-border-dark light:border-border-light dark:text-gray-400 light:text-text-light-muted hover:border-primary"
-            title="刷新活动库与运行态"
-          >
-            <RefreshCw className="w-3.5 h-3.5" /> 刷新
-          </button>
-        </div>
-      </div>
-
       {/* 计划进度总览 */}
       <div className="rounded-xl border dark:border-border-dark light:border-border-light dark:bg-card-dark light:bg-card-light p-3 space-y-2">
         <h4 className="text-xs font-semibold text-primary">计划进度（{planStates.length}）</h4>
@@ -479,14 +426,6 @@ export default function DowntimePanel() {
           隔离角色 {Object.entries(isolations).filter(([, s]) => s.isolated).length} 名 · 恢复效果选择入口在玩家端「休整期」页（检定通过后解锁）
         </p>
       </div>
-
-      {closeRulings && (
-        <DowntimeCloseDialog
-          inputs={closeRulings}
-          onClose={() => setCloseRulings(null)}
-          onResolve={decisions => resolveCloseRulings(decisions)}
-        />
-      )}
     </div>
   );
 }
