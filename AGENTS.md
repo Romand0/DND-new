@@ -352,17 +352,21 @@ CombatSession
 
 ---
 
-## 8. 验证步骤（做完改后必须做）
+## 8. 验证与推送门禁（推送前只有探针一个要求）
+
+**推送前唯一门禁是探针；构建 / 类型检查一律不作为门禁，推送前一律不运行**：
+
+- **有必要跑探针的任务**（改动命中 `scripts/probes/probes.json` 登记的领域，或命中基础层/未归属代码路径升级全量）：用 workflow 跑受影响范围，全部 PASS（含豁免跳过）即推送；`ASSERT_FAIL` 修复或定性后才能推送；`ENV_INVALID` 冷重启 dev server 后重跑，不计入结论
+- **无相关探针的任务**（纯文档/文案等）：直接推送，不跑探针也不构建
+- 类型检查与构建只是排查手段，永不阻塞推送：
 
 ```bash
-# 1. 类型检查（根 tsconfig 是 solution-style，npx tsc --noEmit 会空跑假通过）
+# 判断范围 / 跑受影响探针（无相关探针则直接推送）
+node scripts/probes/workflow.mjs --diff origin/main --plan
+
+# 排查手段（可选，非门禁）
 npx tsc -p tsconfig.app.json --noEmit
-
-# 2. 构建（真门禁：tsc -b + vite build；改了共享类型用 tsc -b --force 绕增量缓存）
 npm run build
-
-# 3. 预览（可选，需要 build 已完成）
-npm run preview
 ```
 
 > `npm run dev` 时页面刷新不出来？90% 是路由守卫（ProtectedRoute / requireAdmin）判断错了，先看 `AuthContext` 的 isAdmin 是不是 false、localStorage `auth_token` 在不在。
@@ -374,7 +378,7 @@ npm run preview
 - 侦查多文件先读 `docs/generated/src/**` 概述；需要源码细节时 `grep -n` 定位 + 精确行段，避免整文件分段通读
 - 跨 3 个以上文件的纯调查交给 explore 子代理，主上下文只留结论
 - E2E 探针用 `QUIET=1 node scripts/probes/xxx.cjs`，只输出 FAIL 与汇总；新选择器先在最小 debug 脚本验证再跑全量
-- 构建门禁用 `sh scripts/qbuild.sh`（完整输出落 `/tmp/qbuild.log`，只回显错误与结论），不要 `npm run build` 后 tail 整段 ANSI
+- 需要排查类型/打包问题时才构建：用 `sh scripts/qbuild.sh`（完整输出落 `/tmp/qbuild.log`，只回显错误与结论）；构建永不作为推送门禁
 - 一个功能一个会话（v1 → 方案 → P1 → P2 塞同一会话会让后段每轮都在重发前段全部工具输出）；合并推送完即收尾，新阶段开新会话
 - 同一个后台任务只轮询一次（拉长首次 `sleep`），避免 `sleep → tail` 反复新增回合
 
@@ -389,7 +393,7 @@ npm run preview
 
 ## 9. Git 工作流规范（**每次改动必须遵守，除非用户明确要求不要**）
 
-> **核心原则**：所有改动必须先在功能分支上提交并验证通过，再合并入 main；任何编辑前必须先同步远程最新状态，避免冲突覆盖他人提交。
+> **核心原则**：所有改动必须先在功能分支上提交，按 §8 探针门禁通过（或确认无相关探针）后再合并入 main；任何编辑前必须先同步远程最新状态，避免冲突覆盖他人提交。推送前不构建。
 
 ### 9.1 改动前：同步远程最新状态
 
@@ -424,25 +428,25 @@ git commit -m "feat: 描述本次提交的具体变更内容"   # 用 convention
 # 3. 反复迭代修改：提交 → 验证（见 §8）→ 再提交
 ```
 
-### 9.3 改动后：编译通过 → **默认自动 push main（无需用户提醒）** → 合入完成
+### 9.3 改动后：探针通过（或无相关探针）→ **默认自动 push main（无需用户提醒）**
 
-功能分支上的改动**必须先通过编译验证**，才能合并入 main 并推送；**只要 main 上 build 通过，就立即 push origin/main，不等待用户指令**：
+推送前唯一门禁是探针（见 §8）：有必要跑探针的任务，受影响探针全部 PASS 即推送；无相关探针的直接推送；一律不构建、不等用户指令。
 
 ```bash
-# 1. 在功能分支上跑完整验证（见 §8）
-npx tsc -p tsconfig.app.json --noEmit && npm run build
+# 1. 判断本次改动的探针范围并执行（或确认无相关探针直接跳到第 3 步）
+node scripts/probes/workflow.mjs --diff origin/main
 
-# 2. 验证通过后，切回 main 并同步最新
+# 2a. 有相关探针：全部 PASS（ENV_INVALID 冷重启后重跑，不计入结论）→ 立即合并推送，不等用户说「push」
+# 2b. 无相关探针：直接进入合并
+
+# 3. 切回 main 并同步最新
 git checkout main
 git pull origin main
 
-# 3. 合并功能分支（使用 --no-ff 保留合并提交，便于回溯）
+# 4. 合并功能分支（--no-ff 保留合并提交，便于回溯）；合并后在 main 上不再重复验证
 git merge --no-ff feature/your-feature-name
 
-# 4. 再次在 main 上构建验证（合并后可能有冲突后新引入的问题）
-npx tsc -p tsconfig.app.json --noEmit && npm run build   ✅通过 → 立即执行下一步，不等用户说「push」
-
-# 5. 验证通过后推送到远程 main（默认自动执行，用户不说话就推）
+# 5. 推送到远程 main（默认自动执行，用户不说话就推）
 git push origin main
 
 # 6. 清理已合并的功能分支（可选但推荐）
