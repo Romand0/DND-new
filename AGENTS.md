@@ -382,6 +382,7 @@ npm run preview
 
 - **规划任务时先拆分**：引擎/数据/结算逻辑 → 探针断言（数据级 evaluate 直调 store/runner 优先）；UI 交互链（弹窗形态/布局/窗口时序——人工可验收）→ 手动验收，探针只断言数据落账结果，不为 UI 链维护长探针
 - **同一断言调整 ≥2 次仍 FAIL 时先定性**：窗口时序/遮罩层叠/交互链漂移属探针基建问题，与功能正确性无关——停止调探针，改数据级断言（evaluate 直调）或留人工验收
+- **探针工作流（领域路由 + 三态 + 可靠度豁免）**：元数据与路由规则在 `scripts/probes/probes.json`，入口 `scripts/probes/workflow.mjs`（`run.sh` 转发）。变更按领域路径只跑受影响探针；命中基础层/未归属路径升级全量并绕过豁免。结果分 `PASS` / `ASSERT_FAIL` / `ENV_INVALID`；`ENV_INVALID` 不计入可靠度，冷重启后重跑。按 `task-type × domain` 记录可靠度（样本 ≥20、Wilson 95% 下界 ≥0.90、`ENV_INVALID` 率 <10%）才可在单领域路由时跳过 `engine`/`data` 探针；`ui`/`api`/`debug` 始终运行。缺陷逃逸用 `node scripts/probes/reliability.mjs escape` 立即撤销豁免；新增探针必须在 `probes.json` 登记。细则见 `scripts/probes/README.md`
 - 案例（2026-11-21 荒野变形）：攻击链伤害弹窗断言反复调整为 panel 遮罩/窗口时序问题，引擎语义本身正确——此类问题与用户实际效果无关，不值得反复投入
 
 ---
