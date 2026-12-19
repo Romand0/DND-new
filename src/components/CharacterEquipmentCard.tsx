@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { characterStore } from '@/data/characterStore';
 import WikidotTables from '@/components/WikidotTables';
+import RichText from '@/components/RichText';
 import type { Equipment } from '@/types/character';
 
 /** 判断装备是否可穿戴（护甲 或 服装）；盾牌走手持槽，不算穿戴 */
@@ -250,7 +251,7 @@ export default function CharacterEquipmentCard({
           {item.description && (
             <div>
               <div className="text-xs font-medium mb-1 dark:text-text-dark-muted light:text-text-light-muted">描述</div>
-              <div className="text-sm dark:text-text-dark light:text-text-light whitespace-pre-wrap">{item.description}</div>
+              <RichText text={item.description} className="text-sm dark:text-text-dark light:text-text-light" />
             </div>
           )}
 

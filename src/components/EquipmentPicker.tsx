@@ -9,6 +9,7 @@ import {
   buildScrollFromTemplate,
 } from '@/data/spellScrolls';
 import { isMagicGenerator, GENERATOR_CARD_CLASS } from '@/data/magicGenerators';
+import { stripRichSyntax } from '@/components/RichText';
 import {
   type EquipmentFilters,
   emptyEquipmentFilters,
@@ -227,7 +228,7 @@ export default function EquipmentPicker({ onSelect, onClose, filterSelectable }:
                         )}
                       </div>
                       <p className="text-xs mt-1 dark:text-text-dark-muted light:text-text-light-muted line-clamp-2">
-                        {item.description}
+                        {stripRichSyntax(item.description)}
                       </p>
                     </div>
                     <div className="text-right flex-shrink-0">

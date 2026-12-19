@@ -7,6 +7,7 @@ import { useGoBack } from '@/hooks/useGoBack';
 import SpellEditor from '@/components/SpellEditor';
 import { SpellFlowBindingManager } from '@/components/SpellFlowBindingManager';
 import WikidotTables, { parseWikidotHeaders, parseWikidotRows } from '@/components/WikidotTables';
+import RichText from '@/components/RichText';
 import type { Spell } from '@/types/spell';
 
 const levelLabels: Record<number, string> = {
@@ -205,11 +206,9 @@ export default function SpellDetail() {
     );
   }
 
-  const renderDescription = (text: string) => {
-    return text.split('\n\n').map((paragraph, index) => (
-      <p key={index} className={index > 0 ? 'mt-4' : ''}>{renderWithDice(paragraph)}</p>
-    ));
-  };
+  const renderDescription = (text: string) => (
+    <RichText text={text} renderPlain={renderWithDice} />
+  );
 
   return (
     <div className="space-y-6">

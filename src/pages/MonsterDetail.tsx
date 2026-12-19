@@ -5,6 +5,7 @@ import { ArrowLeft, Edit2, Trash2, GripVertical, Shield, Heart, Footprints, Swor
 import { CREATURE_SIZE_LABELS, CREATURE_TYPE_LABELS, normalizeCr } from '@/types/combat';
 import type { NpcTemplate, NpcAttack } from '@/types/combat';
 import MonsterEditor from '@/components/MonsterEditor';
+import RichText from '@/components/RichText';
 import { useGoBack } from '@/hooks/useGoBack';
 import npcTemplateStore from '@/data/npcTemplateStore';
 import { getSeedEditUrl } from '@/lib/seedGitHub';
@@ -225,7 +226,7 @@ export default function MonsterDetail() {
                           <>
                             <span className="font-medium">{zh}</span>
                             {en && <span className="text-xs text-gray-500 ml-1">（{en}）</span>}
-                            <span className="ml-2">{t.text}</span>
+                            <RichText text={t.text} className="mt-1" />
                           </>
                         );
                       })()}
@@ -233,12 +234,12 @@ export default function MonsterDetail() {
                   ))}
                 </div>
               ) : (
-                <div className="text-sm dark:text-text-dark light:text-text-light whitespace-pre-wrap">{template.features || '无'}</div>
+                <RichText text={template.features || '无'} className="text-sm dark:text-text-dark light:text-text-light" />
               )}
             </div>
             <div>
               <div className="text-xs font-medium mb-1 dark:text-text-dark-muted light:text-text-light-muted">感官</div>
-              <div className="text-sm dark:text-text-dark light:text-text-light whitespace-pre-wrap">{template.senses || '无'}</div>
+              <RichText text={template.senses || '无'} className="text-sm dark:text-text-dark light:text-text-light" />
             </div>
             <div>
               <div className="text-xs font-medium mb-1 dark:text-text-dark-muted light:text-text-light-muted">语言</div>

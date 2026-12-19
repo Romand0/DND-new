@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Users, Sparkles, Crown, Shield, Search, ChevronDown, ChevronRight } from 'lucide-react';
 import optionStore from '@/data/optionStore';
+import RichText, { stripRichSyntax } from '@/components/RichText';
 import type { CharacterOption, OptionCategory, OptionTrait, ClassTableRow } from '@/types/characterOption';
 
 const CATEGORY_TABS: { key: OptionCategory; label: string; icon: typeof Users }[] = [
@@ -92,7 +93,7 @@ function TraitList({ traits, title }: { traits: OptionTrait[]; title: string }) 
               {t.name}
               {t.nameEn && <span className="ml-2 text-xs dark:text-gray-500 light:text-text-light-muted">{t.nameEn}</span>}
             </div>
-            {t.text && <p className="mt-1 text-sm dark:text-gray-400 light:text-text-light-muted leading-relaxed whitespace-pre-wrap">{t.text}</p>}
+            {t.text && <RichText text={t.text} className="mt-1 text-sm dark:text-gray-400 light:text-text-light-muted" />}
             {t.options && t.options.length > 0 && (
               <div className="mt-2 pl-3 border-l-2 dark:border-white/10 light:border-border-light space-y-2">
                 <div className="text-xs dark:text-gray-500 light:text-text-light-muted">可选条目（{t.options.length}）</div>
@@ -102,7 +103,7 @@ function TraitList({ traits, title }: { traits: OptionTrait[]; title: string }) 
                       {o.name}
                       {o.nameEn && <span className="ml-2 text-xs dark:text-gray-500 light:text-text-light-muted">{o.nameEn}</span>}
                     </div>
-                    {o.text && <p className="text-xs dark:text-gray-400 light:text-text-light-muted leading-relaxed whitespace-pre-wrap">{o.text}</p>}
+                    {o.text && <RichText text={o.text} className="text-xs dark:text-gray-400 light:text-text-light-muted" />}
                   </div>
                 ))}
               </div>
@@ -193,7 +194,7 @@ function OptionCard({ option, expanded, highlighted, onToggle }: { option: Chara
             )}
           </div>
           {option.description && (
-            <p className="mt-1 text-xs dark:text-gray-500 light:text-text-light-muted line-clamp-1">{option.description}</p>
+            <p className="mt-1 text-xs dark:text-gray-500 light:text-text-light-muted line-clamp-1">{stripRichSyntax(option.description)}</p>
           )}
         </div>
         <div className="flex items-center gap-2 flex-shrink-0">

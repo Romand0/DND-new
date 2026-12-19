@@ -6,6 +6,7 @@ import { useCampaign } from '@/contexts/CampaignContext';
 import { useEditorState } from '@/data/editorState';
 import { Search, Plus, Edit, Trash2, ChevronLeft, Coins, RefreshCw, ExternalLink } from 'lucide-react';
 import EquipmentEditor from '@/components/EquipmentEditor';
+import { stripRichSyntax } from '@/components/RichText';
 import type { EquipmentItem } from '@/types/equipment';
 import { equipmentStore } from '@/data/equipmentStore';
 import { getSeedEditUrl } from '@/lib/seedGitHub';
@@ -480,7 +481,7 @@ export default function EquipmentList() {
                   )}
                   {item.description?.trim() && (
                     <p className="mt-2 text-xs dark:text-text-dark-muted light:text-text-light-muted line-clamp-2 leading-relaxed break-words">
-                      {item.description.trim()}
+                      {stripRichSyntax(item.description).trim()}
                     </p>
                   )}
                   {item.properties && item.properties.length > 0 && (

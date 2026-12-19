@@ -5,6 +5,7 @@ import { useGoBack } from '@/hooks/useGoBack';
 import { ChevronLeft, Edit, Trash2, Coins, Scale, Tag, Swords, Shield, ExternalLink } from 'lucide-react';
 import EquipmentEditor from '@/components/EquipmentEditor';
 import WikidotTables from '@/components/WikidotTables';
+import RichText from '@/components/RichText';
 import type { EquipmentItem } from '@/types/equipment';
 import { apiFetch } from '@/lib/api';
 import { equipmentStore } from '@/data/equipmentStore';
@@ -269,7 +270,7 @@ export default function EquipmentDetail() {
       {item.description && (
         <div className="p-4 rounded-lg dark:bg-card-dark light:bg-card-light border dark:border-border-dark light:border-border-light">
           <h3 className="text-sm font-medium mb-2 dark:text-text-dark light:text-text-light">描述</h3>
-          <p className="text-sm dark:text-text-dark light:text-text-light whitespace-pre-wrap leading-relaxed">{item.description}</p>
+          <RichText text={item.description} className="text-sm dark:text-text-dark light:text-text-light" />
         </div>
       )}
 

@@ -7,6 +7,7 @@ import { BookOpen, ChevronDown, ChevronUp, Wand2 } from 'lucide-react';
 import type { NpcTemplate } from '@/types/combat';
 import type { Feature } from '@/types/character';
 import { npcTemplateFeatures } from '@/data/npcFeatures';
+import RichText from '@/components/RichText';
 
 interface Props {
   template: NpcTemplate;
@@ -56,7 +57,7 @@ export default function CombatantTraitPanel(props: Props) {
                   <div className="min-w-0">
                     <span className="font-medium">{zh}</span>
                     {en && <span className="text-xs text-gray-500 ml-1">（{en}）</span>}
-                    <span className="ml-2">{f.description}</span>
+                    <RichText text={f.description ?? ''} className="mt-1" />
                   </div>
                   {onUse && (
                     <button
