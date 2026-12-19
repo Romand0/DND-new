@@ -6,35 +6,13 @@ import { apiFetch } from '@/lib/api';
 import { useGoBack } from '@/hooks/useGoBack';
 import SpellEditor from '@/components/SpellEditor';
 import { SpellFlowBindingManager } from '@/components/SpellFlowBindingManager';
+import WikidotTables, { parseWikidotHeaders, parseWikidotRows } from '@/components/WikidotTables';
 import type { Spell } from '@/types/spell';
 
 const levelLabels: Record<number, string> = {
   0: '戏法', 1: '1环', 2: '2环', 3: '3环', 4: '4环',
   5: '5环', 6: '6环', 7: '7环', 8: '8环', 9: '9环',
 };
-// 解析 Wikidot 表格表头
-function parseWikidotHeaders(wikidot: string): string[] {
-  const lines = wikidot.split('\n').map(l => l.trim()).filter(l => l.length > 0);
-  for (const line of lines) {
-    if (line.startsWith('||')) {
-      return line.slice(2, -2).split('||').map(c => c.trim());
-    }
-  }
-  return [];
-}
-
-// 解析 Wikidot 表格数据行
-function parseWikidotRows(wikidot: string): string[][] {
-  const lines = wikidot.split('\n').map(l => l.trim()).filter(l => l.length > 0);
-  const rows: string[][] = [];
-  for (const line of lines) {
-    if (line.startsWith('|') && !line.startsWith('||')) {
-      const cells = line.slice(1, -1).split('|').map(c => c.trim());
-      rows.push(cells);
-    }
-  }
-  return rows;
-}
 
 function renderWithDice(text: string): React.ReactNode[] {
   const parts: React.ReactNode[] = [];
@@ -352,26 +330,7 @@ export default function SpellDetail() {
         {spell.table && (
           <div>
             <h3 className="text-sm font-semibold mb-2 dark:text-text-dark light:text-text-light">表格</h3>
-            <div className="overflow-x-auto rounded-lg border dark:border-border-dark light:border-border-light">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="dark:bg-card-dark light:bg-card-light font-bold">
-                    {parseWikidotHeaders(spell.table).map((header, i) => (
-                      <th key={i} className="px-3 py-2 text-left whitespace-nowrap">{header}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {parseWikidotRows(spell.table).map((row, ri) => (
-                    <tr key={ri} className={ri % 2 === 0 ? 'bg-green-50 dark:bg-green-900/20' : 'bg-white dark:bg-transparent'}>
-                      {row.map((cell, ci) => (
-                        <td key={ci} className="px-3 py-2 border-t dark:border-border-dark/50 light:border-border-light/50">{cell}</td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <WikidotTables table={spell.table} />
           </div>
         )}
 

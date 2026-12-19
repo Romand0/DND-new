@@ -184,7 +184,7 @@
       "amount": 0,
       "unit": "gp"
     },
-    "description": "饮用此药水后，1小时内，你的力量属性值将变为药水所赋予的数值（由巨人类型决定，见下表）。如果你的力量属性值已经大于或等于药水所能赋予的数值，则药水无效。\n巨人之力药水透明的药液中漂着一点对应类型巨人的指甲碎片。\n霜巨人之力药水\nPotion of Frost Giant Strength\n和\n石巨人之力药水\nPotion of Stone Giant Strength\n的\n效果是相同的。\n巨人类型\n力量\n稀有度\n山丘巨人Hill\nGiant\n21\n非普通\n霜巨人Frost\nGiant\n23\n珍稀\n石巨人Stone\nGiant\n23\n珍稀\n火巨人Fire\nGiant\n25\n珍稀\n云巨人Cloud\nGiant\n27\n极珍稀\n风暴巨人Storm\nGiant\n29\n传说",
+    "description": "饮用此药水后，1小时内，你的力量属性值将变为药水所赋予的数值（由巨人类型决定，见下表）。如果你的力量属性值已经大于或等于药水所能赋予的数值，则药水无效。\n巨人之力药水透明的药液中漂着一点对应类型巨人的指甲碎片。\n霜巨人之力药水\nPotion of Frost Giant Strength\n和\n石巨人之力药水\nPotion of Stone Giant Strength\n的\n效果是相同的。",
     "properties": [],
     "isCustom": false,
     "tags": [],
@@ -200,7 +200,8 @@
     "charges": 0,
     "chargeRegen": "",
     "cursed": false,
-    "activation": ""
+    "activation": "",
+    "table": "|| 巨人类型 || 力量 || 稀有度 ||\n| 山丘巨人Hill Giant | 21 | 非普通 |\n| 霜巨人Frost Giant | 23 | 珍稀 |\n| 石巨人Stone Giant | 23 | 珍稀 |\n| 火巨人Fire Giant | 25 | 珍稀 |\n| 云巨人Cloud Giant | 27 | 极珍稀 |\n| 风暴巨人Storm Giant | 29 | 传说 |"
   },
   {
     "id": "magic-延寿药水",
@@ -271,7 +272,7 @@
       "amount": 0,
       "unit": "gp"
     },
-    "description": "饮用此药水后，1小时内，你将具有某种特定伤害类型的抗性。具体伤害类型由DM选择，或由DM从以下选项中随机选定。\nd10\n伤害类型\nd10\n伤害类型\n1\n强酸\n6\n暗蚀\n2\n寒冷\n7\n毒素\n3\n火焰\n8\n心灵\n4\n力场\n9\n光耀\n5\n闪电\n10\n雷鸣",
+    "description": "饮用此药水后，1小时内，你将具有某种特定伤害类型的抗性。具体伤害类型由DM选择，或由DM从以下选项中随机选定。",
     "properties": [],
     "isCustom": false,
     "tags": [],
@@ -287,7 +288,8 @@
     "charges": 0,
     "chargeRegen": "",
     "cursed": false,
-    "activation": ""
+    "activation": "",
+    "table": "|| d10 || 伤害类型 ||  || d10 || 伤害类型 ||\n| 1 | 强酸 |  | 6 | 暗蚀 |\n| 2 | 寒冷 |  | 7 | 毒素 |\n| 3 | 火焰 |  | 8 | 心灵 |\n| 4 | 力场 |  | 9 | 光耀 |\n| 5 | 闪电 |  | 10 | 雷鸣 |"
   },
   {
     "id": "magic-气化形体药水",
@@ -358,7 +360,7 @@
       "amount": 0,
       "unit": "gp"
     },
-    "description": "饮用此药水后，根据药水稀有度不同（见下表），你将恢复特定数值的生命值。无论效果优劣，这种红色药水在摇晃时总会微微发亮。\n药水类型\n稀有度\n生命值恢复\n治疗药水\nHealing\n普通\n2d4+2\n高等治疗药水\nGreater healing\n非普通\n4d4+4\n强效治疗药水\nSuperior\nhealing\n珍稀\n8d4+8\n极效治疗药水\nSupreme\nhealing\n极珍稀\n10d4+20",
+    "description": "饮用此药水后，根据药水稀有度不同（见下表），你将恢复特定数值的生命值。无论效果优劣，这种红色药水在摇晃时总会微微发亮。",
     "properties": [],
     "isCustom": false,
     "tags": [],
@@ -374,7 +376,8 @@
     "charges": 0,
     "chargeRegen": "",
     "cursed": false,
-    "activation": ""
+    "activation": "",
+    "table": "|| 药水类型 || 稀有度 || 生命值恢复 ||\n| 治疗药水 Healing | 普通 | 2d4+2 |\n| 高等治疗药水 Greater healing | 非普通 | 4d4+4 |\n| 强效治疗药水 Superior healing | 珍稀 | 8d4+8 |\n| 极效治疗药水 Supreme healing | 极珍稀 | 10d4+20 |"
   },
   {
     "id": "magic-活力药水",

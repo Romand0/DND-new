@@ -213,7 +213,7 @@
       "amount": 0,
       "unit": "gp"
     },
-    "description": "在灰鹰世界中，已知存在的这种剑仅有九把。这些剑都是传说中被称为“最终遗言Final\nWord”的宝剑弗拉格拉克Fragarach的仿制品。九把剑的名字和阵营各不相同，且把手末端镶有不同宝石。\n名称\n阵营\n宝石\n解答者Answer\n混乱善良\n翡翠emerald\n还击者Back Talker\n混乱邪恶\n黑玉jet\n定论者Concluder\n守序中立\n紫水晶amethyst\n讥讽者Last Quip\n混乱中立\n电气石tourmaline\n驳斥者Rebutter\n中立善良\n黄玉topaz\n答复者Replier\n绝对中立\n橄榄石peridot\n反驳者Retorter\n守序善良\n蓝晶aquamarine\n抨击者Scather\n守序邪恶\n石榴石garnet\n遏制者Squelcher\n中立邪恶\n尖晶石spinel\n你在使用此剑发动的攻击检定和伤害掷骰获得+3加值。此外，持握该剑期间，你可以用反应对你触及范围内任何一个对你造成伤害的生物发动一次攻击。这次攻击的攻击检定具有优势，且这次攻击造成的伤害忽略目标任何伤害免疫或抗性。",
+    "description": "在灰鹰世界中，已知存在的这种剑仅有九把。这些剑都是传说中被称为“最终遗言Final\nWord”的宝剑弗拉格拉克Fragarach的仿制品。九把剑的名字和阵营各不相同，且把手末端镶有不同宝石。\n你在使用此剑发动的攻击检定和伤害掷骰获得+3加值。此外，持握该剑期间，你可以用反应对你触及范围内任何一个对你造成伤害的生物发动一次攻击。这次攻击的攻击检定具有优势，且这次攻击造成的伤害忽略目标任何伤害免疫或抗性。",
     "properties": [],
     "isCustom": false,
     "tags": [],
@@ -229,7 +229,8 @@
     "charges": 0,
     "chargeRegen": "",
     "cursed": false,
-    "activation": ""
+    "activation": "",
+    "table": "|| 名称 || 阵营 || 宝石 ||\n| 解答者Answer | 混乱善良 | 翡翠emerald |\n| 还击者Back Talker | 混乱邪恶 | 黑玉jet |\n| 定论者Concluder | 守序中立 | 紫水晶amethyst |\n| 讥讽者Last Quip | 混乱中立 | 电气石tourmaline |\n| 驳斥者Rebutter | 中立善良 | 黄玉topaz |\n| 答复者Replier | 绝对中立 | 橄榄石peridot |\n| 反驳者Retorter | 守序善良 | 蓝晶aquamarine |\n| 抨击者Scather | 守序邪恶 | 石榴石garnet |\n| 遏制者Squelcher | 中立邪恶 | 尖晶石spinel |"
   },
   {
     "id": "magic-弹药",

@@ -108,6 +108,8 @@ export interface Equipment {
   // ---- 魔法物品字段（从装备库模板继承；charges 在实例上表示当前充能数） ----
   /** 英文名（详情展示用） */
   nameEn?: string;
+  /** Wikidot 语法表格（魔法物品描述附表，从装备库模板继承；渲染端见 WikidotTables） */
+  table?: string;
   /** 是否需要同调 */
   attunement?: boolean;
   /** 同调先决条件文本（如「由术士、法师或奇术师同调」） */

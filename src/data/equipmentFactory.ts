@@ -27,6 +27,7 @@ export function extractBaseFields(
     strengthReq: source.strengthReq ?? 0,
     stealthDisadvantage: source.stealthDisadvantage ?? false,
     description: source.description ?? '',
+    table: source.table,
     properties: source.properties ? [...source.properties] : [],
     tags: source.tags ? [...source.tags] : [],
     source: source.source ?? '',

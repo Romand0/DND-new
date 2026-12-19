@@ -52,6 +52,56 @@ function strip(html) {
     .filter(s => !/^(html|body|lang=|punctuation|font-family|\{|\}|xmlns|TEXT-JUSTIFY|tab-interval|FONT-SIZE|FONT-FAMILY|COLOR|FONT-WEIGHT|WORD-WRAP|mso|LAYOUT|MARGIN|PAGE-|PADDING|BORDER|BACKGROUND|TEXT-ALIGN|TEXT-INDENT|style)/i.test(s));
 }
 
+// ---------- 表格提取：HTML <TABLE> → Wikidot 语法 table 字段 ----------
+// 与 scripts/parse-spell-tables.mjs 的 htmlTableToWikidot 保持同构（首行 TR 当表头），
+// 渲染端复用法术表格解析（SpellDetail.parseWikidotHeaders/parseWikidotRows 同款）。
+function htmlTableToWikidot(tableHtml) {
+  const cellText = (td) =>
+    td.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+  const rows = [];
+  const trRe = /<TR[\s\S]*?<\/TR>/gi;
+  let trM;
+  while ((trM = trRe.exec(tableHtml)) !== null) {
+    const cells = [];
+    const tdRe = /<T[D H][^>]*>[\s\S]*?<\/T[D H]>/gi;
+    let tdM;
+    while ((tdM = tdRe.exec(trM[0])) !== null) cells.push(cellText(tdM[0]));
+    if (cells.length > 0) rows.push(cells);
+  }
+  if (rows.length === 0) return '';
+  const colCount = Math.max(...rows.map((r) => r.length));
+  const pad = (r) => Array.from({ length: colCount }, (_, i) => r[i] ?? '');
+  return [
+    `|| ${pad(rows[0]).join(' || ')} ||`,
+    ...rows.slice(1).map((r) => `| ${pad(r).join(' | ')} |`),
+  ].join('\n');
+}
+
+// Word 导出 HTML 存在表格嵌套（如魔术袋三表并排），非贪婪正则会切到首个 </TABLE>
+// 就断开，必须按 <TABLE>/</TABLE> 配对深度扫描取顶层块，并从原 HTML 中整体移除，
+// 使 strip() 产出的描述不再残留压平表格碎片。
+function extractTopLevelTables(html) {
+  const re = /<\/?TABLE[^>]*>/gi;
+  const spans = [];
+  let depth = 0;
+  let start = -1;
+  let m;
+  while ((m = re.exec(html)) !== null) {
+    if (m[0][1] === '/') {
+      depth--;
+      if (depth === 0 && start >= 0) { spans.push([start, m.index + m[0].length]); start = -1; }
+    } else {
+      if (depth === 0) start = m.index;
+      depth++;
+    }
+  }
+  let cleaned = html;
+  for (let i = spans.length - 1; i >= 0; i--) {
+    cleaned = cleaned.slice(0, spans[i][0]) + cleaned.slice(spans[i][1]);
+  }
+  return { tables: spans.map(([s, e]) => html.slice(s, e)), cleaned };
+}
+
 function listFiles(dir) {
   let out = [];
   for (const name of readdirSync(dir)) {
@@ -95,8 +145,11 @@ function parseBlockHtml(blockHtml) {
   const nameHtml = fontEnd >= 0 ? blockHtml.slice(0, fontEnd) : blockHtml;
   let bodyHtml = fontEnd >= 0 ? blockHtml.slice(fontEnd + 7) : '';
   bodyHtml = bodyHtml.replace(/^\s*<\/STRONG>/i, '');
+  // 先抽出顶层 <TABLE> 转 Wikidot，再剥标签压平正文：描述零表格碎片，表格进独立字段
+  const { tables: tableHtmls, cleaned: bodyNoTables } = extractTopLevelTables(bodyHtml);
+  const tableBlocks = tableHtmls.map(htmlTableToWikidot).filter(Boolean);
   const nameLines = strip(nameHtml);
-  const bodyLines = strip(bodyHtml);
+  const bodyLines = strip(bodyNoTables);
   // 类型行在正文头部：优先直接匹配正文短行，其次匹配 <EM>…</EM>（标准格式）。
   // 不能无条件用首个 <EM>：部分条目首个 <EM> 是正文深处的法术名（如「异界之门gate」），
   // 会把真正的类型行挤掉，导致「奇物，传说」残留进 description。
@@ -115,7 +168,7 @@ function parseBlockHtml(blockHtml) {
       if (p) { tp = p; typeIdx = bodyLines.findIndex(l => l === emLine || emLine.includes(l) || l.includes(emLine)); if (typeIdx < 0) typeIdx = 0; }
     }
   }
-  if (!tp) return { nameLines, type: null, desc: bodyLines };
+  if (!tp) return { nameLines, type: null, desc: bodyLines, tableBlocks };
   return {
     nameLines,
     type: tp.type,
@@ -124,6 +177,7 @@ function parseBlockHtml(blockHtml) {
     attune: tp.attune,
     prereq: tp.prereq,
     desc: bodyLines.slice(typeIdx + 1),
+    tableBlocks,
   };
 }
 
@@ -179,6 +233,8 @@ function buildItem(parsed, rel) {
     weight: 0,
     price: { amount: 0, unit: 'gp' },
     description: desc,
+    // 多张表（如力场魔方）以空行分隔成多个 Wikidot 块；无表条目不落该字段，JSON 体积不变
+    table: parsed.tableBlocks?.length ? parsed.tableBlocks.join('\n\n') : undefined,
     properties: [],
     isCustom: false,
     tags: [],
@@ -211,7 +267,8 @@ const isStatBlock = (parsed) => {
 for (const f of files) {
   const rel = f.replace(ROOT + '/', '');
   const html = decode(f);
-  const parts = html.split(/<P>\s*<STRONG>\s*<FONT color=#800000>/i);
+  // <P\s*>：部分条目标题写成 <P >（带空格），严格匹配会把整段粘进上一个条目（如魔像手册粘进祈神蜡烛）
+  const parts = html.split(/<P\s*>\s*<STRONG>\s*<FONT color=#800000>/i);
   // 上一个成功解析的顶级条目：BLOCKQUOTE 内的变体子条目（如命令元素戒指的 4 个元素版本）继承其类别/稀有度/同调
   let lastParent = null;
   for (let k = 1; k < parts.length; k++) {
