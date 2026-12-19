@@ -113,12 +113,14 @@ export default function TreasureDistribute() {
   // 角色选择弹窗
   const [showCharPicker, setShowCharPicker] = useState(false);
 
-  // 长按 / 滑动游标
+  // 长按 / 滑动游标（物品与货币共用）
   const [sliderData, setSliderData] = useState<{
+    kind: 'item' | 'currency';
     itemId: string;
     max: number;
     current: number;
     name: string;
+    unitLabel?: string;
   } | null>(null);
   const longPressTimer = useRef<number | null>(null);
   const longPressTriggered = useRef(false);
@@ -183,16 +185,18 @@ export default function TreasureDistribute() {
   /* ─── 长按处理 ─── */
 
   const startLongPress = useCallback(
-    (itemId: string, maxQty: number, itemName: string) => {
+    (kind: 'item' | 'currency', itemId: string, maxQty: number, itemName: string, unitLabel?: string) => {
       longPressTriggered.current = false;
       if (longPressTimer.current) window.clearTimeout(longPressTimer.current);
       longPressTimer.current = window.setTimeout(() => {
         longPressTriggered.current = true;
         setSliderData({
+          kind,
           itemId,
           max: maxQty,
           current: 1,
           name: itemName,
+          unitLabel,
         });
       }, 600);
     },
@@ -240,11 +244,16 @@ export default function TreasureDistribute() {
     (charId: string) => {
       // 货币
       if (selectedCurrencyKey) {
-        const amount = remainingCurrency[selectedCurrencyKey];
-        if (amount <= 0) return;
+        const fullAmount = remainingCurrency[selectedCurrencyKey];
+        if (fullAmount <= 0) return;
+        // 长按滑块选定部分数量时只分配该数量，否则全量
+        const amount =
+          typeof selectedQty === 'number'
+            ? Math.max(1, Math.min(selectedQty, fullAmount))
+            : fullAmount;
         setRemainingCurrency((prev) => ({
           ...prev,
-          [selectedCurrencyKey]: 0,
+          [selectedCurrencyKey]: prev[selectedCurrencyKey] - amount,
         }));
         setDistributions((prev) =>
           prev.map((d) =>
@@ -260,6 +269,7 @@ export default function TreasureDistribute() {
           )
         );
         setSelectedCurrencyKey(null);
+        setSelectedQty(undefined);
         triggerReceiveAnim(charId);
         return;
       }
@@ -342,6 +352,24 @@ export default function TreasureDistribute() {
     (qty: number) => {
       if (!sliderData) return;
       const itemId = sliderData.itemId;
+
+      if (sliderData.kind === 'currency') {
+        const key = itemId as CurrencyKey;
+        const max = remainingCurrency[key] ?? 0;
+        if (max <= 0) {
+          setSliderData(null);
+          return;
+        }
+        const safeQty = Math.max(1, Math.min(qty, max));
+        // 只记录待分配数量 + 保持选中货币卡
+        setSelectedQty(safeQty);
+        setSelectedCurrencyKey(key);
+        setSelectedCardId(null);
+        setSelectedXp(false);
+        setSliderData(null);
+        return;
+      }
+
       const itemIndex = remainingItems.findIndex((it) => it.id === itemId);
       if (itemIndex === -1) return;
       const item = remainingItems[itemIndex];
@@ -353,7 +381,7 @@ export default function TreasureDistribute() {
       setSelectedCurrencyKey(null);
       setSliderData(null);
     },
-    [sliderData, remainingItems]
+    [sliderData, remainingItems, remainingCurrency]
   );
 
   /* ─── 从分配者退回物品 ─── */
@@ -581,8 +609,33 @@ export default function TreasureDistribute() {
               {CURRENCY_META.filter((m) => remainingCurrency[m.key] > 0).map((m) => (
                 <div
                   key={m.key}
-                  onClick={() => selectCurrencyCard(m.key)}
-                  onDoubleClick={() => selectCurrencyCard(m.key)}
+                  onMouseDown={() => {
+                    if (remainingCurrency[m.key] > 1) {
+                      startLongPress('currency', m.key, remainingCurrency[m.key], m.label, m.label);
+                    }
+                  }}
+                  onMouseUp={() => {
+                    if (longPressTriggered.current) {
+                      longPressTriggered.current = false;
+                      return;
+                    }
+                    onCardMouseUp();
+                    selectCurrencyCard(m.key);
+                  }}
+                  onMouseLeave={onCardMouseLeave}
+                  onTouchStart={() => {
+                    if (remainingCurrency[m.key] > 1) {
+                      startLongPress('currency', m.key, remainingCurrency[m.key], m.label, m.label);
+                    }
+                  }}
+                  onTouchEnd={() => {
+                    if (longPressTriggered.current) {
+                      longPressTriggered.current = false;
+                      return;
+                    }
+                    cancelLongPress();
+                    selectCurrencyCard(m.key);
+                  }}
                   className={
                     `rounded-lg border p-3 cursor-pointer transition-all select-none ` +
                     `${m.color} ` +
@@ -608,7 +661,7 @@ export default function TreasureDistribute() {
               </span>
             </div>
             <div
-              onClick={() => { setSelectedXp(true); setSelectedCardId(null); setSelectedCurrencyKey(null); }}
+              onClick={() => { setSelectedXp(true); setSelectedCardId(null); setSelectedCurrencyKey(null); setSelectedQty(undefined); }}
               className={`rounded-lg border p-3 cursor-pointer transition-all text-purple-300 bg-purple-900/20 border-purple-700/30 ${selectedXp ? 'ring-2 ring-primary scale-[1.02] shadow-lg' : 'hover:scale-[1.01]'}`}
             >
               <div className="text-xs opacity-70">XP</div>
@@ -632,7 +685,7 @@ export default function TreasureDistribute() {
                   key={item.id}
                   onMouseDown={() => {
                     if (item.quantity > 1) {
-                      startLongPress(item.id, item.quantity, item.name);
+                      startLongPress('item', item.id, item.quantity, item.name);
                     }
                   }}
                   onMouseUp={() => {
@@ -646,7 +699,7 @@ export default function TreasureDistribute() {
                   onMouseLeave={onCardMouseLeave}
                   onTouchStart={() => {
                     if (item.quantity > 1) {
-                      startLongPress(item.id, item.quantity, item.name);
+                      startLongPress('item', item.id, item.quantity, item.name);
                     }
                   }}
                   onTouchEnd={() => {
@@ -951,7 +1004,7 @@ export default function TreasureDistribute() {
                 onClick={() => confirmSliderDistribution(sliderData.current)}
                 className="px-4 py-2.5 rounded-lg bg-primary text-white font-medium hover:bg-primary/90 transition-colors"
               >
-                分配 {sliderData.current} 个
+                分配 {sliderData.current} {sliderData.unitLabel ?? '个'}
               </button>
             </div>
           </div>
