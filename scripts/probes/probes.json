@@ -301,6 +301,7 @@
       "paths": [
         "src/data/shopPricing.ts",
         "src/data/treasureStore.ts",
+        "src/lib/treasureXp.ts",
         "src/components/TradeModal.tsx",
         "src/pages/TradePage.tsx",
         "src/pages/Treasure*.tsx",
@@ -310,7 +311,8 @@
         "functions/api/shops/**"
       ],
       "probes": {
-        "probe-supplies.cjs": { "kind": "data", "cost": 2 }
+        "probe-supplies.cjs": { "kind": "data", "cost": 2 },
+        "probe-treasure-xp.cjs": { "kind": "data", "cost": 1, "needsServer": false }
       }
     },
     "growth": {
