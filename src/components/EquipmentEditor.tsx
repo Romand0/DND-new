@@ -18,7 +18,7 @@ interface EquipmentEditorProps {
 
 
 const CATEGORIES = ['武器', '护甲', '药水', '法器', '工具', '法术材料', '卷轴', '杂物', '自定义'];
-const PRICE_UNITS = ['gp', 'ep', 'sp', 'cp'] as const;
+const PRICE_UNITS = ['pp', 'gp', 'ep', 'sp', 'cp'] as const;
 const PROPERTY_OPTIONS = ['轻型', '灵巧', '多功能', '重型', '双手', '远程', '弹药', '+2 AC', '单手', '双手'];
 const DAMAGE_TYPES = ['穿刺', '钝击', '挥砍', '火焰', '冰冻', '闪电', '光', '黯蚀', '心灵', '毒素', '力场', '声波', '神力'];
 const MAGIC_OPTIONS = ['非魔法物品', '魔法物品'] as const;
@@ -768,7 +768,7 @@ const [formData, setFormData] = useState<
                 <select
                   value={formData.price.unit}
                   onChange={(e) =>
-                    setFormData({ ...formData, price: { ...formData.price, unit: e.target.value as 'gp' | 'sp' | 'cp' } })
+                    setFormData({ ...formData, price: { ...formData.price, unit: e.target.value as EquipmentItem['price']['unit'] } })
                   }
                   className="px-2 py-2 rounded-lg border bg-transparent outline-none dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light focus:border-primary"
                 >

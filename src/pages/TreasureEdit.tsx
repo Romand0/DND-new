@@ -6,10 +6,11 @@ import treasureStore from '@/data/treasureStore';
 import { useGoBack } from '@/hooks/useGoBack';
 import { extractBaseFields } from '@/data/equipmentFactory';
 import EquipmentPicker from '@/components/EquipmentPicker';
-import type { Treasure, TreasureItem, TreasurePriceUnit, TreasureCurrency, TreasureExperiencePlan } from '@/types/treasure';
+import EquipmentEditor from '@/components/EquipmentEditor';
+import { equipmentStore } from '@/data/equipmentStore';
+import type { Treasure, TreasureItem, TreasureCurrency, TreasureExperiencePlan } from '@/types/treasure';
+import type { Equipment } from '@/types/character';
 import type { EquipmentItem } from '@/types/equipment';
-
-const PRICE_UNITS: TreasurePriceUnit[] = ['pp', 'gp', 'ep', 'sp', 'cp'];
 
 export default function TreasureEdit() {
   const { id } = useParams<{ id: string }>();
@@ -23,18 +24,10 @@ export default function TreasureEdit() {
   const [experience, setExperience] = useState(0);
   const [experiencePlans, setExperiencePlans] = useState<TreasureExperiencePlan[]>([]);
   const [showEquipPicker, setShowEquipPicker] = useState(false);
-  // 自定义物品表单状态
-  const [showCustomForm, setShowCustomForm] = useState(false);
-  const [customName, setCustomName] = useState('');
-  const [customQty, setCustomQty] = useState(1);
-  const [customCategory, setCustomCategory] = useState('杂物');
-  const [customSubCategory, setCustomSubCategory] = useState('');
-  const [customUnitPrice, setCustomUnitPrice] = useState<number | undefined>(undefined);
-  const [customUnitPriceUnit, setCustomUnitPriceUnit] = useState<TreasurePriceUnit>('cp');
-  const [customWeight, setCustomWeight] = useState<number | undefined>(undefined);
-  // 物品编辑状态
-  const [editingItemId, setEditingItemId] = useState<string | null>(null);
-  const itemRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+  const [equipmentEditorOpen, setEquipmentEditorOpen] = useState(false);
+  const [editingTreasureItem, setEditingTreasureItem] = useState<TreasureItem | null>(null);
+  const [editorSeedItem, setEditorSeedItem] = useState<(EquipmentItem & { quantity?: number }) | undefined>(undefined);
+  const [libraryEquipments, setLibraryEquipments] = useState<EquipmentItem[]>([]);
 
   // 加载已有宝藏
   useEffect(() => {
@@ -93,59 +86,109 @@ export default function TreasureEdit() {
   };
 
   useEffect(() => {
-    if (!editingItemId) return;
-    itemRefs.current.get(editingItemId)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }, [editingItemId]);
+    let cancelled = false;
+    equipmentStore
+      .fetchAll()
+      .then(list => {
+        if (!cancelled) setLibraryEquipments([...list]);
+      })
+      .catch(() => {
+        if (!cancelled) setLibraryEquipments([...equipmentStore.getAll()]);
+      });
+    return () => { cancelled = true; };
+  }, []);
+
+  const closeEquipmentEditor = () => {
+    setEquipmentEditorOpen(false);
+    setEditingTreasureItem(null);
+    setEditorSeedItem(undefined);
+  };
 
   const addEquipment = (item: EquipmentItem, quantity?: number) => {
     const qty = quantity && quantity > 0 ? quantity : 1;
-    const newItem: TreasureItem = {
-      id: crypto.randomUUID(),
-      name: item.name,
-      quantity: qty,
-      // 装备库条目自带定价（卷轴按 2024 DMG 环级价目），带入宝藏后仍可手动改写
-      unitPrice: item.price?.amount ? { amount: item.price.amount, unit: item.price.unit } : undefined,
-      category: item.category,
-      subCategory: item.subtype || undefined,
-      weight: item.weight,
-      equipmentSnapshot: { id: item.id, quantity: qty, ...extractBaseFields(item) },
-    };
-    setItems(prev => [...prev, newItem]);
-    setEditingItemId(newItem.id);
     setShowEquipPicker(false);
+    setEditingTreasureItem(null);
+    setEditorSeedItem({ ...item, quantity: qty });
+    setEquipmentEditorOpen(true);
   };
 
   const addCustomItem = () => {
-    if (!customName.trim()) return;
-    const newItem: TreasureItem = {
-      id: crypto.randomUUID(),
-      name: customName.trim(),
-      quantity: Math.max(1, customQty),
-      category: customCategory || '杂物',
-      subCategory: customSubCategory.trim() || undefined,
-      unitPrice: customUnitPrice !== undefined
-        ? { amount: customUnitPrice, unit: customUnitPriceUnit }
-        : undefined,
-      weight: customWeight,
-    };
-    setItems(prev => [...prev, newItem]);
-    // 重置表单
-    setCustomName('');
-    setCustomQty(1);
-    setCustomCategory('杂物');
-    setCustomSubCategory('');
-    setCustomUnitPrice(undefined);
-    setCustomUnitPriceUnit('cp');
-    setCustomWeight(undefined);
-    setShowCustomForm(false);
+    setEditingTreasureItem(null);
+    setEditorSeedItem(undefined);
+    setEquipmentEditorOpen(true);
   };
 
-  const updateItemField = (itemId: string, field: keyof TreasureItem, value: unknown) => {
-    setItems(prev => prev.map(it => it.id === itemId ? { ...it, [field]: value } : it));
+  const editTreasureItem = (item: TreasureItem) => {
+    const snapshot = item.equipmentSnapshot;
+    const seed: EquipmentItem & { quantity?: number } = snapshot
+      ? {
+          ...extractBaseFields(snapshot),
+          id: snapshot.id || item.id,
+          isCustom: true,
+          name: item.name || snapshot.name,
+          category: snapshot.category || item.category || '杂物',
+          subtype: snapshot.subtype || item.subCategory || '',
+          weight: snapshot.weight ?? item.weight ?? 0,
+          price: item.unitPrice
+            ? { amount: item.unitPrice.amount, unit: item.unitPrice.unit }
+            : (snapshot.price ?? { amount: 0, unit: 'gp' }),
+          quantity: item.quantity,
+        }
+      : {
+          id: item.id,
+          name: item.name,
+          category: item.category || '杂物',
+          subtype: item.subCategory || '',
+          weight: item.weight ?? 0,
+          price: item.unitPrice
+            ? { amount: item.unitPrice.amount, unit: item.unitPrice.unit }
+            : { amount: 0, unit: 'gp' },
+          description: '',
+          properties: [],
+          tags: [],
+          isCustom: true,
+          quantity: item.quantity,
+        };
+    setEditingTreasureItem(item);
+    setEditorSeedItem(seed);
+    setEquipmentEditorOpen(true);
   };
 
   const removeItem = (itemId: string) => {
     setItems(prev => prev.filter(it => it.id !== itemId));
+  };
+
+  const handleEquipmentEditorSave = (equipment: EquipmentItem & { quantity?: number }) => {
+    const qty = Math.max(1, Math.floor(equipment.quantity ?? editingTreasureItem?.quantity ?? 1));
+    const snapshot: Equipment = {
+      id: equipment.id,
+      quantity: qty,
+      ...extractBaseFields(equipment),
+    };
+    const nextItem: TreasureItem = {
+      id: editingTreasureItem?.id ?? crypto.randomUUID(),
+      name: equipment.name.trim() || editingTreasureItem?.name || '未命名物品',
+      quantity: qty,
+      unitPrice: equipment.price?.amount
+        ? { amount: equipment.price.amount, unit: equipment.price.unit }
+        : undefined,
+      category: equipment.category || undefined,
+      subCategory: equipment.subtype?.trim() || undefined,
+      weight: equipment.weight,
+      equipmentSnapshot: snapshot,
+    };
+    if (editingTreasureItem) {
+      setItems(prev => prev.map(it => it.id === editingTreasureItem.id ? nextItem : it));
+    } else {
+      setItems(prev => [...prev, nextItem]);
+    }
+    closeEquipmentEditor();
+  };
+
+  const handleEquipmentEditorDelete = () => {
+    if (!editingTreasureItem) return;
+    removeItem(editingTreasureItem.id);
+    closeEquipmentEditor();
   };
 
   const updateItemQty = (itemId: string, qty: number) => {
@@ -294,99 +337,13 @@ export default function TreasureEdit() {
 
         {/* 自定义物品添加 */}
         <div className="mb-3">
-          {!showCustomForm ? (
-            <button
-              onClick={() => setShowCustomForm(true)}
-              className="w-full py-2 rounded-lg border border-dashed dark:border-border-dark light:border-border-light dark:text-text-dark-muted light:text-text-light-muted text-sm hover:border-primary hover:text-primary transition-colors"
-            >
-              <Plus className="w-4 h-4 inline mr-1" />
-              添加自定义物品
-            </button>
-          ) : (
-            <div className="space-y-2 p-3 rounded-lg border dark:border-border-dark light:border-border-light">
-              {/* 名称 + 数量 */}
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={customName}
-                  onChange={e => setCustomName(e.target.value)}
-                  placeholder="物品名称 *"
-                  className="flex-1 min-w-0 px-3 py-1.5 rounded-lg border bg-transparent outline-none text-sm dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light focus:border-primary"
-                />
-                <NumberInput
-                  value={customQty}
-                  onCommit={v => setCustomQty(v ?? 1)}
-                  min={1}
-                  fallback={1}
-                  className="w-20 shrink-0 px-2 py-1.5 rounded-lg border bg-transparent outline-none text-sm dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light focus:border-primary"
-                />
-              </div>
-              {/* 分类 + 子分类 */}
-              <div className="flex flex-col sm:flex-row gap-2">
-                <select
-                  value={customCategory}
-                  onChange={e => setCustomCategory(e.target.value)}
-                  className="sm:flex-1 px-3 py-1.5 rounded-lg border bg-transparent outline-none text-sm dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light focus:border-primary"
-                >
-                  <option value="武器">武器</option>
-                  <option value="护甲">护甲</option>
-                  <option value="法器">法器</option>
-                  <option value="工具">工具</option>
-                  <option value="药水">药水</option>
-                  <option value="杂物">杂物</option>
-                </select>
-                <input
-                  type="text"
-                  value={customSubCategory}
-                  onChange={e => setCustomSubCategory(e.target.value)}
-                  placeholder="子分类（可选）"
-                  className="sm:flex-1 px-3 py-1.5 rounded-lg border bg-transparent outline-none text-sm dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light focus:border-primary"
-                />
-              </div>
-              {/* 单价 + 重量 */}
-              <div className="flex flex-col sm:flex-row gap-2">
-                <div className="sm:flex-1 flex items-center gap-1 min-w-0">
-                  <span className="text-xs dark:text-text-dark-muted light:text-text-light-muted shrink-0">单价</span>
-                  <NumberInput
-                    value={customUnitPrice}
-                    onCommit={setCustomUnitPrice}
-                    min={0}
-                    integer={false}
-                    allowEmpty
-                    placeholder="金额"
-                    className="flex-1 min-w-0 px-2 py-1.5 rounded-lg border bg-transparent outline-none text-sm dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light focus:border-primary"
-                  />
-                  <select
-                    value={customUnitPriceUnit}
-                    onChange={e => setCustomUnitPriceUnit(e.target.value as TreasurePriceUnit)}
-                    className="shrink-0 px-1.5 py-1.5 rounded-lg border bg-transparent outline-none text-sm dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light focus:border-primary"
-                  >
-                    {PRICE_UNITS.map(u => <option key={u} value={u}>{u}</option>)}
-                  </select>
-                </div>
-                <WeightInput
-                  initial={customWeight}
-                  onCommit={w => setCustomWeight(w)}
-                />
-              </div>
-              {/* 按钮 */}
-              <div className="flex gap-2 pt-1">
-                <button
-                  onClick={() => setShowCustomForm(false)}
-                  className="flex-1 py-1.5 rounded-lg border dark:border-border-dark light:border-border-light text-sm dark:text-text-dark light:text-text-light hover:bg-white/5 transition-colors light:hover:bg-bg-light-3"
-                >
-                  取消
-                </button>
-                <button
-                  onClick={addCustomItem}
-                  disabled={!customName.trim()}
-                  className="flex-1 py-1.5 rounded-lg bg-primary text-white text-sm font-medium hover:bg-primary/90 transition-colors disabled:opacity-40"
-                >
-                  添加
-                </button>
-              </div>
-            </div>
-          )}
+          <button
+            onClick={addCustomItem}
+            className="w-full py-2 rounded-lg border border-dashed dark:border-border-dark light:border-border-light dark:text-text-dark-muted light:text-text-light-muted text-sm hover:border-primary hover:text-primary transition-colors"
+          >
+            <Plus className="w-4 h-4 inline mr-1" />
+            添加自定义物品
+          </button>
         </div>
 
         {/* 物品卡片 */}
@@ -396,26 +353,15 @@ export default function TreasureEdit() {
           </div>
         ) : (
           <div className="space-y-2">
-            {items.map(it => {
-              const isEditing = editingItemId === it.id;
-              return (
+            {items.map(it => (
                 <div
                   key={it.id}
-                  ref={el => {
-                    if (el) itemRefs.current.set(it.id, el);
-                    else itemRefs.current.delete(it.id);
-                  }}
                   className="rounded-lg border dark:border-border-dark light:border-border-light overflow-hidden"
                 >
                   <div className="flex items-center gap-3 p-3">
                     <div className="flex-1 min-w-0">
                       <div className="text-sm font-medium dark:text-text-dark light:text-text-light flex items-center gap-1.5">
                         <span className="truncate">{it.name}</span>
-                        {it.equipmentSnapshot && (
-                          <span className="text-xs dark:text-text-dark-muted light:text-text-light-muted shrink-0">
-                            (装备库)
-                          </span>
-                        )}
                       </div>
                       <div className="text-xs dark:text-text-dark-muted light:text-text-light-muted mt-0.5 flex flex-wrap gap-x-2">
                         {it.category && <span>{it.category}</span>}
@@ -435,7 +381,7 @@ export default function TreasureEdit() {
                       />
                     </div>
                     <button
-                      onClick={() => setEditingItemId(it.id)}
+                      onClick={() => editTreasureItem(it)}
                       className="p-1.5 rounded hover:bg-accent/10 text-accent transition-colors shrink-0"
                       title="编辑属性"
                     >
@@ -448,76 +394,8 @@ export default function TreasureEdit() {
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
-                  {/* 展开编辑面板 */}
-                  {isEditing && (
-                    <div className="px-3 pb-3 space-y-2 border-t dark:border-border-dark light:border-border-light">
-                      <div className="flex flex-col sm:flex-row gap-2 pt-2">
-                        <select
-                          value={it.category || '杂物'}
-                          onChange={e => updateItemField(it.id, 'category', e.target.value)}
-                          className="sm:flex-1 px-2 py-1 rounded border bg-transparent outline-none text-sm dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light focus:border-primary"
-                        >
-                          <option value="武器">武器</option>
-                          <option value="护甲">护甲</option>
-                          <option value="法器">法器</option>
-                          <option value="工具">工具</option>
-                          <option value="药水">药水</option>
-                          <option value="杂物">杂物</option>
-                        </select>
-                        <input
-                          type="text"
-                          value={it.subCategory || ''}
-                          onChange={e => updateItemField(it.id, 'subCategory', e.target.value || undefined)}
-                          placeholder="子分类"
-                          className="sm:flex-1 px-2 py-1 rounded border bg-transparent outline-none text-sm dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light focus:border-primary"
-                        />
-                      </div>
-                      <div className="flex flex-col sm:flex-row gap-2">
-                        <div className="sm:flex-1 flex items-center gap-1 min-w-0">
-                          <span className="text-xs dark:text-text-dark-muted light:text-text-light-muted shrink-0">单价</span>
-                          <NumberInput
-                            value={it.unitPrice?.amount}
-                            onCommit={amount =>
-                              updateItemField(
-                                it.id,
-                                'unitPrice',
-                                amount === undefined
-                                  ? undefined
-                                  : { amount, unit: it.unitPrice?.unit ?? 'cp' },
-                              )
-                            }
-                            min={0}
-                            integer={false}
-                            allowEmpty
-                            placeholder="金额"
-                            className="flex-1 min-w-0 px-2 py-1 rounded border bg-transparent outline-none text-sm dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light focus:border-primary"
-                          />
-                          <select
-                            value={it.unitPrice?.unit ?? 'cp'}
-                            onChange={e => updateItemField(it.id, 'unitPrice', { amount: it.unitPrice?.amount ?? 0, unit: e.target.value as TreasurePriceUnit })}
-                            className="shrink-0 px-1 py-1 rounded border bg-transparent outline-none text-sm dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light focus:border-primary"
-                          >
-                            {PRICE_UNITS.map(u => <option key={u} value={u}>{u}</option>)}
-                          </select>
-                        </div>
-                        <WeightInput
-                          initial={it.weight}
-                          onCommit={w => updateItemField(it.id, 'weight', w)}
-                          compact
-                        />
-                      </div>
-                      <button
-                        onClick={() => setEditingItemId(null)}
-                        className="w-full py-1.5 rounded-lg bg-primary text-white text-sm font-medium hover:bg-primary/90 transition-colors flex items-center justify-center gap-1"
-                      >
-                        <Save className="w-3.5 h-3.5" />
-                        保存
-                      </button>
-                    </div>
-                  )}
                 </div>
-              );
-            })}
+            ))}
           </div>
         )}
       </div>
@@ -529,36 +407,19 @@ export default function TreasureEdit() {
           onClose={() => setShowEquipPicker(false)}
         />
       )}
-    </div>
-  );
-}
 
-interface WeightInputProps {
-  initial: number | undefined;
-  onCommit: (w: number) => void;
-  compact?: boolean;
-}
-
-// 重量输入框：编辑中（光标闪烁）可任意值（包括空），失焦时空值自动补 0
-function WeightInput({ initial, onCommit, compact = false }: WeightInputProps) {
-  const inputClass = compact
-    ? 'flex-1 min-w-0 px-2 py-1 rounded border bg-transparent outline-none text-sm dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light focus:border-primary'
-    : 'flex-1 min-w-0 px-2 py-1.5 rounded-lg border bg-transparent outline-none text-sm dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light focus:border-primary';
-
-  return (
-    <div className="sm:flex-1 flex items-center gap-1 min-w-0">
-      <span className="text-xs dark:text-text-dark-muted light:text-text-light-muted shrink-0">重量</span>
-      <NumberInput
-        value={initial}
-        onCommit={w => onCommit(w ?? 0)}
-        min={0}
-        fallback={0}
-        integer={false}
-        step="0.1"
-        placeholder="磅"
-        className={inputClass}
-      />
-      <span className="text-xs dark:text-text-dark-muted light:text-text-light-muted shrink-0">lb</span>
+      {/* 物品编辑器：从装备库添加、就地创建、编辑已有物品统一复用 EquipmentEditor */}
+      {equipmentEditorOpen && (
+        <EquipmentEditor
+          item={editorSeedItem}
+          libraryEquipments={libraryEquipments}
+          showQuantity
+          showPackSize
+          onSave={handleEquipmentEditorSave}
+          onDelete={editingTreasureItem ? handleEquipmentEditorDelete : undefined}
+          onClose={closeEquipmentEditor}
+        />
+      )}
     </div>
   );
 }
