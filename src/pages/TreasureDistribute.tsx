@@ -22,6 +22,7 @@ import type {
 } from '@/types/treasure';
 import type { Character, Equipment } from '@/types/character';
 import treasureStore from '@/data/treasureStore';
+import { getTreasureXpPlans, resolveTreasureXp, splitXpEvenly } from '@/lib/treasureXp';
 import { extractBaseFields } from '@/data/equipmentFactory';
 import { characterStore } from '@/data/characterStore';
 import { sortInventory } from '@/data/combatStore';
@@ -99,6 +100,7 @@ export default function TreasureDistribute() {
   });
   const [remainingXp, setRemainingXp] = useState(0);
   const [selectedXp, setSelectedXp] = useState(false);
+  const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
 
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
   const [selectedCurrencyKey, setSelectedCurrencyKey] = useState<CurrencyKey | null>(null);
@@ -151,6 +153,12 @@ export default function TreasureDistribute() {
     });
     return unsub;
   }, [id]);
+
+  const experiencePlans = getTreasureXpPlans(treasure);
+  const { total: effectiveXp, plan: selectedPlan } = useMemo(
+    () => (treasure ? resolveTreasureXp(treasure, selectedPlanId) : { total: 0, plan: null }),
+    [treasure, selectedPlanId],
+  );
 
   /* ─── 选择卡片 ─── */
 
@@ -460,6 +468,29 @@ export default function TreasureDistribute() {
     setRemainingXp(prev => prev + amount);
   }, []);
 
+  /* ─── 可选经验方案 / 平分经验 ─── */
+
+  const applyXpPlan = useCallback(
+    (planId: string | null) => {
+      if (!treasure || planId === selectedPlanId) return;
+      const next = resolveTreasureXp(treasure, planId);
+      setSelectedPlanId(planId);
+      setRemainingXp(next.total);
+      setSelectedXp(false);
+      setDistributions(prev => prev.map(d => ({ ...d, experience: 0 })));
+    },
+    [treasure, selectedPlanId],
+  );
+
+  const splitXpAmongParticipants = useCallback(() => {
+    if (!treasure || distributions.length === 0) return;
+    const { share, remainder } = splitXpEvenly(effectiveXp, distributions.length);
+    if (share <= 0) return;
+    setDistributions(prev => prev.map(d => ({ ...d, experience: share })));
+    setRemainingXp(remainder);
+    setSelectedXp(false);
+  }, [treasure, distributions.length, effectiveXp]);
+
   /* ─── 完成分配 ─── */
 
   const handleFinish = useCallback(() => {
@@ -652,21 +683,92 @@ export default function TreasureDistribute() {
           </div>
         )}
 
-        {remainingXp > 0 && (
+        {(effectiveXp > 0 || remainingXp > 0 || experiencePlans.length > 0) && (
           <div className="mb-4">
             <div className="flex items-center gap-2 mb-2">
               <Sparkles className="w-4 h-4 text-purple-400" />
               <span className="text-sm font-medium dark:text-text-dark-muted light:text-text-light-muted">
                 经验值
               </span>
+              {selectedPlan && (
+                <span className="text-xs text-purple-300">
+                  已应用方案：{selectedPlan.name || '可选方案'}
+                </span>
+              )}
             </div>
-            <div
-              onClick={() => { setSelectedXp(true); setSelectedCardId(null); setSelectedCurrencyKey(null); setSelectedQty(undefined); }}
-              className={`rounded-lg border p-3 cursor-pointer transition-all text-purple-300 bg-purple-900/20 border-purple-700/30 ${selectedXp ? 'ring-2 ring-primary scale-[1.02] shadow-lg' : 'hover:scale-[1.01]'}`}
-            >
-              <div className="text-xs opacity-70">XP</div>
-              <div className="text-lg font-bold">{remainingXp}</div>
-            </div>
+
+            {experiencePlans.length > 0 && (
+              <div className="mb-2">
+                <div className="text-xs dark:text-text-dark-muted light:text-text-light-muted mb-1">
+                  经验方案（切换将重置已分配的经验值）
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => applyXpPlan(null)}
+                    className={
+                      'px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-colors ' +
+                      (selectedPlanId === null
+                        ? 'bg-primary text-white border-primary'
+                        : 'dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:border-primary')
+                    }
+                  >
+                    默认（{treasure.experience ?? 0} XP）
+                  </button>
+                  {experiencePlans.map((plan) => (
+                    <button
+                      key={plan.id}
+                      type="button"
+                      onClick={() => applyXpPlan(plan.id)}
+                      className={
+                        'px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-colors ' +
+                        (selectedPlanId === plan.id
+                          ? 'bg-primary text-white border-primary'
+                          : 'dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light hover:border-primary')
+                      }
+                    >
+                      {plan.name || '可选方案'}（{plan.experience} XP）
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {remainingXp > 0 && (
+              <div
+                onClick={() => { setSelectedXp(true); setSelectedCardId(null); setSelectedCurrencyKey(null); setSelectedQty(undefined); }}
+                className={`rounded-lg border p-3 cursor-pointer transition-all text-purple-300 bg-purple-900/20 border-purple-700/30 ${selectedXp ? 'ring-2 ring-primary scale-[1.02] shadow-lg' : 'hover:scale-[1.01]'}`}
+              >
+                <div className="text-xs opacity-70">XP</div>
+                <div className="text-lg font-bold">{remainingXp}</div>
+              </div>
+            )}
+
+            {(effectiveXp > 0 || remainingXp > 0) && (
+              <div className="mt-2 flex items-center justify-between gap-2">
+                <span className="text-xs dark:text-text-dark-muted light:text-text-light-muted">
+                  当前经验总额 {effectiveXp} XP
+                  {selectedPlan ? `（${selectedPlan.name || '可选方案'}）` : ''}
+                </span>
+                <button
+                  type="button"
+                  onClick={splitXpAmongParticipants}
+                  disabled={distributions.length === 0 || Math.floor(effectiveXp / Math.max(1, distributions.length)) <= 0}
+                  title={
+                    distributions.length === 0
+                      ? '请先添加分配对象'
+                      : '平均分给所有分配对象，除不尽时向下取整，余数保留在宝藏中'
+                  }
+                  className="px-2.5 py-1.5 rounded-lg border border-purple-700/30 text-xs font-medium text-purple-300 bg-purple-900/20 hover:bg-purple-900/40 transition-colors flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+                >
+                  <Users className="w-3.5 h-3.5" />
+                  平分经验
+                  {distributions.length > 0
+                    ? `（每人 ${Math.floor(effectiveXp / distributions.length)} XP）`
+                    : ''}
+                </button>
+              </div>
+            )}
           </div>
         )}
 
@@ -1023,6 +1125,11 @@ export default function TreasureDistribute() {
             </div>
 
             <div className="space-y-4 mb-6">
+              {selectedPlan && (
+                <div className="rounded-lg border border-purple-700/30 bg-purple-900/10 px-3 py-2 text-xs text-purple-300">
+                  应用经验方案：{selectedPlan.name || '可选方案'}（{selectedPlan.experience} XP）
+                </div>
+              )}
               {distributions.map((dist) => {
                 const hasItems = dist.items.length > 0;
                 const hasCurrency = Object.values(dist.currency).some((v) => v > 0);

@@ -33,6 +33,13 @@ export interface TreasureCurrency {
   cp: number;
 }
 
+/** 可选经验方案：玩家选择不同导致经验总额变化时由 DM 预设，分配时覆盖默认经验值 */
+export interface TreasureExperiencePlan {
+  id: string;
+  name: string;
+  experience: number;
+}
+
 export interface Treasure {
   id: string;
   title: string;
@@ -40,8 +47,10 @@ export interface Treasure {
   currency: TreasureCurrency;
   /** 物品列表 */
   items: TreasureItem[];
-  /** 经验值奖励 */
+  /** 经验值奖励（默认） */
   experience: number;
+  /** 可选经验方案（分配时选择应用，覆盖默认经验值） */
+  experiencePlans?: TreasureExperiencePlan[];
   createdAt: number;
   updatedAt: number;
 }

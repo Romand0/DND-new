@@ -38,6 +38,13 @@ function load(): Treasure[] {
         equipmentSnapshot: it.equipmentSnapshot,
       })),
       experience: typeof t.experience === 'number' ? t.experience : 0,
+      experiencePlans: (Array.isArray(t.experiencePlans) ? t.experiencePlans : []).map(
+        (p: any, i: number) => ({
+          id: p?.id || `plan-${i}`,
+          name: typeof p?.name === 'string' ? p.name : '',
+          experience: typeof p?.experience === 'number' ? Math.max(0, p.experience) : 0,
+        }),
+      ),
       createdAt: t.createdAt ?? Date.now(),
       updatedAt: t.updatedAt ?? Date.now(),
     }));
@@ -112,6 +119,7 @@ const treasureStore = {
       currency: { pp: 0, gp: 0, ep: 0, sp: 0, cp: 0 },
       items: [],
       experience: 0,
+      experiencePlans: [],
       createdAt: now,
       updatedAt: now,
     };

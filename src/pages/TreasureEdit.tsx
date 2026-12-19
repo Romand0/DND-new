@@ -6,7 +6,7 @@ import treasureStore from '@/data/treasureStore';
 import { useGoBack } from '@/hooks/useGoBack';
 import { extractBaseFields } from '@/data/equipmentFactory';
 import EquipmentPicker from '@/components/EquipmentPicker';
-import type { Treasure, TreasureItem, TreasurePriceUnit, TreasureCurrency } from '@/types/treasure';
+import type { Treasure, TreasureItem, TreasurePriceUnit, TreasureCurrency, TreasureExperiencePlan } from '@/types/treasure';
 import type { EquipmentItem } from '@/types/equipment';
 
 const PRICE_UNITS: TreasurePriceUnit[] = ['pp', 'gp', 'ep', 'sp', 'cp'];
@@ -21,6 +21,7 @@ export default function TreasureEdit() {
   const [currency, setCurrency] = useState<TreasureCurrency>({ pp: 0, gp: 0, ep: 0, sp: 0, cp: 0 });
   const [items, setItems] = useState<TreasureItem[]>([]);
   const [experience, setExperience] = useState(0);
+  const [experiencePlans, setExperiencePlans] = useState<TreasureExperiencePlan[]>([]);
   const [showEquipPicker, setShowEquipPicker] = useState(false);
   // 自定义物品表单状态
   const [showCustomForm, setShowCustomForm] = useState(false);
@@ -46,17 +47,48 @@ export default function TreasureEdit() {
     setCurrency({ ...t.currency });
     setItems(t.items.map(it => ({ ...it })));
     setExperience(t.experience ?? 0);
+    setExperiencePlans((t.experiencePlans ?? []).map(p => ({ ...p })));
   }, [id, navigate]);
 
   const handleSave = () => {
+    const normalizedPlans = experiencePlans.map((p, i) => ({
+      ...p,
+      name: p.name.trim() || `方案 ${i + 1}`,
+      experience: Math.max(0, Math.floor(p.experience || 0)),
+    }));
     if (isNew) {
       const t = treasureStore.create(title);
-      treasureStore.update(t.id, { currency, items, experience });
+      treasureStore.update(t.id, { currency, items, experience, experiencePlans: normalizedPlans });
       navigate('/inventory/treasures');
     } else if (id) {
-      treasureStore.update(id, { title, currency, items, experience });
+      treasureStore.update(id, { title, currency, items, experience, experiencePlans: normalizedPlans });
       navigate('/inventory/treasures');
     }
+  };
+
+  const addExperiencePlan = () => {
+    setExperiencePlans(prev => [
+      ...prev,
+      {
+        id: crypto.randomUUID(),
+        name: `方案 ${prev.length + 1}`,
+        experience,
+      },
+    ]);
+  };
+
+  const updateExperiencePlan = (
+    planId: string,
+    field: 'name' | 'experience',
+    value: string | number,
+  ) => {
+    setExperiencePlans(prev =>
+      prev.map(p => (p.id === planId ? { ...p, [field]: value } : p)),
+    );
+  };
+
+  const removeExperiencePlan = (planId: string) => {
+    setExperiencePlans(prev => prev.filter(p => p.id !== planId));
   };
 
   const addEquipment = (item: EquipmentItem, quantity?: number) => {
@@ -173,7 +205,7 @@ export default function TreasureEdit() {
       {/* 经验值 */}
       <div>
         <label className="block text-sm font-medium dark:text-text-dark light:text-text-light mb-1.5">
-          经验值
+          经验值（默认）
         </label>
         <div className="flex items-center gap-2">
           <input
@@ -183,6 +215,58 @@ export default function TreasureEdit() {
             onChange={e => setExperience(Math.max(0, parseInt(e.target.value) || 0))}
             className="w-full px-3 py-1.5 rounded-lg border bg-transparent outline-none text-sm dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light focus:border-primary"
           />
+        </div>
+
+        {/* 可选经验方案 */}
+        <div className="mt-3 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium dark:text-text-dark-muted light:text-text-light-muted">
+              可选方案（分配时可选择覆盖默认经验值）
+            </span>
+            <button
+              type="button"
+              onClick={addExperiencePlan}
+              className="px-2.5 py-1 rounded-lg bg-accent/10 text-accent text-xs font-medium hover:bg-accent/20 transition-colors flex items-center gap-1 shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              添加方案
+            </button>
+          </div>
+          {experiencePlans.length === 0 ? (
+            <div className="text-xs dark:text-text-dark-muted light:text-text-light-muted py-1">
+              暂无方案，例如玩家选择不同导致经验总额变化时可添加
+            </div>
+          ) : (
+            experiencePlans.map((plan, idx) => (
+              <div key={plan.id} className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={plan.name}
+                  onChange={e => updateExperiencePlan(plan.id, 'name', e.target.value)}
+                  placeholder={`方案 ${idx + 1} 名称`}
+                  className="flex-1 min-w-0 px-3 py-1.5 rounded-lg border bg-transparent outline-none text-sm dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light focus:border-primary"
+                />
+                <input
+                  type="number"
+                  min={0}
+                  value={plan.experience}
+                  onChange={e =>
+                    updateExperiencePlan(plan.id, 'experience', Math.max(0, parseInt(e.target.value) || 0))
+                  }
+                  className="w-24 shrink-0 px-2 py-1.5 rounded-lg border bg-transparent outline-none text-sm dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light focus:border-primary"
+                />
+                <span className="text-xs dark:text-text-dark-muted light:text-text-light-muted shrink-0">XP</span>
+                <button
+                  type="button"
+                  onClick={() => removeExperiencePlan(plan.id)}
+                  className="p-1.5 rounded hover:bg-danger/10 text-danger transition-colors shrink-0"
+                  title="删除方案"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ))
+          )}
         </div>
       </div>
 
