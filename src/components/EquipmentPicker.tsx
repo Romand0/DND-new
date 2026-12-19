@@ -37,6 +37,7 @@ export default function EquipmentPicker({ onSelect, onClose, filterSelectable }:
   const [loading, setLoading] = useState(true);
   // 卷轴选中后的数量确认（点击卷轴不立即加入，先选张数）
   const [scrollPick, setScrollPick] = useState<{ item: EquipmentItem; qty: number } | null>(null);
+  const [scrollQtyDraft, setScrollQtyDraft] = useState('1');
   // 法术卷轴泛条目 → 生成器：先选法术再确定张数
   const [scrollTemplate, setScrollTemplate] = useState<EquipmentItem | null>(null);
   const [spellPickerOpen, setSpellPickerOpen] = useState(false);
@@ -66,6 +67,13 @@ export default function EquipmentPicker({ onSelect, onClose, filterSelectable }:
     setScrollTemplate(null);
     if (!tpl) return;
     setScrollPick({ item: buildScrollFromTemplate(tpl, spell), qty: 1 });
+    setScrollQtyDraft('1');
+  };
+
+  const updateScrollQty = (qty: number) => {
+    const safe = Math.max(1, qty);
+    setScrollPick(p => (p ? { ...p, qty: safe } : p));
+    setScrollQtyDraft(String(safe));
   };
 
   const filteredEquipments = useMemo(() => {
@@ -134,33 +142,46 @@ export default function EquipmentPicker({ onSelect, onClose, filterSelectable }:
               <div className="flex items-center gap-2">
                 <span className="text-xs dark:text-text-dark-muted light:text-text-light-muted">获得张数</span>
                 <button
-                  onClick={() => setScrollPick(p => p ? { ...p, qty: Math.max(1, p.qty - 1) } : p)}
+                  onClick={() => updateScrollQty(scrollPick.qty - 1)}
                   className="p-1 rounded border dark:border-border-dark light:border-border-light hover:bg-white/10 light:hover:bg-bg-light-3"
                 ><Minus className="w-3.5 h-3.5" /></button>
                 <input
                   type="number"
                   min={1}
-                  value={scrollPick.qty}
+                  value={scrollQtyDraft}
                   onChange={(e) => {
-                    const n = parseInt(e.target.value, 10);
-                    setScrollPick(p => p ? { ...p, qty: Number.isFinite(n) && n >= 1 ? n : 1 } : p);
+                    const raw = e.target.value;
+                    setScrollQtyDraft(raw);
+                    const n = parseInt(raw, 10);
+                    if (Number.isFinite(n) && n >= 1) {
+                      setScrollPick(p => (p ? { ...p, qty: n } : p));
+                    }
+                  }}
+                  onBlur={() => {
+                    const n = parseInt(scrollQtyDraft, 10);
+                    const final = Number.isFinite(n) && n >= 1 ? n : 1;
+                    setScrollQtyDraft(String(final));
+                    setScrollPick(p => (p ? { ...p, qty: final } : p));
                   }}
                   className="w-16 px-2 py-1 text-sm text-center rounded border bg-transparent dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light"
                 />
                 <button
-                  onClick={() => setScrollPick(p => p ? { ...p, qty: p.qty + 1 } : p)}
+                  onClick={() => updateScrollQty(scrollPick.qty + 1)}
                   className="p-1 rounded border dark:border-border-dark light:border-border-light hover:bg-white/10 light:hover:bg-bg-light-3"
                 ><Plus className="w-3.5 h-3.5" /></button>
                 <button
                   onClick={() => {
-                    onSelect(scrollPick.item, scrollPick.qty);
+                    const n = parseInt(scrollQtyDraft, 10);
+                    const qty = Number.isFinite(n) && n >= 1 ? n : 1;
+                    onSelect(scrollPick.item, qty);
                     setScrollPick(null);
+                    setScrollQtyDraft('1');
                     onClose();
                   }}
                   className="ml-auto px-3 py-1 text-xs rounded-lg bg-primary text-white hover:bg-primary/90"
                 >确认获得</button>
                 <button
-                  onClick={() => setScrollPick(null)}
+                  onClick={() => { setScrollPick(null); setScrollQtyDraft('1'); }}
                   className="px-3 py-1 text-xs rounded-lg border dark:border-border-dark light:border-border-light dark:text-text-dark light:text-text-light"
                 >取消</button>
               </div>
@@ -188,6 +209,7 @@ export default function EquipmentPicker({ onSelect, onClose, filterSelectable }:
                     }
                     if (isScrollEquipmentItem(item)) {
                       setScrollPick({ item, qty: 1 });
+                      setScrollQtyDraft('1');
                       return;
                     }
                     onSelect(item);

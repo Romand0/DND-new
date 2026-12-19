@@ -1,5 +1,5 @@
 // 宝藏编辑页
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ChevronLeft, Plus, Trash2, Save, Package, Edit3 } from 'lucide-react';
 import treasureStore from '@/data/treasureStore';
@@ -29,11 +29,12 @@ export default function TreasureEdit() {
   const [customQty, setCustomQty] = useState(1);
   const [customCategory, setCustomCategory] = useState('杂物');
   const [customSubCategory, setCustomSubCategory] = useState('');
-  const [customUnitPrice, setCustomUnitPrice] = useState('');
+  const [customUnitPrice, setCustomUnitPrice] = useState<number | undefined>(undefined);
   const [customUnitPriceUnit, setCustomUnitPriceUnit] = useState<TreasurePriceUnit>('cp');
   const [customWeight, setCustomWeight] = useState<number | undefined>(undefined);
   // 物品编辑状态
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
+  const itemRefs = useRef<Map<string, HTMLDivElement>>(new Map());
 
   // 加载已有宝藏
   useEffect(() => {
@@ -91,6 +92,11 @@ export default function TreasureEdit() {
     setExperiencePlans(prev => prev.filter(p => p.id !== planId));
   };
 
+  useEffect(() => {
+    if (!editingItemId) return;
+    itemRefs.current.get(editingItemId)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [editingItemId]);
+
   const addEquipment = (item: EquipmentItem, quantity?: number) => {
     const qty = quantity && quantity > 0 ? quantity : 1;
     const newItem: TreasureItem = {
@@ -105,6 +111,7 @@ export default function TreasureEdit() {
       equipmentSnapshot: { id: item.id, quantity: qty, ...extractBaseFields(item) },
     };
     setItems(prev => [...prev, newItem]);
+    setEditingItemId(newItem.id);
     setShowEquipPicker(false);
   };
 
@@ -116,8 +123,8 @@ export default function TreasureEdit() {
       quantity: Math.max(1, customQty),
       category: customCategory || '杂物',
       subCategory: customSubCategory.trim() || undefined,
-      unitPrice: customUnitPrice
-        ? { amount: parseFloat(customUnitPrice) || 0, unit: customUnitPriceUnit }
+      unitPrice: customUnitPrice !== undefined
+        ? { amount: customUnitPrice, unit: customUnitPriceUnit }
         : undefined,
       weight: customWeight,
     };
@@ -127,7 +134,7 @@ export default function TreasureEdit() {
     setCustomQty(1);
     setCustomCategory('杂物');
     setCustomSubCategory('');
-    setCustomUnitPrice('');
+    setCustomUnitPrice(undefined);
     setCustomUnitPriceUnit('cp');
     setCustomWeight(undefined);
     setShowCustomForm(false);
@@ -190,11 +197,11 @@ export default function TreasureEdit() {
           {(['pp', 'gp', 'sp', 'cp'] as const).map(type => (
             <div key={type} className="flex items-center gap-2">
               <span className="text-xs font-medium dark:text-text-dark light:text-text-light w-6">{type}</span>
-              <input
-                type="number"
-                min={0}
+              <NumberInput
                 value={currency[type]}
-                onChange={e => setCurrency(prev => ({ ...prev, [type]: Math.max(0, parseInt(e.target.value) || 0) }))}
+                onCommit={v => setCurrency(prev => ({ ...prev, [type]: v ?? 0 }))}
+                min={0}
+                fallback={0}
                 className="w-full px-2 py-1.5 rounded-lg border bg-transparent outline-none text-sm dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light focus:border-primary"
               />
             </div>
@@ -208,11 +215,11 @@ export default function TreasureEdit() {
           经验值（默认）
         </label>
         <div className="flex items-center gap-2">
-          <input
-            type="number"
-            min={0}
+          <NumberInput
             value={experience}
-            onChange={e => setExperience(Math.max(0, parseInt(e.target.value) || 0))}
+            onCommit={v => setExperience(v ?? 0)}
+            min={0}
+            fallback={0}
             className="w-full px-3 py-1.5 rounded-lg border bg-transparent outline-none text-sm dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light focus:border-primary"
           />
         </div>
@@ -246,13 +253,11 @@ export default function TreasureEdit() {
                   placeholder={`方案 ${idx + 1} 名称`}
                   className="flex-1 min-w-0 px-3 py-1.5 rounded-lg border bg-transparent outline-none text-sm dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light focus:border-primary"
                 />
-                <input
-                  type="number"
-                  min={0}
+                <NumberInput
                   value={plan.experience}
-                  onChange={e =>
-                    updateExperiencePlan(plan.id, 'experience', Math.max(0, parseInt(e.target.value) || 0))
-                  }
+                  onCommit={v => updateExperiencePlan(plan.id, 'experience', v ?? 0)}
+                  min={0}
+                  fallback={0}
                   className="w-24 shrink-0 px-2 py-1.5 rounded-lg border bg-transparent outline-none text-sm dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light focus:border-primary"
                 />
                 <span className="text-xs dark:text-text-dark-muted light:text-text-light-muted shrink-0">XP</span>
@@ -308,11 +313,11 @@ export default function TreasureEdit() {
                   placeholder="物品名称 *"
                   className="flex-1 min-w-0 px-3 py-1.5 rounded-lg border bg-transparent outline-none text-sm dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light focus:border-primary"
                 />
-                <input
-                  type="number"
-                  min={1}
+                <NumberInput
                   value={customQty}
-                  onChange={e => setCustomQty(Math.max(1, parseInt(e.target.value) || 1))}
+                  onCommit={v => setCustomQty(v ?? 1)}
+                  min={1}
+                  fallback={1}
                   className="w-20 shrink-0 px-2 py-1.5 rounded-lg border bg-transparent outline-none text-sm dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light focus:border-primary"
                 />
               </div>
@@ -342,11 +347,12 @@ export default function TreasureEdit() {
               <div className="flex flex-col sm:flex-row gap-2">
                 <div className="sm:flex-1 flex items-center gap-1 min-w-0">
                   <span className="text-xs dark:text-text-dark-muted light:text-text-light-muted shrink-0">单价</span>
-                  <input
-                    type="number"
-                    min={0}
+                  <NumberInput
                     value={customUnitPrice}
-                    onChange={e => setCustomUnitPrice(e.target.value)}
+                    onCommit={setCustomUnitPrice}
+                    min={0}
+                    integer={false}
+                    allowEmpty
                     placeholder="金额"
                     className="flex-1 min-w-0 px-2 py-1.5 rounded-lg border bg-transparent outline-none text-sm dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light focus:border-primary"
                   />
@@ -395,6 +401,10 @@ export default function TreasureEdit() {
               return (
                 <div
                   key={it.id}
+                  ref={el => {
+                    if (el) itemRefs.current.set(it.id, el);
+                    else itemRefs.current.delete(it.id);
+                  }}
                   className="rounded-lg border dark:border-border-dark light:border-border-light overflow-hidden"
                 >
                   <div className="flex items-center gap-3 p-3">
@@ -416,11 +426,11 @@ export default function TreasureEdit() {
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
                       <span className="text-xs dark:text-text-dark-muted light:text-text-light-muted">x</span>
-                      <input
-                        type="number"
-                        min={1}
+                      <NumberInput
                         value={it.quantity}
-                        onChange={e => updateItemQty(it.id, parseInt(e.target.value) || 1)}
+                        onCommit={v => updateItemQty(it.id, v ?? 1)}
+                        min={1}
+                        fallback={1}
                         className="w-14 px-1 py-0.5 rounded border bg-transparent outline-none text-sm text-center dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light focus:border-primary"
                       />
                     </div>
@@ -465,11 +475,20 @@ export default function TreasureEdit() {
                       <div className="flex flex-col sm:flex-row gap-2">
                         <div className="sm:flex-1 flex items-center gap-1 min-w-0">
                           <span className="text-xs dark:text-text-dark-muted light:text-text-light-muted shrink-0">单价</span>
-                          <input
-                            type="number"
+                          <NumberInput
+                            value={it.unitPrice?.amount}
+                            onCommit={amount =>
+                              updateItemField(
+                                it.id,
+                                'unitPrice',
+                                amount === undefined
+                                  ? undefined
+                                  : { amount, unit: it.unitPrice?.unit ?? 'cp' },
+                              )
+                            }
                             min={0}
-                            value={it.unitPrice?.amount ?? ''}
-                            onChange={e => updateItemField(it.id, 'unitPrice', e.target.value ? { amount: parseFloat(e.target.value) || 0, unit: it.unitPrice?.unit ?? 'cp' } : undefined)}
+                            integer={false}
+                            allowEmpty
                             placeholder="金额"
                             className="flex-1 min-w-0 px-2 py-1 rounded border bg-transparent outline-none text-sm dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light focus:border-primary"
                           />
@@ -522,19 +541,6 @@ interface WeightInputProps {
 
 // 重量输入框：编辑中（光标闪烁）可任意值（包括空），失焦时空值自动补 0
 function WeightInput({ initial, onCommit, compact = false }: WeightInputProps) {
-  const [draft, setDraft] = useState<string>(initial === undefined ? '' : String(initial));
-  useEffect(() => {
-    setDraft(initial === undefined ? '' : String(initial));
-  }, [initial]);
-
-  const handleBlur = () => {
-    const raw = draft.trim();
-    const n = raw === '' || raw === '-' || raw === '.' ? Number.NaN : parseFloat(raw);
-    const final = Number.isNaN(n) ? 0 : n;
-    setDraft(String(final));
-    onCommit(final);
-  };
-
   const inputClass = compact
     ? 'flex-1 min-w-0 px-2 py-1 rounded border bg-transparent outline-none text-sm dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light focus:border-primary'
     : 'flex-1 min-w-0 px-2 py-1.5 rounded-lg border bg-transparent outline-none text-sm dark:border-border-dark dark:text-text-dark light:border-border-light light:text-text-light focus:border-primary';
@@ -542,17 +548,110 @@ function WeightInput({ initial, onCommit, compact = false }: WeightInputProps) {
   return (
     <div className="sm:flex-1 flex items-center gap-1 min-w-0">
       <span className="text-xs dark:text-text-dark-muted light:text-text-light-muted shrink-0">重量</span>
-      <input
-        type="number"
+      <NumberInput
+        value={initial}
+        onCommit={w => onCommit(w ?? 0)}
         min={0}
+        fallback={0}
+        integer={false}
         step="0.1"
-        value={draft}
-        onChange={e => setDraft(e.target.value)}
-        onBlur={handleBlur}
         placeholder="磅"
         className={inputClass}
       />
       <span className="text-xs dark:text-text-dark-muted light:text-text-light-muted shrink-0">lb</span>
     </div>
+  );
+}
+
+interface NumberInputProps {
+  value: number | undefined;
+  onCommit: (value: number | undefined) => void;
+  min?: number;
+  max?: number;
+  fallback?: number;
+  integer?: boolean;
+  allowEmpty?: boolean;
+  step?: number | string;
+  placeholder?: string;
+  className: string;
+}
+
+// 受控数字输入：输入期间保留原始字符串（允许清空/小数中间态），失焦时再补全或规范化
+function NumberInput({
+  value,
+  onCommit,
+  min,
+  max,
+  fallback = 0,
+  integer = true,
+  allowEmpty = false,
+  step,
+  placeholder,
+  className,
+}: NumberInputProps) {
+  const format = (v: number | undefined) => (v === undefined ? '' : String(v));
+  const [draft, setDraft] = useState(format(value));
+  const focusedRef = useRef(false);
+
+  useEffect(() => {
+    if (!focusedRef.current) setDraft(format(value));
+  }, [value]);
+
+  const clamp = (n: number) => {
+    let next = n;
+    if (min !== undefined) next = Math.max(min, next);
+    if (max !== undefined) next = Math.min(max, next);
+    return next;
+  };
+
+  const parseDraft = (raw: string): number | null => {
+    const trimmed = raw.trim();
+    if (trimmed === '' || trimmed === '-' || trimmed === '.') return null;
+    const n = integer ? parseInt(trimmed, 10) : parseFloat(trimmed);
+    if (Number.isNaN(n)) return null;
+    return clamp(n);
+  };
+
+  const handleChange = (raw: string) => {
+    setDraft(raw);
+    if (allowEmpty && raw.trim() === '') {
+      onCommit(undefined);
+      return;
+    }
+    const parsed = parseDraft(raw);
+    if (parsed !== null) onCommit(parsed);
+  };
+
+  const handleBlur = () => {
+    focusedRef.current = false;
+    const parsed = parseDraft(draft);
+    if (parsed === null) {
+      if (allowEmpty) {
+        setDraft('');
+        onCommit(undefined);
+      } else {
+        const filled = clamp(fallback);
+        setDraft(String(filled));
+        onCommit(filled);
+      }
+      return;
+    }
+    setDraft(String(parsed));
+    onCommit(parsed);
+  };
+
+  return (
+    <input
+      type="number"
+      min={min}
+      max={max}
+      step={step}
+      value={draft}
+      placeholder={placeholder}
+      onFocus={() => { focusedRef.current = true; }}
+      onChange={e => handleChange(e.target.value)}
+      onBlur={handleBlur}
+      className={className}
+    />
   );
 }
