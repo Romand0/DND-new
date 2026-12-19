@@ -42,13 +42,38 @@ function decode(p) {
   return execFileSync('iconv', ['-f', 'GB18030', '-t', 'UTF-8', p], { encoding: 'utf8' });
 }
 
-function strip(html) {
-  return html
+function strip(html, { preserveBold = false } = {}) {
+  let s = html
     .replace(/<style[\s\S]*?<\/style>/gi, '')
     .replace(/<script[\s\S]*?<\/script>/gi, '')
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<[^>]+>/g, '\n')
-    .split('\n').map(s => s.trim()).filter(Boolean)
+    .replace(/<!--[\s\S]*?-->/g, '');
+  if (preserveBold) {
+    // 粗体是行内强调：转成 **...** 保留，不能像块级标签一样断开段落
+    s = s.replace(/<(strong|b)\b[^>]*>([\s\S]*?)<\/\1>/gi, (_, _tag, inner) => {
+      const text = inner
+        .replace(/<br\s*\/?>/gi, ' ')
+        .replace(/<[^>]+>/g, '')
+        .replace(/&nbsp;/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      return text ? `**${text}**` : '';
+    });
+  }
+  // Word 导出源码会在段落内部任意折行（原始 \n 是排版软换行）；用哨兵区分真正的块级断行
+  return s
+    .replace(/<br\s*\/?>/gi, '\u0001')
+    .replace(/<\/?(p|div|li|tr|td|th|h[1-6]|blockquote|table|tbody|thead|ul|ol)\b[^>]*>/gi, '\u0001')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(parseInt(d, 10)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/[ \t\r\n\f\u00a0\u3000]+/g, ' ')
+    .replace(/([\u3400-\u9fff]) +([\u3400-\u9fff])/g, '$1$2')
+    .split('\u0001').map(s => s.trim()).filter(Boolean)
     .filter(s => !/^(html|body|lang=|punctuation|font-family|\{|\}|xmlns|TEXT-JUSTIFY|tab-interval|FONT-SIZE|FONT-FAMILY|COLOR|FONT-WEIGHT|WORD-WRAP|mso|LAYOUT|MARGIN|PAGE-|PADDING|BORDER|BACKGROUND|TEXT-ALIGN|TEXT-INDENT|style)/i.test(s));
 }
 
@@ -149,7 +174,7 @@ function parseBlockHtml(blockHtml) {
   const { tables: tableHtmls, cleaned: bodyNoTables } = extractTopLevelTables(bodyHtml);
   const tableBlocks = tableHtmls.map(htmlTableToWikidot).filter(Boolean);
   const nameLines = strip(nameHtml);
-  const bodyLines = strip(bodyNoTables);
+  const bodyLines = strip(bodyNoTables, { preserveBold: true });
   // 类型行在正文头部：优先直接匹配正文短行，其次匹配 <EM>…</EM>（标准格式）。
   // 不能无条件用首个 <EM>：部分条目首个 <EM> 是正文深处的法术名（如「异界之门gate」），
   // 会把真正的类型行挤掉，导致「奇物，传说」残留进 description。
@@ -216,14 +241,15 @@ function buildItem(parsed, rel) {
   const { zh, en } = splitName(parsed.nameLines);
   if (!parsed.type || !zh) return null;
   const desc = parsed.desc.join('\n').trim();
+  const plainDesc = desc.replace(/\*\*/g, '');
   const category = CATEGORY_MAP[parsed.type];
-  const chargeMatch = desc.match(/(\d+)\s*发充能/);
-  const regenMatch = desc.match(/(每天黎明|每[\u4e00-\u9fff]{1,4}黎明|每周|[\d]+天)[^\n]{0,30}?充能/);
+  const chargeMatch = plainDesc.match(/(\d+)\s*发充能/);
+  const regenMatch = plainDesc.match(/(每天黎明|每[\u4e00-\u9fff]{1,4}黎明|每周|[\d]+天)[^\n]{0,30}?充能/);
   // 魔法加值 = 物品自身的「增强加值」，只对武器/护甲/法器有意义（并入攻击检定或 AC）。
   // 描述里到处是「+N 加值」（技能/豁免/临时 AC/涂油增益），按语境精确提取，避免污染：
   //   护甲：仅「AC获得+N加值」的无条件护甲强化
   //   武器/法器：仅同一句内同时出现「攻击」与「伤害」的增强（法器作魔法长棍时成立）
-  const magicBonus = extractMagicBonus(desc, category);
+  const magicBonus = extractMagicBonus(plainDesc, category);
   return {
     id: slugify(zh),
     name: zh,
@@ -249,7 +275,7 @@ function buildItem(parsed, rel) {
     magicBonus,
     charges: chargeMatch ? parseInt(chargeMatch[1], 10) : 0,
     chargeRegen: regenMatch ? regenMatch[0] : '',
-    cursed: /诅咒\s*Curse/.test(desc),
+    cursed: /诅咒\s*Curse/.test(plainDesc),
     activation: '',
   };
 }

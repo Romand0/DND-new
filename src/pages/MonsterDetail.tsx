@@ -9,6 +9,7 @@ import RichText from '@/components/RichText';
 import { useGoBack } from '@/hooks/useGoBack';
 import npcTemplateStore from '@/data/npcTemplateStore';
 import { getSeedEditUrl } from '@/lib/seedGitHub';
+import { spaceCjkLatin } from '@/lib/textSpacing';
 
 export default function MonsterDetail() {
   const navigate = useNavigate();
@@ -266,7 +267,7 @@ export default function MonsterDetail() {
                 <div className="flex items-start gap-3">
                   <GripVertical className="w-4 h-4 text-muted-foreground mt-1" />
                   <div className="flex-1">
-                    <div className="font-medium dark:text-text-dark light:text-text-light mb-2">{attack.name}</div>
+                    <div className="font-medium dark:text-text-dark light:text-text-light mb-2">{spaceCjkLatin(attack.name)}</div>
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-sm">
                       <div>
                         <span className="text-muted-foreground dark:text-text-dark-muted light:text-text-light-muted">攻击加值:</span>
@@ -296,7 +297,7 @@ export default function MonsterDetail() {
                     )}
                     {attack.note && (
                       <div className="mt-2 text-xs dark:text-text-dark-muted light:text-text-light-muted">
-                        {attack.note}
+                        {spaceCjkLatin(attack.note)}
                       </div>
                     )}
                   </div>
