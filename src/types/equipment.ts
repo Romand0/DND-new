@@ -20,6 +20,7 @@ export interface EquipmentItem {
   strengthReq?: number; // 力量需求，如 13/15
   stealthDisadvantage?: boolean; // 隐匿劣势
   description: string; // 描述（支持 Markdown）
+  table?: string; // Wikidot 语法表格（|| 表头 || / | 行 |），多张表以空行分隔；渲染端见 WikidotTables
   properties?: string[]; // 属性标签，如 ["轻型", "灵巧"] / ["轻甲"]
   isCustom: boolean; // 是否为用户自定义装备
   tags: { key: string; value: string }[]; // 自由标签
