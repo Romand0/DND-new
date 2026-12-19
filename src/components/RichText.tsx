@@ -1,13 +1,16 @@
 // 轻量富文本语法：**粗体**、++小标题++（独占一行，上下大间距）、@@@@（空一行）
 // 纯文本存储、渲染期解析，全部输出 React 节点；不走 dangerouslySetInnerHTML
 import { Fragment, type ReactNode } from 'react';
+import { spaceCjkLatin } from '@/lib/textSpacing';
 
 // 列表/选择器等摘要场景去标记，避免直接露出 ** ++ @@@@
 export function stripRichSyntax(text: string): string {
-  return text
-    .replace(/\*\*([^*\n]+?)\*\*/g, '$1')
-    .replace(/\+\+([^\n]+?)\+\+/g, '$1')
-    .replace(/@@@@/g, '\n');
+  return spaceCjkLatin(
+    text
+      .replace(/\*\*([^*\n]+?)\*\*/g, '$1')
+      .replace(/\+\+([^\n]+?)\+\+/g, '$1')
+      .replace(/@@@@/g, '\n')
+  );
 }
 
 function renderInline(
@@ -16,13 +19,14 @@ function renderInline(
   renderPlain?: (t: string) => ReactNode
 ): ReactNode[] {
   const nodes: ReactNode[] = [];
+  const spaced = spaceCjkLatin(line);
   const re = /\*\*([^*\n]+?)\*\*/g;
   let last = 0;
   let m: RegExpExecArray | null;
   let i = 0;
-  while ((m = re.exec(line)) !== null) {
+  while ((m = re.exec(spaced)) !== null) {
     if (m.index > last) {
-      const seg = line.slice(last, m.index);
+      const seg = spaced.slice(last, m.index);
       nodes.push(<Fragment key={`${key}-t${i++}`}>{renderPlain ? renderPlain(seg) : seg}</Fragment>);
     }
     nodes.push(
@@ -32,8 +36,8 @@ function renderInline(
     );
     last = m.index + m[0].length;
   }
-  if (last < line.length) {
-    const seg = line.slice(last);
+  if (last < spaced.length) {
+    const seg = spaced.slice(last);
     nodes.push(<Fragment key={`${key}-t${i++}`}>{renderPlain ? renderPlain(seg) : seg}</Fragment>);
   }
   return nodes;
@@ -89,9 +93,23 @@ export default function RichText({ text, className = '', headingClassName, rende
             </div>
           );
         }
+        const lines = b.content.split('\n');
         return (
-          <div key={i} className="whitespace-pre-wrap leading-relaxed">
-            {renderInline(b.content, `p${i}`, renderPlain)}
+          <div key={i}>
+            {lines.map((line, li) => {
+              if (!line.trim()) {
+                return (
+                  <div key={li} aria-hidden="true" className="leading-relaxed select-none">
+                    &nbsp;
+                  </div>
+                );
+              }
+              return (
+                <div key={li} style={{ textIndent: '2em' }} className="leading-relaxed">
+                  {renderInline(line, `p${i}-l${li}`, renderPlain)}
+                </div>
+              );
+            })}
           </div>
         );
       })}

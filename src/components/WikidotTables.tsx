@@ -1,5 +1,6 @@
 // Wikidot 表格渲染组件：|| 表头 || / | 数据行 |，多块以空行分隔（同一字段承载多张表）
 // 法术（SpellDetail）与装备（EquipmentDetail / CharacterEquipmentCard）共用同一解析与样式
+import { spaceCjkLatin } from '@/lib/textSpacing';
 
 export function splitWikidotBlocks(table: string): string[] {
   return table
@@ -51,7 +52,7 @@ export default function WikidotTables({ table }: Props) {
                 <thead>
                   <tr className="dark:bg-card-dark light:bg-card-light font-bold">
                     {headers.map((header, i) => (
-                      <th key={i} className="px-3 py-2 text-left whitespace-nowrap">{header}</th>
+                      <th key={i} className="px-3 py-2 text-left whitespace-nowrap">{spaceCjkLatin(header)}</th>
                     ))}
                   </tr>
                 </thead>
@@ -60,7 +61,7 @@ export default function WikidotTables({ table }: Props) {
                 {rows.map((row, ri) => (
                   <tr key={ri} className={ri % 2 === 0 ? 'bg-green-50 dark:bg-green-900/20' : 'bg-white dark:bg-transparent'}>
                     {row.map((cell, ci) => (
-                      <td key={ci} className="px-3 py-2 border-t dark:border-border-dark/50 light:border-border-light/50">{cell}</td>
+                      <td key={ci} className="px-3 py-2 border-t dark:border-border-dark/50 light:border-border-light/50">{spaceCjkLatin(cell)}</td>
                     ))}
                   </tr>
                 ))}
