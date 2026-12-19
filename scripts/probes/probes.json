@@ -1,0 +1,383 @@
+{
+  "schemaVersion": 1,
+  "description": "探针工作流清单：领域路径路由 + 探针元数据 + 可靠度豁免阈值。新增探针必须在此登记。",
+  "basePaths": [
+    "src/types/**",
+    "src/data/diceService.ts",
+    "src/data/seedLoader.ts",
+    "src/lib/idUtils.ts",
+    "src/App.tsx",
+    "src/main.tsx",
+    "src/index.css",
+    "public/css/**",
+    "package.json",
+    "package-lock.json",
+    "vite.config.ts",
+    "tsconfig*.json",
+    "scripts/probes/probes.json",
+    "scripts/probes/run.sh",
+    "scripts/probes/workflow.mjs",
+    "scripts/probes/lib.mjs",
+    "scripts/probes/reliability.mjs"
+  ],
+  "envInvalidPatterns": [
+    "ECONNREFUSED",
+    "net::ERR_CONNECTION_REFUSED",
+    "net::ERR_NAME_NOT_RESOLVED",
+    "net::ERR_EMPTY_RESPONSE",
+    "Target page, context or browser has been closed",
+    "Target closed",
+    "browserType.launch: Executable doesn't exist",
+    "Executable doesn't exist at",
+    "Cannot find module 'playwright'",
+    "Timed out waiting for the browser to connect"
+  ],
+  "reliability": {
+    "minSamples": 20,
+    "wilsonZ": 1.96,
+    "minWilsonLower": 0.9,
+    "maxEnvInvalidRate": 0.1,
+    "maxRecordsPerKey": 500
+  },
+  "domains": {
+    "combat-engine": {
+      "description": "战斗引擎、规则判定、状态/视觉/隐藏、主动与被动特性、试验场",
+      "paths": [
+        "src/data/combatStore.ts",
+        "src/data/hookedCombatStore.ts",
+        "src/data/advantageRules.ts",
+        "src/data/ammo.ts",
+        "src/data/passiveCombatRules.ts",
+        "src/data/passiveRules.ts",
+        "src/data/reactionRules.ts",
+        "src/data/reactionDefinitions.ts",
+        "src/data/regeneration.ts",
+        "src/data/visionRules.ts",
+        "src/data/hiddenRules.ts",
+        "src/data/searchRules.ts",
+        "src/data/statusManager.ts",
+        "src/data/statusRuntime.ts",
+        "src/data/statusPersistence.ts",
+        "src/data/statusFlowRules.ts",
+        "src/data/battleMaster.ts",
+        "src/data/battleGeometry.ts",
+        "src/data/aoeSaveEngine.ts",
+        "src/data/aoeShapes.ts",
+        "src/data/combatantFactory.ts",
+        "src/data/combatAffinities.ts",
+        "src/data/turnSnapshot.ts",
+        "src/data/wildShapeBeasts.ts",
+        "src/data/summonLifecycle.ts",
+        "src/data/summonRemoval.ts",
+        "src/data/engines/**",
+        "src/data/feature*.ts",
+        "src/data/featureSpecs/**",
+        "src/data/attackRiders.ts",
+        "src/data/zoneRules.ts",
+        "src/data/weaponBuffRules.ts",
+        "src/data/baseRules.ts",
+        "src/data/checkModifierRules.ts",
+        "src/data/damageRules.ts",
+        "src/data/conditionRules.ts",
+        "src/data/conditionImmunity.ts",
+        "src/data/exhaustionRules.ts",
+        "src/data/statusLibrary.ts",
+        "src/data/equipmentWear.ts",
+        "src/lib/attackBonus.ts",
+        "src/lib/checkPipeline.ts",
+        "src/lib/pcExtraAttack.ts",
+        "src/lib/twoWeaponFighting.ts",
+        "src/lib/turnCommitApply.ts",
+        "src/lib/saveBonus.ts",
+        "src/hooks/combat/**",
+        "src/components/combat/**",
+        "src/pages/CombatSession.tsx",
+        "src/pages/CombatList.tsx",
+        "src/components/Combat*.tsx",
+        "src/components/Battleground.tsx",
+        "src/components/AdvDisadvToggle.tsx",
+        "src/components/TurnTodoBoard.tsx",
+        "src/components/ReactionPromptModal.tsx",
+        "src/components/WildShapeModal.tsx"
+      ],
+      "probes": {
+        "probe-active-skills.cjs": { "kind": "engine", "cost": 3 },
+        "probe-ammo-grip.cjs": { "kind": "engine", "cost": 1 },
+        "probe-battle-master-forms.cjs": { "kind": "engine", "cost": 2 },
+        "probe-breath-weapon.cjs": { "kind": "engine", "cost": 1 },
+        "probe-condition-immunity.cjs": { "kind": "engine", "cost": 1 },
+        "probe-condition-model.cjs": { "kind": "engine", "cost": 1 },
+        "probe-econ.cjs": { "kind": "debug", "cost": 2 },
+        "probe-effect-landing.cjs": { "kind": "engine", "cost": 1 },
+        "probe-feature-manual-fallback.cjs": { "kind": "engine", "cost": 1 },
+        "probe-four.cjs": { "kind": "engine", "cost": 2 },
+        "probe-heavy-weapon-size.cjs": { "kind": "engine", "cost": 1 },
+        "probe-hidden-per-observer.cjs": { "kind": "engine", "cost": 2 },
+        "probe-multiattack-sequence.cjs": { "kind": "engine", "cost": 1 },
+        "probe-p61.cjs": { "kind": "ui", "cost": 2 },
+        "probe-p62.cjs": { "kind": "engine", "cost": 2 },
+        "probe-passive2.cjs": { "kind": "engine", "cost": 3 },
+        "probe-pc-extra-attack.cjs": { "kind": "engine", "cost": 1 },
+        "probe-ranged-max-tier.cjs": { "kind": "engine", "cost": 1 },
+        "probe-reaction.cjs": { "kind": "engine", "cost": 2 },
+        "probe-regeneration.cjs": { "kind": "engine", "cost": 1 },
+        "probe-sandbox.cjs": { "kind": "ui", "cost": 2 },
+        "probe-search.cjs": { "kind": "engine", "cost": 1 },
+        "probe-skill-engine-p2.cjs": { "kind": "engine", "cost": 3 },
+        "probe-status-persistence.cjs": { "kind": "engine", "cost": 2 },
+        "probe-status-projection.cjs": { "kind": "engine", "cost": 2 },
+        "probe-summon.cjs": { "kind": "engine", "cost": 1 },
+        "probe-two-weapon-fighting.cjs": { "kind": "engine", "cost": 1 },
+        "probe-vision-p1.cjs": { "kind": "engine", "cost": 1 },
+        "probe-vision-p2.cjs": { "kind": "engine", "cost": 1 },
+        "probe-vision-p3.cjs": { "kind": "engine", "cost": 1 },
+        "probe-wildshape.cjs": { "kind": "engine", "cost": 3 }
+      }
+    },
+    "manual-record": {
+      "description": "手动记录、动作经济、豁免/伤害/状态落账与写回格",
+      "paths": [
+        "src/data/manual*.ts",
+        "src/lib/combatWriteCell.ts",
+        "src/hooks/combat/useManualRecord.ts",
+        "src/hooks/combat/useActions.ts",
+        "src/pages/ManualMemoryList.tsx",
+        "src/components/CombatCommitModal.tsx",
+        "src/components/CombatDamageModal.tsx"
+      ],
+      "probes": {
+        "probe-manual-action-cost.cjs": { "kind": "engine", "cost": 1 },
+        "probe-manual-attack-roll.cjs": { "kind": "engine", "cost": 1 },
+        "probe-manual-damage.cjs": { "kind": "engine", "cost": 1 },
+        "probe-manual-direct-damage.cjs": { "kind": "engine", "cost": 1 },
+        "probe-manual-memory.cjs": { "kind": "data", "cost": 1 },
+        "probe-manual-save-gate.cjs": { "kind": "engine", "cost": 1 },
+        "probe-manual-save.cjs": { "kind": "engine", "cost": 1 },
+        "probe-manual-status.cjs": { "kind": "data", "cost": 1 },
+        "probe-manual-write-cell.cjs": { "kind": "data", "cost": 1 },
+        "probe-manual-zone.cjs": { "kind": "engine", "cost": 1 }
+      }
+    },
+    "library-data": {
+      "description": "种子数据、装备/法术库合并、图鉴模板与规则书变体",
+      "paths": [
+        "src/data/equipmentStore.ts",
+        "src/data/equipmentFactory.ts",
+        "src/data/equipmentTaxonomy.ts",
+        "src/data/spellFlowBindingResolver.ts",
+        "src/data/optionStore.ts",
+        "src/data/npcTemplateStore.ts",
+        "src/data/npcFeatures.ts",
+        "src/data/libraryMerge.ts",
+        "src/data/libraryScope.ts",
+        "src/data/publications.ts",
+        "src/data/ruleVariants.ts",
+        "src/data/ruleVariantScope.ts",
+        "src/data/ruleVariantSections.ts",
+        "src/data/campaignScope.ts",
+        "src/data/classProficiencies.ts",
+        "src/data/*.json",
+        "src/lib/seedGitHub.ts",
+        "public/seed/**",
+        "scripts/build-seed.mjs",
+        "scripts/validate-seed.cjs",
+        "scripts/seed.cjs",
+        "scripts/lib/seedQuery.cjs",
+        "scripts/seedQuery.cjs",
+        "scripts/parse-magic-items.mjs",
+        "functions/api/import/**",
+        "src/components/Monster*.tsx",
+        "src/pages/Monster*.tsx",
+        "src/components/RichText.tsx",
+        "src/components/WikidotTables.tsx",
+        "src/components/Equipment*.tsx",
+        "src/components/SpellPicker*.tsx",
+        "src/components/NpcCreator.tsx",
+        "src/components/OptionPicker.tsx"
+      ],
+      "probes": {
+        "probe-equipment-reprint.cjs": { "kind": "data", "cost": 1 },
+        "probe-expansion-override.cjs": { "kind": "data", "cost": 1 },
+        "probe-library-scope-failopen.cjs": { "kind": "data", "cost": 1 },
+        "probe-monster-attack-classify.cjs": { "kind": "data", "cost": 1 },
+        "probe-npc-dedupe.cjs": { "kind": "data", "cost": 1 },
+        "probe-npc-features.cjs": { "kind": "data", "cost": 1 },
+        "probe-npc-spellcasting-perday.cjs": { "kind": "data", "cost": 1 },
+        "probe-rule-sections.cjs": { "kind": "data", "cost": 1 },
+        "probe-rule-variants.cjs": { "kind": "data", "cost": 1 },
+        "probe-seed-query.cjs": { "kind": "data", "cost": 1 }
+      }
+    },
+    "spells": {
+      "description": "法术库种子、战斗外施法、法术表 API 与法术界面",
+      "paths": [
+        "src/data/spell*.ts",
+        "src/data/spells.json",
+        "src/data/magicGenerators.ts",
+        "src/data/spellScrolls.ts",
+        "src/data/spellMaterials.ts",
+        "src/data/spellFocus.ts",
+        "src/data/somaticCheck.ts",
+        "src/lib/outOfCombatCast.ts",
+        "src/components/Spell*.tsx",
+        "src/components/OutOfCombatCastDialog.tsx",
+        "src/pages/Spell*.tsx",
+        "functions/api/spells/**",
+        "functions/api/table/**",
+        "scripts/build-spell-seed.mjs",
+        "scripts/export-spells-import.mjs",
+        "public/spells*"
+      ],
+      "probes": {
+        "probe-out-of-combat-cast.cjs": { "kind": "engine", "cost": 2 },
+        "probe-spell-seed.cjs": { "kind": "data", "cost": 1 },
+        "probe-table-spell-api.cjs": { "kind": "api", "cost": 2 }
+      }
+    },
+    "story-flow": {
+      "description": "剧情节点/账本/笔记/回顾与流程图编辑器",
+      "paths": [
+        "src/data/flow*.ts",
+        "src/data/flows/**",
+        "src/data/story*.ts",
+        "src/lib/flow*.ts",
+        "src/lib/story*.ts",
+        "src/pages/Flow*.tsx",
+        "src/pages/Story*.tsx",
+        "src/pages/PlayerStory.tsx",
+        "src/pages/flow-editor/**",
+        "src/components/Flow*.tsx",
+        "src/components/flow-editor/**",
+        "src/components/story/**",
+        "scripts/flow-seed-run.mjs",
+        "scripts/flow-seed-progress.mjs",
+        "scripts/build-flow-seed.ts",
+        "public/flows-seed.json"
+      ],
+      "probes": {
+        "probe-flow-seed.cjs": { "kind": "data", "cost": 2 },
+        "probe-flow-view-script.cjs": { "kind": "ui", "cost": 2 },
+        "probe-story-graph.cjs": { "kind": "data", "cost": 1 },
+        "probe-story-handout.cjs": { "kind": "data", "cost": 1 },
+        "probe-story-import.cjs": { "kind": "ui", "cost": 2 },
+        "probe-story-ledger.cjs": { "kind": "data", "cost": 1 },
+        "probe-story-notes.cjs": { "kind": "data", "cost": 1 },
+        "probe-story-now.cjs": { "kind": "data", "cost": 1 },
+        "probe-story-review.cjs": { "kind": "data", "cost": 1 }
+      }
+    },
+    "downtime": {
+      "description": "休整桌/休整库/休整入口、休息服务、旅行与玩家桌面",
+      "paths": [
+        "src/data/downtime*.ts",
+        "src/data/restService.ts",
+        "src/data/recoveryBlockingRules.ts",
+        "src/data/calendar*.ts",
+        "src/data/gameTimeStore.ts",
+        "src/lib/downtime*.ts",
+        "src/lib/playerDeskModel.ts",
+        "src/lib/roundTableGroups.ts",
+        "src/hooks/useRoundTableInbox.ts",
+        "src/pages/PlayerDowntime.tsx",
+        "src/pages/RoundTable.tsx",
+        "src/pages/PlayerRoundTable.tsx",
+        "src/pages/PlayerHome.tsx",
+        "src/components/downtime/**",
+        "src/components/roundtable/**",
+        "functions/api/downtime/**",
+        "functions/api/table/**"
+      ],
+      "probes": {
+        "probe-downtime-desk.cjs": { "kind": "data", "cost": 2 },
+        "probe-downtime-library.cjs": { "kind": "data", "cost": 1 },
+        "probe-downtime-portal.cjs": { "kind": "data", "cost": 2 },
+        "probe-player-desk.cjs": { "kind": "data", "cost": 1 },
+        "probe-rest-service.cjs": { "kind": "data", "cost": 2 },
+        "probe-travel-downtime.cjs": { "kind": "data", "cost": 2 }
+      }
+    },
+    "economy-trade": {
+      "description": "物资投送、商店定价与交易/宝藏分配",
+      "paths": [
+        "src/data/shopPricing.ts",
+        "src/data/treasureStore.ts",
+        "src/components/TradeModal.tsx",
+        "src/pages/TradePage.tsx",
+        "src/pages/Treasure*.tsx",
+        "src/pages/InventoryPage.tsx",
+        "src/pages/CharacterInventory.tsx",
+        "src/components/EquipmentPicker.tsx",
+        "functions/api/shops/**"
+      ],
+      "probes": {
+        "probe-supplies.cjs": { "kind": "data", "cost": 2 }
+      }
+    },
+    "growth": {
+      "description": "角色成长路径/任务与成长服务端接口",
+      "paths": [
+        "src/data/growthTaskStore.ts",
+        "src/lib/growth*.ts",
+        "src/pages/GrowthTasks.tsx",
+        "src/components/growth/**",
+        "src/pages/CharacterDetail.tsx",
+        "src/pages/CharacterList.tsx",
+        "src/components/Character*.tsx",
+        "functions/api/growth/**"
+      ],
+      "probes": {
+        "probe-growth-api.cjs": { "kind": "api", "cost": 2 },
+        "probe-growth-path.cjs": { "kind": "data", "cost": 1 },
+        "probe-growth-tasks.cjs": { "kind": "data", "cost": 2 }
+      }
+    },
+    "workshop-flow": {
+      "description": "创意工坊状态机与本地 store",
+      "paths": [
+        "src/data/workshopStore.ts",
+        "src/lib/workshop*.ts",
+        "src/pages/Workshop.tsx",
+        "src/pages/PlayerWorkshop.tsx",
+        "src/components/workshop/**",
+        "functions/api/workshop/**"
+      ],
+      "probes": {
+        "probe-workshop-state.cjs": { "kind": "data", "cost": 1 }
+      }
+    },
+    "platform-api": {
+      "description": "通知中心、账号鉴权、同步与共享 API 客户端",
+      "paths": [
+        "src/lib/api.ts",
+        "src/lib/storyApi.ts",
+        "src/hooks/useNotification*.ts",
+        "src/data/bindingStore.ts",
+        "src/pages/Notifications.tsx",
+        "src/components/Notification*.tsx",
+        "src/components/HotspotBell.tsx",
+        "src/components/SyncButton.tsx",
+        "src/contexts/**",
+        "src/components/ProtectedRoute.tsx",
+        "functions/_utils.ts",
+        "functions/api/notifications/**",
+        "functions/api/auth/**",
+        "functions/api/admin/**",
+        "functions/api/characters/**",
+        "functions/api/equipments/**"
+      ],
+      "probes": {
+        "probe-notifications.cjs": { "kind": "data", "cost": 2 }
+      }
+    },
+    "search-tool": {
+      "description": "通用搜索工具引擎（无头 node 单测）",
+      "paths": [
+        "src/lib/search/**",
+        "src/hooks/useGlobalSearch.ts"
+      ],
+      "probes": {
+        "probe-search-engine.cjs": { "kind": "engine", "cost": 1, "needsServer": false }
+      }
+    }
+  }
+}

@@ -49,3 +49,6 @@ scripts/out/
 
 .dev.vars
 .wrangler/
+
+# 探针可靠度本地账本
+.monkeycode/probes/
