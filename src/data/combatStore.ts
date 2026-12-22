@@ -4,7 +4,7 @@ import { getCoverBonus } from '@/data/visionRules';
 import { isTwoHandedGripOk } from '@/data/ammo';
 import { scopedKey } from '@/data/campaignScope';
 import { pushCharacterLog } from '@/lib/characterLog';
-import { syncListDiff, pullArtifactsOnce, mergeByIdentity } from '@/data/artifactSync';
+import { syncListDiff, pullArtifactsOnce, reconcileArtifactList } from '@/data/artifactSync';
 import type { CastStepLog } from '@/types/castStep';
 import { characterStore } from './characterStore';
 import { equipmentStore } from './equipmentStore';
@@ -797,11 +797,11 @@ function save(records: CombatRecord[]): void {
   syncListDiff('combat', prev, records, r => r.id);
 }
 
-/** 云端拉取当前团组战斗记录并按 updatedAt 合并本地（惰性首拉一次，失败静默保持本地） */
+/** 云端拉取当前团组战斗记录并按 updatedAt 合并本地、补传本地未上云条目（惰性首拉一次，失败静默保持本地） */
 async function syncFromBackend(): Promise<void> {
   await pullArtifactsOnce<CombatRecord[]>('combat', list => {
     // 合并而非替换：本地刚写入尚未上云的记录（updatedAt 较新）不被云端旧快照回退
-    const merged = mergeByIdentity(load(), list, r => r.id, r => r.updatedAt);
+    const merged = reconcileArtifactList('combat', load(), list, r => r.id, r => r.updatedAt);
     recordsCache = null;
     try {
       localStorage.setItem(storageKey(), JSON.stringify(merged));
