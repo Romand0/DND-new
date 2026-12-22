@@ -2,7 +2,7 @@
 import type { Battleground, GridSize, TokenPosition, ItemToken, BattlegroundZone, LightTier } from '@/types/battleground';
 import { scopedKey } from '@/data/campaignScope';
 import { GRID_PRESETS, ZONE_PRESETS } from '@/types/battleground';
-import { syncListDiff, pullArtifactsOnce, mergeByIdentity } from '@/data/artifactSync';
+import { syncListDiff, pullArtifactsOnce, reconcileArtifactList } from '@/data/artifactSync';
 
 const storageKey = () => scopedKey('dnd-battlegrounds');
 type Listener = () => void;
@@ -136,11 +136,11 @@ function saveAll(list: Battleground[]): void {
   syncListDiff('battleground', prev, list, b => b.sessionId);
 }
 
-/** 云端拉取当前团组沙盘并按 updatedAt 合并本地（惰性首拉一次，失败静默保持本地） */
+/** 云端拉取当前团组沙盘并按 updatedAt 合并本地、补传本地未上云条目（惰性首拉一次，失败静默保持本地） */
 async function syncFromBackend(): Promise<void> {
   await pullArtifactsOnce<Battleground[]>('battleground', list => {
     // 合并而非替换：本地刚写入尚未上云的沙盘（updatedAt 较新）不被云端旧快照回退
-    const merged = mergeByIdentity(loadAll(), list, b => b.sessionId, b => b.updatedAt);
+    const merged = reconcileArtifactList('battleground', loadAll(), list, b => b.sessionId, b => b.updatedAt);
     battlegroundCache = merged;
     try {
       localStorage.setItem(storageKey(), JSON.stringify(merged));

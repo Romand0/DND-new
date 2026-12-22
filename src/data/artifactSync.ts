@@ -78,22 +78,57 @@ export function queueArtifactDelete(artifactKind: string, id: string) {
   scheduleFlush();
 }
 
+// 列表型制品的已同步快照基线：kind -> (业务 id -> 条目 JSON 指纹)。
+// diff 不能依赖对象引用：store 写操作原地修改缓存数组/记录对象，save() 里的 oldList 与 newList
+// 指向同一批引用，引用比较会漏掉所有新建与修改（数据只写本地、从未上云）。
+const syncedSnapshots = new Map<string, Map<string, string>>();
+
+function getBaseline(artifactKind: string): Map<string, string> {
+  let baseline = syncedSnapshots.get(artifactKind);
+  if (!baseline) {
+    baseline = new Map();
+    syncedSnapshots.set(artifactKind, baseline);
+  }
+  return baseline;
+}
+
+function snapshotOf(item: unknown): string {
+  try {
+    return JSON.stringify(item) ?? '';
+  } catch {
+    return '';
+  }
+}
+
 /**
  * diff 两个列表版本并排队同步（列表型 store 的 save() 调用）：
- * - 引用不等或 id 新增的条目 → PUT
- * - 旧有新无的 id → DELETE
- * 列表型 store 的条目每次编辑都会重建对象（引用不等），引用比较即可覆盖增改。
+ * - 条目指纹与已同步基线不同或 id 新增 → PUT
+ * - 基线/旧列表中有而新列表已无的 id → DELETE
+ * 以条目内容指纹而非引用判断变更，兼容 store 原地修改缓存的写法。
  */
 export function syncListDiff<T>(artifactKind: string, oldList: T[] | null, newList: T[], getId: (item: T) => string) {
-  const oldMap = new Map((oldList ?? []).map(i => [getId(i), i]));
-  const newMap = new Map(newList.map(i => [getId(i), i]));
+  if (!hasToken()) return;
+  const baseline = getBaseline(artifactKind);
+  const nextIds = new Set<string>();
   for (const item of newList) {
     const id = getId(item);
-    const prev = oldMap.get(id);
-    if (prev !== item) queueArtifactPut(artifactKind, id, item);
+    if (!id) continue;
+    nextIds.add(id);
+    const snap = snapshotOf(item);
+    if (baseline.get(id) === snap) continue;
+    baseline.set(id, snap);
+    queueArtifactPut(artifactKind, id, item);
   }
-  for (const id of oldMap.keys()) {
-    if (!newMap.has(id)) queueArtifactDelete(artifactKind, id);
+  // 删除检测不能只看基线：刷新后基线为空，而 delete 产生新数组、oldList 仍保留被删前的完整列表
+  const knownIds = new Set<string>(baseline.keys());
+  for (const item of oldList ?? []) {
+    const id = getId(item);
+    if (id) knownIds.add(id);
+  }
+  for (const id of knownIds) {
+    if (nextIds.has(id)) continue;
+    baseline.delete(id);
+    queueArtifactDelete(artifactKind, id);
   }
 }
 
@@ -102,8 +137,8 @@ export function syncListDiff<T>(artifactKind: string, oldList: T[] | null, newLi
  * 返回 null 表示未登录/拉取失败（调用方保持本地数据）。
  * 拉取失败（401/断网）不锁定 pulled——下次 loadAll 会重试，避免设备整场会话与云端隔绝。
  *
- * 列表型条目推荐在 onReplace 里用 mergeByIdentity 合并而非整体替换：
- * 整体替换会把「本地刚写入尚未上云」的条目用云端旧快照抹掉（刷新后棋子/战斗记录回退的根因）。
+ * onReplace 必须按合并处理、不能直接覆盖本地：云端空列表也要回调，列表型 store 借此
+ * 触发本地存量补传；整体替换会把「本地刚写入尚未上云」的条目用云端旧快照抹掉。
  */
 const pulled = new Set<string>();
 
@@ -117,10 +152,7 @@ export async function pullArtifactsOnce<T = any[]>(
   await flush();
   try {
     const list = await fetchArtifacts<T>(artifactKind);
-    // 云端空列表不覆盖本地：本地优先架构下「云端无数据」意味着从未成功上传，
-    // 用它替换会抹掉本地已有内容（防抖丢失/上传失败时尤其致命）；
-    // 「在所有设备上删空」的同步以下次写入自然收敛
-    if (Array.isArray(list) && list.length > 0) onReplace(list);
+    if (Array.isArray(list)) onReplace(list);
     return list;
   } catch {
     // 拉取失败解锁：下次 loadAll 重新尝试首拉
@@ -149,6 +181,38 @@ export function mergeByIdentity<T>(
     if (!prev || (getUpdatedAt(item) ?? 0) > (getUpdatedAt(prev) ?? 0)) map.set(id, item);
   }
   return [...map.values()];
+}
+
+/**
+ * 拉取后合并并对账：按 mergeByIdentity 合并本地/云端，把与云端不一致的合并结果
+ * （本地存量尚未上云、或本地更新时间较新的条目）重新排入 PUT 队列补传，
+ * 同时刷新已同步基线，避免这些条目在下次 save 被当成未变更或重复判定。
+ */
+export function reconcileArtifactList<T>(
+  artifactKind: string,
+  local: T[],
+  cloud: T[],
+  getId: (item: T) => string,
+  getUpdatedAt: (item: T) => number | undefined
+): T[] {
+  const merged = mergeByIdentity(local, cloud, getId, getUpdatedAt);
+  const baseline = getBaseline(artifactKind);
+  const cloudSnapshots = new Map<string, string>();
+  for (const item of cloud) cloudSnapshots.set(getId(item), snapshotOf(item));
+  const mergedIds = new Set<string>();
+  for (const item of merged) {
+    const id = getId(item);
+    if (!id) continue;
+    mergedIds.add(id);
+    const snap = snapshotOf(item);
+    baseline.set(id, snap);
+    if (cloudSnapshots.get(id) === snap) continue;
+    if (hasToken()) queueArtifactPut(artifactKind, id, item);
+  }
+  for (const id of Array.from(baseline.keys())) {
+    if (!mergedIds.has(id)) baseline.delete(id);
+  }
+  return merged;
 }
 
 /** 团组单例制品（calendar/gametime）直接上传，id 固定 singleton */

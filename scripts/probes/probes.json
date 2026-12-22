@@ -83,6 +83,7 @@
         "src/data/exhaustionRules.ts",
         "src/data/statusLibrary.ts",
         "src/data/equipmentWear.ts",
+        "src/data/battlegroundStore.ts",
         "src/lib/attackBonus.ts",
         "src/lib/checkPipeline.ts",
         "src/lib/pcExtraAttack.ts",
@@ -352,6 +353,7 @@
       "paths": [
         "src/lib/api.ts",
         "src/lib/storyApi.ts",
+        "src/data/artifactSync.ts",
         "src/hooks/useNotification*.ts",
         "src/data/bindingStore.ts",
         "src/pages/Notifications.tsx",
@@ -365,10 +367,12 @@
         "functions/api/auth/**",
         "functions/api/admin/**",
         "functions/api/characters/**",
-        "functions/api/equipments/**"
+        "functions/api/equipments/**",
+        "functions/api/artifacts/**"
       ],
       "probes": {
-        "probe-notifications.cjs": { "kind": "data", "cost": 2 }
+        "probe-notifications.cjs": { "kind": "data", "cost": 2 },
+        "probe-artifact-sync.cjs": { "kind": "data", "cost": 1, "needsServer": false }
       }
     },
     "search-tool": {
