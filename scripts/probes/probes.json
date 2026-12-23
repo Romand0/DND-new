@@ -245,6 +245,7 @@
         "src/lib/story*.ts",
         "src/pages/Flow*.tsx",
         "src/pages/Story*.tsx",
+        "src/pages/NotesPage.tsx",
         "src/pages/PlayerStory.tsx",
         "src/pages/flow-editor/**",
         "src/components/Flow*.tsx",

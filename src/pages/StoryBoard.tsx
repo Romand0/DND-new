@@ -1,5 +1,6 @@
 // DM 剧情工作台：剧情线/章节/场景编辑 + 文本导入 + DM 阅读视图 + 场景账本
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Plus,
   Trash2,
@@ -13,6 +14,7 @@ import {
   FileText,
   RotateCcw,
   LineChart,
+  Users,
 } from 'lucide-react';
 import type { Character } from '@/types/character';
 import type { StoryArc, StoryChapter, StoryNow, StoryScene } from '@/types/story';
@@ -330,6 +332,9 @@ export default function StoryBoard() {
           <BookOpen className="w-6 h-6 text-primary" /> 剧情工作台
         </h1>
         <div className="ml-auto flex items-center gap-2">
+          <Link to="/table" className={btnCls} title="返回圆桌（检定 / 投送 / 裁定 / 商店）">
+            <Users className="w-3.5 h-3.5" /> 圆桌
+          </Link>
           <button className={btnCls} onClick={() => void handleCreateArc()}>
             <Plus className="w-3.5 h-3.5" /> 新建剧情线
           </button>
